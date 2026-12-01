@@ -1780,6 +1780,8 @@ html[data-standalone="true"] .app-shell {
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
+  width: 100%;
+  min-width: 0;
   gap: var(--space-3);
   padding: var(--space-4) var(--space-5);
   background: var(--surface-panel);
@@ -1823,6 +1825,8 @@ html[data-standalone="true"] .app-shell {
 .quota-pool-row {
   display: flex;
   flex-direction: column;
+  width: 100%;
+  min-width: 0;
   gap: 8px;
 }
 
@@ -1880,7 +1884,9 @@ html[data-standalone="true"] .app-shell {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+  width: 100%;
   min-width: 0;
+  container-type: inline-size;
   padding-bottom: 2px;
 }
 
@@ -3690,7 +3696,27 @@ html[data-standalone="true"] .app-shell {
     grid-auto-rows: var(--metric-row-h);
   }
   .dual-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container (max-width: 32em) {
+  .quota-win-usage {
+    display: none !important;
+  }
+}
+
+@container (max-width: 23em) {
+  .quota-win-head {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+  .quota-win-left {
+    flex: 1 1 100%;
+  }
+  .quota-win-meta {
+    flex: 0 1 auto;
+    font-size: var(--fs-sm);
   }
 }
 
@@ -4658,6 +4684,43 @@ html[data-standalone="true"] .app-shell {
   border-radius: var(--radius-pill);
   background: var(--modern-surface-subtle);
   padding: 0 7px;
+}
+
+.cons-conv-current-tag {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 6px;
+  padding: 0 5px;
+  height: 16px;
+  border-radius: var(--radius-xs);
+  background: var(--accent-primary-soft);
+  border: 1px solid var(--accent-primary-border);
+  color: var(--accent-primary);
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.cons-conv-current-tag[hidden] {
+  display: none !important;
+}
+
+[data-modern-ui="true"] .cons-conv-current-tag {
+  border: none;
+  border-radius: var(--radius-pill);
+  padding: 0 7px;
+}
+
+.cons-top-conv-time {
+  margin-right: 4px;
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+}
+
+.cons-top-conv-time[hidden] {
+  display: none !important;
 }
 
 .cons-item-foot {
