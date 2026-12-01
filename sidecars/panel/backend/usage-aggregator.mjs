@@ -615,6 +615,17 @@ function collectUsageEntriesToAggregate(familySet, endpoint = null) {
   return allEntriesToAggregate;
 }
 
+/**
+ * 对外导出只读账户全量会话条目集合（已合并本地实时缓存与跨端深层缓存，且子代理/Swarm/旁路均归并至根会话）。
+ *
+ * @param {{ familySet?: Set<string>, endpoint?: object|null }} [options]
+ * @returns {{ entries: Array<object> }}
+ */
+export function collectAccountConversationEntries({ familySet = new Set(), endpoint = null } = {}) {
+  const safeFamily = familySet instanceof Set ? familySet : new Set();
+  return { entries: collectUsageEntriesToAggregate(safeFamily, endpoint) };
+}
+
 const MAX_TOP_CONVERSATIONS_LIMIT = 10;
 const MAX_TOP_WORKSPACES_LIMIT = 12;
 const UNBOUND_WORKSPACE_KEY = '__unbound__';
@@ -778,11 +789,53 @@ function accumulateStepIntoConversationMap(
   }
 }
 
-function finalizeTopConversationsMap(perConvMap, maxItems = MAX_TOP_CONVERSATIONS_LIMIT) {
-  return Array.from(perConvMap.values())
-    .filter((c) => c.totalTokens > 0 || c.calls > 0)
+function finalizeTopConversationsMap(
+  perConvMap,
+  maxItems = MAX_TOP_CONVERSATIONS_LIMIT,
+  activeCascadeId = null
+) {
+  const valid = Array.from(perConvMap.values()).filter(
+    (c) => c.totalTokens > 0 || c.calls > 0
+  );
+  if (valid.length === 0) return [];
+
+  const byCost = [...valid]
     .sort((a, b) => b.costUsd - a.costUsd || b.totalTokens - a.totalTokens || b.calls - a.calls)
-    .slice(0, maxItems)
+    .slice(0, maxItems);
+  const byTokens = [...valid]
+    .sort((a, b) => b.totalTokens - a.totalTokens || b.costUsd - a.costUsd || b.calls - a.calls)
+    .slice(0, maxItems);
+  const byRecent = [...valid]
+    .sort(
+      (a, b) =>
+        (b.lastTimestampMs || 0) - (a.lastTimestampMs || 0) ||
+        b.costUsd - a.costUsd ||
+        b.totalTokens - a.totalTokens
+    )
+    .slice(0, maxItems);
+
+  const activeLower = String(activeCascadeId || '').trim().toLowerCase();
+  const activeEntry = activeLower
+    ? valid.find((c) => String(c.cascadeId || '').toLowerCase() === activeLower) || null
+    : null;
+
+  const cap = Math.max(maxItems, 20);
+  const selected = new Map();
+  const addEntry = (c, force = false) => {
+    if (!c) return;
+    const key = String(c.cascadeId || '').toLowerCase();
+    if (!key || selected.has(key)) return;
+    if (!force && selected.size >= cap) return;
+    selected.set(key, c);
+  };
+
+  if (activeEntry) addEntry(activeEntry, true);
+  for (const c of byCost) addEntry(c);
+  for (const c of byRecent) addEntry(c);
+  for (const c of byTokens) addEntry(c);
+
+  return Array.from(selected.values())
+    .sort((a, b) => b.costUsd - a.costUsd || b.totalTokens - a.totalTokens || b.calls - a.calls)
     .map((c) => {
       const promptTokens = c.inputTokens + c.cacheReadTokens;
       return {
@@ -2013,7 +2066,11 @@ export function aggregateMultiWindowUsage({
   const weekBucket = finalizedPresets.week.account;
   const finalizedQuotaWeekBucket = finalizeUsageBucket(quotaWeekBucket);
   const modelBreakdown = finalizeModelBreakdownMap(perModelStats);
-  const topConversations = finalizeTopConversationsMap(perConvStats);
+  const topConversations = finalizeTopConversationsMap(
+    perConvStats,
+    MAX_TOP_CONVERSATIONS_LIMIT,
+    activeCascadeId
+  );
   const topWorkspaces = finalizeTopWorkspacesMap(perWorkspaceStats);
 
   const formatCycleSummary = (b) => {
@@ -2604,7 +2661,11 @@ export function aggregateSelectedWindowUsage({
     }))
     .sort((a, b) => b.totalTokens - a.totalTokens || b.calls - a.calls);
   const modelBreakdown = finalizeModelBreakdownMap(perModelStats);
-  const topConversations = finalizeTopConversationsMap(perConvStats);
+  const topConversations = finalizeTopConversationsMap(
+    perConvStats,
+    MAX_TOP_CONVERSATIONS_LIMIT,
+    activeCascadeId
+  );
   const topWorkspaces = finalizeTopWorkspacesMap(perWorkspaceStats);
 
   const sliceResult = {

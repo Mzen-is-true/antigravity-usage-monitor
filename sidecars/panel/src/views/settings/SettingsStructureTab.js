@@ -33,6 +33,7 @@ import {
 } from '../../registries/metricRegistry.js';
 import { getStepColumnOptions } from '../../registries/stepColumnRegistry.js';
 import {
+  OVERVIEW_WIDGET_KEYS,
   createDynamicWidgetHost,
   getOverviewModuleOptions,
 } from '../../registries/widgetRegistry.js';
@@ -1613,7 +1614,7 @@ export const SettingsStructureTab = defineComponent({
     const hoverModuleAddSlot = createCanvasAddSlot({
       dataTarget: 'hover-module',
       onClick: (btnEl) => {
-        if (draftHoverModules.length >= 4) return;
+        if (draftHoverModules.length >= OVERVIEW_WIDGET_KEYS.length) return;
         canvasMenu.open({
           anchorEl: btnEl,
           mode: 'add',
@@ -1622,7 +1623,12 @@ export const SettingsStructureTab = defineComponent({
           items: draftHoverModules,
           options: getOverviewModuleOptions(),
           onSelect: (nextVal) => {
-            if (draftHoverModules.length >= 4 || draftHoverModules.includes(nextVal)) return;
+            if (
+              draftHoverModules.length >= OVERVIEW_WIDGET_KEYS.length ||
+              draftHoverModules.includes(nextVal)
+            ) {
+              return;
+            }
             commitHoverModules([...draftHoverModules, nextVal]);
           },
         });
@@ -1857,10 +1863,11 @@ export const SettingsStructureTab = defineComponent({
       syncHoverOverflowStrip();
       hoverModuleAddSlot.setState({
         visible:
-          draftHoverModules.length < 4 && hasUnusedOption(draftHoverModules, moduleOpts),
+          draftHoverModules.length < OVERVIEW_WIDGET_KEYS.length &&
+          hasUnusedOption(draftHoverModules, moduleOpts),
         ariaLabel: t('settings.str.addHoverModule', {
           count: draftHoverModules.length,
-          max: 4,
+          max: OVERVIEW_WIDGET_KEYS.length,
         }),
         label: isEmptyHover ? t('settings.str.hoverEmptyHint') : '',
         emptyState: isEmptyHover,
@@ -2000,7 +2007,7 @@ export const SettingsStructureTab = defineComponent({
     const overviewModuleAddSlot = createCanvasAddSlot({
       dataTarget: 'overview-module',
       onClick: (btnEl) => {
-        if (draftOverviewModules.length >= 4) return;
+        if (draftOverviewModules.length >= OVERVIEW_WIDGET_KEYS.length) return;
         canvasMenu.open({
           anchorEl: btnEl,
           mode: 'add',
@@ -2009,7 +2016,12 @@ export const SettingsStructureTab = defineComponent({
           items: draftOverviewModules,
           options: getOverviewModuleOptions(),
           onSelect: (nextVal) => {
-            if (draftOverviewModules.length >= 4 || draftOverviewModules.includes(nextVal)) return;
+            if (
+              draftOverviewModules.length >= OVERVIEW_WIDGET_KEYS.length ||
+              draftOverviewModules.includes(nextVal)
+            ) {
+              return;
+            }
             commitOverviewModules([...draftOverviewModules, nextVal]);
           },
         });
@@ -2207,10 +2219,11 @@ export const SettingsStructureTab = defineComponent({
       syncOverviewOverflowStrip();
       overviewModuleAddSlot.setState({
         visible:
-          draftOverviewModules.length < 4 && hasUnusedOption(draftOverviewModules, moduleOpts),
+          draftOverviewModules.length < OVERVIEW_WIDGET_KEYS.length &&
+          hasUnusedOption(draftOverviewModules, moduleOpts),
         ariaLabel: t('settings.str.addOverviewModule', {
           count: draftOverviewModules.length,
-          max: 4,
+          max: OVERVIEW_WIDGET_KEYS.length,
         }),
       });
       overviewSection.refs.setBadge(

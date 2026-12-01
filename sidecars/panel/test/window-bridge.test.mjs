@@ -729,7 +729,7 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
     hoverMetricSizes: {},
     hoverMetricStyle: 'medium',
     hoverMetrics: ['tps', 'ttft', 'avg_tps', 'step_cost'],
-    overviewModules: ['metrics', 'context', 'quotas', 'live_tasks'],
+    overviewModules: ['metrics', 'context', 'used_quotas', 'quotas', 'live_tasks'],
     overviewMetricRows: 1,
     overviewMetricSizes: {},
     overviewMetricStyle: 'medium',
@@ -2167,8 +2167,8 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
     const overviewPreviewHostEl = sec2.querySelector('.overview-modules-host');
     const ovOverflowStrip = sec2.querySelector('[data-overflow-strip="overview"]');
     const ovAddModuleSlot = sec2.querySelector('[data-canvas-add="overview-module"]');
-    assert.equal(overviewPreviewHostEl.children.length, 4, 'Overview preview mounts all 4 real overview widgets');
-    assert.equal(ovAddModuleSlot.hasAttribute('hidden'), true, 'Dashed + module add slot hidden when all 4 modules active');
+    assert.equal(overviewPreviewHostEl.children.length, 5, 'Overview preview mounts all 5 real overview widgets');
+    assert.equal(ovAddModuleSlot.hasAttribute('hidden'), true, 'Dashed + module add slot hidden when all 5 modules active');
     // Overview currently has overviewMetricRows=1 + overviewMetricSizes={ tps: 'tall' } (downgraded to wide) -> 3 visible + 4th in overflow strip
     assert.equal(overviewPreviewHostEl.children[0].querySelectorAll('.matrix-cell').length, 3);
     assert.equal(ovOverflowStrip.hasAttribute('hidden'), false, 'Overview overflow strip shows 4th hidden metric');
@@ -2191,16 +2191,16 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
     assert.ok(previewCellSubs.includes('均值 1.4s'), 'Preview TTFT card shows populated mean TTFT');
     assert.ok(previewCellSubs.includes('有效 23/24 步'), 'Preview Avg TPS card shows populated valid sample ratio');
     assert.equal(
-      overviewPreviewHostEl.children[2].querySelector('.panel-meta').textContent,
+      overviewPreviewHostEl.children[3].querySelector('.panel-meta').textContent,
       'Google AI Ultra · 5x',
       'Preview quota badge displays Ultra 5x multiplier instead of legacy Pro'
     );
 
-    // Swap 'quotas' (idx 2) and 'context' (idx 1) directly via clicking module panel -> ['metrics', 'quotas', 'context', 'live_tasks']
-    overviewPreviewHostEl.children[2].dispatchEvent({ type: 'click', stopPropagation() {} });
+    // Swap 'quotas' (idx 3) and 'context' (idx 1) directly via clicking module panel -> ['metrics', 'quotas', 'used_quotas', 'context', 'live_tasks']
+    overviewPreviewHostEl.children[3].dispatchEvent({ type: 'click', stopPropagation() {} });
     clickCanvasMenuOption('context');
     await new Promise((r) => setTimeout(r, 30));
-    assert.deepEqual(mockSettings.overviewModules, ['metrics', 'quotas', 'context', 'live_tasks']);
+    assert.deepEqual(mockSettings.overviewModules, ['metrics', 'quotas', 'used_quotas', 'context', 'live_tasks']);
     // Remove 2 metrics from first-row matrix via click-menu -> 2 columns ['tps', 'ttft'] + inline '+' add slot appears
     overviewPreviewHostEl.children[0].querySelectorAll('.matrix-cell')[3].dispatchEvent({ type: 'click', stopPropagation() {} });
     strCanvasMenuEl.querySelector('.canvas-menu-remove-btn').dispatchEvent({ type: 'click', stopPropagation() {} });
@@ -2243,7 +2243,7 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
     assert.deepEqual(mockSettings.overviewMetrics, ['ttft', 'tps'], 'Direct Overview preview metric drag persists order');
     sec2.querySelector('.btn-ghost-sm').dispatchEvent({ type: 'click', stopPropagation() {} });
     await new Promise((r) => setTimeout(r, 40));
-    assert.deepEqual(mockSettings.overviewModules, ['metrics', 'context', 'quotas', 'live_tasks']);
+    assert.deepEqual(mockSettings.overviewModules, ['metrics', 'context', 'used_quotas', 'quotas', 'live_tasks']);
     assert.deepEqual(mockSettings.overviewMetrics, ['tps', 'ttft', 'avg_tps', 'step_cost']);
 
     // Pane 3 (3rd-level tab 'steps'): Step Table Columns (2..12) + real StepTableWidget preview
@@ -9035,5 +9035,232 @@ test('Issue #67: shared lease path decouples from DATA_DIR, sidecar preempts dae
     );
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
+test('CDP raw node:http WebSocket fallback succeeds when globalThis.WebSocket rejects restricted ports and honors AbortSignal', async () => {
+  const { createHash } = await import('node:crypto');
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ag-wb-rawws-'));
+  const dtFile = path.join(tmpDir, 'DevToolsActivePort');
+  const origWebSocket = globalThis.WebSocket;
+
+  let includeIdeChatSiblings = false;
+  let abortedHangSocketClosed = false;
+  const cdpServer = http.createServer((req, res) => {
+    if (req.url === '/json/list') {
+      const addr = cdpServer.address();
+      const baseTargets = [
+        {
+          id: 'main-badport',
+          type: 'page',
+          url: 'https://127.0.0.1:6671/c/12345678-1111-2222-3333-444455556666',
+          webSocketDebuggerUrl: `ws://127.0.0.1:${addr.port}/devtools/page/main-badport`,
+        },
+      ];
+      if (includeIdeChatSiblings) {
+        baseTargets.push(
+          {
+            id: 'ide-workbench',
+            type: 'page',
+            url: 'vscode-file://vscode-app/c:/Antigravity%20IDE/resources/app/out/vs/code/electron-browser/workbench/workbench.html',
+            webSocketDebuggerUrl: `ws://127.0.0.1:${addr.port}/devtools/page/ide-workbench`,
+          },
+          {
+            id: 'WV-1',
+            parentId: 'ide-workbench',
+            type: 'iframe',
+            url: 'vscode-webview://edge/index.html?purpose=webviewView',
+          },
+          {
+            id: 'ide-chat-hang',
+            parentId: 'WV-1',
+            type: 'iframe',
+            url: 'http://127.0.0.1:56598/?extensionView=true&extensionVariant=vs-code',
+            webSocketDebuggerUrl: `ws://127.0.0.1:${addr.port}/devtools/page/ide-chat-hang`,
+          },
+          {
+            id: 'ide-chat-fast',
+            parentId: 'WV-1',
+            type: 'iframe',
+            url: 'http://127.0.0.1:56598/?extensionView=true&extensionVariant=vs-code',
+            webSocketDebuggerUrl: `ws://127.0.0.1:${addr.port}/devtools/page/ide-chat-fast`,
+          }
+        );
+      }
+      res.writeHead(200, { 'Content-Type': 'application/json', Connection: 'close' });
+      res.end(JSON.stringify(baseTargets));
+      return;
+    }
+    res.writeHead(404, { Connection: 'close' });
+    res.end();
+  });
+
+  const evaluated = [];
+  const upgradeSockets = new Set();
+  cdpServer.on('upgrade', (req, socket) => {
+    upgradeSockets.add(socket);
+    const reqUrl = String(req.url || '');
+    const markHangClosed = () => {
+      if (reqUrl.includes('ide-chat-hang')) {
+        abortedHangSocketClosed = true;
+      }
+    };
+    socket.on('end', () => {
+      markHangClosed();
+      try {
+        socket.destroy();
+      } catch {}
+    });
+    socket.on('close', () => {
+      upgradeSockets.delete(socket);
+      markHangClosed();
+    });
+    const key = String(req.headers['sec-websocket-key'] || '');
+    const accept = createHash('sha1')
+      .update(`${key}258EAFA5-E914-47DA-95CA-C5AB0DC85B11`)
+      .digest('base64');
+    socket.write(
+      `HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`
+    );
+
+    let buf = Buffer.alloc(0);
+    socket.on('data', (chunk) => {
+      buf = Buffer.concat([buf, chunk]);
+      while (buf.length >= 2) {
+        const b1 = buf[1];
+        const masked = (b1 & 0x80) !== 0;
+        let len = b1 & 0x7f;
+        let off = 2;
+        if (len === 126) {
+          if (buf.length < off + 2) return;
+          len = buf.readUInt16BE(off);
+          off += 2;
+        } else if (len === 127) {
+          if (buf.length < off + 8) return;
+          len = buf.readUInt32BE(off + 4);
+          off += 8;
+        }
+        const maskLen = masked ? 4 : 0;
+        if (buf.length < off + maskLen + len) return;
+        const mask = masked ? buf.subarray(off, off + 4) : null;
+        const rawPayload = buf.subarray(off + maskLen, off + maskLen + len);
+        buf = buf.subarray(off + maskLen + len);
+        const decoded = Buffer.allocUnsafe(rawPayload.length);
+        for (let i = 0; i < rawPayload.length; i += 1) {
+          decoded[i] = mask ? rawPayload[i] ^ mask[i & 3] : rawPayload[i];
+        }
+        const msg = JSON.parse(decoded.toString('utf8'));
+        const expr = String(msg.params?.expression || '');
+        evaluated.push({ url: reqUrl, expr });
+        if (reqUrl.includes('ide-chat-hang')) {
+          return;
+        }
+        const isProbe =
+          expr.includes('window.__AGUsageMonitorOverlay') && !expr.includes('ensureAlive:()=>true');
+        const value = reqUrl.includes('ide-chat-fast')
+          ? { routeCascadeId: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee', visible: true, focused: true }
+          : isProbe
+            ? {
+                alive: false,
+                dockKind: '',
+                visible: true,
+                bundleVersion: '',
+                bridgePort: 0,
+                hasToken: false,
+              }
+            : { alive: true, dockKind: 'flow', visible: true };
+        const reply = JSON.stringify({
+          id: msg.id,
+          result: { result: { value } },
+        });
+        const rBuf = Buffer.from(reply, 'utf8');
+        const rHdr =
+          rBuf.length < 126
+            ? Buffer.from([0x81, rBuf.length])
+            : Buffer.from([0x81, 126, (rBuf.length >> 8) & 0xff, rBuf.length & 0xff]);
+        const sendReply = () => {
+          if (!socket.destroyed) socket.write(Buffer.concat([rHdr, rBuf]));
+        };
+        if (reqUrl.includes('ide-chat-fast')) {
+          setTimeout(sendReply, 25);
+        } else {
+          sendReply();
+        }
+      }
+    });
+  });
+
+  await new Promise((r) => cdpServer.listen(0, '127.0.0.1', r));
+  const cdpAddr = cdpServer.address();
+  fs.writeFileSync(dtFile, `${cdpAddr.port}\n/devtools/browser/test\n`, 'utf8');
+
+  try {
+    globalThis.WebSocket = class BadPortWebSocket {
+      constructor() {
+        this._listeners = new Map();
+        queueMicrotask(() => {
+          for (const fn of this._listeners.get('error') || []) {
+            fn(new Error('bad port'));
+          }
+        });
+      }
+      addEventListener(type, fn) {
+        if (!this._listeners.has(type)) this._listeners.set(type, []);
+        this._listeners.get(type).push(fn);
+      }
+      removeEventListener() {}
+      close() {}
+    };
+
+    const controller = createWindowBridgeController({
+      env: { ANTIGRAVITY_DEVTOOLS_PORT_FILE: dtFile },
+      getSettingsFn: () => ({ windowMountMode: 'dual', enableWindowOverlay: true }),
+      handleApiRequest: async () => ({ status: 200, body: JSON.stringify({ ok: true }) }),
+      readAssetFn: async (rel) =>
+        rel === 'styles.css' ? '/*css*/' : 'window.__AGUsageMonitorOverlay={ensureAlive:()=>true};',
+      bootBundleVersion: 'v-test',
+      getBundleVersionFn: () => 'v-test',
+      pollIntervalMs: 60000,
+    });
+
+    const syncRes = await controller.syncAllWindows();
+    assert.equal(syncRes.ok, true);
+    assert.equal(
+      syncRes.injected,
+      1,
+      'raw node:http WebSocket fallback must complete CDP injection when WebSocket errors'
+    );
+    assert.equal(
+      evaluated.some((e) => e.expr.includes('window.__AGUsageMonitorOverlay')),
+      true,
+      'runs probe + injection over raw node:http WebSocket'
+    );
+
+    // Parallel IDE chat iframe probing cancels hanging raw WS target via AbortSignal
+    includeIdeChatSiblings = true;
+    const t0 = Date.now();
+    const syncRes2 = await controller.syncAllWindows();
+    const elapsedMs = Date.now() - t0;
+    assert.equal(syncRes2.ok, true);
+    assert.equal(
+      evaluated.some((e) => e.url.includes('ide-chat-hang')),
+      true,
+      `expected ide-chat-hang probe, got urls: ${JSON.stringify(evaluated.map((e) => e.url))}`
+    );
+    assert.equal(elapsedMs < 1500, true, 'AbortSignal cancels hanging raw WS sibling promptly');
+    await new Promise((r) => setTimeout(r, 80));
+    assert.equal(abortedHangSocketClosed, true, 'Aborted raw WS socket is destroyed cleanly');
+
+    await controller.stop();
+  } finally {
+    globalThis.WebSocket = origWebSocket;
+    for (const sock of upgradeSockets) {
+      try {
+        sock.destroy();
+      } catch {}
+    }
+    cdpServer.closeAllConnections?.();
+    await new Promise((r) => cdpServer.close(r));
+    fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });

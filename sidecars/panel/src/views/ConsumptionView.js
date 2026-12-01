@@ -608,6 +608,7 @@ export const ConsumptionView = defineComponent({
       return [
         { value: 'cost', label: t('cons.topConvsSortCost') },
         { value: 'tokens', label: t('cons.topConvsSortTokens') },
+        { value: 'recent', label: t('cons.topConvsSortRecent') },
       ];
     }
 
@@ -644,7 +645,7 @@ export const ConsumptionView = defineComponent({
       modelValue: topConvsSortBy,
       options: getTopConvsSortOptions(),
       onUpdateModelValue: (nextSort) => {
-        if (nextSort !== 'cost' && nextSort !== 'tokens') return;
+        if (nextSort !== 'cost' && nextSort !== 'tokens' && nextSort !== 'recent') return;
         topConvsSortBy = nextSort;
         topConvsSortSwitch.setValue(nextSort);
         if (latestSlice) {
@@ -1127,6 +1128,7 @@ export const ConsumptionView = defineComponent({
         modelsSortBy,
         cons.topConversations,
         topConvsSortBy,
+        slice.activeCascadeId,
         cons.sourcesBreakdown,
         monthlyYear,
         currentMonthIdx,
@@ -1280,6 +1282,7 @@ export const ConsumptionView = defineComponent({
       };
       const modelsCurrencySig = `${modelsTotalsCtx.displayCurrency}|${slice.fxStatus?.source || 'builtin'}|${Number(slice.fxStatus?.fetchedAtMs || 0)}`;
 
+      const activeCidLower = String(slice.activeCascadeId || '').trim().toLowerCase();
       const rawTopConvs = Array.isArray(cons.topConversations) ? cons.topConversations : [];
       const allTopConvMergedModels = [];
       const topConvsWithModels = rawTopConvs.map((c) => {
@@ -1287,7 +1290,13 @@ export const ConsumptionView = defineComponent({
         for (const m of mergedModels) {
           allTopConvMergedModels.push(m);
         }
-        return { ...c, mergedModels };
+        return {
+          ...c,
+          isCurrent: Boolean(
+            activeCidLower && String(c.cascadeId || '').toLowerCase() === activeCidLower
+          ),
+          mergedModels,
+        };
       });
 
       const rawTopWorkspaces = Array.isArray(cons.topWorkspaces) ? cons.topWorkspaces : [];
@@ -1416,16 +1425,21 @@ export const ConsumptionView = defineComponent({
       });
 
       // 3. 同步统一排行卡片（分段切换「模型排行 | 项目排行 | 会话排行」及对应排序控制）
-      const sortedTopConvs = [...topConvsWithModels].sort((a, b) =>
-        topConvsSortBy === 'tokens'
-          ? (b.totalTokens || 0) - (a.totalTokens || 0) || (b.costUsd || 0) - (a.costUsd || 0)
-          : (b.costUsd || 0) - (a.costUsd || 0) || (b.totalTokens || 0) - (a.totalTokens || 0)
-      );
-      const sortedTopWorkspaces = [...topWorkspacesWithModels].sort((a, b) =>
-        topConvsSortBy === 'tokens'
-          ? (b.totalTokens || 0) - (a.totalTokens || 0) || (b.costUsd || 0) - (a.costUsd || 0)
-          : (b.costUsd || 0) - (a.costUsd || 0) || (b.totalTokens || 0) - (a.totalTokens || 0)
-      );
+      const sortRankingItem = (a, b) => {
+        if (topConvsSortBy === 'recent') {
+          return (
+            (b.lastTimestampMs || 0) - (a.lastTimestampMs || 0) ||
+            (b.costUsd || 0) - (a.costUsd || 0) ||
+            (b.totalTokens || 0) - (a.totalTokens || 0)
+          );
+        }
+        if (topConvsSortBy === 'tokens') {
+          return (b.totalTokens || 0) - (a.totalTokens || 0) || (b.costUsd || 0) - (a.costUsd || 0);
+        }
+        return (b.costUsd || 0) - (a.costUsd || 0) || (b.totalTokens || 0) - (a.totalTokens || 0);
+      };
+      const sortedTopConvs = [...topConvsWithModels].sort(sortRankingItem);
+      const sortedTopWorkspaces = [...topWorkspacesWithModels].sort(sortRankingItem);
       if (activeRankingTab === 'workspaces' && sortedTopWorkspaces.length === 0) {
         activeRankingTab = 'models';
       }
@@ -1515,7 +1529,7 @@ export const ConsumptionView = defineComponent({
               return `${m.displayText}:${m.totalTokens}:${m.inputTokens || 0}:${m.cacheReadTokens || 0}:${m.thinkingTokens || 0}:${m.responseTokens || 0}:${m.calls}:${modelColorMap.get(seed) || ''}`;
             })
             .join('|');
-          return `${localeSig}:${topConvsSortBy}:${c.cascadeId}:${c.title}:${c.totalTokens}:${c.inputTokens || 0}:${c.cacheReadTokens || 0}:${c.thinkingTokens || 0}:${c.responseTokens || 0}:${c.costUsd}:${c.unpricedCalls}:${c.calls}:${c.cacheHitPct}:${c.sourceName}:${c.canJump ? 1 : 0}:${topConvsBaseTokens}:${topConvsBaseCost.toFixed(4)}:${modelsSig}`;
+          return `${localeSig}:${topConvsSortBy}:${c.cascadeId}:${c.isCurrent ? 1 : 0}:${c.lastTimestampMs || 0}:${c.title}:${c.totalTokens}:${c.inputTokens || 0}:${c.cacheReadTokens || 0}:${c.thinkingTokens || 0}:${c.responseTokens || 0}:${c.costUsd}:${c.unpricedCalls}:${c.calls}:${c.cacheHitPct}:${c.sourceName}:${c.canJump ? 1 : 0}:${topConvsBaseTokens}:${topConvsBaseCost.toFixed(4)}:${modelsSig}`;
         },
         createRow: createTopConversationRow,
         updateRow: (refs, c) =>
@@ -1540,7 +1554,7 @@ export const ConsumptionView = defineComponent({
               return `${m.displayText}:${m.totalTokens}:${m.inputTokens || 0}:${m.cacheReadTokens || 0}:${m.thinkingTokens || 0}:${m.responseTokens || 0}:${m.calls}:${modelColorMap.get(seed) || ''}`;
             })
             .join('|');
-          return `${localeSig}:${topConvsSortBy}:${w.workspaceKey}:${w.label}:${w.sessionCount}:${w.totalTokens}:${w.inputTokens || 0}:${w.cacheReadTokens || 0}:${w.thinkingTokens || 0}:${w.responseTokens || 0}:${w.costUsd}:${w.unpricedCalls}:${w.calls}:${w.cacheHitPct}:${w.latestCascadeId}:${w.canJump ? 1 : 0}:${topWsBaseTokens}:${topWsBaseCost.toFixed(4)}:${modelsSig}`;
+          return `${localeSig}:${topConvsSortBy}:${w.workspaceKey}:${w.lastTimestampMs || 0}:${w.label}:${w.sessionCount}:${w.totalTokens}:${w.inputTokens || 0}:${w.cacheReadTokens || 0}:${w.thinkingTokens || 0}:${w.responseTokens || 0}:${w.costUsd}:${w.unpricedCalls}:${w.calls}:${w.cacheHitPct}:${w.latestCascadeId}:${w.canJump ? 1 : 0}:${topWsBaseTokens}:${topWsBaseCost.toFixed(4)}:${modelsSig}`;
         },
         createRow: createTopConversationRow,
         updateRow: (refs, w) =>
@@ -1690,6 +1704,7 @@ export const ConsumptionView = defineComponent({
         displayCurrency: normalizeDisplayCurrency(st.telemetry?.settings?.displayCurrency),
         fxStatus: st.telemetry?.fxStatus || null,
         isRemote: Boolean(st.telemetry?.endpoint?.isRemote),
+        activeCascadeId: st.telemetry?.activeConversation?.cascadeId || '',
         safetyMonitor: st.telemetry?.safetyMonitor || null,
       }),
       (slice) => {

@@ -979,6 +979,43 @@
   padding: 0 7px;
 }
 
+.cons-conv-current-tag {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 6px;
+  padding: 0 5px;
+  height: 16px;
+  border-radius: var(--radius-xs);
+  background: var(--accent-primary-soft);
+  border: 1px solid var(--accent-primary-border);
+  color: var(--accent-primary);
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.cons-conv-current-tag[hidden] {
+  display: none !important;
+}
+
+[data-modern-ui="true"] .cons-conv-current-tag {
+  border: none;
+  border-radius: var(--radius-pill);
+  padding: 0 7px;
+}
+
+.cons-top-conv-time {
+  margin-right: 4px;
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+}
+
+.cons-top-conv-time[hidden] {
+  display: none !important;
+}
+
 .cons-item-foot {
   display: flex;
   align-items: center;

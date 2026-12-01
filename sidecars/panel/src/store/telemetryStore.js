@@ -334,6 +334,7 @@ function recordConversationViewToCache(payload) {
     cascadeId: active.cascadeId,
     activeConversation: active,
     activePool: payload.quotas?.activePool || null,
+    sessionUsed: payload.quotas?.sessionUsed || null,
     weekly: payload.quotas?.weekly || null,
     sessionConsumption: payload.consumption?.session || null,
     sessionPresets:
@@ -387,10 +388,11 @@ function applyConversationSliceToTelemetry(baseTelemetry, slice) {
   const activeCidLower = String(slice.activeConversation.cascadeId || '').toLowerCase();
   const prevQuotas = baseTelemetry.quotas || {};
   const nextQuotas =
-    slice.activePool || slice.weekly
+    slice.activePool || slice.weekly || slice.sessionUsed
       ? {
           ...prevQuotas,
           ...(slice.activePool ? { activePool: slice.activePool } : {}),
+          ...(slice.sessionUsed ? { sessionUsed: slice.sessionUsed } : {}),
           ...(slice.weekly ? { weekly: slice.weekly } : {}),
         }
       : prevQuotas;
@@ -1494,6 +1496,40 @@ export function isEquivalentTelemetry(prev, next) {
     return false;
   }
 
+  const pSU = prev.quotas?.sessionUsed || null;
+  const nSU = next.quotas?.sessionUsed || null;
+  if (
+    (pSU?.cascadeId || null) !== (nSU?.cascadeId || null) ||
+    (pSU?.totalCalls || 0) !== (nSU?.totalCalls || 0) ||
+    (pSU?.totalTokens || 0) !== (nSU?.totalTokens || 0) ||
+    (pSU?.totalCostUsd || 0) !== (nSU?.totalCostUsd || 0) ||
+    (pSU?.unknownPoolCalls || 0) !== (nSU?.unknownPoolCalls || 0)
+  ) {
+    return false;
+  }
+  const pSUPools = pSU?.pools || [];
+  const nSUPools = nSU?.pools || [];
+  if (pSUPools.length !== nSUPools.length) return false;
+  for (let i = 0; i < pSUPools.length; i++) {
+    const a = pSUPools[i];
+    const b = nSUPools[i];
+    if (
+      a?.poolKey !== b?.poolKey ||
+      a?.calls !== b?.calls ||
+      a?.totalTokens !== b?.totalTokens ||
+      a?.used5hPct !== b?.used5hPct ||
+      a?.source5h !== b?.source5h ||
+      a?.win5hTokens !== b?.win5hTokens ||
+      a?.win5hCalls !== b?.win5hCalls ||
+      a?.usedWeeklyPct !== b?.usedWeeklyPct ||
+      a?.sourceWeekly !== b?.sourceWeekly ||
+      a?.winWeeklyTokens !== b?.winWeeklyTokens ||
+      a?.winWeeklyCalls !== b?.winWeeklyCalls
+    ) {
+      return false;
+    }
+  }
+
   const pConvs = prev.conversations || [];
   const nConvs = next.conversations || [];
   if (pConvs.length !== nConvs.length) return false;
@@ -2059,6 +2095,7 @@ export async function selectConversation(
         const mergedTelemetry = applyConversationSliceToTelemetry(baseTelemetry, {
           activeConversation: active,
           activePool: payload.quotas?.activePool || null,
+          sessionUsed: payload.quotas?.sessionUsed || null,
           weekly: payload.quotas?.weekly || null,
           sessionConsumption: payload.consumption?.session || null,
           sessionPresets: payload.consumption?.sessionPresets || null,

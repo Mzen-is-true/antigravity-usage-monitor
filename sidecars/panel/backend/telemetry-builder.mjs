@@ -52,7 +52,8 @@ import {
 } from './model-pricing.mjs';
 import { getCloudStatus, getPricingPhaseEpoch, pricingCatalogRevision } from './pricing-catalog.mjs';
 import { getFxStatus } from './fx-rates.mjs';
-import { buildOfficialQuotaPools } from './quota-pools.mjs';
+import { POOL_PRIORITY_ORDER, buildOfficialQuotaPools } from './quota-pools.mjs';
+import { updateLedgerAndBuildSessionUsedQuota } from './quota-ledger.mjs';
 import { recordAccountQuotaSnapshot } from './account-quota-history.mjs';
 import {
   SM_DAY_MS,
@@ -81,7 +82,6 @@ const MAX_CONVERSATION_ASSEMBLY_CACHE = 4;
 const MAX_CONVERSATION_ASSEMBLY_TOTAL_STEPS = 4000;
 const MAX_TELEMETRY_SNAPSHOT_ENDPOINTS = 8;
 const CLI_STATUS_SNAPSHOT_HEARTBEAT_MS = 8000;
-const POOL_PRIORITY_ORDER = ['Gemini', 'Argon', 'Carbon', 'Claude & GPT'];
 const inFlightTelemetrySources = new Map();
 const trajectoryModelFacts = new WeakMap();
 const conversationAssemblyCache = new Map();
@@ -2284,6 +2284,19 @@ export async function buildTelemetryPayloadInternal(
     nowMs,
   });
 
+  const sessionUsedQuota = updateLedgerAndBuildSessionUsedQuota({
+    endpoint,
+    endpointId,
+    activeCascadeId,
+    activeFamilyCascadeIds,
+    currentAccountName: accountScope,
+    quotaPoolsMap,
+    officialQuotaInfo,
+    dynamicModelMap,
+    resolveStepModel,
+    nowMs,
+  });
+
   // 6. 组装当前活跃配额池与每周限额视图数据
   const { activePoolQuota, weeklyQuota } = buildActivePoolAndWeeklyQuotas({
     activePoolKey,
@@ -2815,6 +2828,7 @@ export async function buildTelemetryPayloadInternal(
       },
       activePool: activePoolQuota,
       pools: sortedQuotaPools,
+      sessionUsed: sessionUsedQuota,
       weekly: weeklyQuota,
       weeklyCapacityEstimate,
     },
@@ -2847,6 +2861,7 @@ export async function buildTelemetryPayloadInternal(
         uiBundleVersion: finalPayload.uiBundleVersion,
         account: finalPayload.account,
         quotas: {
+          sessionUsed: finalPayload.quotas?.sessionUsed || null,
           weeklyCapacityEstimate: finalPayload.quotas?.weeklyCapacityEstimate || null,
         },
       },
@@ -3030,6 +3045,19 @@ function tryBuildFastConversationPayload(requestedConvId, filterOpts = {}) {
     endpoint,
   });
 
+  const fastSessionUsedQuota = updateLedgerAndBuildSessionUsedQuota({
+    endpoint,
+    endpointId,
+    activeCascadeId,
+    activeFamilyCascadeIds,
+    currentAccountName: snap.aggContext.currentAccountName,
+    quotaPoolsMap: snap.quotaContext.quotaPoolsMap,
+    officialQuotaInfo: { fromCache: true },
+    dynamicModelMap: snap.aggContext.modelInputs?.dynamicModelMap || new Map(),
+    resolveStepModel: snap.aggContext.resolveStepModel,
+    nowMs: Date.now(),
+  });
+
   return {
     scope: 'conversation',
     timestamp: new Date().toISOString(),
@@ -3040,6 +3068,7 @@ function tryBuildFastConversationPayload(requestedConvId, filterOpts = {}) {
     activeConversation,
     quotas: {
       activePool: activePoolQuota,
+      sessionUsed: fastSessionUsedQuota,
       weekly: weeklyQuota,
       weeklyCapacityEstimate: snap.basePayload.quotas?.weeklyCapacityEstimate || null,
     },

@@ -717,11 +717,22 @@ export function createConsumptionBreakdownRowBuilders({
     patchClasses(refs.hoverZoneEl, { 'is-interactive': Boolean(refs.rowState.hoverPayload) });
   }
 
+  function formatConvActivityTime(ms) {
+    const num = Number(ms || 0);
+    if (!Number.isFinite(num) || num <= 0) return '';
+    const d = new Date(num);
+    if (Number.isNaN(d.getTime())) return '';
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
   function createTopConversationRow() {
     const titleTextEl = h('span', { className: 'cons-row-title-text' });
+    const currentBadgeEl = h('span', { className: 'cons-conv-current-tag', hidden: true });
     const wsBadgeEl = h('span', { className: 'cons-ws-sessions-tag text-mono', hidden: true });
     const titleEl = h('strong', { className: 'cons-row-title cons-top-conv-title' }, [
       titleTextEl,
+      currentBadgeEl,
       wsBadgeEl,
     ]);
     const pctBadge = h('span', { className: 'cons-share-pill text-mono', text: '0%' });
@@ -734,6 +745,7 @@ export function createConsumptionBreakdownRowBuilders({
     const topModelsEl = h('div', { className: 'cons-source-top-models', hidden: true });
 
     const fallbackMetaEl = h('span', { className: 'cons-top-conv-meta', hidden: true });
+    const recentTimeEl = h('span', { className: 'cons-top-conv-time text-mono', hidden: true });
     const callsLbl = h('span', { text: t('cons.footCalls') });
     const callsVal = h('strong', { className: 'text-mono' });
 
@@ -742,7 +754,11 @@ export function createConsumptionBreakdownRowBuilders({
       h('div', { className: 'cons-item-foot cons-source-foot' }, [
         topModelsEl,
         fallbackMetaEl,
-        h('span', { className: 'legend-left cons-calls-stat' }, [callsLbl, callsVal]),
+        h('span', { className: 'legend-left cons-calls-stat' }, [
+          recentTimeEl,
+          callsLbl,
+          callsVal,
+        ]),
       ]),
     ]);
     attachUnifiedHoverZone(hoverZoneEl, [barHitEl, topModelsEl], rowState);
@@ -772,6 +788,7 @@ export function createConsumptionBreakdownRowBuilders({
         rowEl,
         titleEl,
         titleTextEl,
+        currentBadgeEl,
         wsBadgeEl,
         pctBadge,
         totalTokEl,
@@ -781,6 +798,7 @@ export function createConsumptionBreakdownRowBuilders({
         trackEl,
         topModelsEl,
         fallbackMetaEl,
+        recentTimeEl,
         callsLbl,
         callsVal,
         rowState,
@@ -813,6 +831,13 @@ export function createConsumptionBreakdownRowBuilders({
       refs.rowState.canJump ? `${baseTip} — ${t('cons.topConvJumpTip')}` : baseTip
     );
     patchText(refs.titleTextEl, title);
+    if (refs.currentBadgeEl) {
+      const showCurrent = !isWorkspaceRow && Boolean(item.isCurrent);
+      patchAttr(refs.currentBadgeEl, 'hidden', !showCurrent);
+      if (showCurrent) {
+        patchText(refs.currentBadgeEl, t('cons.convCurrentBadge'));
+      }
+    }
     if (refs.wsBadgeEl) {
       const showWsBadge = isWorkspaceRow && Number(item.sessionCount || 0) > 0;
       patchAttr(refs.wsBadgeEl, 'hidden', !showWsBadge);
@@ -832,7 +857,7 @@ export function createConsumptionBreakdownRowBuilders({
 
     const tokBase = Number(bases?.tokens || 0);
     const costBase = Number(bases?.cost || 0);
-    const useCostBasis = sortMode === 'cost' && costBase > 0;
+    const useCostBasis = sortMode !== 'tokens' && costBase > 0;
     const share = useCostBasis
       ? +((costVal / costBase) * 100).toFixed(1)
       : tokBase > 0
@@ -855,6 +880,14 @@ export function createConsumptionBreakdownRowBuilders({
       patchText(refs.costEl, costText);
     }
     patchText(refs.callsVal, String(callsCount));
+    if (refs.recentTimeEl) {
+      const recentStr =
+        sortMode === 'recent' ? formatConvActivityTime(item.lastTimestampMs) : '';
+      patchAttr(refs.recentTimeEl, 'hidden', !recentStr);
+      if (recentStr) {
+        patchText(refs.recentTimeEl, `${recentStr} ·`);
+      }
+    }
 
     const convModels = Array.isArray(item.mergedModels) ? item.mergedModels : [];
     const partitioned = partitionModelSegments(convModels, modelColorMap, {

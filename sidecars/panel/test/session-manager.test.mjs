@@ -1240,6 +1240,7 @@ test('SessionManagerCard wide split-view avoids duplicate DOM rows and callSessi
   const prevDoc = globalThis.document;
   const prevWin = globalThis.window;
   const prevFetch = globalThis.fetch;
+  const isolatedGeminiDir = mkdtempSync(join(tmpdir(), 'ag-smgr-409-'));
   const { document: doc } = createMockDom();
   globalThis.document = doc;
 
@@ -1255,6 +1256,7 @@ test('SessionManagerCard wide split-view avoids duplicate DOM rows and callSessi
     }
     const out = await dispatchBridgeApiRequest(pathname, method, body, {
       sessionOptions: {
+        geminiDir: isolatedGeminiDir,
         runningClientsOverride: { desktop: true, cli: false, ide_legacy: false, checked: true },
       },
     });
@@ -1337,6 +1339,7 @@ test('SessionManagerCard wide split-view avoids duplicate DOM rows and callSessi
     globalThis.document = prevDoc;
     globalThis.window = prevWin;
     globalThis.fetch = prevFetch;
+    rmSync(isolatedGeminiDir, { recursive: true, force: true });
   }
 });
 
