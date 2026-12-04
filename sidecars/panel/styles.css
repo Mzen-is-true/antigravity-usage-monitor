@@ -92,7 +92,7 @@
   --quota-reserved: hsl(262 76% 58%);
   --quota-reserved-soft: color-mix(in srgb, var(--quota-reserved) 13%, transparent);
   --quota-reserved-border: color-mix(in srgb, var(--quota-reserved) 34%, transparent);
-  --quota-safety: hsl(33 84% 48%);
+  --quota-safety: var(--accent-primary);
 
   
   --ctx-assistant: hsl(215 62% 52%);
@@ -146,7 +146,6 @@
 :host([data-color-scheme="dark"]),
 [data-color-scheme="dark"] {
   --quota-reserved: hsl(264 86% 72%);
-  --quota-safety: hsl(34 86% 60%);
   --ctx-assistant: hsl(216 30% 58%);
   --ctx-tool-results: hsl(168 72% 54%);
   --ctx-user-input: hsl(258 86% 73%);
@@ -3692,12 +3691,24 @@ html[data-standalone="true"] .app-shell {
 .progress-fill-safety {
   height: 100%;
   width: var(--safety-w, 0%);
-  background: var(--quota-safety);
+  background: repeating-linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--quota-safety) 92%, transparent) 0 2px,
+    color-mix(in srgb, var(--quota-safety) 16%, transparent) 2px 4px
+  );
   transition:
     width var(--dur-normal) var(--ease-fast),
     margin-left var(--dur-fast) var(--ease-fast);
   flex-shrink: 0;
   order: 2;
+}
+
+.progress-fill.tone-warn ~ .progress-fill-safety {
+  --quota-safety: var(--metric-warn);
+}
+
+.progress-fill.tone-danger ~ .progress-fill-safety {
+  --quota-safety: var(--metric-danger);
 }
 
 .progress-fill-safety.is-active {
@@ -3786,6 +3797,7 @@ html[data-standalone="true"] .app-shell {
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  line-height: 1.2;
   white-space: nowrap;
 }
 
@@ -3796,8 +3808,9 @@ html[data-standalone="true"] .app-shell {
 .quota-legend-line {
   display: inline-block;
   width: 14px;
-  height: 2px;
-  border-radius: 1px;
+  height: 4px;
+  border-radius: 1.5px;
+  transform: translateY(-1px);
   flex-shrink: 0;
 }
 
@@ -3806,18 +3819,22 @@ html[data-standalone="true"] .app-shell {
 }
 
 .quota-legend-line.is-safety {
-  background: var(--quota-safety);
+  background: repeating-linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--quota-safety) 92%, transparent) 0 2px,
+    transparent 2px 4px
+  );
 }
 
 .quota-legend-line.is-external {
-  background: color-mix(in srgb, var(--accent-primary) 44%, transparent);
+  background: color-mix(in srgb, var(--accent-primary) 34%, transparent);
 }
 
 .quota-legend-line.is-reserved {
   background: repeating-linear-gradient(
-    90deg,
-    var(--quota-reserved) 0 4px,
-    transparent 4px 6.5px
+    -45deg,
+    color-mix(in srgb, var(--quota-reserved) 78%, transparent) 0 2px,
+    color-mix(in srgb, var(--quota-reserved) 24%, transparent) 2px 4.5px
   );
 }
 

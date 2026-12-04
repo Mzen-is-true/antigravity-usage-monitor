@@ -97,7 +97,7 @@
   --quota-reserved: hsl(262 76% 58%);
   --quota-reserved-soft: color-mix(in srgb, var(--quota-reserved) 13%, transparent);
   --quota-reserved-border: color-mix(in srgb, var(--quota-reserved) 34%, transparent);
-  --quota-safety: hsl(33 84% 48%);
+  --quota-safety: var(--accent-primary);
 
   /* Context Window 10-Channel Palette */
   --ctx-assistant: hsl(215 62% 52%);
@@ -151,7 +151,6 @@
 :host([data-color-scheme="dark"]),
 [data-color-scheme="dark"] {
   --quota-reserved: hsl(264 86% 72%);
-  --quota-safety: hsl(34 86% 60%);
   --ctx-assistant: hsl(216 30% 58%);
   --ctx-tool-results: hsl(168 72% 54%);
   --ctx-user-input: hsl(258 86% 73%);
