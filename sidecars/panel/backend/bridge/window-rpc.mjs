@@ -732,7 +732,7 @@ export function registerClassifiedEndpoints({
                 onDisposeKey: 'ide-ssh',
                 onDispose: createIdeSshDisposeCallback(cls.stableHostKey),
                 label: `${cls.hostLabel} (CLI)`,
-                stableHostKey: `ssh-cli:${cls.stableHostKey}`,
+                stableHostKey: `${cls.isIdeRemoteWsl ? 'wsl-cli' : 'ssh-cli'}:${cls.stableHostKey}`,
               });
             } else {
               target.skipOverlayInjection = true;

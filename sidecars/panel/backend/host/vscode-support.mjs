@@ -17,6 +17,8 @@ const VSCODE_ANTIGRAVITY_EXT_RE = /^google\.google-antigravity(?:[-.@]|$)/i;
 
 const VSCODE_REMOTE_SSH_EXT_RE = /^ms-vscode-remote\.remote-ssh(?:[-.@]|$)/i;
 
+const VSCODE_REMOTE_WSL_EXT_RE = /^ms-vscode-remote\.remote-wsl(?:[-.@]|$)/i;
+
 const DEFAULT_LOCAL_SUPPORT_CACHE_TTL_MS = 15_000;
 
 export const VSCODE_HOST_VARIANTS = Object.freeze([
@@ -72,6 +74,18 @@ export function hasVsCodeAntigravityExtension(vsCodeUserRoot, fsOps = null, env 
  */
 export function hasVsCodeRemoteSshExtension(vsCodeUserRoot, fsOps = null, env = null) {
   return hasExtensionMatching(vsCodeUserRoot, VSCODE_REMOTE_SSH_EXT_RE, fsOps, env);
+}
+
+/**
+ * 检查指定的 VS Code 用户配置目录下是否安装了 Remote - WSL 扩展。
+ *
+ * @param {string} vsCodeUserRoot
+ * @param {{ readdirFn?: typeof readdirSync }|null} [fsOps=null]
+ * @param {Record<string, string|undefined>|null} [env=null]
+ * @returns {boolean}
+ */
+export function hasVsCodeRemoteWslExtension(vsCodeUserRoot, fsOps = null, env = null) {
+  return hasExtensionMatching(vsCodeUserRoot, VSCODE_REMOTE_WSL_EXT_RE, fsOps, env);
 }
 
 /**
@@ -244,6 +258,13 @@ export function hasVsCodeAntigravitySupport(
     return true;
   }
   if (enableRemoteSsh && hasVsCodeRemoteSshExtension(vsCodeUserRoot, fsOps, env)) {
+    return true;
+  }
+  if (
+    enableRemoteSsh &&
+    platform === 'win32' &&
+    hasVsCodeRemoteWslExtension(vsCodeUserRoot, fsOps, env)
+  ) {
     return true;
   }
   if (hasLocalAgyCliPlugin(env, homeDir, fsOps, platform)) {

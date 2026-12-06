@@ -386,23 +386,26 @@ test('VS Code bridge classification exposes ideFolderUri and overlay-sync falls 
   assert.equal(localCls.isRemote, false);
   assert.equal(localCls.ideFolderUri, 'file:///Users/dev/my-repo');
 
-  const wslTarget = {
+  const devContainerTarget = {
     isIdeWorkbench: true,
     isVsCodeHost: true,
     vsCodeVariant: 'stable',
     url: localVsCodeUrl,
-    title: 'my-repo [WSL: Ubuntu] - Visual Studio Code',
-    webSocketDebuggerUrl: 'ws://127.0.0.1:9333/devtools/page/wsl-1',
+    title: 'my-repo [Dev Container: node] - Visual Studio Code',
+    webSocketDebuggerUrl: 'ws://127.0.0.1:9333/devtools/page/dc-1',
     ideChatTargets: [],
   };
-  const wslCls = classifyWindowTargetEndpoint({
-    target: wslTarget,
-    probedInfo: { ideRemoteAuthority: 'wsl+Ubuntu', ideFolderUri: 'vscode-remote://wsl+Ubuntu/home/dev/my-repo' },
+  const devContainerCls = classifyWindowTargetEndpoint({
+    target: devContainerTarget,
+    probedInfo: {
+      ideRemoteAuthority: 'dev-container+7b2270617468223a222f617070227d',
+      ideFolderUri: 'vscode-remote://dev-container+7b2270617468223a222f617070227d/workspace',
+    },
     defaultHubOrigin: 'http://127.0.0.1:42100',
     enableRemoteSsh: true,
   });
-  assert.equal(wslCls.isRemote, false);
-  assert.equal(wslCls.isNonSshRemote, true);
+  assert.equal(devContainerCls.isRemote, false);
+  assert.equal(devContainerCls.isNonSshRemote, true);
 
   registerClassifiedEndpoints({
     attachmentState: {},
@@ -410,7 +413,7 @@ test('VS Code bridge classification exposes ideFolderUri and overlay-sync falls 
     ideSshCoordinator: { disposeHost: () => {} },
     classifiedTargets: [
       { target: localTarget, wsUrl: localTarget.webSocketDebuggerUrl, cls: localCls, disabledSshRemote: false },
-      { target: wslTarget, wsUrl: wslTarget.webSocketDebuggerUrl, cls: wslCls, disabledSshRemote: false },
+      { target: devContainerTarget, wsUrl: devContainerTarget.webSocketDebuggerUrl, cls: devContainerCls, disabledSshRemote: false },
     ],
     probedByWsUrl: new Map(),
     defaultHubPort: 42100,
@@ -426,8 +429,8 @@ test('VS Code bridge classification exposes ideFolderUri and overlay-sync falls 
   assert.equal(localTarget.isNonSshRemote, false);
   assert.equal(localTarget.forceTopbarMode, true);
   assert.equal(localTarget.skipOverlayInjection, false);
-  assert.equal(wslTarget.isNonSshRemote, true);
-  assert.equal(wslTarget.skipOverlayInjection, true);
+  assert.equal(devContainerTarget.isNonSshRemote, true);
+  assert.equal(devContainerTarget.skipOverlayInjection, true);
 
   // 验证 overlay-sync 在无活跃聊天会话时回退到本地 CLI 工作区会话，且保持 LOCAL_ENDPOINT_ID
   const cliMatchedCid = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';

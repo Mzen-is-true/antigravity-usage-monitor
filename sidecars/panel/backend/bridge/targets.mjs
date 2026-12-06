@@ -5,7 +5,7 @@ import { getAntigravityDevToolsPortPaths } from '../core/paths.mjs';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { LOCAL_ENDPOINT_ID, detectVsCodeVariantFromUrl, isVsCodeHostUrl } from '../../shared/window-bridge-protocol.mjs';
-import { parseIdeRemoteAuthority } from '../../shared/workspace-uri.mjs';
+import { parseIdeRemoteAuthority, parseIdeWslAuthority } from '../../shared/workspace-uri.mjs';
 import { normalizeEnableRemoteSshTelemetry } from '../settings/schema.mjs';
 import { resolveVsCodeDevToolsPortCandidates } from '../host/vscode-support.mjs';
 import { lsRuntimeEndpoint } from '../core/environment.mjs';
@@ -450,9 +450,9 @@ export function extractRemoteHostMetadata(appConfig, title = '') {
 }
 
 const NON_SSH_IDE_REMOTE_PREFIX_RE =
-  /^(?:vscode-remote:\/\/)?(?:wsl|dev-container|attached-container|codespaces|tunnel|k8s-container)\+/i;
+  /^(?:vscode-remote:\/\/)?(?:dev-container|attached-container|codespaces|tunnel|k8s-container)\+/i;
 const NON_SSH_IDE_TITLE_BADGE_RE =
-  /\[(?:WSL|Dev Container|Container|Codespaces|Tunnel):\s*[^\]\r\n]+\]/i;
+  /\[(?:Dev Container|Container|Codespaces|Tunnel):\s*[^\]\r\n]+\]/i;
 
 /**
  * 从 Antigravity IDE `workbench.html?config=...` 静态 URL 中提取远端权威域标识（无需等待 CDP 执行）。
@@ -624,6 +624,7 @@ export function classifyWindowTargetEndpoint({
   confirmedLocalPorts = null,
   enableRemoteSsh = true,
   desktopSshWindows = null,
+  platform = process.platform,
 }) {
   if (!target) {
     return { isRemote: false, endpointId: LOCAL_ENDPOINT_ID, label: '', origin: '', csrfToken: '' };
@@ -654,6 +655,30 @@ export function classifyWindowTargetEndpoint({
           csrfToken: '',
         };
       }
+      const parsedWsl = parseIdeWslAuthority(cand);
+      if (parsedWsl.isWslRemote) {
+        if (platform !== 'win32' || !enableRemoteSsh) {
+          return {
+            isRemote: false,
+            isNonSshRemote: true,
+            endpointId: LOCAL_ENDPOINT_ID,
+            label: '',
+            origin: '',
+            csrfToken: '',
+          };
+        }
+        return {
+          isRemote: true,
+          isIdeRemoteSsh: true,
+          isIdeRemoteWsl: true,
+          parsedIdeAuthority: parsedWsl,
+          origin: '',
+          originPort: 0,
+          csrfToken: '',
+          stableHostKey: parsedWsl.stableHostKey,
+          hostLabel: parsedWsl.displayLabel,
+        };
+      }
       if (!enableRemoteSsh) continue;
       const parsedAuth = parseIdeRemoteAuthority(cand);
       if (parsedAuth.isSshRemote) {
@@ -671,6 +696,45 @@ export function classifyWindowTargetEndpoint({
     }
 
     if (NON_SSH_IDE_TITLE_BADGE_RE.test(ideTitle)) {
+      return {
+        isRemote: false,
+        isNonSshRemote: true,
+        endpointId: LOCAL_ENDPOINT_ID,
+        label: '',
+        origin: '',
+        csrfToken: '',
+      };
+    }
+
+    const wslTitleMatch = ideTitle.match(/\[WSL:\s*([^\]\r\n]+)\]/i);
+    if (wslTitleMatch && wslTitleMatch[1]) {
+      const parsedWslFromTitle = parseIdeWslAuthority(`wsl+${wslTitleMatch[1].trim()}`);
+      if (parsedWslFromTitle.isWslRemote) {
+        if (platform !== 'win32' || !enableRemoteSsh) {
+          return {
+            isRemote: false,
+            isNonSshRemote: true,
+            endpointId: LOCAL_ENDPOINT_ID,
+            label: '',
+            origin: '',
+            csrfToken: '',
+          };
+        }
+        return {
+          isRemote: true,
+          isIdeRemoteSsh: true,
+          isIdeRemoteWsl: true,
+          parsedIdeAuthority: parsedWslFromTitle,
+          origin: '',
+          originPort: 0,
+          csrfToken: '',
+          stableHostKey: parsedWslFromTitle.stableHostKey,
+          hostLabel: parsedWslFromTitle.displayLabel,
+        };
+      }
+    }
+
+    if (primaryChat?.remoteKind === 'wsl') {
       return {
         isRemote: false,
         isNonSshRemote: true,

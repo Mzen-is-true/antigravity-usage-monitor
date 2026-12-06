@@ -3,6 +3,7 @@
 import {
   IDE_SSH_REMOTE_PROBE_SH,
   buildSshProbeCommandArgs,
+  buildWslProbeCommandArgs,
   defaultHandshakeLsOrigin,
   defaultOpenLoopbackSshTunnel,
   getIdeSshNodeDeps,
@@ -70,6 +71,39 @@ export function createIdeRemoteSshCoordinator(options = {}) {
         if (child?.stdin) {
           child.stdin.on('error', () => {
             // 忽略远端提前关闭管道导致的 EPIPE
+          });
+          child.stdin.end(`${IDE_SSH_REMOTE_PROBE_SH}\n`);
+        }
+      });
+    });
+
+  const execWslProbe =
+    options.execWslProbeFn ||
+    (async (wslArgs, timeoutMs = 6500) => {
+      const { execFile } = await getIdeSshNodeDeps();
+      if (typeof execFile !== 'function') {
+        throw new Error('child_process.execFile unavailable');
+      }
+      return new Promise((resolve, reject) => {
+        const child = execFile(
+          'wsl.exe',
+          wslArgs,
+          {
+            windowsHide: true,
+            timeout: timeoutMs,
+            maxBuffer: 512 * 1024,
+          },
+          (err, stdout) => {
+            if (err) {
+              reject(err);
+              return;
+            }
+            resolve(String(stdout || ''));
+          }
+        );
+        if (child?.stdin) {
+          child.stdin.on('error', () => {
+            // 忽略发行版提前关闭管道导致的 EPIPE
           });
           child.stdin.end(`${IDE_SSH_REMOTE_PROBE_SH}\n`);
         }
@@ -183,8 +217,12 @@ export function createIdeRemoteSshCoordinator(options = {}) {
     parsedAuthority,
     forwardedOrigins = [],
     requireCapabilities = false,
+    localHubPorts = null,
+    localHubTokens = null,
   } = {}) {
-    if (!parsedAuthority?.isSshRemote || !parsedAuthority.stableHostKey) {
+    const isSsh = Boolean(parsedAuthority?.isSshRemote);
+    const isWsl = Boolean(parsedAuthority?.isWslRemote && parsedAuthority.distro);
+    if ((!isSsh && !isWsl) || !parsedAuthority?.stableHostKey) {
       return {
         ok: false,
         reason: 'not_ssh_remote',
@@ -194,7 +232,8 @@ export function createIdeRemoteSshCoordinator(options = {}) {
         capabilities: { ...emptyCapabilities },
       };
     }
-    if (lsRuntimeEndpoint.addr === 'test.invalid' && !allowInTest && !options.execSshProbeFn) {
+    const hasCustomProbe = isWsl ? Boolean(options.execWslProbeFn) : Boolean(options.execSshProbeFn);
+    if (lsRuntimeEndpoint.addr === 'test.invalid' && !allowInTest && !hasCustomProbe) {
       return {
         ok: false,
         reason: 'test_sandbox_skipped',
@@ -314,21 +353,25 @@ export function createIdeRemoteSshCoordinator(options = {}) {
         };
       }
 
-      const sshArgs = buildSshProbeCommandArgs(parsedAuthority, 5);
-      if (!sshArgs) {
+      const probeArgs = isWsl
+        ? buildWslProbeCommandArgs(parsedAuthority)
+        : buildSshProbeCommandArgs(parsedAuthority, 5);
+      if (!probeArgs) {
         return {
           ok: false,
           reason: 'invalid_authority',
           baseUrl: '',
           csrfToken: '',
           mode: '',
-          capabilities: { ...st.capabilities },
+          capabilities: { ...emptyCapabilities },
         };
       }
 
       let probeStdout = '';
       try {
-        probeStdout = await execSshProbe(sshArgs, 6500);
+        probeStdout = isWsl
+          ? await execWslProbe(probeArgs, 6500)
+          : await execSshProbe(probeArgs, 6500);
       } catch {
         if (st.disposed) {
           return {
@@ -350,7 +393,7 @@ export function createIdeRemoteSshCoordinator(options = {}) {
         st.resolvedMode = '';
         return {
           ok: false,
-          reason: 'ssh_probe_failed',
+          reason: isWsl ? 'wsl_probe_failed' : 'ssh_probe_failed',
           backoffUntilMs: st.backoffUntilMs,
           baseUrl: cleanForwarded[0] || '',
           csrfToken: '',
@@ -487,6 +530,49 @@ export function createIdeRemoteSshCoordinator(options = {}) {
           }
           triedTunnelKeys.add(dedupeKey);
           tunnelAttempts += 1;
+          if (isWsl) {
+            // WSL2 localhostForwarding 可在 Windows 回环直连，但必须避开本机 Windows Hub 端口冲突与令牌串用
+            const collidesWithLocalHub = Boolean(
+              localHubPorts?.has?.(remotePort) &&
+                (!cand.csrfToken || localHubTokens?.has?.(cand.csrfToken))
+            );
+            if (collidesWithLocalHub) continue;
+            try {
+              const candidateBaseUrl = await handshakeIdeSshTunnel(
+                handshakeFn, remotePort, remotePort, httpsSet, cand.csrfToken
+              );
+              if (candidateBaseUrl) {
+                if (st.disposed) {
+                  return {
+                    ok: false,
+                    reason: 'disposed',
+                    baseUrl: '',
+                    csrfToken: '',
+                    mode: '',
+                    capabilities: { ...st.capabilities },
+                  };
+                }
+                closeHostTunnel(st);
+                st.failCount = 0;
+                st.backoffUntilMs = 0;
+                st.triedForwardedInBackoff.clear();
+                st.resolvedBaseUrl = candidateBaseUrl;
+                st.resolvedCsrfToken = cand.csrfToken;
+                st.resolvedMode = 'wsl-loopback';
+                st.verifiedAtMs = nowFn();
+                return {
+                  ok: true,
+                  baseUrl: candidateBaseUrl,
+                  csrfToken: cand.csrfToken,
+                  mode: 'wsl-loopback',
+                  capabilities: { ...st.capabilities },
+                };
+              }
+            } catch {
+              // 忽略单端口直连握手失败，继续尝试候选端口
+            }
+            continue;
+          }
           let tunnelHandle = null;
           try {
             tunnelHandle = await openTunnelFn({ parsedAuthority, remotePort });

@@ -375,6 +375,23 @@ export function buildSshProbeCommandArgs(parsedAuthority, connectTimeoutSec = 5)
   ];
 }
 
+const IDE_WSL_PROBE_DISTRO_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
+
+/**
+ * 构造防参数注入的 `wsl.exe` 发行版内只读探针命令参数数组。
+ *
+ * @param {{ isWslRemote?: boolean, distro?: string }} parsedAuthority
+ * @returns {string[]|null}
+ */
+export function buildWslProbeCommandArgs(parsedAuthority) {
+  if (!parsedAuthority || parsedAuthority.isWslRemote !== true) return null;
+  const distro = String(parsedAuthority.distro || '').trim();
+  if (!distro || distro.includes('..') || !IDE_WSL_PROBE_DISTRO_RE.test(distro)) {
+    return null;
+  }
+  return ['-d', distro, '--', 'sh', '-s'];
+}
+
 export async function defaultHandshakeLsOrigin(baseUrl, csrfToken, timeoutMs = 1200) {
   const { http, https } = await getIdeSshNodeDeps();
   const parsed = new URL(`${String(baseUrl).replace(/\/+$/, '')}/exa.language_server_pb.LanguageServerService/GetUserStatus`);

@@ -807,6 +807,8 @@ export function createWindowSyncRunner({
             parsedAuthority: group.parsedIdeAuthority,
             forwardedOrigins: Array.from(group.forwardedOrigins),
             requireCapabilities,
+            localHubPorts: localHubInfo?.allPorts || null,
+            localHubTokens: localHubInfo?.csrfTokens || null,
           });
           let budgetTimer = null;
           let timedOut = false;
