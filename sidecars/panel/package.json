@@ -13,6 +13,7 @@
     "test:frontend:host": "node --test --test-concurrency=1 --test-name-pattern=\"^(Compiled app.js|Capsule 4-stage|WindowOverlayShell|Composer mount mode|Antigravity IDE composer mount|Issue #35|Issue #44|Hover HUD|frontend:F04|Step table semantic|SettingsGeneralTab|SettingsStructureTab CLI|v1.5 feedback E2E)\" test/window-bridge.test.mjs",
     "pack:release": "node scripts/pack-release-zip.mjs",
     "standalone": "node standalone.mjs",
+    "cli:usage": "node cli-usage.mjs",
     "test": "node --test test/*.test.mjs"
   }
 }

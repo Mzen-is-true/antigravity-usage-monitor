@@ -168,6 +168,7 @@ const PORTABLE_SETTING_DESCRIPTORS = Object.freeze([
   normField('popoverWidthMode', normalizePopoverWidthMode),
   normField('popoverWidth', normalizePopoverWidth),
   boolField('enableCliStatusLine', true),
+  boolField('enableCliUsageHook', false),
   normField('cliStatusLineSlots', normalizeCliStatusLineSlots),
   normField('cliSlotConfigs', normalizeCliSlotConfigs),
   normField('standalonePort', normalizeStandalonePort),

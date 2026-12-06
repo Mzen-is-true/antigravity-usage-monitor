@@ -37,10 +37,10 @@ export function isDeepStatsCoveragePairsSatisfied(coveredPairs, coveredByLive) {
   return true;
 }
 
-function computeDeepStatsFilesSig() {
+function computeDeepStatsFilesSig(candidateList = DEEP_STATS_CACHE_CANDIDATES) {
   const sigParts = [];
   const existingFiles = [];
-  for (const candidate of DEEP_STATS_CACHE_CANDIDATES) {
+  for (const candidate of candidateList) {
     if (!existsSync(candidate)) continue;
     try {
       const st = statSync(candidate);
@@ -70,19 +70,30 @@ export function findCoveredPairMinSteps(coveredPairs, cidLower) {
  * 自动剪枝已被本地 SQLite 账本完整覆盖的旧会话，并在 100% 覆盖时持久化轻量校验签名以避免下次冷启动整文件读入。
  * 当传入 `targetCascadeId` 时，仅解析目标单会话且不污染全局 `externalDeepStatsMemo`。
  *
- * @param {{ coveredByLive?: Map<string, object> | null, targetCascadeId?: string }} [options={}]
+ * @param {{ coveredByLive?: Map<string, object> | null, targetCascadeId?: string, candidates?: string[] | null }} [options={}]
  * @returns {Map<string, {cascadeId: string, appSource: string, accountName: string, title: string, lastModifiedMs: number, steps: object[]}>}
  */
-export function loadExternalDeepStatsCache({ coveredByLive = null, targetCascadeId = '' } = {}) {
-  const { sig, existingFiles } = computeDeepStatsFilesSig();
+export function loadExternalDeepStatsCache({
+  coveredByLive = null,
+  targetCascadeId = '',
+  candidates = null,
+} = {}) {
+  const useCustomCandidates = Array.isArray(candidates);
+  const candidateList = useCustomCandidates ? candidates : DEEP_STATS_CACHE_CANDIDATES;
+  const { sig, existingFiles } = computeDeepStatsFilesSig(candidateList);
   if (existingFiles.length === 0) {
     return new Map();
   }
   const targetCidLower = String(targetCascadeId || '').trim().toLowerCase();
   const isSingleTargetLookup = Boolean(targetCidLower);
-  const allowPrune = !isSingleTargetLookup && coveredByLive instanceof Map;
+  const allowPrune = !useCustomCandidates && !isSingleTargetLookup && coveredByLive instanceof Map;
 
-  if (!isSingleTargetLookup && externalDeepStatsMemo.sig === sig && externalDeepStatsMemo.loaded) {
+  if (
+    !useCustomCandidates &&
+    !isSingleTargetLookup &&
+    externalDeepStatsMemo.sig === sig &&
+    externalDeepStatsMemo.loaded
+  ) {
     if (!externalDeepStatsMemo.pruned) {
       return externalDeepStatsMemo.convos;
     }
@@ -305,7 +316,7 @@ export function loadExternalDeepStatsCache({ coveredByLive = null, targetCascade
     }
   }
 
-  if (isSingleTargetLookup) {
+  if (useCustomCandidates || isSingleTargetLookup) {
     return convos;
   }
 

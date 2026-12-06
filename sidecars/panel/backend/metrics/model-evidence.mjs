@@ -99,6 +99,11 @@ function cleanAnomalyErrorExcerpt(rawText) {
   return s.length > 180 ? `${s.slice(0, 179)}…` : s;
 }
 
+function isUsageMonitorHookReportMessage(rawText) {
+  const cleaned = String(rawText || '').replace(/\x1b\[[0-9;]*m/g, '').trim();
+  return /^Usage Monitor\s*(?:·|\||:)/i.test(cleaned);
+}
+
 function extractErrorStepPayload(step) {
   if (!step || typeof step !== 'object') return null;
   const em = step.errorMessage;
@@ -109,13 +114,13 @@ function extractErrorStepPayload(step) {
       step.error ||
       ''
   ).trim();
-  const userMsg = String(errObj?.userErrorMessage || '').trim();
+  const userMsg = String(errObj?.userErrorMessage || errObj?.userMessage || '').trim();
   const fallbackContent =
     !shortErr && !userMsg && typeof step.content === 'string'
       ? step.content.replace(/^Error:\s*/i, '').trim()
       : '';
   const message = shortErr || userMsg || fallbackContent;
-  if (!message) return null;
+  if (!message || isUsageMonitorHookReportMessage(message)) return null;
   const errorCode = Number(errObj?.errorCode || 0) || 0;
   const terminal = Boolean(em?.shouldShowUser);
   return { message, userMsg, errorCode, terminal };

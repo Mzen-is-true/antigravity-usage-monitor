@@ -220,7 +220,9 @@ export const SettingsView = defineComponent({
             telemetry?.hostPlatform,
             telemetry?.cloudCodeProxy,
             telemetry?.cacheRebuild,
-            telemetry?.networkProxy
+            telemetry?.networkProxy,
+            telemetry?.cliStatusLine,
+            telemetry?.cliUsageHook
           );
         }
       } else if (settingsSubTab !== 'account') {
@@ -246,6 +248,7 @@ export const SettingsView = defineComponent({
         windowBridge: st.telemetry?.windowBridge,
         cloudCodeProxy: st.telemetry?.cloudCodeProxy,
         cliStatusLine: st.telemetry?.cliStatusLine,
+        cliUsageHook: st.telemetry?.cliUsageHook,
         hostPlatform: st.telemetry?.hostPlatform,
         cloudStatus: st.telemetry?.cloudStatus,
         fxStatus: st.telemetry?.fxStatus,

@@ -40,7 +40,7 @@ English · [简体中文](README.zh-CN.md)
 - **Historical Usage, Project Attribution & Heatmap**: Summarizes tokens, uncached input vs. cache-read savings, thinking/output split, smooth hourly/daily trend curves (switching automatically to a GitHub-style daily calendar heatmap over `>90` days), **Model / Project (Workspace) / Session** rankings, client attribution (`Desktop App` / `IDE` / `CLI`), and monthly bar charts with pointer-following breakdown popovers across `Today`, `1d`, `7d`, `14d`, `30d`, `All`, or custom date/time ranges.
 - **Native `.xlsx` / Markdown Exports & Settings Backup**: Exports multi-sheet localized Excel (`.xlsx`) workbooks and Markdown summaries for both Usage Statistics and Call Details directly to `~/Downloads` with an in-app reveal toast, plus portable JSON preference backup/import.
 - **Cross-Client Session Migration**: Built-in opt-in session migrator (`Preferences → Other`) moves or clones conversations across `Antigravity CLI` ↔ `Desktop App / IDE` and `Legacy IDE (.db)` with isolated UUID rewriting to prevent cross-client mirror collisions or double billing.
-- **Multi-Client Capsules & CLI `statusLine` Modes**: Integrates as a titlebar or composer capsule (with ring quota gauges and main-agent context lock) and auxiliary sidebar in Antigravity 2.0, a titlebar/composer capsule in Antigravity IDE, a single-line 24-bit ANSI `statusLine` in Antigravity CLI (`--style pill|bar|compact`, `--preset compact|balanced|full`, `--json`), and a standalone local web UI.
+- **Multi-Client Capsules, CLI `statusLine` & Terminal Usage Viewer**: Integrates as a titlebar or composer capsule (with ring quota gauges and main-agent context lock) and auxiliary sidebar in Antigravity 2.0, a titlebar/composer capsule in Antigravity IDE, a single-line 24-bit ANSI `statusLine` in Antigravity CLI (`--style pill|bar|compact`, `--preset compact|balanced|full`, `--json`), a zero-daemon terminal usage & history CLI (`cli-usage.mjs`, plus an opt-in `#usage` / `#history` / `#models` / `#steps` / `#quota` `PreInvocation` hook), and a standalone local web UI.
 - **VS Code Extension, Remote-SSH & Remote-WSL Support**: Auto-provisions `~/.vscode/argv.json` (respecting `autoConfigureLaunch`) and mounts inside the chat input box by default via an independent `vsCodeMountMode` setting (switchable to Top Bar, without Sidebar Only); supports local, Remote-SSH, and Windows Remote-WSL endpoint isolation, local/WSL workspace `agy` CLI auto-matching on the Top Bar, and skips hosts/distros without Antigravity plugins.
 - **No `app.asar` Modification & Desktop 2.33.0+ Auto-Provisioning**: Titlebar/composer injection and context hooks run in memory over local CDP (`DevToolsActivePort`). Automatically provisions Desktop `2.33.0+` user shortcuts/launchers (with one-click out-of-job host relaunch) and `~/.antigravity-ide/argv.json` without touching installation binaries or `app.asar`.
 - **Per-Model Context Windows (Main & Subagent/Swarm)**: Sets context window limits per model series or follows host defaults, with independent toggles for the main agent (CDP request hook), spawned subagents / Swarm workers (local loopback CloudCode proxy), and CLI (`AGY_CLI_AUTO_COMPACT_OVERRIDE`).
@@ -168,9 +168,42 @@ Clone https://github.com/yuhuan-dev/antigravity-usage-monitor with --filter=blob
 4. **VS Code (Extension / Remote-SSH / Remote-WSL)**:
    - **Restart VS Code once** after first activation (`~/.vscode/argv.json` is auto-configured when `autoConfigureLaunch` is enabled). Mounts inside the chat **Input Box** by default (switchable to **Top Bar**, independent of Desktop's mount setting). Remote-SSH and Windows Remote-WSL windows isolate endpoints per host/distro and follow conversations automatically; hosts/distros with only the `agy` CLI `usage-monitor` plugin mount on the Top Bar automatically, while hosts/distros with neither plugin are skipped.
    - **WSL-only deployment (without Windows Antigravity Desktop running)**: Because VS Code's UI runs on Windows while WSL2 NAT isolates Linux processes from Windows `127.0.0.1` CDP ports, run `node ~/.gemini/config/plugins/usage-monitor/sidecars/panel/bridge-daemon.mjs --standalone` on Windows to host VS Code Remote-WSL overlays lightly in the background.
-5. **Antigravity CLI (`agy`)**:
-   - When `~/.gemini/antigravity-cli` exists, `statusLine` in `settings.json` is configured automatically (existing third-party `statusLine.command` entries are left untouched) to render a single-line ANSI bar (`● 1 active   38.1 t/s | 0.85s | ◎ 17%`).
-   - Toggle via `/statusline` in `agy` or **Preferences → Structure → Mount & Capsule Bar**.
+5. **Antigravity CLI (`agy`) — `statusLine`, Standalone CLI Viewer & `#usage` Hook**:
+   - **Bottom `statusLine`**: When `~/.gemini/antigravity-cli` exists, `statusLine` in `settings.json` is configured automatically (existing third-party `statusLine.command` entries are left untouched) to render a single-line ANSI bar (`● 1 active   38.1 t/s | 0.85s | ◎ 17%`). Toggle or customize slots via `/statusline` in `agy` or **Control Center → Structure → CLI Status Line**.
+   - **Standalone Terminal Usage & History CLI (`cli-usage.mjs`)**: Zero daemon required and zero quota consumed—reads the local SQLite ledger, CLI/App/IDE session DBs, and cached quota snapshots directly from any shell:
+
+```bash
+# macOS / Linux (replace path with "$env:USERPROFILE\.gemini\..." on Windows PowerShell)
+# 1. Overview (current/latest session + Today/7d/30d/All totals + 14d sparkline + models + quotas)
+node ~/.gemini/config/plugins/usage-monitor/sidecars/panel/cli-usage.mjs
+
+# 2. Historical sessions across CLI / App / IDE / SSH
+node ~/.gemini/config/plugins/usage-monitor/sidecars/panel/cli-usage.mjs history -n 15
+node ~/.gemini/config/plugins/usage-monitor/sidecars/panel/cli-usage.mjs history --source cli --search refactor
+
+# 3. Per-model breakdown / single-session step details (UUID or short prefix) / quota pools
+node ~/.gemini/config/plugins/usage-monitor/sidecars/panel/cli-usage.mjs models --range 30d
+node ~/.gemini/config/plugins/usage-monitor/sidecars/panel/cli-usage.mjs --session <id-or-8char-prefix>
+node ~/.gemini/config/plugins/usage-monitor/sidecars/panel/cli-usage.mjs quota
+
+# 4. Live auto-refresh (--watch) or structured JSON (--json)
+node ~/.gemini/config/plugins/usage-monitor/sidecars/panel/cli-usage.mjs overview --watch 3
+node ~/.gemini/config/plugins/usage-monitor/sidecars/panel/cli-usage.mjs overview --json
+```
+
+<details>
+<summary>Opt-in in-CLI <code>#usage</code> / <code>#history</code> / <code>#models</code> / <code>#steps</code> / <code>#quota</code> zero-quota Hook</summary>
+
+- **How to enable**: Disabled by default because `PreInvocation` runs globally via `~/.gemini/config/hooks.json`. Once Antigravity CLI (`~/.gemini/antigravity-cli`) is detected, toggle **Enable `#usage` CLI Hook** under **Control Center → Other → Runtime Settings** (or run `node ~/.gemini/config/plugins/usage-monitor/sidecars/panel/cli-usage.mjs --install-hook` in a shell, and `--uninstall-hook` to remove cleanly without touching other hooks).
+- **Restart `agy` once** after enabling, then type any trigger inside an `agy` chat prompt for an instant local read-only reply (**0 model calls, 0 quota consumed**):
+  - `#usage` / `#u` (`#usage 30d`, `#usage cli`, `#usage en`) — overview report
+  - `#history` / `#h` (`#history 10`, `#history cli 8`) — recent sessions
+  - `#models` (`#models 30d`) — per-model token, cache, TPS & cost breakdown
+  - `#steps` (`#steps 15`) — current session step-by-step metrics
+  - `#quota` — cached 5h & weekly quota pools
+- **Safety isolation**: Only matches strict 1–3 token trigger syntax inside `antigravity-cli` sessions; normal prompts like `#usage of Promise.all`, tool-loop sub-invocations (`invocationNum > 0`), and Desktop App / IDE sessions pass straight through untouched.
+
+</details>
 6. **Standalone Web Server (Headless / Remote)**:
 
 ```bash

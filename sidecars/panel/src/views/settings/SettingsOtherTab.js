@@ -67,6 +67,7 @@ export const SettingsOtherTab = defineComponent({
     let draftAutoConfigureLaunch = true;
     let draftEnableRemoteSshTelemetry = true;
     let draftDetectExternalQuotaUsage = false;
+    let draftEnableCliUsageHook = false;
     let draftExperimentalQuotaReservation = true;
     let draftDeveloperModeEnabled = false;
     let draftRiskyFeaturesEnabled = false;
@@ -81,6 +82,8 @@ export const SettingsOtherTab = defineComponent({
     let latestCloudCodeProxy = null;
     let latestCacheRebuild = null;
     let latestNetworkProxy = null;
+    let latestCliStatusLine = null;
+    let latestCliUsageHook = null;
     let latestHostPlatform = 'win32';
     let contextWindowModels = [];
     let contextModelId = '';
@@ -244,6 +247,35 @@ export const SettingsOtherTab = defineComponent({
       },
     });
 
+    const cliUsageHookLabelEl = h('span', {
+      className: 'settings-action-title',
+      text: t('settings.str.cliUsageHookToggle'),
+    });
+    const cliUsageHookDescEl = h('span', {
+      className: 'settings-action-desc cli-status-hint',
+      text: t('settings.str.cliUsageHookHint'),
+    });
+    const cliUsageHookToggle = ToggleSwitch({
+      modelValue: 'off',
+      ariaLabelKey: 'settings.str.cliUsageHookToggle',
+      preset: 'enable',
+      onUpdateModelValue: async (val) => {
+        const nextEnabled = val === 'on';
+        draftEnableCliUsageHook = nextEnabled;
+        cliUsageHookToggle.setProps({ modelValue: nextEnabled ? 'on' : 'off' });
+        syncHostIntegrationRows();
+        await savePreferencePatch({ enableCliUsageHook: nextEnabled }, showHostFeedback);
+      },
+    });
+    const cliUsageHookRow = h(
+      'div',
+      { className: 'settings-action-block', hidden: true },
+      [
+        h('div', { className: 'settings-action-info' }, [cliUsageHookLabelEl, cliUsageHookDescEl]),
+        cliUsageHookToggle.el,
+      ]
+    );
+
     const macWrapperLabelEl = h('span', {
       className: 'settings-action-title',
       text: t('settings.oth.macWrapperLabel'),
@@ -306,6 +338,26 @@ export const SettingsOtherTab = defineComponent({
     );
 
     function syncHostIntegrationRows() {
+      const cliInstalled = Boolean(
+        latestCliUsageHook?.cliInstalled || latestCliStatusLine?.installed
+      );
+      patchAttr(cliUsageHookRow, 'hidden', !cliInstalled);
+      const hookPreservedCustom = Boolean(latestCliUsageHook?.preservedCustom);
+      const hookNotSynced =
+        Boolean(latestCliUsageHook) &&
+        draftEnableCliUsageHook &&
+        !hookPreservedCustom &&
+        cliInstalled &&
+        !latestCliUsageHook.configured;
+      patchClasses(cliUsageHookDescEl, { 'is-warn': hookPreservedCustom || hookNotSynced });
+      patchText(
+        cliUsageHookDescEl,
+        hookPreservedCustom
+          ? t('settings.str.cliUsageHookCustomHint')
+          : hookNotSynced
+            ? t('settings.str.cliUsageHookNotSyncedHint')
+            : t('settings.str.cliUsageHookHint')
+      );
       const showMacClean =
         String(latestHostPlatform || '').toLowerCase() === 'darwin' &&
         Boolean(latestWindowBridge?.macWrapperExists);
@@ -332,6 +384,7 @@ export const SettingsOtherTab = defineComponent({
           ]),
           detectExternalQuotaToggle.el,
         ]),
+        cliUsageHookRow,
         macWrapperCleanRow,
       ],
     }).el;
@@ -1242,7 +1295,9 @@ export const SettingsOtherTab = defineComponent({
       hostPlatform = latestHostPlatform,
       cloudCodeProxy = latestCloudCodeProxy,
       cacheRebuild = latestCacheRebuild,
-      networkProxy = latestNetworkProxy
+      networkProxy = latestNetworkProxy,
+      cliStatusLine = latestCliStatusLine,
+      cliUsageHook = latestCliUsageHook
     ) {
       if (!settings) return;
       latestSettings = settings;
@@ -1252,6 +1307,8 @@ export const SettingsOtherTab = defineComponent({
       if (cloudCodeProxy !== undefined) latestCloudCodeProxy = cloudCodeProxy;
       if (cacheRebuild !== undefined) latestCacheRebuild = cacheRebuild;
       if (networkProxy !== undefined) latestNetworkProxy = networkProxy;
+      if (cliStatusLine !== undefined) latestCliStatusLine = cliStatusLine;
+      if (cliUsageHook !== undefined) latestCliUsageHook = cliUsageHook;
       syncRebuildButtonState();
       draftModelDisplayMode = normalizeClientModelDisplayMode(
         settings.modelDisplayMode,
@@ -1262,6 +1319,7 @@ export const SettingsOtherTab = defineComponent({
         settings.enableRemoteSshTelemetry
       );
       draftDetectExternalQuotaUsage = settings.detectExternalQuotaUsage === true;
+      draftEnableCliUsageHook = settings.enableCliUsageHook === true;
       draftExperimentalQuotaReservation = normalizeClientExperimentalQuotaReservation(
         settings.experimentalQuotaReservation
       );
@@ -1297,6 +1355,9 @@ export const SettingsOtherTab = defineComponent({
       detectExternalQuotaToggle.setProps({
         modelValue: draftDetectExternalQuotaUsage ? 'on' : 'off',
       });
+      cliUsageHookToggle.setProps({
+        modelValue: draftEnableCliUsageHook ? 'on' : 'off',
+      });
       syncHostIntegrationRows();
       quotaReserveToggle.setProps({
         modelValue: draftExperimentalQuotaReservation ? 'on' : 'off',
@@ -1319,6 +1380,7 @@ export const SettingsOtherTab = defineComponent({
       patchText(remoteSshDescEl, t('settings.oth.remoteSshDesc'));
       patchText(detectExternalQuotaLabelEl, t('settings.oth.detectExternalQuotaLabel'));
       patchText(detectExternalQuotaDescEl, t('settings.oth.detectExternalQuotaDesc'));
+      patchText(cliUsageHookLabelEl, t('settings.str.cliUsageHookToggle'));
       patchText(macWrapperLabelEl, t('settings.oth.macWrapperLabel'));
       patchText(macWrapperDescEl, t('settings.oth.macWrapperDesc'));
       patchText(macWrapperRemoveBtnText, t('settings.oth.macRemoveWrapperBtn'));
@@ -1330,6 +1392,9 @@ export const SettingsOtherTab = defineComponent({
       });
       detectExternalQuotaToggle.setProps({
         modelValue: draftDetectExternalQuotaUsage ? 'on' : 'off',
+      });
+      cliUsageHookToggle.setProps({
+        modelValue: draftEnableCliUsageHook ? 'on' : 'off',
       });
       syncHostIntegrationRows();
       patchText(expTitleEl, t('settings.oth.expTitle'));
@@ -1382,6 +1447,7 @@ export const SettingsOtherTab = defineComponent({
       autoLaunchToggle.destroy();
       remoteSshToggle.destroy();
       detectExternalQuotaToggle.destroy();
+      cliUsageHookToggle.destroy();
       quotaReserveToggle.destroy();
       developerModeToggle.destroy();
       riskyFeaturesToggle.destroy();
@@ -1400,6 +1466,9 @@ export const SettingsOtherTab = defineComponent({
         autoLaunchToggle,
         remoteSshToggle,
         detectExternalQuotaToggle,
+        cliUsageHookRow,
+        cliUsageHookToggle,
+        cliUsageHookDescEl,
         macWrapperRemoveBtn,
         quotaReserveToggle,
         exportReserveLogBtn,

@@ -9169,6 +9169,10 @@ test('frontend:F04: production pagehide disposes the sidebar and preserves BFCac
         },
         mountWindowOverlay() { assert.fail('ordinary entry must mount the sidebar'); },
         isWindowOverlayMode: () => false,
+        SIDEBAR_HOT_RELOAD_ATTR: 'data-ag-hot-reload',
+        SIDEBAR_HOT_RELOAD_RUNTIME_KEY: '__AGUsageMonitorSidebarRuntime',
+        uiStore: { getState: () => ({ activeView: 'overview' }), setState() {} },
+        seedActiveBundleVersion() {},
         applyAppearanceToRoot() { if (timing === 'failed-theme') throw startupFailure; appearanceUpdates++; },
         syncHostThemeFallback: () => ({ mode: 'native', snapshot: {} }),
         cacheHostThemeSnapshot() { assert.fail('disposed theme timer must not send a request'); },
@@ -9225,5 +9229,194 @@ test('frontend:F04: production pagehide disposes the sidebar and preserves BFCac
       assert.equal(pollStops, 1);
       assert.equal(appDestroys, 1);
     });
+  }
+});
+
+test('Compiled app.js hot-reloads in-place inside SafeContentFrame without location.reload and preserves view state', async () => {
+  const appCode = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+  const { document, makeElement } = createMockDom();
+  document.readyState = 'complete';
+  document.baseURI = 'http://127.0.0.1:29230/';
+
+  const root = makeElement('div');
+  root.id = 'app-root';
+  document.body.appendChild(root);
+
+  const origLink = makeElement('link');
+  origLink.rel = 'stylesheet';
+  origLink.href = 'http://127.0.0.1:29230/styles.css?v=100';
+  document.head.appendChild(origLink);
+
+  const origScript = makeElement('script');
+  origScript.src = 'http://127.0.0.1:29230/app.js?v=100';
+  document.body.appendChild(origScript);
+
+  let currentBundleVer = '100-old';
+  let reloads = 0;
+  const activeTimers = new Set();
+  const trackTimeout = (fn, ms) => {
+    const id = setTimeout(() => {
+      activeTimers.delete(id);
+      fn();
+    }, ms);
+    activeTimers.add(id);
+    return id;
+  };
+  const trackClearTimeout = (id) => {
+    activeTimers.delete(id);
+    clearTimeout(id);
+  };
+  const activeIntervals = new Set();
+  const trackInterval = (fn, ms) => {
+    const id = setInterval(fn, ms);
+    activeIntervals.add(id);
+    return id;
+  };
+  const trackClearInterval = (id) => {
+    activeIntervals.delete(id);
+    clearInterval(id);
+  };
+
+  const sandbox = {
+    document,
+    navigator: { language: 'zh-CN', languages: ['zh-CN'], clipboard: { writeText: async () => {} } },
+    localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    MutationObserver: class { observe() {} disconnect() {} },
+    ResizeObserver: class { observe() {} unobserve() {} disconnect() {} },
+    URL,
+    URLSearchParams,
+    Intl,
+    Blob,
+    Event,
+    CustomEvent,
+    AbortController,
+    performance,
+    queueMicrotask,
+    console: { log() {}, warn() {}, error(...args) { console.error(...args); } },
+    setTimeout: trackTimeout,
+    clearTimeout: trackClearTimeout,
+    setInterval: trackInterval,
+    clearInterval: trackClearInterval,
+    requestAnimationFrame: (fn) => trackTimeout(() => fn(Date.now()), 0),
+    cancelAnimationFrame: trackClearTimeout,
+  };
+  const winListeners = new Map();
+  const win = {
+    ...sandbox,
+    innerWidth: 420,
+    innerHeight: 800,
+    __ANTIGRAVITY_SIDECAR_CONFIG__: { token: 'host-token' },
+    location: {
+      protocol: 'blob:',
+      href: 'blob:http://localhost:29230/safe-frame-1',
+      search: '',
+      pathname: '/',
+      reload: () => { reloads += 1; },
+    },
+    sidecar: {
+      fetch: async (url) => {
+        if (String(url).includes('/api/telemetry')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              uiBundleVersion: currentBundleVer,
+              settings: { language: 'zh-CN', enableCliUsageHook: false },
+              cliUsageHook: { cliInstalled: true, hookEnabled: false, synced: true, managedEntryCount: 0, unmanagedEntryCount: 0 },
+              cliStatusLine: { installed: true, enabled: false },
+              activeConversation: { cascadeId: 'conv-1', recentSteps: [], agents: [] },
+              conversations: [],
+            }),
+          };
+        }
+        if (String(url).includes('/api/host-i18n')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ ok: true, locale: 'off', depth: 'ui', packs: [] }),
+          };
+        }
+        return { ok: true, status: 200, json: async () => ({ ok: true }) };
+      },
+    },
+    addEventListener(type, fn) {
+      if (!winListeners.has(type)) winListeners.set(type, new Set());
+      winListeners.get(type).add(fn);
+    },
+    removeEventListener(type, fn) {
+      winListeners.get(type)?.delete(fn);
+    },
+    matchMedia: () => ({ matches: true, addEventListener() {}, removeEventListener() {} }),
+    getComputedStyle: () => ({ getPropertyValue: () => '' }),
+  };
+  win.window = win;
+  win.self = win;
+  win.globalThis = win;
+  sandbox.window = win;
+  sandbox.self = win;
+  sandbox.globalThis = win;
+  const ctx = vm.createContext(sandbox);
+
+  const origHeadAppend = document.head.appendChild.bind(document.head);
+  document.head.appendChild = (node) => {
+    origHeadAppend(node);
+    if (node.tagName === 'LINK') queueMicrotask(() => node.onload?.());
+    return node;
+  };
+  const origBodyAppend = document.body.appendChild.bind(document.body);
+  let hotScriptLoads = 0;
+  document.body.appendChild = (node) => {
+    origBodyAppend(node);
+    if (node.tagName === 'SCRIPT' && String(node.src || '').includes('/app.js?v=')) {
+      hotScriptLoads += 1;
+      queueMicrotask(() => {
+        vm.runInContext(appCode, ctx, { filename: 'app-v2.js' });
+        node.onload?.();
+      });
+    }
+    return node;
+  };
+
+  try {
+    vm.runInContext(appCode, ctx, { filename: 'app-v1.js' });
+    await new Promise((r) => setTimeout(r, 40));
+    assert.equal(win.__AGUsageMonitorSidebarRuntime?.generation, 1);
+    assert.equal(root.querySelectorAll('.app-shell').length, 1);
+
+    // Switch user to Control Center -> Other before hot-reload triggers
+    const shell = root.querySelector('.app-shell');
+    shell?.dispatchEvent?.({ type: 'keydown', key: '4', defaultPrevented: false, preventDefault() {} });
+    await new Promise((r) => setTimeout(r, 10));
+    const otherTabBtn = [...root.querySelectorAll('.settings-subnav-bar button')].find((b) =>
+      String(b.textContent || '').includes('其他')
+    );
+    assert.ok(otherTabBtn, 'expected settings Other subtab button');
+    otherTabBtn.dispatchEvent({ type: 'click', preventDefault() {}, stopPropagation() {} });
+    await new Promise((r) => setTimeout(r, 10));
+    const capturedBefore = win.__AGUsageMonitorSidebarRuntime.captureState();
+    assert.equal(capturedBefore?.ui?.activeView, 'settings');
+    assert.equal(capturedBefore?.ui?.settingsSubTab, 'other');
+
+    // Bump uiBundleVersion and press 'r' to trigger poll
+    currentBundleVer = '200-new';
+    shell?.dispatchEvent?.({ type: 'keydown', key: 'r', defaultPrevented: false, preventDefault() {} });
+    await new Promise((r) => setTimeout(r, 320));
+
+    assert.equal(reloads, 0);
+    assert.equal(hotScriptLoads, 1);
+    assert.equal(win.__AGUsageMonitorSidebarRuntime?.generation, 2);
+    assert.equal(root.querySelectorAll('.app-shell').length, 1);
+    assert.equal(document.querySelectorAll('link').length, 1);
+    assert.equal(document.querySelectorAll('link')[0].href, 'http://127.0.0.1:29230/styles.css?v=200-new');
+    assert.equal(document.querySelectorAll('script').length, 1);
+    assert.equal(document.querySelectorAll('script')[0].src, 'http://127.0.0.1:29230/app.js?v=200-new');
+    const capturedAfter = win.__AGUsageMonitorSidebarRuntime.captureState();
+    assert.equal(capturedAfter?.ui?.activeView, 'settings');
+    assert.equal(capturedAfter?.ui?.settingsSubTab, 'other');
+  } finally {
+    win.__AGUsageMonitorSidebarRuntime?.dispose?.();
+    for (const id of activeTimers) clearTimeout(id);
+    for (const id of activeIntervals) clearInterval(id);
   }
 });

@@ -11,7 +11,7 @@ const slash = value => value.replace(/\\/g, '/');
 const read = file => readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
 const walk = dir => readdirSync(dir, { withFileTypes: true }).flatMap(entry =>
   entry.isDirectory() ? walk(join(dir, entry.name)) : [join(dir, entry.name)]);
-const entries = ['main.mjs', 'mcp-entry.mjs', 'bridge-daemon.mjs', 'standalone.mjs', 'cli-statusline.mjs'];
+const entries = ['main.mjs', 'mcp-entry.mjs', 'bridge-daemon.mjs', 'standalone.mjs', 'cli-statusline.mjs', 'cli-usage.mjs', 'cli-usage-hook.mjs'];
 const workerScope = file => /(?:^|\/)(?:sidecar-worker|account-switch-posix-worker|session-page-worker)\.mjs$/.test(file);
 const domainOf = file => file.startsWith('shared/') ? 'shared' : file.startsWith('backend/') ? file.split('/')[1] : 'entry';
 
@@ -91,9 +91,9 @@ export function checkBackend(panelDir = PANEL_DIR) {
   if (!Number.isInteger(layout.wave) || layout.wave < 0 || layout.wave > 13) fail('backend-layout.json', 'WAVE', 'invalid wave');
   equalSet(layout.remainingLegacyFiles.map(item => item.file), [...legacy.keys()], 'backend-layout.json', 'LEGACY');
   equalSet(layout.expectedLegacyImports.map(item => `${item.from} -> ${item.to}`), [...expectedEdges.keys()], 'backend-layout.json', 'LEGACY');
-  if (Object.keys(layout.targets).length !== 134) fail('backend-layout.json', 'LAYOUT', 'v3 must register 134 targets');
-  if (Object.values(layout.targets).filter(item => item.loader === 'vm').length !== 99) fail('backend-layout.json', 'VM', 'final backend VM set must contain 99 files');
-  if (Object.values(layout.targets).filter(item => item.loader === 'native').length !== 33) fail('backend-layout.json', 'VM', 'final native set must contain 33 files');
+  if (Object.keys(layout.targets).length !== 138) fail('backend-layout.json', 'LAYOUT', 'v3 must register 138 targets');
+  if (Object.values(layout.targets).filter(item => item.loader === 'vm').length !== 100) fail('backend-layout.json', 'VM', 'final backend VM set must contain 100 files');
+  if (Object.values(layout.targets).filter(item => item.loader === 'native').length !== 36) fail('backend-layout.json', 'VM', 'final native set must contain 36 files');
   for (const item of layout.remainingLegacyFiles) {
     if (item.expiresWave <= layout.wave || !Number.isInteger(item.expiresWave) || !existsSync(join(panelDir, item.file))) {
       fail(item.file, 'LEGACY', 'missing/expired legacy implementation');

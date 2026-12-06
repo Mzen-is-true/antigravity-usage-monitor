@@ -25,16 +25,21 @@ export function resolveCliSettingsPath(env = process.env, homeDir = homedir()) {
 }
 
 /**
- * 优先解析本机已安装插件目录下的 `cli-statusline.mjs`，不存在时回退至当前运行目录 `HERE`。
+ * 优先解析本机已安装插件目录下的指定面板脚本，不存在时回退至当前运行目录 `HERE`。
  *
+ * @param {string} scriptName
  * @param {{ env?: Record<string, string|undefined>, homeDir?: string, fallbackHere?: string }} [options]
  * @returns {string}
  */
-export function resolvePreferredCliStatusLineScriptPath({
-  env = process.env,
-  homeDir = homedir(),
-  fallbackHere = HERE,
-} = {}) {
+export function resolvePreferredPluginPanelScriptPath(
+  scriptName,
+  {
+    env = process.env,
+    homeDir = homedir(),
+    fallbackHere = HERE,
+  } = {}
+) {
+  const cleanName = String(scriptName || '').trim();
   const geminiBase = String(env?.ANTIGRAVITY_GEMINI_DIR || '').trim() || join(homeDir, '.gemini');
   const installedCandidate = join(
     geminiBase,
@@ -43,12 +48,63 @@ export function resolvePreferredCliStatusLineScriptPath({
     'usage-monitor',
     'sidecars',
     'panel',
-    'cli-statusline.mjs'
+    cleanName
   );
   if (existsSync(installedCandidate)) {
     return installedCandidate;
   }
-  return join(fallbackHere, 'cli-statusline.mjs');
+  return join(fallbackHere, cleanName);
+}
+
+/**
+ * 优先解析本机已安装插件目录下的 `cli-statusline.mjs`，不存在时回退至当前运行目录 `HERE`。
+ *
+ * @param {{ env?: Record<string, string|undefined>, homeDir?: string, fallbackHere?: string }} [options]
+ * @returns {string}
+ */
+export function resolvePreferredCliStatusLineScriptPath(options = {}) {
+  return resolvePreferredPluginPanelScriptPath('cli-statusline.mjs', options);
+}
+
+/**
+ * 解析本机可能存放本插件数据目录（`trajectory_store.sqlite`、`settings.json`、`cli-status-snapshot.json`）的候选路径列表。
+ *
+ * @param {{
+ *   env?: Record<string, string|undefined>,
+ *   homeDir?: string,
+ *   defaultDataDir?: string,
+ *   platform?: string,
+ * }} [options]
+ * @returns {string[]}
+ */
+export function resolveCandidateDataDirs({
+  env = process.env,
+  homeDir = homedir(),
+  defaultDataDir = '',
+  platform = process.platform,
+} = {}) {
+  const explicitDataDir = String(env?.USAGE_MONITOR_DATA_DIR || '').trim();
+  if (explicitDataDir) {
+    return [explicitDataDir];
+  }
+  const geminiBase = String(env?.ANTIGRAVITY_GEMINI_DIR || '').trim() || join(homeDir, '.gemini');
+  const rawList = [
+    String(defaultDataDir || '').trim(),
+    join(geminiBase, 'antigravity', 'sidecar_data', 'usage-monitor', 'panel', 'data'),
+    join(geminiBase, 'antigravity', 'sidecar_data', 'usage-monitor', 'data'),
+    join(geminiBase, 'antigravity-ide', 'sidecar_data', 'usage-monitor', 'panel', 'data'),
+    join(geminiBase, 'antigravity-cli', 'sidecar_data', 'usage-monitor', 'panel', 'data'),
+  ];
+  const seen = new Set();
+  const out = [];
+  for (const dir of rawList) {
+    if (!dir) continue;
+    const key = platform === 'win32' ? dir.toLowerCase() : dir;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(dir);
+  }
+  return out;
 }
 
 /**
@@ -94,19 +150,19 @@ function toPercentEncodedFileUrl(winOrPosixPath) {
 }
 
 /**
- * 构造跨平台安全的 `statusLine.command` 字符串：
+ * 构造跨平台安全的 Node ESM 命令行字符串（供 `statusLine` 与 `hooks.json` 共用）：
  * - Windows 下 `agy.exe` 通过 Go `exec.Command("cmd", "/c", command)` 执行：Go 的 `syscall.EscapeArg`
  *   会把 `command` 内的任何双引号 `"` 转义成 `\"`，而 `cmd.exe` 不消费 `\"` 会将其原样传给 `node.exe`，
  *   导致 `argv[1]` 混入字面量双引号而找不到模块。因此 Windows 下严格避免在 `command` 中出现双引号 `"`：
- *   - 路径无空格时直接生成 `node C:/.../cli-statusline.mjs`；
- *   - 路径含空格时生成零双引号、零空格参数的 `node --input-type=module -e import('file:///C:/...%20.../cli-statusline.mjs#autorun')`；
+ *   - 路径无空格与 CMD 特殊字符时直接生成 `node C:/.../script.mjs`；
+ *   - 路径含空格或 CMD 元字符时生成零双引号、零空格参数的 `node --input-type=module -e import('file:///...#autorun')`；
  * - macOS / Linux 下由 `sh -c` 解析，正常使用标准引号包裹。
  *
  * @param {string} scriptPath
- * @param {{ platform?: string, execPath?: string, nodeOnPath?: boolean }} [options]
+ * @param {{ platform?: string, execPath?: string, nodeOnPath?: boolean, extraFlags?: string }} [options]
  * @returns {string}
  */
-export function buildCliStatusLineCommand(
+export function buildCliNodeScriptCommand(
   scriptPath,
   {
     platform = process.platform,
@@ -119,8 +175,8 @@ export function buildCliStatusLineCommand(
   const cleanFlags = String(extraFlags || '').trim().replace(/"/g, '');
   if (platform === 'win32') {
     const normExec = String(execPath || 'node').trim().replace(/\\/g, '/');
-    const runner = nodeOnPath || /\s/.test(normExec) ? 'node' : normExec;
-    if (!/\s/.test(normScript)) {
+    const runner = nodeOnPath || /[\s&|^%()<>!]/.test(normExec) ? 'node' : normExec;
+    if (!/[\s&|^%()<>!]/.test(normScript)) {
       return cleanFlags ? `${runner} ${normScript} ${cleanFlags}` : `${runner} ${normScript}`;
     }
     const fileUrl = toPercentEncodedFileUrl(normScript).replace(/'/g, '%27');
@@ -135,6 +191,17 @@ export function buildCliStatusLineCommand(
   const escapedScript = normScript.replace(/"/g, '\\"');
   const base = `"${escapedExec}" "${escapedScript}"`;
   return cleanFlags ? `${base} ${cleanFlags}` : base;
+}
+
+/**
+ * 构造跨平台安全的 `statusLine.command` 字符串。
+ *
+ * @param {string} scriptPath
+ * @param {{ platform?: string, execPath?: string, nodeOnPath?: boolean, extraFlags?: string }} [options]
+ * @returns {string}
+ */
+export function buildCliStatusLineCommand(scriptPath, options = {}) {
+  return buildCliNodeScriptCommand(scriptPath, options);
 }
 
 /**
@@ -342,6 +409,84 @@ export function applyCliStatusLineToSettingsObject(
 }
 
 /**
+ * 原子读写托管 JSON 配置文件（保留原始换行符，遇到非对象/损坏 JSON 时绝不覆写）。
+ *
+ * @param {string} filePath
+ * @param {{
+ *   enabled: boolean,
+ *   platform?: string,
+ *   pathField?: string,
+ *   extraResult?: Record<string, unknown>,
+ *   applyFn: (currentObj: Record<string, unknown>) => Record<string, any>,
+ * }} options
+ */
+export function syncManagedJsonConfigFile(
+  filePath,
+  {
+    enabled,
+    platform = process.platform,
+    pathField = 'settingsPath',
+    extraResult = {},
+    applyFn,
+  }
+) {
+  try {
+    if (!enabled && !existsSync(filePath)) {
+      return { checked: true, updated: false, alreadyRemoved: true, [pathField]: filePath };
+    }
+
+    let currentObj = {};
+    let eol = platform === 'win32' ? '\r\n' : '\n';
+    if (existsSync(filePath)) {
+      const rawText = readFileSync(filePath, 'utf8');
+      if (rawText.includes('\r\n')) eol = '\r\n';
+      else if (rawText.includes('\n')) eol = '\n';
+      const trimmed = rawText.replace(/^\uFEFF/, '').trim();
+      if (trimmed) {
+        try {
+          const parsed = JSON.parse(trimmed);
+          if (!isCliStatusPlainObject(parsed)) {
+            return { checked: true, updated: false, reason: 'non_object_json', [pathField]: filePath };
+          }
+          currentObj = parsed;
+        } catch {
+          return { checked: true, updated: false, reason: 'invalid_json', [pathField]: filePath };
+        }
+      }
+    }
+
+    const applied = applyFn(currentObj);
+    if (!applied?.changed) {
+      return {
+        checked: true,
+        updated: false,
+        ...applied,
+        ...extraResult,
+        [pathField]: filePath,
+      };
+    }
+
+    const serialized = `${JSON.stringify(applied.object, null, 2).replace(/\n/g, eol)}${eol}`;
+    writeTextFileAtomicSync(filePath, serialized);
+    return {
+      checked: true,
+      updated: true,
+      ...applied,
+      ...extraResult,
+      [pathField]: filePath,
+    };
+  } catch (err) {
+    return {
+      checked: true,
+      updated: false,
+      reason: 'io_error',
+      error: err?.message || String(err),
+      [pathField]: filePath,
+    };
+  }
+}
+
+/**
  * 同步本插件在 `~/.gemini/antigravity-cli/settings.json` 中的托管 `statusLine` 配置。
  *
  * @param {{
@@ -379,66 +524,6 @@ export function ensureCliStatusLineConfigured({
     if (!existsSync(cliDir)) {
       return { checked: true, updated: false, reason: 'cli_dir_missing', settingsPath };
     }
-
-    let currentObj = {};
-    let eol = platform === 'win32' ? '\r\n' : '\n';
-    if (existsSync(settingsPath)) {
-      const rawText = readFileSync(settingsPath, 'utf8');
-      if (rawText.includes('\r\n')) eol = '\r\n';
-      else if (rawText.includes('\n')) eol = '\n';
-      const trimmed = rawText.replace(/^\uFEFF/, '').trim();
-      if (trimmed) {
-        try {
-          const parsed = JSON.parse(trimmed);
-          if (!isCliStatusPlainObject(parsed)) {
-            return { checked: true, updated: false, reason: 'non_object_json', settingsPath };
-          }
-          currentObj = parsed;
-        } catch {
-          return { checked: true, updated: false, reason: 'invalid_json', settingsPath };
-        }
-      }
-    } else if (!enabled) {
-      return { checked: true, updated: false, alreadyRemoved: true, settingsPath };
-    }
-
-    const resolvedScript =
-      scriptPath || resolvePreferredCliStatusLineScriptPath({ env, homeDir });
-    const hasNodePath =
-      typeof nodeOnPath === 'boolean' ? nodeOnPath : detectNodeOnSystemPath(env, platform);
-    const command = buildCliStatusLineCommand(resolvedScript, {
-      platform,
-      execPath,
-      nodeOnPath: hasNodePath,
-      extraFlags,
-    });
-
-    const applied = applyCliStatusLineToSettingsObject(currentObj, {
-      enabled,
-      command,
-      preserveManagedFlags: extraFlags ? false : preserveManagedFlags,
-      forceReplaceCustom,
-    });
-    if (!applied.changed) {
-      return {
-        checked: true,
-        updated: false,
-        ...applied,
-        command,
-        settingsPath,
-      };
-    }
-
-    const serialized = `${JSON.stringify(applied.object, null, 2).replace(/\n/g, eol)}${eol}`;
-    writeTextFileAtomicSync(settingsPath, serialized);
-
-    return {
-      checked: true,
-      updated: true,
-      ...applied,
-      command,
-      settingsPath,
-    };
   } catch (err) {
     return {
       checked: true,
@@ -448,6 +533,31 @@ export function ensureCliStatusLineConfigured({
       settingsPath,
     };
   }
+
+  const resolvedScript =
+    scriptPath || resolvePreferredCliStatusLineScriptPath({ env, homeDir });
+  const hasNodePath =
+    typeof nodeOnPath === 'boolean' ? nodeOnPath : detectNodeOnSystemPath(env, platform);
+  const command = buildCliStatusLineCommand(resolvedScript, {
+    platform,
+    execPath,
+    nodeOnPath: hasNodePath,
+    extraFlags,
+  });
+
+  return syncManagedJsonConfigFile(settingsPath, {
+    enabled,
+    platform,
+    pathField: 'settingsPath',
+    extraResult: { command },
+    applyFn: (currentObj) =>
+      applyCliStatusLineToSettingsObject(currentObj, {
+        enabled,
+        command,
+        preserveManagedFlags: extraFlags ? false : preserveManagedFlags,
+        forceReplaceCustom,
+      }),
+  });
 }
 
 // ---------------------------------------------------------------------------

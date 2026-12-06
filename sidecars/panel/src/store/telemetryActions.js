@@ -4,10 +4,10 @@
 
 import {
   abortSidecarApiKey,
-  canSafelyReloadSidecarWindow,
   getWindowBridgeConfig,
   isWindowOverlayMode,
 } from '../core/httpClient.js';
+import { triggerSidecarBundleReload } from '../core/sidebarHotReload.js';
 import { LOCAL_ENDPOINT_ID, WINDOW_BRIDGE_ENDPOINT_KEY } from '../../shared/window-bridge-protocol.mjs';
 import { queryTelemetry } from '../api/telemetryApi.js';
 import { telemetryStore } from './telemetryState.js';
@@ -45,6 +45,10 @@ let endpointSwitchEpoch = 0;
 let telemetryReadEpoch = 0;
 let overlayStepsDemanded = false;
 const forceDelays = new Map();
+
+export function seedActiveBundleVersion(version) {
+  activeBundleVersion = version || 0;
+}
 
 export function setOverlayStepsDemand(needed) {
   overlayStepsDemanded = Boolean(needed);
@@ -281,12 +285,16 @@ async function requestTelemetry(params, force) {
 
     if (payload?.uiBundleVersion) {
       if (activeBundleVersion && activeBundleVersion !== payload.uiBundleVersion) {
-        if (canSafelyReloadSidecarWindow()) {
-          window.location.reload();
+        const reloadAction = triggerSidecarBundleReload(payload.uiBundleVersion);
+        if (reloadAction.mode === 'location') {
           return payload;
         }
+        if (reloadAction.mode === 'skip') {
+          activeBundleVersion = payload.uiBundleVersion;
+        }
+      } else {
+        activeBundleVersion = payload.uiBundleVersion;
       }
-      activeBundleVersion = payload.uiBundleVersion;
     }
     consecutivePollFailures = 0;
 

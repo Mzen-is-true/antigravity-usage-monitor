@@ -32,6 +32,8 @@ test('pack-release-zip ships only runtime-essential files, excludes dev bloat, a
     'sidecars/panel/bridge-daemon.mjs',
     'sidecars/panel/standalone.mjs',
     'sidecars/panel/cli-statusline.mjs',
+    'sidecars/panel/cli-usage.mjs',
+    'sidecars/panel/cli-usage-hook.mjs',
     'sidecars/panel/backend/metrics/measurement.mjs',
     'sidecars/panel/backend/metrics/context.mjs',
     'sidecars/panel/backend/metrics/tool-summary.mjs',
@@ -85,6 +87,10 @@ test('pack-release-zip ships only runtime-essential files, excludes dev bloat, a
     'sidecars/panel/backend/cli/render.mjs',
     'sidecars/panel/backend/cli/local-session.mjs',
     'sidecars/panel/backend/cli/statusline.mjs',
+    'sidecars/panel/backend/cli/usage-hook-config.mjs',
+    'sidecars/panel/backend/cli/usage-dataset.mjs',
+    'sidecars/panel/backend/cli/usage-report.mjs',
+    'sidecars/panel/backend/cli/usage-render.mjs',
     'sidecars/panel/backend/remote/ide-ssh.mjs',
     'sidecars/panel/backend/remote/ssh-probe.mjs',
     'sidecars/panel/backend/upstream/discovery.mjs',
@@ -162,6 +168,7 @@ test('pack-release-zip ships only runtime-essential files, excludes dev bloat, a
     'sidecars/panel/backend/accounts/account-credentials.ps1',
     'sidecars/panel/backend/runtime/account-switch-posix-worker.mjs',
     'sidecars/panel/shared/settings-normalization.mjs',
+    'sidecars/panel/shared/cli-usage-triggers.mjs',
     'sidecars/panel/shared/host-i18n-protocol.mjs',
     'sidecars/panel/shared/workspace-uri.mjs',
   ]) {
@@ -232,10 +239,10 @@ test('pack-release-zip ships only runtime-essential files, excludes dev bloat, a
   assert.ok(existsSync(zipPath));
   assert.ok(summary.zipBytes > 100 * 1024, 'ZIP should contain compiled assets and backend');
   assert.ok(
-    summary.zipBytes < 1600 * 1024,
-    `Runtime-only ZIP should stay compact (<1600 KiB), got ${(summary.zipBytes / 1024).toFixed(1)} KiB`
+    summary.zipBytes < 1640 * 1024,
+    `Runtime-only ZIP should stay compact (<1640 KiB), got ${(summary.zipBytes / 1024).toFixed(1)} KiB`
   );
-  assert.ok(summary.zipBytes - 1_365_255 <= 230 * 1024, `ZIP growth exceeds the b88e3e0 baseline budget: ${summary.zipBytes} B`);
+  assert.ok(summary.zipBytes - 1_365_255 <= 280 * 1024, `ZIP growth exceeds the b88e3e0 baseline budget: ${summary.zipBytes} B`);
 
   // Extract via OS-native expander (same path used by plugin-updater.mjs, where extractDir already exists)
   mkdirSync(extractDir, { recursive: true });
@@ -275,6 +282,10 @@ test('pack-release-zip ships only runtime-essential files, excludes dev bloat, a
   assert.equal(typeof apiMod.executeTelemetryAction, 'function');
   const cliMod = await import(pathToFileURL(join(pluginRoot, 'sidecars/panel/cli-statusline.mjs')).href);
   assert.equal(typeof cliMod.runCliStatusLineMain, 'function');
+  const cliUsageMod = await import(pathToFileURL(join(pluginRoot, 'sidecars/panel/cli-usage.mjs')).href);
+  assert.equal(typeof cliUsageMod.runCliUsageMain, 'function');
+  const cliHookMod = await import(pathToFileURL(join(pluginRoot, 'sidecars/panel/cli-usage-hook.mjs')).href);
+  assert.equal(typeof cliHookMod.handleCliUsageHookPayload, 'function');
 
   assert.equal(readFileSync(join(pluginRoot, 'sidecars/panel/backend/sidecar-worker.mjs'), 'utf8'), "import './runtime/sidecar-worker.mjs';\n");
   for (const entry of ['sidecar-worker.mjs', 'runtime/sidecar-worker.mjs']) {

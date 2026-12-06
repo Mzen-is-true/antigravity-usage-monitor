@@ -60,6 +60,7 @@ import { createStepModelResolver } from '../pricing/model-pricing.mjs';
 import { ensureLsEndpointDiscovered } from '../upstream/discovery.mjs';
 import { enumerateAndSyncConversations } from '../scanner/scan-conversations.mjs';
 import { getCliStatusLineRuntimeStatus } from '../cli/install.mjs';
+import { getCliUsageHookRuntimeStatus } from '../cli/usage-hook-config.mjs';
 import {
   getCloudStatus,
   getPricingPhaseEpoch,
@@ -611,6 +612,7 @@ export async function buildTelemetryPayloadInternal(
       isRemote: isRemote && !endpoint.isLocalVsCode,
     }),
     cliStatusLine: getCliStatusLineRuntimeStatus(),
+    cliUsageHook: getCliUsageHookRuntimeStatus(),
     ...(hasSafetyMonitorData
       ? {
           safetyMonitor: {

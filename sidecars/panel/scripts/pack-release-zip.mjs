@@ -36,6 +36,8 @@ const PANEL_TOP_WHITELIST = Object.freeze([
   'sidecars/panel/bridge-daemon.mjs',
   'sidecars/panel/standalone.mjs',
   'sidecars/panel/cli-statusline.mjs',
+  'sidecars/panel/cli-usage.mjs',
+  'sidecars/panel/cli-usage-hook.mjs',
 ]);
 
 const RUNTIME_SUBDIRS = Object.freeze([

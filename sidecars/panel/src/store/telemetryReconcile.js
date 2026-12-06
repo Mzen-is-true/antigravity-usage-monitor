@@ -202,6 +202,9 @@ export function isEquivalentTelemetry(prev, next) {
   if ((pSet?.enableCliStatusLine !== false) !== (nSet?.enableCliStatusLine !== false)) {
     return false;
   }
+  if ((pSet?.enableCliUsageHook === true) !== (nSet?.enableCliUsageHook === true)) {
+    return false;
+  }
   if (!sameArr(pSet?.cliStatusLineSlots, nSet?.cliStatusLineSlots)) return false;
   if (
     normalizeTopbarMultiSessionMode(
@@ -416,6 +419,15 @@ export function isEquivalentTelemetry(prev, next) {
     Boolean(pCli?.preservedCustom) !== Boolean(nCli?.preservedCustom) ||
     String(pCli?.managedFlags || '') !== String(nCli?.managedFlags || '') ||
     String(pCli?.error || '') !== String(nCli?.error || '')
+  ) {
+    return false;
+  }
+  const pHook = prev.cliUsageHook;
+  const nHook = next.cliUsageHook;
+  if (
+    Boolean(pHook?.cliInstalled) !== Boolean(nHook?.cliInstalled) ||
+    Boolean(pHook?.configured) !== Boolean(nHook?.configured) ||
+    Boolean(pHook?.preservedCustom) !== Boolean(nHook?.preservedCustom)
   ) {
     return false;
   }

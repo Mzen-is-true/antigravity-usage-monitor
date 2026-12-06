@@ -26,7 +26,7 @@ function fixture(t) {
   mkdirSync(join(panel, 'scripts'), { recursive: true });
   mkdirSync(join(panel, 'test'));
   for (const name of ['backend', 'shared']) cpSync(join(PANEL_DIR, name), join(panel, name), { recursive: true });
-  for (const name of ['main.mjs', 'mcp-entry.mjs', 'bridge-daemon.mjs', 'standalone.mjs', 'cli-statusline.mjs', 'package.json', 'scripts/backend-layout.json', 'test/backend-harness.mjs']) {
+  for (const name of ['main.mjs', 'mcp-entry.mjs', 'bridge-daemon.mjs', 'standalone.mjs', 'cli-statusline.mjs', 'cli-usage.mjs', 'cli-usage-hook.mjs', 'package.json', 'scripts/backend-layout.json', 'test/backend-harness.mjs']) {
     cpSync(join(PANEL_DIR, name), join(panel, name));
   }
   cpSync(join(PANEL_DIR, '../../pricing-catalog.json'), join(root, 'pricing-catalog.json'));
@@ -36,7 +36,7 @@ function fixture(t) {
 
 test('backend Wave 13 exact graph, original VM injection and native-only boundaries pass', () => {
   const result = checkBackend();
-  assert.deepEqual(result, { wave: 13, modules: 145, vmModules: 108, nativeModules: 33, remainingLegacyFiles: 0, expectedLegacyImports: 0 });
+  assert.deepEqual(result, { wave: 13, modules: 152, vmModules: 110, nativeModules: 36, remainingLegacyFiles: 0, expectedLegacyImports: 0 });
   const harness = readFileSync(new URL('./backend-harness.mjs', import.meta.url), 'utf8');
   const files = readHarnessModuleFiles(harness);
   assert.ok(files.includes('backend/core/paths.mjs'));

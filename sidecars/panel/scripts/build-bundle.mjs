@@ -670,6 +670,7 @@ export const jsOrder = [
   'src/reports/stepsReport.js',
   'src/reports/consumptionReport.js',
   'src/core/httpClient.js',
+  'src/core/sidebarHotReload.js',
   'src/api/telemetryApi.js',
   'src/api/settingsApi.js',
   'src/api/sessionApi.js',

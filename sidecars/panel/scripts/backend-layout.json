@@ -189,6 +189,22 @@
       "wave": 4,
       "loader": "vm"
     },
+    "backend/cli/usage-hook-config.mjs": {
+      "wave": 4,
+      "loader": "vm"
+    },
+    "backend/cli/usage-dataset.mjs": {
+      "wave": 4,
+      "loader": "native"
+    },
+    "backend/cli/usage-report.mjs": {
+      "wave": 4,
+      "loader": "native"
+    },
+    "backend/cli/usage-render.mjs": {
+      "wave": 4,
+      "loader": "native"
+    },
     "backend/host/devtools-port-probe.mjs": {
       "wave": 4,
       "loader": "vm"
@@ -596,6 +612,7 @@
       "metrics",
       "pricing",
       "quota",
+      "usage",
       "shared"
     ],
     "host": [
@@ -780,6 +797,7 @@
     "shared/host-theme.mjs",
     "shared/workspace-uri.mjs",
     "shared/prompt-clean.mjs",
+    "shared/cli-usage-triggers.mjs",
     "backend/core/fs-atomic.mjs",
     "backend/core/paths.mjs",
     "backend/core/environment.mjs",
@@ -830,6 +848,7 @@
     "backend/launcher/configure.mjs",
     "backend/launcher/ide-argv.mjs",
     "backend/cli/install.mjs",
+    "backend/cli/usage-hook-config.mjs",
     "backend/bridge/cloudcode-proxy.mjs",
     "backend/bridge/page-scripts.mjs",
     "backend/bridge/transports.mjs",
@@ -885,6 +904,9 @@
     "backend/accounts/oauth/http.mjs",
     "backend/cli/local-session.mjs",
     "backend/cli/statusline.mjs",
+    "backend/cli/usage-dataset.mjs",
+    "backend/cli/usage-report.mjs",
+    "backend/cli/usage-render.mjs",
     "backend/api/local-files.mjs",
     "backend/host/vscode-support.mjs",
     "backend/metrics/activity.mjs",
@@ -1113,7 +1135,9 @@
     "mcp-entry.mjs": 2,
     "bridge-daemon.mjs": 1,
     "standalone.mjs": 1,
-    "cli-statusline.mjs": 2
+    "cli-statusline.mjs": 2,
+    "cli-usage.mjs": 2,
+    "cli-usage-hook.mjs": 2
   },
   "sharedFiles": [
     "shared/settings-normalization.mjs",
@@ -1123,6 +1147,7 @@
     "shared/host-i18n-protocol.mjs",
     "shared/host-theme.mjs",
     "shared/workspace-uri.mjs",
-    "shared/prompt-clean.mjs"
+    "shared/prompt-clean.mjs",
+    "shared/cli-usage-triggers.mjs"
   ]
 }

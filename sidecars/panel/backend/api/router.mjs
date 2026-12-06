@@ -15,6 +15,7 @@ import {
 } from './telemetry.mjs';
 import { clearTelemetryBuilderMemo } from '../telemetry/service.mjs';
 import { ensureCliStatusLineConfigured } from '../cli/install.mjs';
+import { ensureCliUsageHookConfigured } from '../cli/usage-hook-config.mjs';
 import { ensureLsEndpointDiscovered } from '../upstream/discovery.mjs';
 import { executeAccountCredentialAction } from './accounts.mjs';
 import {
@@ -278,6 +279,7 @@ export function bootWindowBridgeRuntime({
     }).catch(() => {});
   }
   ensureCliStatusLineConfigured({ enabled: bootSettings.enableCliStatusLine !== false });
+  ensureCliUsageHookConfigured({ enabled: bootSettings.enableCliUsageHook === true });
   if (allowDynamicLs && isAccountSwitchFeatureActive(bootSettings)) {
     setTimeout(() => {
       void warmAccountPublicListCache();

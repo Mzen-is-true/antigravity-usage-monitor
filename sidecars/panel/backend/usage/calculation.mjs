@@ -90,13 +90,13 @@ export function resolveStepQuotaBillingMs(st, nextStep, nowMs) {
  * @param {Date|number} [now=new Date()]
  * @returns {number}
  */
-function getStartOfLocalDayMs(now = new Date()) {
+export function getStartOfLocalDayMs(now = new Date()) {
   const d = new Date(now);
   d.setHours(0, 0, 0, 0);
   return d.getTime();
 }
 
-function getStartOfLocalOffsetDaysMs(nowMs, offsetDays) {
+export function getStartOfLocalOffsetDaysMs(nowMs, offsetDays) {
   const d = new Date(nowMs);
   d.setDate(d.getDate() - offsetDays);
   d.setHours(0, 0, 0, 0);
@@ -313,7 +313,7 @@ export function finalizeUsageBucket(bucket) {
   };
 }
 
-function resolvePrimaryShortName(shortNameCounts, fallback = '') {
+export function resolvePrimaryShortName(shortNameCounts, fallback = '') {
   if (!(shortNameCounts instanceof Map) || shortNameCounts.size === 0) return fallback;
   let bestName = fallback;
   let bestCount = -1;

@@ -18,7 +18,7 @@ function isRuntimeCodeWatchEvent(dir, eventType, filename) {
     return name === basename(LOCAL_CATALOG_FILE);
   }
   if (name.startsWith('.') || runtimeCodeExcludedDirectories.has(name)) return false;
-  const isCodeFile = name.endsWith('.mjs') || name.endsWith('.js');
+  const isCodeFile = name.endsWith('.mjs') || name.endsWith('.js') || name === 'styles.css';
   if (dir === HERE) return isCodeFile || name === 'shared' || name === 'backend';
   return isCodeFile || (eventType === 'rename' && !/\.(?:ps1|json|tmp|bak|sqlite|md)$/i.test(name));
 }
@@ -95,6 +95,8 @@ export function computeRuntimeCodeVersion(options = {}) {
     join(HERE, 'bridge-daemon.mjs'),
     join(HERE, 'mcp-entry.mjs'),
     join(HERE, 'cli-statusline.mjs'),
+    join(HERE, 'cli-usage.mjs'),
+    join(HERE, 'cli-usage-hook.mjs'),
     LOCAL_CATALOG_FILE,
   ];
   const directories = new Set([HERE, dirname(LOCAL_CATALOG_FILE)]);

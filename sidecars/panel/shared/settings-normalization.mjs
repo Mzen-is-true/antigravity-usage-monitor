@@ -1409,6 +1409,22 @@ export function normalizeEnableRemoteSshTelemetry(val) {
 }
 
 /**
+ * 归一化 Antigravity CLI `#usage` / `#history` `PreInvocation` Hook 开关（默认 `false`，按需显式开启）。
+ *
+ * @param {unknown} val
+ * @returns {boolean}
+ */
+export function normalizeEnableCliUsageHook(val) {
+  if (val === undefined || val === null || val === '') return false;
+  if (typeof val === 'string') {
+    const lower = val.trim().toLowerCase();
+    if (lower === 'true' || lower === '1' || lower === 'on') return true;
+    return false;
+  }
+  return Boolean(val);
+}
+
+/**
  * 归一化开发者模式开关（默认 `false`，严格仅接受显式 `true`）。
  *
  * @param {unknown} val

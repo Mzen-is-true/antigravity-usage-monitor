@@ -135,6 +135,9 @@ export async function saveSettingsPatch(patch) {
   if (Object.prototype.hasOwnProperty.call(safePatch, 'enableCliStatusLine')) {
     safePatch.enableCliStatusLine = Boolean(safePatch.enableCliStatusLine);
   }
+  if (Object.prototype.hasOwnProperty.call(safePatch, 'enableCliUsageHook')) {
+    safePatch.enableCliUsageHook = Boolean(safePatch.enableCliUsageHook);
+  }
   if (Object.prototype.hasOwnProperty.call(safePatch, 'topbarMultiSessionMode')) {
     const normMultiMode = normalizeTopbarMultiSessionMode(
       safePatch.topbarMultiSessionMode,

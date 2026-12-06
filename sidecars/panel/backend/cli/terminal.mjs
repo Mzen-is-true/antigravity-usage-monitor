@@ -37,6 +37,107 @@ const SGR_FG_MODE_VIOLET = '\x1b[38;2;192;132;252m';
 
 export const SGR_FG_ROSE = '\x1b[38;2;251;113;133m';
 
+/**
+ * 跨 CLI 状态栏与终端历史报表共用的 24-bit ANSI 前景色调色板。
+ */
+export const CLI_SGR_PALETTE = Object.freeze({
+  reset: SGR_RESET,
+  bold: SGR_BOLD,
+  dim: SGR_FG_DIM,
+  muted: SGR_FG_MUTED,
+  normal: SGR_FG_NORMAL,
+  bright: SGR_FG_BRIGHT,
+  accent: SGR_FG_ACCENT,
+  good: SGR_FG_GOOD,
+  info: SGR_FG_INFO,
+  warn: SGR_FG_WARN,
+  danger: SGR_FG_DANGER,
+  cost: SGR_FG_WARN,
+});
+
+/**
+ * 将统一展示色阶（`'good'|'info'|'warn'|'danger'|'muted'`）映射为 24-bit ANSI SGR 前景色。
+ *
+ * @param {string} tier
+ * @returns {string}
+ */
+export function cliTierToSgr(tier) {
+  if (tier === 'good') return SGR_FG_GOOD;
+  if (tier === 'info') return SGR_FG_INFO;
+  if (tier === 'warn') return SGR_FG_WARN;
+  if (tier === 'danger') return SGR_FG_DANGER;
+  return SGR_FG_MUTED;
+}
+
+/**
+ * 探测当前终端是否应回退至纯 ASCII 符号（旧版 Windows conhost 等非 UTF-8 控制台），
+ * 支持 `USAGE_MONITOR_CLI_GLYPHS=ascii|unicode` 显式覆盖。
+ *
+ * @param {Record<string, string|undefined>} [env=process.env]
+ * @param {string} [platform=process.platform]
+ * @returns {boolean}
+ */
+export function detectCliAsciiGlyphs(env = process.env, platform = process.platform) {
+  const override = String(env?.USAGE_MONITOR_CLI_GLYPHS || '').trim().toLowerCase();
+  if (override === 'ascii') return true;
+  if (override === 'unicode') return false;
+  return (
+    platform === 'win32' &&
+    !env?.WT_SESSION &&
+    !env?.TERM_PROGRAM &&
+    !env?.ConEmuANSI &&
+    !env?.TERM
+  );
+}
+
+/**
+ * 统一从有序模型步骤序列提取最新上下文占用、上下文上限与使用率（供 CLI 报表与状态栏共用）。
+ *
+ * @param {object[]} [steps=[]]
+ * @returns {{ contextTokens: number, limitTokens: number, hasReportedLimit: boolean, usedPct: number | null }}
+ */
+export function computeSessionContextMetrics(steps = []) {
+  let contextTokens = 0;
+  let limitTokens = 0;
+  let hasReportedLimit = false;
+  for (const step of Array.isArray(steps) ? steps : []) {
+    if (!step || typeof step !== 'object' || step.isFailedAttemptStep) continue;
+    const inTok = Math.max(0, Number(step.inputTokens || 0));
+    const cacheTok = Math.max(0, Number(step.cacheReadTokens || 0));
+    const outTok = Math.max(0, Number(step.outputTokens || 0));
+    const promptTok = inTok + cacheTok;
+    if (step.isCompactionStep) {
+      if (Number(step.estimatedContextTokens || 0) > 0) {
+        contextTokens = Number(step.estimatedContextTokens);
+      }
+    } else if (promptTok > 0) {
+      contextTokens = promptTok + outTok;
+    } else if (Number(step.estimatedContextTokens || 0) > 0) {
+      contextTokens = Number(step.estimatedContextTokens);
+    }
+    if (Number(step.reportedContextLimitTokens || 0) > 0) {
+      limitTokens = Number(step.reportedContextLimitTokens);
+      hasReportedLimit = true;
+    } else if (
+      !step.isCompactionStep &&
+      !hasReportedLimit &&
+      Number(step.maxContextBudgetTokens || 0) > 0
+    ) {
+      limitTokens = Number(step.maxContextBudgetTokens);
+    }
+  }
+  const usedPct =
+    limitTokens > 0 && contextTokens > 0
+      ? Math.min(100, +((contextTokens / limitTokens) * 100).toFixed(1))
+      : null;
+  return {
+    contextTokens,
+    limitTokens,
+    hasReportedLimit,
+    usedPct,
+  };
+}
+
 // 底色胶囊专用 24-bit 背景和前景对比色（深灰暗轨 + 四档低刺眼饱和填充底色 + 亮白数字）
 
 export const SGR_BG_PILL_TRACK = '\x1b[48;2;36;40;50m';

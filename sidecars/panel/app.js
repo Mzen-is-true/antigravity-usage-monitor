@@ -2,7 +2,7 @@
 'use strict';
 
 // --- shared/settings-normalization.mjs ---
-const { SUPPORTED_LOCALE_ENTRIES, SUPPORTED_LOCALES, SUPPORTED_LANGUAGES, THEME_ACCENT_KEYS, FONT_SCALE_KEYS, TOPBAR_SLOT_KEYS, DEFAULT_TOPBAR_SLOTS, MIN_TOPBAR_SLOTS, MAX_TOPBAR_SLOTS, DEFAULT_CLI_STATUSLINE_SLOTS, MIN_CLI_STATUSLINE_SLOTS, MAX_CLI_STATUSLINE_SLOTS, CLI_STATUSLINE_PRESETS, OVERVIEW_MODULE_KEYS, DEFAULT_OVERVIEW_MODULES, DEFAULT_HOVER_MODULES, METRIC_CARD_STYLES, HOVER_METRIC_STYLES, DEFAULT_OVERVIEW_METRIC_STYLE, DEFAULT_HOVER_METRIC_STYLE, DEFAULT_HOVER_SYNC_OVERVIEW_METRICS, MAX_LARGE_METRIC_SLOTS, METRIC_GRID_COLS, METRIC_GRID_ROWS, DEFAULT_METRIC_ROWS, DEFAULT_OVERVIEW_METRIC_ROWS, DEFAULT_HOVER_METRIC_ROWS, METRIC_CARD_SIZES, DEFAULT_OVERVIEW_METRIC_SIZES, DEFAULT_HOVER_METRIC_SIZES, METRIC_TEXT_MODES, DEFAULT_METRIC_TEXT_MODE, DEFAULT_OVERVIEW_METRIC_TEXT_MODE, DEFAULT_HOVER_METRIC_TEXT_MODE, MAX_OVERVIEW_METRICS, OVERVIEW_METRIC_KEYS, DEFAULT_OVERVIEW_METRICS, DEFAULT_HOVER_METRICS, STEP_TABLE_COLUMN_KEYS, DEFAULT_STEP_TABLE_COLUMNS, DEFAULT_STEP_TOKEN_COMBO_FORMAT, STEP_TOKEN_SEGMENT_ALIASES, POPOVER_WIDTH_MODES, MIN_POPOVER_WIDTH, MAX_POPOVER_WIDTH, DEFAULT_POPOVER_WIDTH, resolveLocaleFromLanguageTag, normalizeLanguageSetting, normalizeThemeAccent, normalizeFontScale, normalizeModelDisplayMode, normalizePopoverWidthMode, normalizePopoverWidth, parseStepTokenComboSegments, normalizeStepTokenComboFormat, normalizePluginUpdateMode, normalizeWindowMountMode, VSCODE_MOUNT_MODES, DEFAULT_VSCODE_MOUNT_MODE, normalizeVsCodeMountMode, normalizeWeeklyLimitMode, normalizeTopbarCapsuleSlots, normalizeCliStatusLineSlots, resolveEffectiveCliStatusLineSlots, normalizeOverviewMetrics, normalizeOverviewModules, normalizeHoverModules, normalizeMetricCardStyle, normalizeOverviewMetricStyle, normalizeHoverMetricStyle, normalizeMetricGridRows, normalizeOverviewMetricRows, normalizeHoverMetricRows, normalizeMetricCardSize, normalizeMetricCardSizes, normalizeOverviewMetricSizes, normalizeHoverMetricSizes, normalizeMetricTextMode, normalizeOverviewMetricTextMode, normalizeHoverMetricTextMode, deriveMetricCardStyleFromLayout, packMetricBentoLayout, normalizeHoverSyncOverviewMetrics, normalizeHoverMetrics, resolveEffectiveMetricMatrixConfig, normalizeStepTableColumns, normalizeStandalonePort, normalizeModernUi, CONTEXT_AGENT_MODES, DEFAULT_CONTEXT_AGENT_MODE, TOPBAR_MULTI_SESSION_MODES, DEFAULT_TOPBAR_MULTI_SESSION_MODE, normalizeTopbarMultiSessionMode, isTopbarMultiSessionVisible, QUOTA_DISPLAY_MODES, DEFAULT_QUOTA_DISPLAY_MODE, normalizeQuotaDisplayMode, QUOTA_RESET_TIME_FORMATS, DEFAULT_QUOTA_RESET_TIME_FORMAT, normalizeQuotaResetTimeFormat, QUOTA_PACE_MARKER_MODES, DEFAULT_QUOTA_PACE_MARKER, normalizeQuotaPaceMarker, ACCOUNT_QUOTA_REFRESH_MINUTES, DEFAULT_ACCOUNT_QUOTA_REFRESH_MINUTES, normalizeAccountQuotaRefreshMinutes, normalizeContextAgentMode, normalizeExperimentalQuotaReservation, normalizeExperimentalModernUi, normalizeAutoConfigureLaunch, normalizeEnableRemoteSshTelemetry, normalizeDeveloperModeEnabled, normalizeRiskyFeaturesEnabled, isRiskyFeaturesGateOpen, isContextWindowFeatureActive, isAccountSwitchFeatureActive, STAGE_COLOR_TOKENS, METRIC_STAGE_FAMILY_KEYS, METRIC_STAGE_FAMILY_DEFS, CONTEXT_UI_CHANNEL_KEYS, QUOTA_LEGEND_ITEM_KEYS, CAPSULE_HOVER_MODES, DEFAULT_CAPSULE_HOVER_MODE, DEFAULT_HOVER_INTERACTIVE, CAPSULE_CLICK_ACTIONS, DEFAULT_CAPSULE_CLICK_ACTION, MULTI_SESSION_CAPSULE_STYLES, DEFAULT_MULTI_SESSION_CAPSULE_STYLE, CAPSULE_PCT_SLOT_KEYS, CAPSULE_GRAPHIC_MODES, CLI_GRAPHIC_MODES, SLOT_DENSITY_MODES, STEP_COLORABLE_COLUMN_KEYS, STEP_UNIT_COLUMN_KEYS, MAX_CUSTOM_STRUCTURE_PRESETS, DEFAULT_MODULE_CONFIGS, DEFAULT_HOVER_MODULE_CONFIGS, cloneDefaultHoverModuleConfigs, normalizeStageColorValue, getDefaultMetricStageRule, normalizeSingleMetricStageRule, isDefaultMetricStageRule, normalizeMetricStageRules, resolveMetricStageRule, resolveMetricStageFamilyForKey, normalizeContextChannelColors, normalizeCapsuleHoverMode, normalizeHoverInteractive, normalizeCapsuleClickAction, normalizeMultiSessionCapsuleStyle, getDefaultCapsuleSlotConfig, resolveCapsuleSlotConfig, normalizeCapsuleSlotConfigs, getDefaultCliSlotConfig, resolveCliSlotConfig, normalizeCliSlotConfigs, normalizeModuleConfigs, normalizeHoverModuleConfigs, resolveEffectiveModuleConfigs, normalizeStepColumnConfigs, normalizeStructurePresetSnapshot, normalizeStructurePresets, BUILT_IN_STRUCTURE_PRESETS, NETWORK_PROXY_MODES, DEFAULT_NETWORK_PROXY_MODE, DEFAULT_NETWORK_PROXY_BYPASS, normalizeNetworkProxyMode, formatNetworkProxyHost, normalizeNetworkProxyUrl, isValidNetworkProxyUrl, maskNetworkProxyUrl, normalizeNetworkProxyBypass, isValidNetworkProxyBypass, normalizeNetworkProxyForceHttp1, normalizeNetworkProxyAutoRelaunch, isNetworkProxyGateOpen, isNetworkProxyFeatureActive } = (() => {
+const { SUPPORTED_LOCALE_ENTRIES, SUPPORTED_LOCALES, SUPPORTED_LANGUAGES, THEME_ACCENT_KEYS, FONT_SCALE_KEYS, TOPBAR_SLOT_KEYS, DEFAULT_TOPBAR_SLOTS, MIN_TOPBAR_SLOTS, MAX_TOPBAR_SLOTS, DEFAULT_CLI_STATUSLINE_SLOTS, MIN_CLI_STATUSLINE_SLOTS, MAX_CLI_STATUSLINE_SLOTS, CLI_STATUSLINE_PRESETS, OVERVIEW_MODULE_KEYS, DEFAULT_OVERVIEW_MODULES, DEFAULT_HOVER_MODULES, METRIC_CARD_STYLES, HOVER_METRIC_STYLES, DEFAULT_OVERVIEW_METRIC_STYLE, DEFAULT_HOVER_METRIC_STYLE, DEFAULT_HOVER_SYNC_OVERVIEW_METRICS, MAX_LARGE_METRIC_SLOTS, METRIC_GRID_COLS, METRIC_GRID_ROWS, DEFAULT_METRIC_ROWS, DEFAULT_OVERVIEW_METRIC_ROWS, DEFAULT_HOVER_METRIC_ROWS, METRIC_CARD_SIZES, DEFAULT_OVERVIEW_METRIC_SIZES, DEFAULT_HOVER_METRIC_SIZES, METRIC_TEXT_MODES, DEFAULT_METRIC_TEXT_MODE, DEFAULT_OVERVIEW_METRIC_TEXT_MODE, DEFAULT_HOVER_METRIC_TEXT_MODE, MAX_OVERVIEW_METRICS, OVERVIEW_METRIC_KEYS, DEFAULT_OVERVIEW_METRICS, DEFAULT_HOVER_METRICS, STEP_TABLE_COLUMN_KEYS, DEFAULT_STEP_TABLE_COLUMNS, DEFAULT_STEP_TOKEN_COMBO_FORMAT, STEP_TOKEN_SEGMENT_ALIASES, POPOVER_WIDTH_MODES, MIN_POPOVER_WIDTH, MAX_POPOVER_WIDTH, DEFAULT_POPOVER_WIDTH, resolveLocaleFromLanguageTag, normalizeLanguageSetting, normalizeThemeAccent, normalizeFontScale, normalizeModelDisplayMode, normalizePopoverWidthMode, normalizePopoverWidth, parseStepTokenComboSegments, normalizeStepTokenComboFormat, normalizePluginUpdateMode, normalizeWindowMountMode, VSCODE_MOUNT_MODES, DEFAULT_VSCODE_MOUNT_MODE, normalizeVsCodeMountMode, normalizeWeeklyLimitMode, normalizeTopbarCapsuleSlots, normalizeCliStatusLineSlots, resolveEffectiveCliStatusLineSlots, normalizeOverviewMetrics, normalizeOverviewModules, normalizeHoverModules, normalizeMetricCardStyle, normalizeOverviewMetricStyle, normalizeHoverMetricStyle, normalizeMetricGridRows, normalizeOverviewMetricRows, normalizeHoverMetricRows, normalizeMetricCardSize, normalizeMetricCardSizes, normalizeOverviewMetricSizes, normalizeHoverMetricSizes, normalizeMetricTextMode, normalizeOverviewMetricTextMode, normalizeHoverMetricTextMode, deriveMetricCardStyleFromLayout, packMetricBentoLayout, normalizeHoverSyncOverviewMetrics, normalizeHoverMetrics, resolveEffectiveMetricMatrixConfig, normalizeStepTableColumns, normalizeStandalonePort, normalizeModernUi, CONTEXT_AGENT_MODES, DEFAULT_CONTEXT_AGENT_MODE, TOPBAR_MULTI_SESSION_MODES, DEFAULT_TOPBAR_MULTI_SESSION_MODE, normalizeTopbarMultiSessionMode, isTopbarMultiSessionVisible, QUOTA_DISPLAY_MODES, DEFAULT_QUOTA_DISPLAY_MODE, normalizeQuotaDisplayMode, QUOTA_RESET_TIME_FORMATS, DEFAULT_QUOTA_RESET_TIME_FORMAT, normalizeQuotaResetTimeFormat, QUOTA_PACE_MARKER_MODES, DEFAULT_QUOTA_PACE_MARKER, normalizeQuotaPaceMarker, ACCOUNT_QUOTA_REFRESH_MINUTES, DEFAULT_ACCOUNT_QUOTA_REFRESH_MINUTES, normalizeAccountQuotaRefreshMinutes, normalizeContextAgentMode, normalizeExperimentalQuotaReservation, normalizeExperimentalModernUi, normalizeAutoConfigureLaunch, normalizeEnableRemoteSshTelemetry, normalizeEnableCliUsageHook, normalizeDeveloperModeEnabled, normalizeRiskyFeaturesEnabled, isRiskyFeaturesGateOpen, isContextWindowFeatureActive, isAccountSwitchFeatureActive, STAGE_COLOR_TOKENS, METRIC_STAGE_FAMILY_KEYS, METRIC_STAGE_FAMILY_DEFS, CONTEXT_UI_CHANNEL_KEYS, QUOTA_LEGEND_ITEM_KEYS, CAPSULE_HOVER_MODES, DEFAULT_CAPSULE_HOVER_MODE, DEFAULT_HOVER_INTERACTIVE, CAPSULE_CLICK_ACTIONS, DEFAULT_CAPSULE_CLICK_ACTION, MULTI_SESSION_CAPSULE_STYLES, DEFAULT_MULTI_SESSION_CAPSULE_STYLE, CAPSULE_PCT_SLOT_KEYS, CAPSULE_GRAPHIC_MODES, CLI_GRAPHIC_MODES, SLOT_DENSITY_MODES, STEP_COLORABLE_COLUMN_KEYS, STEP_UNIT_COLUMN_KEYS, MAX_CUSTOM_STRUCTURE_PRESETS, DEFAULT_MODULE_CONFIGS, DEFAULT_HOVER_MODULE_CONFIGS, cloneDefaultHoverModuleConfigs, normalizeStageColorValue, getDefaultMetricStageRule, normalizeSingleMetricStageRule, isDefaultMetricStageRule, normalizeMetricStageRules, resolveMetricStageRule, resolveMetricStageFamilyForKey, normalizeContextChannelColors, normalizeCapsuleHoverMode, normalizeHoverInteractive, normalizeCapsuleClickAction, normalizeMultiSessionCapsuleStyle, getDefaultCapsuleSlotConfig, resolveCapsuleSlotConfig, normalizeCapsuleSlotConfigs, getDefaultCliSlotConfig, resolveCliSlotConfig, normalizeCliSlotConfigs, normalizeModuleConfigs, normalizeHoverModuleConfigs, resolveEffectiveModuleConfigs, normalizeStepColumnConfigs, normalizeStructurePresetSnapshot, normalizeStructurePresets, BUILT_IN_STRUCTURE_PRESETS, NETWORK_PROXY_MODES, DEFAULT_NETWORK_PROXY_MODE, DEFAULT_NETWORK_PROXY_BYPASS, normalizeNetworkProxyMode, formatNetworkProxyHost, normalizeNetworkProxyUrl, isValidNetworkProxyUrl, maskNetworkProxyUrl, normalizeNetworkProxyBypass, isValidNetworkProxyBypass, normalizeNetworkProxyForceHttp1, normalizeNetworkProxyAutoRelaunch, isNetworkProxyGateOpen, isNetworkProxyFeatureActive } = (() => {
 const SUPPORTED_LOCALE_ENTRIES = Object.freeze([
 Object.freeze({
 locale: 'zh-CN',
@@ -1069,6 +1069,16 @@ return true;
 return Boolean(val);
 }
 
+function normalizeEnableCliUsageHook(val){
+if(val === undefined || val === null || val === '')return false;
+if(typeof val === 'string'){
+const lower = val.trim().toLowerCase();
+if(lower === 'true' || lower === '1' || lower === 'on')return true;
+return false;
+}
+return Boolean(val);
+}
+
 function normalizeDeveloperModeEnabled(val){
 return val === true;
 }
@@ -1963,7 +1973,7 @@ if(mode === 'system')return true;
 if(mode === 'manual')return Boolean(normalizeNetworkProxyUrl(settings.networkProxyUrl));
 return false;
 }
-return { SUPPORTED_LOCALE_ENTRIES, SUPPORTED_LOCALES, SUPPORTED_LANGUAGES, THEME_ACCENT_KEYS, FONT_SCALE_KEYS, TOPBAR_SLOT_KEYS, DEFAULT_TOPBAR_SLOTS, MIN_TOPBAR_SLOTS, MAX_TOPBAR_SLOTS, DEFAULT_CLI_STATUSLINE_SLOTS, MIN_CLI_STATUSLINE_SLOTS, MAX_CLI_STATUSLINE_SLOTS, CLI_STATUSLINE_PRESETS, OVERVIEW_MODULE_KEYS, DEFAULT_OVERVIEW_MODULES, DEFAULT_HOVER_MODULES, METRIC_CARD_STYLES, HOVER_METRIC_STYLES, DEFAULT_OVERVIEW_METRIC_STYLE, DEFAULT_HOVER_METRIC_STYLE, DEFAULT_HOVER_SYNC_OVERVIEW_METRICS, MAX_LARGE_METRIC_SLOTS, METRIC_GRID_COLS, METRIC_GRID_ROWS, DEFAULT_METRIC_ROWS, DEFAULT_OVERVIEW_METRIC_ROWS, DEFAULT_HOVER_METRIC_ROWS, METRIC_CARD_SIZES, DEFAULT_OVERVIEW_METRIC_SIZES, DEFAULT_HOVER_METRIC_SIZES, METRIC_TEXT_MODES, DEFAULT_METRIC_TEXT_MODE, DEFAULT_OVERVIEW_METRIC_TEXT_MODE, DEFAULT_HOVER_METRIC_TEXT_MODE, MAX_OVERVIEW_METRICS, OVERVIEW_METRIC_KEYS, DEFAULT_OVERVIEW_METRICS, DEFAULT_HOVER_METRICS, STEP_TABLE_COLUMN_KEYS, DEFAULT_STEP_TABLE_COLUMNS, DEFAULT_STEP_TOKEN_COMBO_FORMAT, STEP_TOKEN_SEGMENT_ALIASES, POPOVER_WIDTH_MODES, MIN_POPOVER_WIDTH, MAX_POPOVER_WIDTH, DEFAULT_POPOVER_WIDTH, resolveLocaleFromLanguageTag, normalizeLanguageSetting, normalizeThemeAccent, normalizeFontScale, normalizeModelDisplayMode, normalizePopoverWidthMode, normalizePopoverWidth, parseStepTokenComboSegments, normalizeStepTokenComboFormat, normalizePluginUpdateMode, normalizeWindowMountMode, VSCODE_MOUNT_MODES, DEFAULT_VSCODE_MOUNT_MODE, normalizeVsCodeMountMode, normalizeWeeklyLimitMode, normalizeTopbarCapsuleSlots, normalizeCliStatusLineSlots, resolveEffectiveCliStatusLineSlots, normalizeOverviewMetrics, normalizeOverviewModules, normalizeHoverModules, normalizeMetricCardStyle, normalizeOverviewMetricStyle, normalizeHoverMetricStyle, normalizeMetricGridRows, normalizeOverviewMetricRows, normalizeHoverMetricRows, normalizeMetricCardSize, normalizeMetricCardSizes, normalizeOverviewMetricSizes, normalizeHoverMetricSizes, normalizeMetricTextMode, normalizeOverviewMetricTextMode, normalizeHoverMetricTextMode, deriveMetricCardStyleFromLayout, packMetricBentoLayout, normalizeHoverSyncOverviewMetrics, normalizeHoverMetrics, resolveEffectiveMetricMatrixConfig, normalizeStepTableColumns, normalizeStandalonePort, normalizeModernUi, CONTEXT_AGENT_MODES, DEFAULT_CONTEXT_AGENT_MODE, TOPBAR_MULTI_SESSION_MODES, DEFAULT_TOPBAR_MULTI_SESSION_MODE, normalizeTopbarMultiSessionMode, isTopbarMultiSessionVisible, QUOTA_DISPLAY_MODES, DEFAULT_QUOTA_DISPLAY_MODE, normalizeQuotaDisplayMode, QUOTA_RESET_TIME_FORMATS, DEFAULT_QUOTA_RESET_TIME_FORMAT, normalizeQuotaResetTimeFormat, QUOTA_PACE_MARKER_MODES, DEFAULT_QUOTA_PACE_MARKER, normalizeQuotaPaceMarker, ACCOUNT_QUOTA_REFRESH_MINUTES, DEFAULT_ACCOUNT_QUOTA_REFRESH_MINUTES, normalizeAccountQuotaRefreshMinutes, normalizeContextAgentMode, normalizeExperimentalQuotaReservation, normalizeExperimentalModernUi, normalizeAutoConfigureLaunch, normalizeEnableRemoteSshTelemetry, normalizeDeveloperModeEnabled, normalizeRiskyFeaturesEnabled, isRiskyFeaturesGateOpen, isContextWindowFeatureActive, isAccountSwitchFeatureActive, STAGE_COLOR_TOKENS, METRIC_STAGE_FAMILY_KEYS, METRIC_STAGE_FAMILY_DEFS, CONTEXT_UI_CHANNEL_KEYS, QUOTA_LEGEND_ITEM_KEYS, CAPSULE_HOVER_MODES, DEFAULT_CAPSULE_HOVER_MODE, DEFAULT_HOVER_INTERACTIVE, CAPSULE_CLICK_ACTIONS, DEFAULT_CAPSULE_CLICK_ACTION, MULTI_SESSION_CAPSULE_STYLES, DEFAULT_MULTI_SESSION_CAPSULE_STYLE, CAPSULE_PCT_SLOT_KEYS, CAPSULE_GRAPHIC_MODES, CLI_GRAPHIC_MODES, SLOT_DENSITY_MODES, STEP_COLORABLE_COLUMN_KEYS, STEP_UNIT_COLUMN_KEYS, MAX_CUSTOM_STRUCTURE_PRESETS, DEFAULT_MODULE_CONFIGS, DEFAULT_HOVER_MODULE_CONFIGS, cloneDefaultHoverModuleConfigs, normalizeStageColorValue, getDefaultMetricStageRule, normalizeSingleMetricStageRule, isDefaultMetricStageRule, normalizeMetricStageRules, resolveMetricStageRule, resolveMetricStageFamilyForKey, normalizeContextChannelColors, normalizeCapsuleHoverMode, normalizeHoverInteractive, normalizeCapsuleClickAction, normalizeMultiSessionCapsuleStyle, getDefaultCapsuleSlotConfig, resolveCapsuleSlotConfig, normalizeCapsuleSlotConfigs, getDefaultCliSlotConfig, resolveCliSlotConfig, normalizeCliSlotConfigs, normalizeModuleConfigs, normalizeHoverModuleConfigs, resolveEffectiveModuleConfigs, normalizeStepColumnConfigs, normalizeStructurePresetSnapshot, normalizeStructurePresets, BUILT_IN_STRUCTURE_PRESETS, NETWORK_PROXY_MODES, DEFAULT_NETWORK_PROXY_MODE, DEFAULT_NETWORK_PROXY_BYPASS, normalizeNetworkProxyMode, formatNetworkProxyHost, normalizeNetworkProxyUrl, isValidNetworkProxyUrl, maskNetworkProxyUrl, normalizeNetworkProxyBypass, isValidNetworkProxyBypass, normalizeNetworkProxyForceHttp1, normalizeNetworkProxyAutoRelaunch, isNetworkProxyGateOpen, isNetworkProxyFeatureActive };
+return { SUPPORTED_LOCALE_ENTRIES, SUPPORTED_LOCALES, SUPPORTED_LANGUAGES, THEME_ACCENT_KEYS, FONT_SCALE_KEYS, TOPBAR_SLOT_KEYS, DEFAULT_TOPBAR_SLOTS, MIN_TOPBAR_SLOTS, MAX_TOPBAR_SLOTS, DEFAULT_CLI_STATUSLINE_SLOTS, MIN_CLI_STATUSLINE_SLOTS, MAX_CLI_STATUSLINE_SLOTS, CLI_STATUSLINE_PRESETS, OVERVIEW_MODULE_KEYS, DEFAULT_OVERVIEW_MODULES, DEFAULT_HOVER_MODULES, METRIC_CARD_STYLES, HOVER_METRIC_STYLES, DEFAULT_OVERVIEW_METRIC_STYLE, DEFAULT_HOVER_METRIC_STYLE, DEFAULT_HOVER_SYNC_OVERVIEW_METRICS, MAX_LARGE_METRIC_SLOTS, METRIC_GRID_COLS, METRIC_GRID_ROWS, DEFAULT_METRIC_ROWS, DEFAULT_OVERVIEW_METRIC_ROWS, DEFAULT_HOVER_METRIC_ROWS, METRIC_CARD_SIZES, DEFAULT_OVERVIEW_METRIC_SIZES, DEFAULT_HOVER_METRIC_SIZES, METRIC_TEXT_MODES, DEFAULT_METRIC_TEXT_MODE, DEFAULT_OVERVIEW_METRIC_TEXT_MODE, DEFAULT_HOVER_METRIC_TEXT_MODE, MAX_OVERVIEW_METRICS, OVERVIEW_METRIC_KEYS, DEFAULT_OVERVIEW_METRICS, DEFAULT_HOVER_METRICS, STEP_TABLE_COLUMN_KEYS, DEFAULT_STEP_TABLE_COLUMNS, DEFAULT_STEP_TOKEN_COMBO_FORMAT, STEP_TOKEN_SEGMENT_ALIASES, POPOVER_WIDTH_MODES, MIN_POPOVER_WIDTH, MAX_POPOVER_WIDTH, DEFAULT_POPOVER_WIDTH, resolveLocaleFromLanguageTag, normalizeLanguageSetting, normalizeThemeAccent, normalizeFontScale, normalizeModelDisplayMode, normalizePopoverWidthMode, normalizePopoverWidth, parseStepTokenComboSegments, normalizeStepTokenComboFormat, normalizePluginUpdateMode, normalizeWindowMountMode, VSCODE_MOUNT_MODES, DEFAULT_VSCODE_MOUNT_MODE, normalizeVsCodeMountMode, normalizeWeeklyLimitMode, normalizeTopbarCapsuleSlots, normalizeCliStatusLineSlots, resolveEffectiveCliStatusLineSlots, normalizeOverviewMetrics, normalizeOverviewModules, normalizeHoverModules, normalizeMetricCardStyle, normalizeOverviewMetricStyle, normalizeHoverMetricStyle, normalizeMetricGridRows, normalizeOverviewMetricRows, normalizeHoverMetricRows, normalizeMetricCardSize, normalizeMetricCardSizes, normalizeOverviewMetricSizes, normalizeHoverMetricSizes, normalizeMetricTextMode, normalizeOverviewMetricTextMode, normalizeHoverMetricTextMode, deriveMetricCardStyleFromLayout, packMetricBentoLayout, normalizeHoverSyncOverviewMetrics, normalizeHoverMetrics, resolveEffectiveMetricMatrixConfig, normalizeStepTableColumns, normalizeStandalonePort, normalizeModernUi, CONTEXT_AGENT_MODES, DEFAULT_CONTEXT_AGENT_MODE, TOPBAR_MULTI_SESSION_MODES, DEFAULT_TOPBAR_MULTI_SESSION_MODE, normalizeTopbarMultiSessionMode, isTopbarMultiSessionVisible, QUOTA_DISPLAY_MODES, DEFAULT_QUOTA_DISPLAY_MODE, normalizeQuotaDisplayMode, QUOTA_RESET_TIME_FORMATS, DEFAULT_QUOTA_RESET_TIME_FORMAT, normalizeQuotaResetTimeFormat, QUOTA_PACE_MARKER_MODES, DEFAULT_QUOTA_PACE_MARKER, normalizeQuotaPaceMarker, ACCOUNT_QUOTA_REFRESH_MINUTES, DEFAULT_ACCOUNT_QUOTA_REFRESH_MINUTES, normalizeAccountQuotaRefreshMinutes, normalizeContextAgentMode, normalizeExperimentalQuotaReservation, normalizeExperimentalModernUi, normalizeAutoConfigureLaunch, normalizeEnableRemoteSshTelemetry, normalizeEnableCliUsageHook, normalizeDeveloperModeEnabled, normalizeRiskyFeaturesEnabled, isRiskyFeaturesGateOpen, isContextWindowFeatureActive, isAccountSwitchFeatureActive, STAGE_COLOR_TOKENS, METRIC_STAGE_FAMILY_KEYS, METRIC_STAGE_FAMILY_DEFS, CONTEXT_UI_CHANNEL_KEYS, QUOTA_LEGEND_ITEM_KEYS, CAPSULE_HOVER_MODES, DEFAULT_CAPSULE_HOVER_MODE, DEFAULT_HOVER_INTERACTIVE, CAPSULE_CLICK_ACTIONS, DEFAULT_CAPSULE_CLICK_ACTION, MULTI_SESSION_CAPSULE_STYLES, DEFAULT_MULTI_SESSION_CAPSULE_STYLE, CAPSULE_PCT_SLOT_KEYS, CAPSULE_GRAPHIC_MODES, CLI_GRAPHIC_MODES, SLOT_DENSITY_MODES, STEP_COLORABLE_COLUMN_KEYS, STEP_UNIT_COLUMN_KEYS, MAX_CUSTOM_STRUCTURE_PRESETS, DEFAULT_MODULE_CONFIGS, DEFAULT_HOVER_MODULE_CONFIGS, cloneDefaultHoverModuleConfigs, normalizeStageColorValue, getDefaultMetricStageRule, normalizeSingleMetricStageRule, isDefaultMetricStageRule, normalizeMetricStageRules, resolveMetricStageRule, resolveMetricStageFamilyForKey, normalizeContextChannelColors, normalizeCapsuleHoverMode, normalizeHoverInteractive, normalizeCapsuleClickAction, normalizeMultiSessionCapsuleStyle, getDefaultCapsuleSlotConfig, resolveCapsuleSlotConfig, normalizeCapsuleSlotConfigs, getDefaultCliSlotConfig, resolveCliSlotConfig, normalizeCliSlotConfigs, normalizeModuleConfigs, normalizeHoverModuleConfigs, resolveEffectiveModuleConfigs, normalizeStepColumnConfigs, normalizeStructurePresetSnapshot, normalizeStructurePresets, BUILT_IN_STRUCTURE_PRESETS, NETWORK_PROXY_MODES, DEFAULT_NETWORK_PROXY_MODE, DEFAULT_NETWORK_PROXY_BYPASS, normalizeNetworkProxyMode, formatNetworkProxyHost, normalizeNetworkProxyUrl, isValidNetworkProxyUrl, maskNetworkProxyUrl, normalizeNetworkProxyBypass, isValidNetworkProxyBypass, normalizeNetworkProxyForceHttp1, normalizeNetworkProxyAutoRelaunch, isNetworkProxyGateOpen, isNetworkProxyFeatureActive };
 })();
 
 // --- shared/currency-catalog.mjs ---
@@ -4089,6 +4099,10 @@ const I18N_MESSAGES_ZH_CN = Object.freeze({
 'settings.str.cliBadge': '{count}/6 项',
 'settings.str.cliBadgeOff': '已关闭',
 'settings.str.cliCapsuleToggle': '启用终端状态栏',
+'settings.str.cliUsageHookToggle': '启用 #usage 终端查用量',
+'settings.str.cliUsageHookHint': '在 agy 内输入 #usage / #history / #models / #steps 本地只读查账，开启后将注册全局 Hook',
+'settings.str.cliUsageHookCustomHint': '检测到同名自定义 Hook（usage-monitor-cli-usage），已自动保留未覆盖',
+'settings.str.cliUsageHookNotSyncedHint': '已开启开关，但 ~/.gemini/config/hooks.json 中尚未生效（请检查文件权限或 JSON 格式）',
 'settings.str.addCliSlot': '添加 CLI 槽位 ({count}/{max})',
 'settings.str.cliCustomCmdHint': '检测到自定义 statusLine 命令，为避免误覆盖默认不会自动改写',
 'settings.str.cliPausedHint': 'CLI 端当前已暂停或未写入 statusLine 配置',
@@ -5619,6 +5633,10 @@ const I18N_MESSAGES_ZH_TW = Object.freeze({
 "settings.str.cliBadge": "{count}/6 項目",
 "settings.str.cliBadgeOff": "已關閉",
 "settings.str.cliCapsuleToggle": "啟用終端機狀態列",
+"settings.str.cliUsageHookToggle": "啟用 #usage 終端查用量",
+"settings.str.cliUsageHookHint": "在 agy 內輸入 #usage / #history / #models / #steps 本機唯讀查帳，開啟後將註冊全域 Hook",
+"settings.str.cliUsageHookCustomHint": "偵測到同名自訂 Hook（usage-monitor-cli-usage），已自動保留不覆寫",
+"settings.str.cliUsageHookNotSyncedHint": "已開啟開關，但 ~/.gemini/config/hooks.json 尚未生效（請檢查檔案權限或 JSON 格式）",
 "settings.str.addCliSlot": "新增 CLI 槽位 ({count}/{max})",
 "settings.str.cliCustomCmdHint": "偵測到自訂 statusLine 指令；除非選擇接管，否則將自動保留不改寫",
 "settings.str.cliPausedHint": "CLI 端目前暫停或尚未寫入 statusLine 設定",
@@ -7164,6 +7182,10 @@ const I18N_MESSAGES_EN_US = Object.freeze({
 'settings.str.cliBadge': '{count}/6 slots',
 'settings.str.cliBadgeOff': 'Off',
 'settings.str.cliCapsuleToggle': 'Enable Status Line',
+'settings.str.cliUsageHookToggle': 'Enable #usage CLI Hook',
+'settings.str.cliUsageHookHint': 'Type #usage / #history / #models / #steps inside agy for local read-only reports; registers a global hook when enabled',
+'settings.str.cliUsageHookCustomHint': 'Custom hook detected under usage-monitor-cli-usage; preserved automatically without overwriting',
+'settings.str.cliUsageHookNotSyncedHint': 'Enabled, but not active in ~/.gemini/config/hooks.json yet (check file permissions or JSON syntax)',
 'settings.str.addCliSlot': 'Add CLI Slot ({count}/{max})',
 'settings.str.cliCustomCmdHint': 'Custom statusLine command detected; preserved automatically unless you take over',
 'settings.str.cliPausedHint': 'CLI statusLine is currently paused or not yet configured',
@@ -8694,6 +8716,10 @@ const I18N_MESSAGES_JA_JP = Object.freeze({
 "settings.str.cliBadge": "{count}/6 枠",
 "settings.str.cliBadgeOff": "オフ",
 "settings.str.cliCapsuleToggle": "ステータスラインを有効化",
+"settings.str.cliUsageHookToggle": "#usage CLI フックを有効化",
+"settings.str.cliUsageHookHint": "agy 内で #usage / #history / #models / #steps を入力してローカル集計を表示（有効化するとグローバルフックを登録）",
+"settings.str.cliUsageHookCustomHint": "同名のカスタムフック（usage-monitor-cli-usage）を検出したため上書きせず保持しました",
+"settings.str.cliUsageHookNotSyncedHint": "有効ですが ~/.gemini/config/hooks.json に未反映です（権限または JSON 形式を確認してください）",
 "settings.str.addCliSlot": "CLI スロット追加 ({count}/{max})",
 "settings.str.cliCustomCmdHint": "カスタム statusLine コマンドを検出しました。引き継ぐまで自動上書きしません",
 "settings.str.cliPausedHint": "CLI statusLine は一時停止中または未設定です",
@@ -10219,6 +10245,10 @@ const I18N_MESSAGES_KO_KR = Object.freeze({
 "settings.str.cliBadge": "{count}/6 슬롯",
 "settings.str.cliBadgeOff": "꺼짐",
 "settings.str.cliCapsuleToggle": "상태 줄 활성화",
+"settings.str.cliUsageHookToggle": "#usage CLI 훅 활성화",
+"settings.str.cliUsageHookHint": "agy에서 #usage / #history / #models / #steps 입력 시 로컬 읽기 전용 조회(활성화 시 전역 훅 등록)",
+"settings.str.cliUsageHookCustomHint": "동일 이름의 사용자 지정 훅(usage-monitor-cli-usage)이 감지되어 덮어쓰지 않고 유지했습니다",
+"settings.str.cliUsageHookNotSyncedHint": "활성화되었으나 ~/.gemini/config/hooks.json에 아직 반영되지 않았습니다(권한 또는 JSON 구문 확인)",
 "settings.str.addCliSlot": "CLI 슬롯 추가 ({count}/{max})",
 "settings.str.cliCustomCmdHint": "사용자 지정 statusLine 명령이 감지되어 직접 전환하기 전까지 자동으로 유지됩니다",
 "settings.str.cliPausedHint": "CLI statusLine이 현재 일시 중지되었거나 아직 설정되지 않았습니다",
@@ -11744,6 +11774,10 @@ const I18N_MESSAGES_DE_DE = Object.freeze({
 "settings.str.cliBadge": "{count}/6 Slots",
 "settings.str.cliBadgeOff": "Aus",
 "settings.str.cliCapsuleToggle": "Statuszeile aktivieren",
+"settings.str.cliUsageHookToggle": "#usage CLI-Hook aktivieren",
+"settings.str.cliUsageHookHint": "Tippe #usage / #history / #models / #steps in agy für lokale Berichte; registriert bei Aktivierung einen globalen Hook",
+"settings.str.cliUsageHookCustomHint": "Eigener Hook unter usage-monitor-cli-usage erkannt; wird automatisch beibehalten",
+"settings.str.cliUsageHookNotSyncedHint": "Aktiviert, aber noch nicht in ~/.gemini/config/hooks.json wirksam (Dateirechte oder JSON prüfen)",
 "settings.str.addCliSlot": "CLI-Slot hinzufügen ({count}/{max})",
 "settings.str.cliCustomCmdHint": "Eigener statusLine-Befehl erkannt; bleibt erhalten, sofern nicht übernommen",
 "settings.str.cliPausedHint": "CLI-statusLine ist pausiert oder noch nicht konfiguriert",
@@ -13269,6 +13303,10 @@ const I18N_MESSAGES_FR_FR = Object.freeze({
 "settings.str.cliBadge": "{count}/6 empl.",
 "settings.str.cliBadgeOff": "Désactivé",
 "settings.str.cliCapsuleToggle": "Activer barre d’état",
+"settings.str.cliUsageHookToggle": "Activer le hook CLI #usage",
+"settings.str.cliUsageHookHint": "Saisissez #usage / #history / #models / #steps dans agy pour un rapport local ; enregistre un hook global à l'activation",
+"settings.str.cliUsageHookCustomHint": "Hook personnalisé détecté sous usage-monitor-cli-usage ; conservé sans écrasement",
+"settings.str.cliUsageHookNotSyncedHint": "Activé, mais non actif dans ~/.gemini/config/hooks.json (vérifiez les droits ou la syntaxe JSON)",
 "settings.str.addCliSlot": "Ajouter ({count}/{max})",
 "settings.str.cliCustomCmdHint": "Commande statusLine personnalisée détectée ; conservée par défaut sauf prise en main",
 "settings.str.cliPausedHint": "statusLine CLI est actuellement en pause ou non configuré",
@@ -14814,6 +14852,10 @@ const I18N_MESSAGES_VI_VN = Object.freeze({
 'settings.str.cliBadge': '{count}/6 ô',
 'settings.str.cliBadgeOff': 'Tắt',
 'settings.str.cliCapsuleToggle': 'Bật Status Line',
+'settings.str.cliUsageHookToggle': 'Bật CLI Hook #usage',
+'settings.str.cliUsageHookHint': 'Nhập #usage / #history / #models / #steps trong agy để xem báo cáo chỉ đọc cục bộ; đăng ký hook toàn cục khi bật',
+'settings.str.cliUsageHookCustomHint': 'Phát hiện hook tùy chỉnh dưới tên usage-monitor-cli-usage; tự động giữ nguyên không ghi đè',
+'settings.str.cliUsageHookNotSyncedHint': 'Đã bật nhưng chưa có hiệu lực trong ~/.gemini/config/hooks.json (hãy kiểm tra quyền tệp hoặc cú pháp JSON)',
 'settings.str.addCliSlot': 'Thêm ô CLI ({count}/{max})',
 'settings.str.cliCustomCmdHint': 'Phát hiện lệnh statusLine tùy chỉnh; tự động giữ nguyên trừ khi bạn tiếp quản',
 'settings.str.cliPausedHint': 'CLI statusLine hiện đang tạm dừng hoặc chưa cấu hình',
@@ -16364,6 +16406,10 @@ const I18N_MESSAGES_RU_RU = Object.freeze({
 'settings.str.cliBadge': '{count}/6 слотов',
 'settings.str.cliBadgeOff': 'Выкл',
 'settings.str.cliCapsuleToggle': 'Включить Status Line',
+'settings.str.cliUsageHookToggle': 'Включить CLI-хук #usage',
+'settings.str.cliUsageHookHint': 'Введите #usage / #history / #models / #steps в agy для локального отчёта; при включении регистрируется глобальный хук',
+'settings.str.cliUsageHookCustomHint': 'Обнаружен пользовательский хук usage-monitor-cli-usage; сохранён без перезаписи',
+'settings.str.cliUsageHookNotSyncedHint': 'Включено, но ещё не активно в ~/.gemini/config/hooks.json (проверьте права доступа или JSON)',
 'settings.str.addCliSlot': 'Добавить слот CLI ({count}/{max})',
 'settings.str.cliCustomCmdHint': 'Обнаружена пользовательская команда statusLine; она сохраняется автоматически, пока вы не перехватите управление',
 'settings.str.cliPausedHint': 'CLI statusLine сейчас на паузе или ещё не настроен',
@@ -21435,6 +21481,7 @@ normField('vsCodeMountMode',normalizeVsCodeMountMode),
 normField('popoverWidthMode',normalizePopoverWidthMode),
 normField('popoverWidth',normalizePopoverWidth),
 boolField('enableCliStatusLine',true),
+boolField('enableCliUsageHook',false),
 normField('cliStatusLineSlots',normalizeCliStatusLineSlots),
 normField('cliSlotConfigs',normalizeCliSlotConfigs),
 normField('standalonePort',normalizeStandalonePort),
@@ -23636,7 +23683,7 @@ return { buildConsumptionExportBaseName, buildConsumptionCsv, buildConsumptionXl
 })();
 
 // --- src/core/httpClient.js ---
-const { abortSidecarApiKey, getWindowBridgeConfig, isWindowOverlayMode, canSafelyReloadSidecarWindow, deliverCdpBridgeResponses, isUnregisteredRouteError, preservePreviousRequestError, assertRequestContext, callSidecarApi, callSidecarApiWithCompatibility } = (() => {
+const { abortSidecarApiKey, getWindowBridgeConfig, isWindowOverlayMode, canSafelyReloadSidecarWindow, fetchSidecarAssetText, deliverCdpBridgeResponses, isUnregisteredRouteError, preservePreviousRequestError, assertRequestContext, callSidecarApi, callSidecarApiWithCompatibility } = (() => {
 const inFlightGets = new Map();
 const activeControllers = new Map();
 const scopedInFlightGets = new WeakMap();
@@ -23678,6 +23725,38 @@ if(hasHostInjectedConfig && !String(window.location?.search || '').trim()){
 return false;
 }
 return true;
+}
+
+async function fetchSidecarAssetText(url,{timeoutMs = 8000} ={}){
+if(typeof window === 'undefined' || !url)return null;
+const fetchers =[];
+if(typeof window.sidecar?.fetch === 'function'){
+fetchers.push((target,init)=> window.sidecar.fetch(target,init));
+}
+if(typeof window.fetch === 'function'){
+fetchers.push((target,init)=> window.fetch(target,init));
+} else if(typeof fetch === 'function'){
+fetchers.push((target,init)=> fetch(target,init));
+}
+for(const runFetch of fetchers){
+const controller = typeof AbortController === 'function' ? new AbortController(): null;
+const timer = controller ? setTimeout(()=> controller.abort(),timeoutMs): null;
+try{
+const res = await runFetch(url,{
+method: 'GET',
+cache: 'no-store',
+...(controller ?{signal: controller.signal} :{}),
+});
+if(res && res.ok && typeof res.text === 'function'){
+return await res.text();
+}
+} catch{
+
+} finally{
+if(timer)clearTimeout(timer);
+}
+}
+return null;
 }
 
 function deliverCdpBridgeResponses(responses){
@@ -23990,7 +24069,305 @@ throw compatibilityError;
 }
 }
 }
-return { abortSidecarApiKey, getWindowBridgeConfig, isWindowOverlayMode, canSafelyReloadSidecarWindow, deliverCdpBridgeResponses, isUnregisteredRouteError, preservePreviousRequestError, assertRequestContext, callSidecarApi, callSidecarApiWithCompatibility };
+return { abortSidecarApiKey, getWindowBridgeConfig, isWindowOverlayMode, canSafelyReloadSidecarWindow, fetchSidecarAssetText, deliverCdpBridgeResponses, isUnregisteredRouteError, preservePreviousRequestError, assertRequestContext, callSidecarApi, callSidecarApiWithCompatibility };
+})();
+
+// --- src/core/sidebarHotReload.js ---
+const { SIDEBAR_HOT_RELOAD_RUNTIME_KEY, SIDEBAR_HOT_RELOAD_ATTR, resetSidebarHotReloadState, reloadSidecarBundleInPlace, triggerSidecarBundleReload } = (() => {
+const SIDEBAR_HOT_RELOAD_RUNTIME_KEY = '__AGUsageMonitorSidebarRuntime';
+const SIDEBAR_HOT_RELOAD_ATTR = 'data-ag-hot-reload';
+const STYLESHEET_ASSET_RE = /(?:^|\/)styles\.css(?:[?#]|$)/i;
+const SCRIPT_ASSET_RE = /(?:^|\/)app\.js(?:[?#]|$)/i;
+const HTTP_URL_RE = /^https?:/i;
+const NON_RELOADABLE_URL_RE = /^(?:blob|data|about|javascript):/i;
+const FAILED_RETRY_COOLDOWN_MS = 10_000;
+const ASSET_LOAD_TIMEOUT_MS = 8_000;
+let inFlightReloadPromise = null;
+let inFlightReloadVersion = '';
+let lastFailedVersion = '';
+let lastFailedAtMs = 0;
+function resetSidebarHotReloadState(){
+inFlightReloadPromise = null;
+inFlightReloadVersion = '';
+lastFailedVersion = '';
+lastFailedAtMs = 0;
+}
+function readElementNonce(el){
+if(!el)return '';
+return String(el.nonce || el.getAttribute?.('nonce')|| '').trim();
+}
+function queryMatchingElements(doc,selector,attrName,pattern){
+if(!doc || typeof doc.querySelectorAll !== 'function')return[];
+let list =[];
+try{
+list = Array.from(doc.querySelectorAll(selector)||[]);
+} catch{
+return[];
+}
+return list.filter((el)=>{
+const raw = String(el?.getAttribute?.(attrName)|| el?.[attrName]|| '').trim();
+return Boolean(raw)&& pattern.test(raw);
+});
+}
+function buildVersionedSidecarAssetUrl(existingUrl,fallbackPath,version,doc){
+const ver = String(version || Date.now()).trim();
+const rawExisting = String(existingUrl || '').trim();
+const baseUri = String(doc?.baseURI || '').trim();
+try{
+if(rawExisting && !NON_RELOADABLE_URL_RE.test(rawExisting)){
+if(HTTP_URL_RE.test(rawExisting)){
+const parsed = new URL(rawExisting);
+parsed.searchParams.set('v',ver);
+return parsed.toString();
+}
+if(HTTP_URL_RE.test(baseUri)){
+const parsed = new URL(rawExisting,baseUri);
+parsed.searchParams.set('v',ver);
+return parsed.toString();
+}
+}
+if(HTTP_URL_RE.test(baseUri)){
+const parsed = new URL(fallbackPath,baseUri);
+parsed.searchParams.set('v',ver);
+return parsed.toString();
+}
+} catch{
+
+}
+return `${fallbackPath}?v=${encodeURIComponent(ver)}`;
+}
+function waitForDomElementLoad(el,timeoutMs = ASSET_LOAD_TIMEOUT_MS){
+return new Promise((resolve)=>{
+let settled = false;
+let timer = null;
+const finish =(ok)=>{
+if(settled)return;
+settled = true;
+if(timer)clearTimeout(timer);
+if(el){
+el.onload = null;
+el.onerror = null;
+}
+resolve(Boolean(ok));
+};
+el.onload =()=> finish(true);
+el.onerror =()=> finish(false);
+timer = setTimeout(()=> finish(false),timeoutMs);
+});
+}
+function removeDomNodes(nodes,keepNode = null){
+for(const node of nodes ||[]){
+if(!node || node === keepNode)continue;
+try{
+node.remove?.();
+} catch{
+node.parentNode?.removeChild?.(node);
+}
+}
+}
+async function hotSwapSidebarStylesheet(doc,version,timeoutMs = ASSET_LOAD_TIMEOUT_MS){
+const head = doc.head || doc.documentElement || doc.body;
+if(!head || typeof doc.createElement !== 'function')return false;
+const existingLinks = queryMatchingElements(doc,'link','href',STYLESHEET_ASSET_RE).filter((el)=>{
+const rel = String(el?.getAttribute?.('rel')|| el?.rel || '').trim().toLowerCase();
+return !rel || rel === 'stylesheet';
+});
+const existingHotStyles = typeof doc.querySelectorAll === 'function'
+? Array.from(doc.querySelectorAll(`style[${SIDEBAR_HOT_RELOAD_ATTR}="css"]`)||[])
+:[];
+const referenceLink = existingLinks[existingLinks.length - 1]|| null;
+const existingHref = referenceLink?.href || referenceLink?.getAttribute?.('href')|| '';
+const nonce = readElementNonce(referenceLink);
+const nextCssUrl = buildVersionedSidecarAssetUrl(existingHref,'/styles.css',version,doc);
+const nextLink = doc.createElement('link');
+nextLink.rel = 'stylesheet';
+nextLink.setAttribute?.('rel','stylesheet');
+nextLink.href = nextCssUrl;
+nextLink.setAttribute?.('href',nextCssUrl);
+nextLink.setAttribute?.(SIDEBAR_HOT_RELOAD_ATTR,'css');
+if(nonce)nextLink.setAttribute?.('nonce',nonce);
+const linkLoadPromise = waitForDomElementLoad(nextLink,timeoutMs);
+head.appendChild(nextLink);
+const loadedViaLink = await linkLoadPromise;
+if(loadedViaLink){
+removeDomNodes(existingLinks,nextLink);
+removeDomNodes(existingHotStyles,nextLink);
+return true;
+}
+removeDomNodes([nextLink]);
+const cssText = await fetchSidecarAssetText(nextCssUrl,{timeoutMs});
+if(!cssText || /^\s*</.test(cssText))return false;
+const styleEl = doc.createElement('style');
+styleEl.setAttribute?.(SIDEBAR_HOT_RELOAD_ATTR,'css');
+if(nonce)styleEl.setAttribute?.('nonce',nonce);
+styleEl.textContent = cssText;
+head.appendChild(styleEl);
+removeDomNodes(existingLinks,styleEl);
+removeDomNodes(existingHotStyles,styleEl);
+return true;
+}
+async function loadAndVerifyReplacementScript({
+win,
+doc,
+srcUrl,
+nonce,
+prevHandle,
+prevGeneration,
+existingScripts,
+isBlob = false,
+timeoutMs = ASSET_LOAD_TIMEOUT_MS,
+}){
+const mountParent = doc.body || doc.head || doc.documentElement;
+if(!mountParent || typeof doc.createElement !== 'function')return false;
+const scriptEl = doc.createElement('script');
+scriptEl.async = false;
+scriptEl.src = srcUrl;
+scriptEl.setAttribute?.('src',srcUrl);
+scriptEl.setAttribute?.(SIDEBAR_HOT_RELOAD_ATTR,'js');
+if(nonce)scriptEl.setAttribute?.('nonce',nonce);
+const loadPromise = waitForDomElementLoad(scriptEl,timeoutMs);
+mountParent.appendChild(scriptEl);
+const loaded = await loadPromise;
+if(isBlob){
+try{
+URL.revokeObjectURL?.(srcUrl);
+} catch{
+
+}
+}
+if(!loaded){
+removeDomNodes([scriptEl]);
+return false;
+}
+await Promise.resolve();
+const nextHandle = win[SIDEBAR_HOT_RELOAD_RUNTIME_KEY];
+const handedOff = Boolean(
+nextHandle &&
+nextHandle !== prevHandle &&
+Number(nextHandle.generation || 0)> prevGeneration
+);
+if(!handedOff){
+removeDomNodes([scriptEl]);
+return false;
+}
+removeDomNodes(existingScripts,scriptEl);
+return true;
+}
+async function hotSwapSidebarScript(win,doc,version,timeoutMs = ASSET_LOAD_TIMEOUT_MS){
+const existingScripts = queryMatchingElements(doc,'script','src',SCRIPT_ASSET_RE);
+const referenceScript = existingScripts[existingScripts.length - 1]|| null;
+const existingSrc = referenceScript?.src || referenceScript?.getAttribute?.('src')|| '';
+const nonce = readElementNonce(referenceScript);
+const nextAppUrl = buildVersionedSidecarAssetUrl(existingSrc,'/app.js',version,doc);
+const prevHandle = win[SIDEBAR_HOT_RELOAD_RUNTIME_KEY]|| null;
+const prevGeneration = Number(prevHandle?.generation || 0);
+if(prevHandle && typeof prevHandle === 'object'){
+prevHandle.pendingTargetBundleVersion = String(version || '');
+}
+const clearPendingTarget =()=>{
+if(prevHandle && win[SIDEBAR_HOT_RELOAD_RUNTIME_KEY]=== prevHandle){
+prevHandle.pendingTargetBundleVersion = '';
+}
+};
+let handedOff = await loadAndVerifyReplacementScript({
+win,
+doc,
+srcUrl: nextAppUrl,
+nonce,
+prevHandle,
+prevGeneration,
+existingScripts,
+isBlob: false,
+timeoutMs,
+});
+if(!handedOff && win[SIDEBAR_HOT_RELOAD_RUNTIME_KEY]=== prevHandle){
+const jsText = await fetchSidecarAssetText(nextAppUrl,{timeoutMs});
+if(
+jsText &&
+!/^\s*</.test(jsText)&&
+typeof Blob === 'function' &&
+typeof URL?.createObjectURL === 'function'
+){
+const blobUrl = URL.createObjectURL(
+new Blob([jsText],{type: 'application/javascript; charset=utf-8'})
+);
+handedOff = await loadAndVerifyReplacementScript({
+win,
+doc,
+srcUrl: blobUrl,
+nonce,
+prevHandle,
+prevGeneration,
+existingScripts,
+isBlob: true,
+timeoutMs,
+});
+}
+}
+if(!handedOff){
+clearPendingTarget();
+}
+return handedOff;
+}
+
+async function reloadSidecarBundleInPlace(
+targetBundleVersion,
+{timeoutMs = ASSET_LOAD_TIMEOUT_MS,nowMs = Date.now()} ={}
+){
+if(isWindowOverlayMode()|| typeof window === 'undefined' || typeof document === 'undefined'){
+return false;
+}
+const versionStr = String(targetBundleVersion || '').trim()|| String(nowMs);
+if(inFlightReloadPromise){
+return inFlightReloadVersion === versionStr ? inFlightReloadPromise : false;
+}
+if(
+lastFailedVersion === versionStr &&
+nowMs - lastFailedAtMs < FAILED_RETRY_COOLDOWN_MS
+){
+return false;
+}
+inFlightReloadVersion = versionStr;
+inFlightReloadPromise =(async()=>{
+try{
+const cssOk = await hotSwapSidebarStylesheet(document,versionStr,timeoutMs);
+if(!cssOk)return false;
+return await hotSwapSidebarScript(window,document,versionStr,timeoutMs);
+} catch{
+return false;
+}
+})()
+.then((ok)=>{
+if(!ok){
+lastFailedVersion = versionStr;
+lastFailedAtMs = Date.now();
+} else{
+lastFailedVersion = '';
+lastFailedAtMs = 0;
+}
+return ok;
+})
+.finally(()=>{
+inFlightReloadPromise = null;
+inFlightReloadVersion = '';
+});
+return inFlightReloadPromise;
+}
+
+function triggerSidecarBundleReload(targetBundleVersion){
+if(isWindowOverlayMode()|| typeof window === 'undefined'){
+return{mode: 'skip'};
+}
+if(canSafelyReloadSidecarWindow()){
+window.location.reload();
+return{mode: 'location'};
+}
+return{
+mode: 'in-place',
+promise: reloadSidecarBundleInPlace(targetBundleVersion),
+};
+}
+return { SIDEBAR_HOT_RELOAD_RUNTIME_KEY, SIDEBAR_HOT_RELOAD_ATTR, resetSidebarHotReloadState, reloadSidecarBundleInPlace, triggerSidecarBundleReload };
 })();
 
 // --- src/api/telemetryApi.js ---
@@ -25108,6 +25485,9 @@ if(pSet?.enableWindowOverlay !== nSet?.enableWindowOverlay)return false;
 if((pSet?.enableCliStatusLine !== false)!==(nSet?.enableCliStatusLine !== false)){
 return false;
 }
+if((pSet?.enableCliUsageHook === true)!==(nSet?.enableCliUsageHook === true)){
+return false;
+}
 if(!sameArr(pSet?.cliStatusLineSlots,nSet?.cliStatusLineSlots))return false;
 if(
 normalizeTopbarMultiSessionMode(
@@ -25321,6 +25701,15 @@ Boolean(pCli?.configured)!== Boolean(nCli?.configured)||
 Boolean(pCli?.preservedCustom)!== Boolean(nCli?.preservedCustom)||
 String(pCli?.managedFlags || '')!== String(nCli?.managedFlags || '')||
 String(pCli?.error || '')!== String(nCli?.error || '')
+){
+return false;
+}
+const pHook = prev.cliUsageHook;
+const nHook = next.cliUsageHook;
+if(
+Boolean(pHook?.cliInstalled)!== Boolean(nHook?.cliInstalled)||
+Boolean(pHook?.configured)!== Boolean(nHook?.configured)||
+Boolean(pHook?.preservedCustom)!== Boolean(nHook?.preservedCustom)
 ){
 return false;
 }
@@ -26328,7 +26717,7 @@ return { createTelemetryPolling };
 })();
 
 // --- src/store/telemetryActions.js ---
-const { setOverlayStepsDemand, captureEndpointContext, resetTelemetryForEndpointSwitch, fetchTelemetry, selectConversation, selectConsumptionTimeRange, selectConsumptionCyclePool, prefetchConsumptionPresets, invalidateTelemetryPoll, clearConsumptionRangeCache, clearConversationViewCache, startAsyncTelemetryLoop, stopAsyncTelemetryLoop } = (() => {
+const { seedActiveBundleVersion, setOverlayStepsDemand, captureEndpointContext, resetTelemetryForEndpointSwitch, fetchTelemetry, selectConversation, selectConsumptionTimeRange, selectConsumptionCyclePool, prefetchConsumptionPresets, invalidateTelemetryPoll, clearConsumptionRangeCache, clearConversationViewCache, startAsyncTelemetryLoop, stopAsyncTelemetryLoop } = (() => {
 let feedbackTimer = null;
 let deferredConvSyncTimer = null;
 let activeBundleVersion = 0;
@@ -26339,6 +26728,9 @@ let endpointSwitchEpoch = 0;
 let telemetryReadEpoch = 0;
 let overlayStepsDemanded = false;
 const forceDelays = new Map();
+function seedActiveBundleVersion(version){
+activeBundleVersion = version || 0;
+}
 function setOverlayStepsDemand(needed){
 overlayStepsDemanded = Boolean(needed);
 }
@@ -26560,12 +26952,16 @@ lastReceivedConversationList = payload?.conversationsRevision && Array.isArray(p
 : null;
 if(payload?.uiBundleVersion){
 if(activeBundleVersion && activeBundleVersion !== payload.uiBundleVersion){
-if(canSafelyReloadSidecarWindow()){
-window.location.reload();
+const reloadAction = triggerSidecarBundleReload(payload.uiBundleVersion);
+if(reloadAction.mode === 'location'){
 return payload;
 }
-}
+if(reloadAction.mode === 'skip'){
 activeBundleVersion = payload.uiBundleVersion;
+}
+} else{
+activeBundleVersion = payload.uiBundleVersion;
+}
 }
 consecutivePollFailures = 0;
 let resolvedPayload = reconcileIncomingTelemetrySettings(payload,reqSettingsRev);
@@ -27076,7 +27472,7 @@ deferredConvSyncTimer = null;
 });
 function startAsyncTelemetryLoop(intervalMs = 2000){return polling.start(intervalMs);}
 function stopAsyncTelemetryLoop(){polling.stop();}
-return { setOverlayStepsDemand, captureEndpointContext, resetTelemetryForEndpointSwitch, fetchTelemetry, selectConversation, selectConsumptionTimeRange, selectConsumptionCyclePool, prefetchConsumptionPresets, invalidateTelemetryPoll, clearConsumptionRangeCache, clearConversationViewCache, startAsyncTelemetryLoop, stopAsyncTelemetryLoop };
+return { seedActiveBundleVersion, setOverlayStepsDemand, captureEndpointContext, resetTelemetryForEndpointSwitch, fetchTelemetry, selectConversation, selectConsumptionTimeRange, selectConsumptionCyclePool, prefetchConsumptionPresets, invalidateTelemetryPoll, clearConsumptionRangeCache, clearConversationViewCache, startAsyncTelemetryLoop, stopAsyncTelemetryLoop };
 })();
 
 // --- src/store/settingsActions.js ---
@@ -27145,6 +27541,9 @@ safePatch.weeklyLimitMode = normalizeWeeklyLimitMode(safePatch.weeklyLimitMode);
 }
 if(Object.prototype.hasOwnProperty.call(safePatch,'enableCliStatusLine')){
 safePatch.enableCliStatusLine = Boolean(safePatch.enableCliStatusLine);
+}
+if(Object.prototype.hasOwnProperty.call(safePatch,'enableCliUsageHook')){
+safePatch.enableCliUsageHook = Boolean(safePatch.enableCliUsageHook);
 }
 if(Object.prototype.hasOwnProperty.call(safePatch,'topbarMultiSessionMode')){
 const normMultiMode = normalizeTopbarMultiSessionMode(
@@ -27725,8 +28124,11 @@ const res = await postPluginUpdate(context);
 assertRequestContext(context);
 if(res?.ok && res?.restarting){
 await new Promise((r)=> setTimeout(r,1100));
-if(canSafelyReloadSidecarWindow()){
-window.location.reload();
+const reloadAction = triggerSidecarBundleReload(`plugin-update-${Date.now()}`);
+if(reloadAction.mode === 'location'){
+return res;
+}
+if(reloadAction.mode === 'in-place' &&(await reloadAction.promise)){
 return res;
 }
 }
@@ -63253,6 +63655,7 @@ let draftModelDisplayMode = 'short';
 let draftAutoConfigureLaunch = true;
 let draftEnableRemoteSshTelemetry = true;
 let draftDetectExternalQuotaUsage = false;
+let draftEnableCliUsageHook = false;
 let draftExperimentalQuotaReservation = true;
 let draftDeveloperModeEnabled = false;
 let draftRiskyFeaturesEnabled = false;
@@ -63267,6 +63670,8 @@ let latestWindowBridge = null;
 let latestCloudCodeProxy = null;
 let latestCacheRebuild = null;
 let latestNetworkProxy = null;
+let latestCliStatusLine = null;
+let latestCliUsageHook = null;
 let latestHostPlatform = 'win32';
 let contextWindowModels =[];
 let contextModelId = '';
@@ -63420,6 +63825,34 @@ detectExternalQuotaToggle.setProps({modelValue: nextEnabled ? 'on' : 'off'});
 await savePreferencePatch({detectExternalQuotaUsage: nextEnabled},showHostFeedback);
 },
 });
+const cliUsageHookLabelEl = h('span',{
+className: 'settings-action-title',
+text: t('settings.str.cliUsageHookToggle'),
+});
+const cliUsageHookDescEl = h('span',{
+className: 'settings-action-desc cli-status-hint',
+text: t('settings.str.cliUsageHookHint'),
+});
+const cliUsageHookToggle = ToggleSwitch({
+modelValue: 'off',
+ariaLabelKey: 'settings.str.cliUsageHookToggle',
+preset: 'enable',
+onUpdateModelValue: async(val)=>{
+const nextEnabled = val === 'on';
+draftEnableCliUsageHook = nextEnabled;
+cliUsageHookToggle.setProps({modelValue: nextEnabled ? 'on' : 'off'});
+syncHostIntegrationRows();
+await savePreferencePatch({enableCliUsageHook: nextEnabled},showHostFeedback);
+},
+});
+const cliUsageHookRow = h(
+'div',
+{className: 'settings-action-block',hidden: true},
+[
+h('div',{className: 'settings-action-info'},[cliUsageHookLabelEl,cliUsageHookDescEl]),
+cliUsageHookToggle.el,
+]
+);
 const macWrapperLabelEl = h('span',{
 className: 'settings-action-title',
 text: t('settings.oth.macWrapperLabel'),
@@ -63481,6 +63914,26 @@ macWrapperRemoveBtn,
 ]
 );
 function syncHostIntegrationRows(){
+const cliInstalled = Boolean(
+latestCliUsageHook?.cliInstalled || latestCliStatusLine?.installed
+);
+patchAttr(cliUsageHookRow,'hidden',!cliInstalled);
+const hookPreservedCustom = Boolean(latestCliUsageHook?.preservedCustom);
+const hookNotSynced =
+Boolean(latestCliUsageHook)&&
+draftEnableCliUsageHook &&
+!hookPreservedCustom &&
+cliInstalled &&
+!latestCliUsageHook.configured;
+patchClasses(cliUsageHookDescEl,{'is-warn': hookPreservedCustom || hookNotSynced});
+patchText(
+cliUsageHookDescEl,
+hookPreservedCustom
+? t('settings.str.cliUsageHookCustomHint')
+: hookNotSynced
+? t('settings.str.cliUsageHookNotSyncedHint')
+: t('settings.str.cliUsageHookHint')
+);
 const showMacClean =
 String(latestHostPlatform || '').toLowerCase()=== 'darwin' &&
 Boolean(latestWindowBridge?.macWrapperExists);
@@ -63506,6 +63959,7 @@ detectExternalQuotaDescEl,
 ]),
 detectExternalQuotaToggle.el,
 ]),
+cliUsageHookRow,
 macWrapperCleanRow,
 ],
 }).el;
@@ -64379,7 +64833,9 @@ windowBridge = latestWindowBridge,
 hostPlatform = latestHostPlatform,
 cloudCodeProxy = latestCloudCodeProxy,
 cacheRebuild = latestCacheRebuild,
-networkProxy = latestNetworkProxy
+networkProxy = latestNetworkProxy,
+cliStatusLine = latestCliStatusLine,
+cliUsageHook = latestCliUsageHook
 ){
 if(!settings)return;
 latestSettings = settings;
@@ -64389,6 +64845,8 @@ if(hostPlatform)latestHostPlatform = hostPlatform;
 if(cloudCodeProxy !== undefined)latestCloudCodeProxy = cloudCodeProxy;
 if(cacheRebuild !== undefined)latestCacheRebuild = cacheRebuild;
 if(networkProxy !== undefined)latestNetworkProxy = networkProxy;
+if(cliStatusLine !== undefined)latestCliStatusLine = cliStatusLine;
+if(cliUsageHook !== undefined)latestCliUsageHook = cliUsageHook;
 syncRebuildButtonState();
 draftModelDisplayMode = normalizeClientModelDisplayMode(
 settings.modelDisplayMode,
@@ -64399,6 +64857,7 @@ draftEnableRemoteSshTelemetry = normalizeClientEnableRemoteSshTelemetry(
 settings.enableRemoteSshTelemetry
 );
 draftDetectExternalQuotaUsage = settings.detectExternalQuotaUsage === true;
+draftEnableCliUsageHook = settings.enableCliUsageHook === true;
 draftExperimentalQuotaReservation = normalizeClientExperimentalQuotaReservation(
 settings.experimentalQuotaReservation
 );
@@ -64434,6 +64893,9 @@ modelValue: draftEnableRemoteSshTelemetry ? 'on' : 'off',
 detectExternalQuotaToggle.setProps({
 modelValue: draftDetectExternalQuotaUsage ? 'on' : 'off',
 });
+cliUsageHookToggle.setProps({
+modelValue: draftEnableCliUsageHook ? 'on' : 'off',
+});
 syncHostIntegrationRows();
 quotaReserveToggle.setProps({
 modelValue: draftExperimentalQuotaReservation ? 'on' : 'off',
@@ -64455,6 +64917,7 @@ patchText(remoteSshLabelEl,t('settings.oth.remoteSshLabel'));
 patchText(remoteSshDescEl,t('settings.oth.remoteSshDesc'));
 patchText(detectExternalQuotaLabelEl,t('settings.oth.detectExternalQuotaLabel'));
 patchText(detectExternalQuotaDescEl,t('settings.oth.detectExternalQuotaDesc'));
+patchText(cliUsageHookLabelEl,t('settings.str.cliUsageHookToggle'));
 patchText(macWrapperLabelEl,t('settings.oth.macWrapperLabel'));
 patchText(macWrapperDescEl,t('settings.oth.macWrapperDesc'));
 patchText(macWrapperRemoveBtnText,t('settings.oth.macRemoveWrapperBtn'));
@@ -64466,6 +64929,9 @@ modelValue: draftEnableRemoteSshTelemetry ? 'on' : 'off',
 });
 detectExternalQuotaToggle.setProps({
 modelValue: draftDetectExternalQuotaUsage ? 'on' : 'off',
+});
+cliUsageHookToggle.setProps({
+modelValue: draftEnableCliUsageHook ? 'on' : 'off',
 });
 syncHostIntegrationRows();
 patchText(expTitleEl,t('settings.oth.expTitle'));
@@ -64515,6 +64981,7 @@ stepModelSelect.destroy();
 autoLaunchToggle.destroy();
 remoteSshToggle.destroy();
 detectExternalQuotaToggle.destroy();
+cliUsageHookToggle.destroy();
 quotaReserveToggle.destroy();
 developerModeToggle.destroy();
 riskyFeaturesToggle.destroy();
@@ -64532,6 +64999,9 @@ stepModelSelect,
 autoLaunchToggle,
 remoteSshToggle,
 detectExternalQuotaToggle,
+cliUsageHookRow,
+cliUsageHookToggle,
+cliUsageHookDescEl,
 macWrapperRemoveBtn,
 quotaReserveToggle,
 exportReserveLogBtn,
@@ -68767,7 +69237,9 @@ telemetry?.windowBridge,
 telemetry?.hostPlatform,
 telemetry?.cloudCodeProxy,
 telemetry?.cacheRebuild,
-telemetry?.networkProxy
+telemetry?.networkProxy,
+telemetry?.cliStatusLine,
+telemetry?.cliUsageHook
 );
 }
 } else if(settingsSubTab !== 'account'){
@@ -68792,6 +69264,7 @@ settings: st.telemetry?.settings,
 windowBridge: st.telemetry?.windowBridge,
 cloudCodeProxy: st.telemetry?.cloudCodeProxy,
 cliStatusLine: st.telemetry?.cliStatusLine,
+cliUsageHook: st.telemetry?.cliUsageHook,
 hostPlatform: st.telemetry?.hostPlatform,
 cloudStatus: st.telemetry?.cloudStatus,
 fxStatus: st.telemetry?.fxStatus,
@@ -72583,16 +73056,21 @@ return { mountWindowOverlay };
 function isTitleNode(node){
 return String(node?.tagName || '').toUpperCase()=== 'TITLE';
 }
+function isHotReloadNode(node){
+if(!node)return false;
+return Boolean(node.getAttribute?.(SIDEBAR_HOT_RELOAD_ATTR)|| node.dataset?.agHotReload);
+}
 function isOwnHeadMutation(record){
 if(!record)return false;
 if(record.target?.id === HOST_THEME_FALLBACK_STYLE_ID)return true;
 if(record.target?.parentNode?.id === HOST_THEME_FALLBACK_STYLE_ID)return true;
 if(isTitleNode(record.target)|| isTitleNode(record.target?.parentNode))return true;
+if(isHotReloadNode(record.target)|| isHotReloadNode(record.target?.parentNode))return true;
 if(record.type === 'childList'){
 const nodes =[...(record.addedNodes ||[]),...(record.removedNodes ||[])];
 if(
 nodes.length > 0 &&
-nodes.every((n)=> n?.id === HOST_THEME_FALLBACK_STYLE_ID || isTitleNode(n))
+nodes.every((n)=> n?.id === HOST_THEME_FALLBACK_STYLE_ID || isTitleNode(n)|| isHotReloadNode(n))
 ){
 return true;
 }
@@ -72719,6 +73197,85 @@ dispose();
 throw error;
 }
 }
+function captureSidebarHotReloadState(){
+const ui = typeof uiStore?.getState === 'function' ? uiStore.getState(): null;
+const tel = typeof telemetryStore?.getState === 'function' ? telemetryStore.getState(): null;
+return{
+ui: ui
+?{
+activeView: ui.activeView,
+stepsSubTab: ui.stepsSubTab,
+settingsSubTab: ui.settingsSubTab,
+settingsStructureTab: ui.settingsStructureTab,
+selectedAgentScope: ui.selectedAgentScope,
+ctxInspectorAgentId: ui.ctxInspectorAgentId,
+}
+: null,
+telemetry: tel
+?{
+selectedConversationId: tel.selectedConversationId,
+selectedTimeRange: tel.selectedTimeRange,
+selectedCyclePool: tel.selectedCyclePool,
+customStartMs: tel.customStartMs,
+customEndMs: tel.customEndMs,
+telemetry: tel.telemetry || null,
+}
+: null,
+};
+}
+function restoreSidebarHotReloadState(snapshot,targetBundleVersion){
+if(snapshot?.ui && typeof uiStore?.setState === 'function'){
+const patch ={};
+for(const key of[
+'activeView',
+'stepsSubTab',
+'settingsSubTab',
+'settingsStructureTab',
+'selectedAgentScope',
+'ctxInspectorAgentId',
+]){
+if(typeof snapshot.ui[key]=== 'string' && snapshot.ui[key]){
+patch[key]= snapshot.ui[key];
+}
+}
+if(Object.keys(patch).length > 0){
+uiStore.setState(patch,{sync: true});
+}
+}
+if(snapshot?.telemetry && typeof telemetryStore?.setState === 'function'){
+const patch ={};
+if(typeof snapshot.telemetry.selectedConversationId === 'string'){
+patch.selectedConversationId = snapshot.telemetry.selectedConversationId;
+}
+if(
+typeof snapshot.telemetry.selectedTimeRange === 'string' &&
+snapshot.telemetry.selectedTimeRange
+){
+patch.selectedTimeRange = snapshot.telemetry.selectedTimeRange;
+}
+if(
+typeof snapshot.telemetry.selectedCyclePool === 'string' &&
+snapshot.telemetry.selectedCyclePool
+){
+patch.selectedCyclePool = snapshot.telemetry.selectedCyclePool;
+}
+if(Number.isFinite(snapshot.telemetry.customStartMs)){
+patch.customStartMs = snapshot.telemetry.customStartMs;
+}
+if(Number.isFinite(snapshot.telemetry.customEndMs)){
+patch.customEndMs = snapshot.telemetry.customEndMs;
+}
+if(snapshot.telemetry.telemetry && typeof snapshot.telemetry.telemetry === 'object'){
+patch.telemetry = snapshot.telemetry.telemetry;
+}
+if(Object.keys(patch).length > 0){
+telemetryStore.setState(patch,{sync: true});
+}
+}
+if(targetBundleVersion && typeof seedActiveBundleVersion === 'function'){
+seedActiveBundleVersion(targetBundleVersion);
+}
+}
 function startEntry(){
 if(isWindowOverlayMode()){
 mountWindowOverlay();
@@ -72732,22 +73289,68 @@ document.documentElement
 ){
 document.documentElement.setAttribute('data-standalone','true');
 }
+let runtimeGeneration = 1;
+if(typeof window !== 'undefined'){
+const prev = window[SIDEBAR_HOT_RELOAD_RUNTIME_KEY];
+if(prev && typeof prev === 'object'){
+let snapshot = null;
+try{
+snapshot = typeof prev.captureState === 'function' ? prev.captureState(): null;
+} catch{
+snapshot = null;
+}
+const targetBundleVersion = String(prev.pendingTargetBundleVersion || '').trim();
+runtimeGeneration = Math.max(1,Number(prev.generation || 0)+ 1);
+try{
+prev.dispose?.();
+} catch(error){
+console.error('Previous sidebar runtime teardown failed',error);
+}
+restoreSidebarHotReloadState(snapshot,targetBundleVersion);
+}
+}
+const mountTarget = typeof document !== 'undefined' ? document.getElementById('app-root'): null;
+while(mountTarget?.firstChild){
+mountTarget.firstChild.remove();
+}
 let runtime = null;
 let exited = false;
-const onPageHide =(event)=>{
-if(event.persisted)return;
+let runtimeHandle = null;
+const disposeCurrent =()=>{
+if(exited)return;
 exited = true;
 window.removeEventListener('pagehide',onPageHide);
-runtime?.dispose();
+const active = runtime;
+runtime = null;
+active?.dispose();
+if(
+typeof window !== 'undefined' &&
+window[SIDEBAR_HOT_RELOAD_RUNTIME_KEY]=== runtimeHandle
+){
+delete window[SIDEBAR_HOT_RELOAD_RUNTIME_KEY];
+}
 };
+const onPageHide =(event)=>{
+if(event.persisted)return;
+disposeCurrent();
+};
+runtimeHandle ={
+generation: runtimeGeneration,
+pendingTargetBundleVersion: '',
+dispose: disposeCurrent,
+captureState: captureSidebarHotReloadState,
+};
+if(typeof window !== 'undefined'){
+window[SIDEBAR_HOT_RELOAD_RUNTIME_KEY]= runtimeHandle;
+}
 window.addEventListener('pagehide',onPageHide);
-void bootstrapApp().then(
+void bootstrapApp(mountTarget).then(
 (instance)=>{
 if(exited)instance?.dispose();
 else runtime = instance;
 },
 (error)=>{
-window.removeEventListener('pagehide',onPageHide);
+disposeCurrent();
 console.error('Panel startup failed',error);
 }
 );

@@ -40,6 +40,7 @@ import {
   removeMacOsLaunchWrapper,
 } from '../launcher/posix.mjs';
 import { ensureCliStatusLineConfigured, getCliStatusLineRuntimeStatus } from '../cli/install.mjs';
+import { ensureCliUsageHookConfigured } from '../cli/usage-hook-config.mjs';
 import { ensureDesktopLaunchEntriesConfigured, triggerDesktopHostRelaunch } from '../launcher/configure.mjs';
 import { ensureIdeRemoteDebuggingArgv } from '../launcher/ide-argv.mjs';
 import { handleHostI18nGetRequest, handleHostI18nPostAction } from '../host-i18n/service.mjs';
@@ -182,6 +183,9 @@ export function executeSettingsAction(data) {
   const bridgeAuxChanged =
     (updated.autoConfigureLaunch !== false) !== (current.autoConfigureLaunch !== false) ||
     (updated.enableRemoteSshTelemetry !== false) !== (current.enableRemoteSshTelemetry !== false);
+  const cliConfigChanged =
+    (updated.enableCliStatusLine !== false) !== (current.enableCliStatusLine !== false) ||
+    (updated.enableCliUsageHook === true) !== (current.enableCliUsageHook === true);
   const networkProxyChanged =
     String(updated.networkProxyMode || 'system') !== String(current.networkProxyMode || 'system') ||
     String(updated.networkProxyUrl || '') !== String(current.networkProxyUrl || '') ||
@@ -199,7 +203,8 @@ export function executeSettingsAction(data) {
     bridgeAuxChanged ||
     riskyGateChanged ||
     contextWindowScopeChanged ||
-    networkProxyChanged;
+    networkProxyChanged ||
+    cliConfigChanged;
   inFlightRequests.clear();
   if (networkProxyChanged || riskyGateChanged) {
     invalidateDefaultCloudCodeProxyUpstreamCache();
@@ -219,6 +224,9 @@ export function executeSettingsAction(data) {
   }
   if ((updated.enableCliStatusLine !== false) !== (current.enableCliStatusLine !== false)) {
     ensureCliStatusLineConfigured({ enabled: updated.enableCliStatusLine !== false });
+  }
+  if ((updated.enableCliUsageHook === true) !== (current.enableCliUsageHook === true)) {
+    ensureCliUsageHookConfigured({ enabled: updated.enableCliUsageHook === true });
   }
   if (
     typeof standalonePortListener === 'function' &&
@@ -360,6 +368,9 @@ export function executeResetSettingsAction() {
   }
   if ((updated.enableCliStatusLine !== false) !== (current.enableCliStatusLine !== false)) {
     ensureCliStatusLineConfigured({ enabled: updated.enableCliStatusLine !== false });
+  }
+  if ((updated.enableCliUsageHook === true) !== (current.enableCliUsageHook === true)) {
+    ensureCliUsageHookConfigured({ enabled: updated.enableCliUsageHook === true });
   }
   if (
     typeof standalonePortListener === 'function' &&

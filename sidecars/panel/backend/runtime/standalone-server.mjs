@@ -20,6 +20,7 @@ import { loadSettings } from '../settings/store.mjs';
 import { isLocalHostRequest, readLocalAsync } from '../core/http-helpers.mjs';
 import { ensureLsEndpointDiscovered } from '../upstream/discovery.mjs';
 import { ensureCliStatusLineConfigured } from '../cli/install.mjs';
+import { ensureCliUsageHookConfigured } from '../cli/usage-hook-config.mjs';
 import { syncFxRates } from '../pricing/fx-rates.mjs';
 import {
   normalizeLanguageSetting,
@@ -895,7 +896,9 @@ export function createStandaloneWebServer(options = {}) {
       return getStatus();
     }
     if (!options.skipStartupDiscovery && lsRuntimeEndpoint.addr !== 'test.invalid') {
-      ensureCliStatusLineConfigured({ enabled: loadSettings().enableCliStatusLine !== false });
+      const startupSettings = loadSettings();
+      ensureCliStatusLineConfigured({ enabled: startupSettings.enableCliStatusLine !== false });
+      ensureCliUsageHookConfigured({ enabled: startupSettings.enableCliUsageHook === true });
       const endpointReady = lsRuntimeEndpoint.baseUrl
         ? Promise.resolve(true)
         : ensureLsEndpointDiscovered({ force: false });
