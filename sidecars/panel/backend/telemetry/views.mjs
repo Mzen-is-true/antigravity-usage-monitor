@@ -764,7 +764,7 @@ export function buildRunningConversationViews({
       const pendingIndex = subItems.length + 1;
       const pendingCustomRole = mainLiveAct.detail || '';
       if (isPendingSwarmSpawn) {
-        const pendingSwarmOrd = ++runSwarmIdx;
+        const pendingSwarmOrd = ++runCounters.swarm;
         const pendingRole = pendingCustomRole || `蜂群 #${pendingSwarmOrd}`;
         subItems.push({
           cascadeId: `${rootConv.cascadeId}:pending-swarm-${pendingIndex}`,
@@ -794,7 +794,7 @@ export function buildRunningConversationViews({
           },
         });
       } else {
-        const pendingNormOrd = ++runNormalSubIdx;
+        const pendingNormOrd = ++runCounters.normal;
         const pendingRole = pendingCustomRole || '子代理';
         subItems.push({
           cascadeId: `${rootConv.cascadeId}:pending-sub-${pendingIndex}`,

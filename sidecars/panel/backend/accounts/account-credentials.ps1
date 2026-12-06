@@ -21,7 +21,15 @@ function Write-AccountFile($path, [byte[]]$bytes) {
     try {
         [IO.File]::WriteAllBytes($temp, $bytes)
         if (Test-AccountFile $path) {
-            [IO.File]::Replace($temp, $path, [NullString]::Value)
+            for ($attempt = 0; $attempt -lt 6; $attempt++) {
+                try {
+                    [IO.File]::Replace($temp, $path, [NullString]::Value)
+                    break
+                } catch [IO.IOException] {
+                    if ($attempt -ge 5 -or -not ([IO.File]::Exists($temp))) { throw }
+                    [Threading.Thread]::Sleep(15 * ($attempt + 1))
+                }
+            }
         } else {
             [IO.File]::Move($temp, $path)
         }

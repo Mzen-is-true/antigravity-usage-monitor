@@ -215,12 +215,12 @@ export function createTrajectoryCacheStore({
     }
   }
 
-  function syncExternalChangesNow() {
+  function syncExternalChangesNow({ force = true } = {}) {
     if (!useSqlite || !sqliteLedger || !loadedOnce) return false;
     lastWalSyncCheckMs = Date.now();
     let res;
     try {
-      res = sqliteLedger.syncExternalChangesIfNeeded();
+      res = sqliteLedger.syncExternalChangesIfNeeded({ force });
     } catch {
       return false;
     }
@@ -271,7 +271,7 @@ export function createTrajectoryCacheStore({
     if (!useSqlite || !loadedOnce) return;
     const now = Date.now();
     if (now - lastWalSyncCheckMs < TCS_WAL_SYNC_MIN_INTERVAL_MS) return;
-    syncExternalChangesNow();
+    syncExternalChangesNow({ force: false });
   }
 
   function cancelFlushTimer() {

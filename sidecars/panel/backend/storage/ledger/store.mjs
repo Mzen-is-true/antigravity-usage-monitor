@@ -531,9 +531,9 @@ export function createTrajectorySqliteLedger({
    *   updatedEntries?: Array<{ cascadeId: string, lowerId: string, entry: object }>,
    * }}
    */
-  function syncExternalChangesIfNeeded() {
+  function syncExternalChangesIfNeeded({ force = false } = {}) {
     const walInfo = computeSqliteWalSig(sqliteFilePath);
-    if (!walInfo.exists || !walInfo.sig || walInfo.sig === lastSeenWalSig) {
+    if (!walInfo.exists || !walInfo.sig || (!force && walInfo.sig === lastSeenWalSig)) {
       return { changed: false };
     }
 
