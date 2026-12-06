@@ -13,8 +13,8 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, readlinkSync, statSync, unlinkSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { basename, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { basename, join } from 'node:path';
+import { isDirectEntryScript } from '../core/paths.mjs';
 import {
   appendWslBridgeEnv,
   isWslEnvironment,
@@ -540,9 +540,8 @@ async function main() {
 }
 
 const isWorkerEntryPoint =
-  Boolean(process.argv[1]) &&
-  (resolve(process.argv[1]) === fileURLToPath(import.meta.url) ||
-    basename(process.argv[1]) === 'account-switch-posix-worker.mjs');
+  isDirectEntryScript(import.meta.url) ||
+  (Boolean(process.argv[1]) && basename(process.argv[1]) === 'account-switch-posix-worker.mjs');
 
 if (isWorkerEntryPoint) {
   void main();

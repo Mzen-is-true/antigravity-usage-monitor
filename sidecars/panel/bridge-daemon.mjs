@@ -9,8 +9,7 @@
  * 4. 收到父进程 `SHUTDOWN_DISPOSE` 指令或终止信号时，主动清理窗口浮层与独立端口并平滑退出。
  */
 
-import { resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { isDirectEntryScript } from './backend/core/paths.mjs';
 
 export async function startBridgeDaemon() {
   const [
@@ -175,8 +174,7 @@ export async function startBridgeDaemon() {
   return controller;
 }
 
-const invokedPath = process.argv[1] ? resolve(process.argv[1]) : '';
-if (invokedPath && invokedPath === fileURLToPath(import.meta.url)) {
+if (isDirectEntryScript(import.meta.url)) {
   const cliArgs = process.argv.slice(2);
   if (cliArgs.includes('--standalone') || cliArgs.includes('--help') || cliArgs.includes('-h')) {
     void import('./standalone.mjs').then(({ runStandaloneCli }) => runStandaloneCli(cliArgs));
