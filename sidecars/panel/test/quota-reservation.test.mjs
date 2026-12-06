@@ -5,9 +5,11 @@ import {
   QR_LEASE_IDLE_EXPIRY_MS,
   QR_REFUND_CONFIRM_WINDOW_MS,
   QR_TENTATIVE_LEASE_TTL_MS,
+} from '../backend/quota/reservation-math.mjs';
+import {
   createQuotaReservationTracker,
-} from '../backend/quota-reservation.mjs';
-import { normalizeFullSettings } from '../backend/settings-schema.mjs';
+} from '../backend/quota/reservation-tracker.mjs';
+import { normalizeFullSettings } from '../backend/settings/schema.mjs';
 import {
   buildExportableSettingsJson,
   parseImportedSettingsJson,

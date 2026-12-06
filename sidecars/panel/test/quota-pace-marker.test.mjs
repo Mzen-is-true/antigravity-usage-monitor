@@ -5,7 +5,7 @@ import {
   QUOTA_PACE_MARKER_MODES,
   normalizeFullSettings,
   normalizeQuotaPaceMarker,
-} from '../backend/config.mjs';
+} from '../backend/settings/schema.mjs';
 import {
   buildExportableSettingsJson,
   parseImportedSettingsJson,

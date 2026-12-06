@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createMockDom } from './mock-dom.mjs';
 import { backendHarness } from './backend-harness.mjs';
-import { extractContextBreakdown } from '../trajectory-metrics.mjs';
+import { extractContextBreakdown } from '../backend/metrics/context.mjs';
 import { ContextWindowWidget } from '../src/components/widgets/ContextWindowWidget.js';
 import { positionFloatingPopup } from '../src/core/geometry.js';
 import { isEquivalentTelemetry } from '../src/store/telemetryReconcile.js';

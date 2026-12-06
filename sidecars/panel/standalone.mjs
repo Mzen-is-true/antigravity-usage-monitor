@@ -51,9 +51,9 @@ export async function runStandaloneCli(argv = process.argv.slice(2)) {
     createStandaloneWebServer,
     formatStandaloneHelpText,
     parseStandaloneCliArgs,
-  } = await import('./backend/standalone-server.mjs');
-  const { DATA_DIR, lsRuntimeEndpoint } = await import('./backend/config.mjs');
-  const { ensureLsEndpointDiscovered } = await import('./backend/ls-discovery.mjs');
+  } = await import('./backend/runtime/standalone-server.mjs');
+  const { DATA_DIR, lsRuntimeEndpoint } = await import('./backend/core/environment.mjs');
+  const { ensureLsEndpointDiscovered } = await import('./backend/upstream/discovery.mjs');
 
   let parsed;
   try {

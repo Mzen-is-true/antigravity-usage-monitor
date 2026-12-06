@@ -5,13 +5,17 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   correlateSafetyReviewsToSteps,
-  createSafetyMonitorScanner,
-  discoverSafetyMonitorLogSources,
   smIsStrictRateLimit429Line,
   summarizeSafetyMonitorForRange,
   summarizeSafetyMonitorWindow,
-} from '../backend/safety-monitor-scanner.mjs';
-import { createQuotaReservationTracker } from '../backend/quota-reservation.mjs';
+} from '../backend/safety/log-format.mjs';
+import {
+  createSafetyMonitorScanner,
+} from '../backend/safety/scanner.mjs';
+import {
+  discoverSafetyMonitorLogSources,
+} from '../backend/safety/log-reader.mjs';
+import { createQuotaReservationTracker } from '../backend/quota/reservation-tracker.mjs';
 
 function makeGlogTs(dateMs) {
   const d = new Date(dateMs);
@@ -929,11 +933,7 @@ test('safety-monitor-scanner extracts Go-escaped LLM reasons, severity/confidenc
 });
 
 test('safety-monitor-scanner dynamically builds standalone safety-<model> entries with zero hardcoded model versions, learns tier aliases, and renders honest estimated rows', async () => {
-  const {
-    buildSafetyMonitorModelBreakdown,
-    resolveSafetyModelDisplayId,
-    summarizeSafetyMonitorForRange,
-  } = await import('../backend/safety-monitor-scanner.mjs');
+  const { buildSafetyMonitorModelBreakdown, resolveSafetyModelDisplayId, summarizeSafetyMonitorForRange } = await import('../backend/safety/log-format.mjs');
   const { mergeModelsByDisplayName } = await import('../src/domain/modelPresentation.js');
   const { buildStepSafetyReviewDiagnostic } = await import('../src/domain/stepDiagnostics.js');
   const { setI18nLanguage, i18nStore } = await import('../src/i18n/index.js');

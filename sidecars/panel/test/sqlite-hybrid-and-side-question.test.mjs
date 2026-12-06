@@ -6,19 +6,12 @@ import { promisify } from 'node:util';
 import { mkdtempSync, mkdirSync, rmSync, truncateSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import {
-  computeSqliteWalSig,
-  isSqliteDbReadyForRead,
-  readLocalImageDimensionsFromUri,
-  readLocalSqliteTrajectory,
-  withReadOnlySqliteDb,
-} from '../backend/cli-sqlite-reader.mjs';
-import {
-  readTranscriptJsonlLines,
-  resolveTranscriptPathInLogsDir,
-} from '../backend/transcript-fallback.mjs';
+import { computeSqliteWalSig, isSqliteDbReadyForRead, withReadOnlySqliteDb } from '../backend/storage/sqlite/client.mjs';
+import { readLocalImageDimensionsFromUri } from '../backend/storage/sqlite/native-step.mjs';
+import { readLocalSqliteTrajectory } from '../backend/storage/sqlite/native-trajectory.mjs';
+import { readTranscriptJsonlLines, resolveTranscriptPathInLogsDir } from '../backend/sources/transcript-fallback.mjs';
 import { resolveCliLocalSessionMetrics } from '../cli-statusline.mjs';
-import { extractModelSteps } from '../trajectory-metrics.mjs';
+import { extractModelSteps } from '../backend/metrics/model-steps.mjs';
 import { backendHarness } from './backend-harness.mjs';
 import { i18nStore } from '../src/i18n/index.js';
 import { formatAgentBadgeText, formatAgentLabel } from '../src/domain/agentPresentation.js';
@@ -190,7 +183,7 @@ test('local summary snapshots re-read only the changed product database and pres
   }
   const root = mkdtempSync(join(tmpdir(), 'agy-summary-product-memo-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  const readerUrl = new URL('../backend/cli-sqlite-reader.mjs', import.meta.url).href;
+  const readerUrl = new URL('../backend/storage/sqlite/native-summary.mjs', import.meta.url).href;
   const script = `
     import assert from 'node:assert/strict';
     import { mkdirSync, rmSync, utimesSync } from 'node:fs';
@@ -649,7 +642,7 @@ test('Hybrid SQLite+WAL mode skips trajectory RPCs for local DBs, falls back to 
     emptySideDb.close();
 
     const execFileAsync = promisify(execFile);
-    const builderUrl = new URL('../backend/telemetry-builder.mjs', import.meta.url).href;
+    const builderUrl = new URL('../backend/telemetry/service.mjs', import.meta.url).href;
     const { stdout: rawJson } = await execFileAsync(
       process.execPath,
       [
@@ -929,7 +922,7 @@ test('computeSqliteWalSig ignores zero-byte .db-wal mtime churn while detecting 
 });
 
 test('legacy pre-PR#38 empty-WAL sqlite cache signatures migrate in-place without re-reading SQLite', async (t) => {
-  const { normalizeEmptyWalSqliteSig } = await import('../backend/local-scanner.mjs');
+  const { normalizeEmptyWalSqliteSig } = await import('../backend/scanner/scan-conversations.mjs');
 
   assert.equal(
     normalizeEmptyWalSqliteSig('v10-model-identity:sqlite:12:2026-11-22T10:00:00Z:1795400000:50000|1795412345:0'),
@@ -1029,12 +1022,13 @@ test('legacy pre-PR#38 empty-WAL sqlite cache signatures migrate in-place withou
   );
 
   const execFileAsync = promisify(execFile);
-  const scannerUrl = new URL('../backend/local-scanner.mjs', import.meta.url).href;
-  const configUrl = new URL('../backend/config.mjs', import.meta.url).href;
+  const scannerUrl = new URL('../backend/scanner/scan-conversations.mjs', import.meta.url).href;
+  const configUrl = new URL('../backend/', import.meta.url).href;
   const script = `
     import { existsSync } from 'node:fs';
     import { enumerateAndSyncConversations } from ${JSON.stringify(scannerUrl)};
-    import { CACHE_FILE, TRAJECTORY_DB_FILE, flushTrajectoryCacheNow, getCachedTrajectory } from ${JSON.stringify(configUrl)};
+    import { CACHE_FILE, TRAJECTORY_DB_FILE } from ${JSON.stringify(new URL('./core/environment.mjs', configUrl).href)};
+    import { flushTrajectoryCacheNow, getCachedTrajectory } from ${JSON.stringify(new URL('../backend/storage/cache/local-store.mjs', import.meta.url).href)};
     const { DatabaseSync } = process.getBuiltinModule('node:sqlite');
     await enumerateAndSyncConversations({ summariesObj: {}, requestedConvId: '' });
     const entry = getCachedTrajectory(${JSON.stringify(cid)});
@@ -1527,12 +1521,12 @@ test('Empty-shell .db + encrypted .pb fallback recovers CLI conversation steps, 
 
   // Verify panel telemetry-builder recovers P3 + subagent, preserves contextGroupsTelemetry=3, avoids steady-state RPC spam, and picks up live transcript growth
   const execFileAsync = promisify(execFile);
-  const builderUrl = new URL('../backend/telemetry-builder.mjs', import.meta.url).href;
-  const configUrl = new URL('../backend/config.mjs', import.meta.url).href;
+  const builderUrl = new URL('../backend/telemetry/service.mjs', import.meta.url).href;
+  const configUrl = new URL('../backend/', import.meta.url).href;
   const script = `
     import { appendFileSync, utimesSync } from 'node:fs';
     import { buildTelemetryPayload } from ${JSON.stringify(builderUrl)};
-    import { getCachedTrajectory } from ${JSON.stringify(configUrl)};
+    import { getCachedTrajectory } from ${JSON.stringify(new URL('../backend/storage/cache/local-store.mjs', import.meta.url).href)};
 
     const p1 = await buildTelemetryPayload(${JSON.stringify(p3Cid)}, false, { range: 'all' });
     const cachedP3 = getCachedTrajectory(${JSON.stringify(p3Cid)});
@@ -1624,8 +1618,8 @@ test('Empty-shell .db + encrypted .pb fallback recovers CLI conversation steps, 
 
 test('readLocalSqliteTrajectoryIncremental matches full extraction bit-for-bit on append and falls back cleanly on undo/truncation', async (t) => {
   const { DatabaseSync } = await import('node:sqlite');
-  const { readLocalSqliteTrajectoryIncremental } = await import('../backend/cli-sqlite-reader.mjs');
-  const { extractModelSteps } = await import('../trajectory-metrics.mjs');
+  const { readLocalSqliteTrajectoryIncremental } = await import('../backend/storage/sqlite/native-trajectory.mjs');
+  const { extractModelSteps } = await import('../backend/metrics/model-steps.mjs');
   const dir = mkdtempSync(join(tmpdir(), 'ag-um-sqlite-inc-'));
   t.after(() => {
     rmSync(dir, { recursive: true, force: true });

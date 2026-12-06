@@ -11,15 +11,17 @@ import {
   encodeProtoVarintField,
   parseSummaryProtoIndexIds,
   splitProtoRawFields,
-} from '../backend/proto-wire.mjs';
+} from '../backend/storage/proto-wire.mjs';
 import {
   getSessionMigrationCatalog,
-  migrateSessions,
   migratorParseWorkspaceLabel,
   migratorToDesktopEncodedUri,
   migratorToRawFileUri,
-} from '../backend/session-migrator.mjs';
-import { readLocalSqliteTrajectory } from '../backend/cli-sqlite-reader.mjs';
+} from '../backend/sessions/migration/catalog.mjs';
+import {
+  migrateSessions,
+} from '../backend/sessions/migration/migrate.mjs';
+import { readLocalSqliteTrajectory } from '../backend/storage/sqlite/native-trajectory.mjs';
 import { createMockDom } from './mock-dom.mjs';
 
 function initSummaryDb(dbPath) {
@@ -1312,9 +1314,9 @@ test('Session migration re-keys permanent SQLite ledger, blocks running/locked s
   const backupDir = join(tempRoot, 'backups');
 
   try {
-    const { createTrajectoryCacheStore } = await import('../backend/trajectory-cache-store.mjs');
-    const { acquireStoreLock } = await import('../backend/session-cleaner.mjs');
-    const { scanLocalSessions } = await import('../backend/session-manager.mjs');
+    const { createTrajectoryCacheStore } = await import('../backend/storage/cache/store.mjs');
+    const { acquireStoreLock } = await import('../backend/sessions/cleanup/transaction.mjs');
+    const { scanLocalSessions } = await import('../backend/sessions/scan.mjs');
 
     const cliRoot = join(geminiDir, 'antigravity-cli');
     const deskRoot = join(geminiDir, 'antigravity');

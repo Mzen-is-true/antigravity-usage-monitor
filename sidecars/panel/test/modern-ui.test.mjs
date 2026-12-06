@@ -7,7 +7,7 @@ import {
   normalizeExperimentalModernUi,
   normalizeFullSettings,
   normalizeModernUi,
-} from '../backend/settings-schema.mjs';
+} from '../backend/settings/schema.mjs';
 import { SUPPORTED_LOCALE_ENTRIES } from '../shared/settings-normalization.mjs';
 import {
   applyAppearanceToRoot,
@@ -2079,9 +2079,9 @@ test('host theme recovery parses modern CSS colors, avoids self-fallback trap, s
     recordLiveCdpHostTheme,
     recordPreloadHostTheme,
     resetHostThemeStoreForTests,
-  } = await import('../backend/host-theme-store.mjs');
-  const { readCachedHostThemeSnapshotSync } = await import('../backend/http-helpers.mjs');
-  const { buildHostThemeProbeSnippet } = await import('../backend/window-bridge.mjs');
+  } = await import('../backend/host/theme-store.mjs');
+  const { readCachedHostThemeSnapshotSync } = await import('../backend/core/http-helpers.mjs');
+  const { buildHostThemeProbeSnippet } = await import('../backend/bridge/page-scripts.mjs');
 
   const prevDoc = globalThis.document;
   const prevWin = globalThis.window;
@@ -2472,9 +2472,9 @@ test('Host typography parity: Sidebar mirrors bridged host fonts in native mode 
     recordLiveCdpHostTheme,
     recordPreloadHostTheme,
     resetHostThemeStoreForTests,
-  } = await import('../backend/host-theme-store.mjs');
-  const { readCachedHostThemeSnapshotSync } = await import('../backend/http-helpers.mjs');
-  const { buildHostThemeProbeSnippet } = await import('../backend/window-bridge.mjs');
+  } = await import('../backend/host/theme-store.mjs');
+  const { readCachedHostThemeSnapshotSync } = await import('../backend/core/http-helpers.mjs');
+  const { buildHostThemeProbeSnippet } = await import('../backend/bridge/page-scripts.mjs');
 
   const prevDoc = globalThis.document;
   const prevWin = globalThis.window;

@@ -7,43 +7,47 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
   clearPosixKeyringRuntimeCaches,
-  extractHostCredentialEmail,
   runPosixCredentialStore,
-} from '../backend/account-keyring-store.mjs';
+} from '../backend/accounts/vault-store.mjs';
+import {
+  extractHostCredentialEmail,
+} from '../backend/accounts/credentials.mjs';
 import {
   classifyLinuxProcCandidate,
   inspectAndStopDarwinClients,
-} from '../backend/account-switch-posix-worker.mjs';
+} from '../backend/runtime/account-switch-posix-worker.mjs';
 import {
   createAccountLoginController,
   openGoogleAccountBrowser,
-} from '../backend/account-login.mjs';
+} from '../backend/accounts/login.mjs';
 import {
   buildGoogleAccountLoginUrl,
+  resolveGoogleCredential,
+  retrieveCredentialQuota,
+} from '../backend/accounts/oauth/requests.mjs';
+import {
   collectNativeOAuthBinaryCandidates,
   extractNativeOAuthClients,
   loadNativeOAuthClients,
-  resolveGoogleCredential,
-  retrieveCredentialQuota,
-} from '../backend/account-oauth.mjs';
+} from '../backend/accounts/oauth/native-clients.mjs';
 import {
   clearAccountVaultRuntimeState,
   handleAccountCredentialAction,
   normalizeAccountCredential,
   runWindowsCredentialStore,
   serializeVaultCredential,
-} from '../backend/account-switch.mjs';
+} from '../backend/accounts/actions.mjs';
 import {
   decryptVaultEntryCredential,
   issueAccountActionNonce,
   resetVaultUnlockFailures,
   verifyAccountActionNonce,
-} from '../backend/account-vault-crypto.mjs';
+} from '../backend/accounts/credentials.mjs';
 import {
   createAccountQuotaHistoryTracker,
   sanitizeQuotaHistoryPoints,
-} from '../backend/account-quota-history.mjs';
-import { executeAccountCredentialAction } from '../backend/api-actions.mjs';
+} from '../backend/quota/account-history.mjs';
+import { executeAccountCredentialAction } from '../backend/api/accounts.mjs';
 import {
   buildQuotaWindowSeries,
   resolveQuotaWindowBounds,
@@ -1555,7 +1559,7 @@ test('cross-platform audit regressions: macOS 4095B security -i guard & hex deco
       }
     );
     const savedEntry = await wkStore({ action: 'read', email: 'wk@example.com' });
-    const workerScript = fileURLToPath(new URL('../backend/account-switch-posix-worker.mjs', import.meta.url));
+    const workerScript = fileURLToPath(new URL('../backend/runtime/account-switch-posix-worker.mjs', import.meta.url));
     const exitCode = await new Promise((resolveExit) => {
       const child = spawn(process.execPath, [workerScript], {
         stdio: ['pipe', 'ignore', 'ignore'],

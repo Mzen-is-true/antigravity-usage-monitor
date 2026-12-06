@@ -9,7 +9,7 @@ import {
   normalizeFullSettings,
   normalizeQuotaDisplayMode,
   normalizeQuotaResetTimeFormat,
-} from '../backend/config.mjs';
+} from '../backend/settings/schema.mjs';
 import {
   buildExportableSettingsJson,
   parseImportedSettingsJson,

@@ -14,15 +14,23 @@ import { fileURLToPath } from 'node:url';
 
 export async function startBridgeDaemon() {
   const [
-    { bootBundleVersion, bootWindowBridgeRuntime, setStandalonePortListener },
-    { computeRuntimeCodeVersion, loadSettings, normalizeStandalonePort },
+    { bootBundleVersion },
+    { bootWindowBridgeRuntime },
+    { setStandalonePortListener },
+    { computeRuntimeCodeVersion },
+    { loadSettings },
+    { normalizeStandalonePort },
     { createStandaloneWebServer, parseStandaloneCliArgs },
     { stopLocalBackgroundCacheRebuild },
   ] = await Promise.all([
-    import('./backend/api-actions.mjs'),
-    import('./backend/config.mjs'),
-    import('./backend/standalone-server.mjs'),
-    import('./backend/local-scanner.mjs'),
+    import('./backend/api/telemetry.mjs'),
+    import('./backend/api/router.mjs'),
+    import('./backend/api/settings.mjs'),
+    import('./backend/core/runtime-version.mjs'),
+    import('./backend/settings/store.mjs'),
+    import('./backend/settings/schema.mjs'),
+    import('./backend/runtime/standalone-server.mjs'),
+    import('./backend/scanner/background-drain.mjs'),
   ]);
 
   let shuttingDown = false;

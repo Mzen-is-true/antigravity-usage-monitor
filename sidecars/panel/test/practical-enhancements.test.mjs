@@ -1065,7 +1065,7 @@ test('Feature 8: StepsDetailView model summary cards align with Model Ranking (p
 });
 
 test('Feature 9: workspace/project cost aggregation (full + fast paths) and Projects ranking tab in ConsumptionView', async (t) => {
-  const { normalizeWorkspaceBucket } = await import('../backend/usage-aggregator.mjs');
+  const { normalizeWorkspaceBucket } = await import('../backend/usage/snapshots.mjs');
 
   // 1. URI / Windows / POSIX workspace path normalization
   const winNorm = normalizeWorkspaceBucket('file:///F%3A/ppt/1111/antigravity-usage-monitor/');
@@ -1893,12 +1893,8 @@ test('Feature 14: compact vertical ActionMenu replaces export bars, backend expo
   const { mkdtempSync, readFileSync, rmSync } = await import('node:fs');
   const os = await import('node:os');
   const path = await import('node:path');
-  const {
-    sanitizeLocalExportFilename,
-    writeLocalExportFile,
-    revealLocalExportFile,
-  } = await import('../backend/file-exporter.mjs');
-  const { dispatchBridgeApiRequest } = await import('../backend/api-actions.mjs');
+  const { sanitizeLocalExportFilename, writeLocalExportFile, revealLocalExportFile } = await import('../backend/api/local-files.mjs');
+  const { dispatchBridgeApiRequest } = await import('../backend/api/router.mjs');
   const { dismissUiToast } = await import('../src/store/uiStore.js');
 
   // 1. Filename sanitization blocks traversal and enforces allowlist extensions
@@ -2247,8 +2243,9 @@ test('Feature 14: compact vertical ActionMenu replaces export bars, backend expo
 });
 
 test('P0 regression: V4 display-projected steps open inspector, preserve waterfall/diagnostics/XLSX duration, match anomaly events, compute harmonic speed, and clean up UI observers/i18n', async (t) => {
-  const { extractModelSteps, summarizeSpeed } = await import('../trajectory-metrics.mjs');
-  const { handleAccountCredentialAction } = await import('../backend/account-switch.mjs');
+  const { extractModelSteps } = await import('../backend/metrics/model-steps.mjs');
+  const { summarizeSpeed } = await import('../backend/metrics/measurement.mjs');
+  const { handleAccountCredentialAction } = await import('../backend/accounts/actions.mjs');
   const {
     getStepSelectionKey,
     computeStepTimingWaterfall,
@@ -2657,7 +2654,7 @@ test('P1 regression: O(1) lowercase cache index, SQLite live-tail/parent helpers
     getCachedTrajectoryEntryByLower,
     removeCachedTrajectory,
     setCachedTrajectory,
-  } = (await import('../backend/trajectory-cache-store.mjs')).createTrajectoryCacheStore({
+  } = (await import('../backend/storage/cache/store.mjs')).createTrajectoryCacheStore({
     cacheFilePath: '',
     enableSqlite: false,
   });
@@ -2856,7 +2853,7 @@ test('P2 regressions: bundler regex-after-paren lexer, shared URI/prompt/atomic 
       import('../scripts/build-bundle.mjs'),
       import('../shared/workspace-uri.mjs'),
       import('../shared/prompt-clean.mjs'),
-      import('../backend/fs-atomic.mjs'),
+      import('../backend/core/fs-atomic.mjs'),
     ]);
 
   // 1. Bundler lexer handles regex literals with unbalanced braces after if/while/for-await parens
@@ -3104,7 +3101,7 @@ test('Feature 16: P3 extracted sub-modules (stepChartMath, overlayHostAnchors, C
     import('../src/components/charts/stepChartMath.js'),
     import('../src/components/layout/overlayHostAnchors.js'),
     import('../src/components/widgets/ConsumptionBreakdownRows.js'),
-    import('../backend/settings-schema.mjs'),
+    import('../backend/settings/schema.mjs'),
     import('../shared/window-bridge-protocol.mjs'),
     import('node:fs'),
     import('node:path'),
@@ -3316,7 +3313,7 @@ test('Issue #60: background safety monitor is always-on without a settings toggl
     { QuotaPoolsWidget },
     { SafetyMonitorCard, resolveSafetyMonitorAlert },
   ] = await Promise.all([
-    import('../backend/settings-schema.mjs'),
+    import('../backend/settings/schema.mjs'),
     import('../src/components/widgets/QuotaPoolsWidget.js'),
     import('../src/components/widgets/SafetyMonitorCard.js'),
   ]);
@@ -3547,7 +3544,7 @@ test('Issue #60: background safety monitor is always-on without a settings toggl
 
 test('Step safety review markers: default-off Control Center gate, semantic dots without row tint, and merged hover diagnostic', async () => {
   const { normalizeFullSettings, DEFAULT_SETTINGS_SCHEMA } = await import(
-    '../backend/settings-schema.mjs'
+    '../backend/settings/schema.mjs'
   );
   const { buildExportableSettingsJson, parseImportedSettingsJson } = await import(
     '../src/core/settingsBackup.js'

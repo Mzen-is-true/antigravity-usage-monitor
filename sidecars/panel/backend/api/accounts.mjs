@@ -1,0 +1,124 @@
+/** @fileoverview 账号凭据动作、风险确认和 nonce 校验。 */
+
+import { LOCAL_ENDPOINT_ID } from '../../shared/window-bridge-protocol.mjs';
+import {
+  buildEndpointErrorResponse,
+  resolveActionEndpoint,
+  stripEndpointField,
+} from '../upstream/endpoints.mjs';
+import { clearTelemetryBuilderMemo } from '../telemetry/service.mjs';
+import { getAccountQuotaHistoryPayload, getLatestRecordedHostEmail } from '../quota/account-history.mjs';
+import { handleAccountCredentialAction } from '../accounts/actions.mjs';
+import { isAccountPlatformSupported } from '../accounts/keyring.mjs';
+import { isAccountSwitchFeatureActive } from '../settings/schema.mjs';
+import { isPlainObject } from '../core/http-helpers.mjs';
+import { issueAccountActionNonce, verifyAccountActionNonce } from '../accounts/credentials.mjs';
+import { loadSettings } from '../settings/store.mjs';
+
+const NONCE_PROTECTED_ACCOUNT_ACTIONS = new Set([
+  'save',
+  'capture',
+  'switch',
+  'remove',
+  'loginStart',
+  'setPassword',
+  'unlockVault',
+  'lockVault',
+  'changePassword',
+  'disablePassword',
+  'resetVault',
+]);
+
+export async function executeAccountCredentialAction(data, opts = {}) {
+  const epCtx = resolveActionEndpoint(data, opts);
+  if (!epCtx.ok) {
+    return buildEndpointErrorResponse(epCtx);
+  }
+  if (epCtx.isRemote) {
+    return {
+      status: 200,
+      contentType: 'application/json',
+      headers: { 'Cache-Control': 'no-store' },
+      body: JSON.stringify({ supported: false, accounts: [], error: 'unsupported' }),
+    };
+  }
+  const cleanData = stripEndpointField(data);
+  const action = cleanData?.action || 'list';
+  const riskAccepted =
+    opts?.bypassRiskCheck === true || isAccountSwitchFeatureActive(loadSettings());
+  if (!riskAccepted) {
+    if (action !== 'list') {
+      return {
+        status: 200,
+        contentType: 'application/json',
+        headers: { 'Cache-Control': 'no-store' },
+        body: JSON.stringify({
+          error: 'riskNotAccepted',
+          actionNonce: issueAccountActionNonce(),
+        }),
+      };
+    }
+    const hostEmail = getLatestRecordedHostEmail();
+    return {
+      status: 200,
+      contentType: 'application/json',
+      headers: { 'Cache-Control': 'no-store' },
+      body: JSON.stringify({
+        supported: isAccountPlatformSupported(process.platform),
+        riskLocked: true,
+        accounts: [],
+        selectedEmail: '',
+        quotas: {},
+        quotaHistory: getAccountQuotaHistoryPayload({
+          allowedEmails: hostEmail ? [hostEmail] : [],
+        }),
+        actionNonce: issueAccountActionNonce(),
+      }),
+    };
+  }
+  if (NONCE_PROTECTED_ACCOUNT_ACTIONS.has(action) && !verifyAccountActionNonce(cleanData?.actionNonce)) {
+    return {
+      status: 200,
+      contentType: 'application/json',
+      headers: { 'Cache-Control': 'no-store' },
+      body: JSON.stringify({
+        error: 'invalidActionNonce',
+        actionNonce: issueAccountActionNonce(),
+      }),
+    };
+  }
+  const result = await handleAccountCredentialAction({
+    ...(isPlainObject(cleanData) ? cleanData : {}),
+    action,
+    includeSecurity: true,
+  });
+  if (action === 'switch' && !result?.error) {
+    clearTelemetryBuilderMemo(LOCAL_ENDPOINT_ID);
+  }
+  const hostEmail = getLatestRecordedHostEmail();
+  const allowedHistoryEmails = Array.isArray(result?.accounts)
+    ? [...new Set([...result.accounts, ...(hostEmail ? [hostEmail] : [])])]
+    : hostEmail
+      ? [hostEmail]
+      : null;
+  const enriched =
+    result && typeof result === 'object'
+      ? {
+          ...result,
+          ...(action === 'list' || Array.isArray(result.accounts)
+            ? {
+                quotaHistory: getAccountQuotaHistoryPayload({
+                  allowedEmails: allowedHistoryEmails,
+                }),
+              }
+            : {}),
+          actionNonce: issueAccountActionNonce(),
+        }
+      : result;
+  return {
+    status: 200,
+    contentType: 'application/json',
+    headers: { 'Cache-Control': 'no-store' },
+    body: JSON.stringify(enriched),
+  };
+}

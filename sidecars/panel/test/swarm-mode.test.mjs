@@ -6,15 +6,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   extractLiveActivity,
-  extractModelSteps,
   isParkedOnSwarmWait,
   parseSwarmWorkerRole,
-  summarizeToolCall,
-} from '../trajectory-metrics.mjs';
-import {
-  readLocalSqliteTrajectory,
-  readLocalSummarySnapshot,
-} from '../backend/cli-sqlite-reader.mjs';
+} from '../backend/metrics/activity.mjs';
+import { extractModelSteps } from '../backend/metrics/model-steps.mjs';
+import { summarizeToolCall } from '../backend/metrics/tool-summary.mjs';
+import { readLocalSqliteTrajectory } from '../backend/storage/sqlite/native-trajectory.mjs';
+import { readLocalSummarySnapshot } from '../backend/storage/sqlite/native-summary.mjs';
 import { backendHarness } from './backend-harness.mjs';
 import { createMockDom } from './mock-dom.mjs';
 import { i18nStore, setI18nLanguage } from '../src/i18n/index.js';

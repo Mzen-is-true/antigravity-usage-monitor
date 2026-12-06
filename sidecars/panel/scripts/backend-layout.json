@@ -1,0 +1,1054 @@
+{
+  "wave": 13,
+  "targets": {
+    "backend/core/environment.mjs": {
+      "wave": 0,
+      "loader": "vm"
+    },
+    "backend/core/fs-atomic.mjs": {
+      "wave": 0,
+      "loader": "vm"
+    },
+    "backend/core/http-helpers.mjs": {
+      "wave": 0,
+      "loader": "vm"
+    },
+    "backend/core/paths.mjs": {
+      "wave": 0,
+      "loader": "vm"
+    },
+    "backend/core/runtime-version.mjs": {
+      "wave": 0,
+      "loader": "vm"
+    },
+    "backend/settings/schema.mjs": {
+      "wave": 0,
+      "loader": "vm"
+    },
+    "backend/settings/store.mjs": {
+      "wave": 0,
+      "loader": "vm"
+    },
+    "backend/metrics/activity.mjs": {
+      "wave": 1,
+      "loader": "native"
+    },
+    "backend/metrics/context.mjs": {
+      "wave": 1,
+      "loader": "native"
+    },
+    "backend/metrics/measurement.mjs": {
+      "wave": 1,
+      "loader": "native"
+    },
+    "backend/metrics/model-evidence.mjs": {
+      "wave": 1,
+      "loader": "native"
+    },
+    "backend/metrics/model-steps.mjs": {
+      "wave": 1,
+      "loader": "native"
+    },
+    "backend/metrics/tool-summary.mjs": {
+      "wave": 1,
+      "loader": "native"
+    },
+    "backend/storage/cache/file-writer.mjs": {
+      "wave": 2,
+      "loader": "native"
+    },
+    "backend/storage/cache/json-files.mjs": {
+      "wave": 2,
+      "loader": "vm"
+    },
+    "backend/storage/cache/local-store.mjs": {
+      "wave": 2,
+      "loader": "vm"
+    },
+    "backend/storage/cache/store.mjs": {
+      "wave": 2,
+      "loader": "vm"
+    },
+    "backend/storage/ledger/codec.mjs": {
+      "wave": 2,
+      "loader": "vm"
+    },
+    "backend/storage/ledger/read.mjs": {
+      "wave": 2,
+      "loader": "vm"
+    },
+    "backend/storage/ledger/store.mjs": {
+      "wave": 2,
+      "loader": "vm"
+    },
+    "backend/storage/proto-wire.mjs": {
+      "wave": 2,
+      "loader": "vm"
+    },
+    "backend/storage/sqlite/client.mjs": {
+      "wave": 2,
+      "loader": "vm"
+    },
+    "backend/storage/sqlite/native-live.mjs": {
+      "wave": 2,
+      "loader": "vm"
+    },
+    "backend/storage/sqlite/native-metadata.mjs": {
+      "wave": 2,
+      "loader": "vm"
+    },
+    "backend/storage/sqlite/native-step.mjs": {
+      "wave": 2,
+      "loader": "vm"
+    },
+    "backend/storage/sqlite/native-summary.mjs": {
+      "wave": 2,
+      "loader": "vm"
+    },
+    "backend/storage/sqlite/native-trajectory.mjs": {
+      "wave": 2,
+      "loader": "vm"
+    },
+    "backend/pricing/catalog.mjs": {
+      "wave": 1,
+      "loader": "vm"
+    },
+    "backend/pricing/fx-rates.mjs": {
+      "wave": 1,
+      "loader": "vm"
+    },
+    "backend/pricing/model-pricing.mjs": {
+      "wave": 1,
+      "loader": "vm"
+    },
+    "backend/sources/conversation-file-snapshot.mjs": {
+      "wave": 2,
+      "loader": "vm"
+    },
+    "backend/sources/external-stats.mjs": {
+      "wave": 2,
+      "loader": "vm"
+    },
+    "backend/sources/transcript-fallback.mjs": {
+      "wave": 2,
+      "loader": "vm"
+    },
+    "backend/upstream/discovery.mjs": {
+      "wave": 3,
+      "loader": "vm"
+    },
+    "backend/upstream/endpoints.mjs": {
+      "wave": 3,
+      "loader": "vm"
+    },
+    "backend/upstream/proxy-transport.mjs": {
+      "wave": 3,
+      "loader": "vm"
+    },
+    "backend/upstream/rpc.mjs": {
+      "wave": 3,
+      "loader": "vm"
+    },
+    "backend/remote/ide-ssh.mjs": {
+      "wave": 3,
+      "loader": "vm"
+    },
+    "backend/remote/ssh-probe.mjs": {
+      "wave": 3,
+      "loader": "vm"
+    },
+    "backend/cli/install.mjs": {
+      "wave": 4,
+      "loader": "vm"
+    },
+    "backend/cli/local-session.mjs": {
+      "wave": 4,
+      "loader": "native"
+    },
+    "backend/cli/render.mjs": {
+      "wave": 4,
+      "loader": "vm"
+    },
+    "backend/cli/statusline.mjs": {
+      "wave": 4,
+      "loader": "native"
+    },
+    "backend/cli/terminal.mjs": {
+      "wave": 4,
+      "loader": "vm"
+    },
+    "backend/host/devtools-port-probe.mjs": {
+      "wave": 4,
+      "loader": "vm"
+    },
+    "backend/host/theme-store.mjs": {
+      "wave": 4,
+      "loader": "vm"
+    },
+    "backend/host/vscode-support.mjs": {
+      "wave": 4,
+      "loader": "native"
+    },
+    "backend/host-i18n/http-fetch.mjs": {
+      "wave": 5,
+      "loader": "vm"
+    },
+    "backend/host-i18n/pack-manager.mjs": {
+      "wave": 5,
+      "loader": "vm"
+    },
+    "backend/host-i18n/rules.mjs": {
+      "wave": 5,
+      "loader": "vm"
+    },
+    "backend/host-i18n/runtime-translator.mjs": {
+      "wave": 5,
+      "loader": "vm"
+    },
+    "backend/host-i18n/service.mjs": {
+      "wave": 5,
+      "loader": "vm"
+    },
+    "backend/launcher/common.mjs": {
+      "wave": 5,
+      "loader": "vm"
+    },
+    "backend/launcher/configure.mjs": {
+      "wave": 5,
+      "loader": "vm"
+    },
+    "backend/launcher/ide-argv.mjs": {
+      "wave": 5,
+      "loader": "vm"
+    },
+    "backend/launcher/posix.mjs": {
+      "wave": 5,
+      "loader": "vm"
+    },
+    "backend/launcher/windows-shortcut-provision.ps1": {
+      "wave": 0,
+      "loader": "resource"
+    },
+    "backend/launcher/windows.mjs": {
+      "wave": 5,
+      "loader": "vm"
+    },
+    "backend/bridge/cloudcode-proxy.mjs": {
+      "wave": 6,
+      "loader": "vm"
+    },
+    "backend/bridge/context-sync.mjs": {
+      "wave": 6,
+      "loader": "vm"
+    },
+    "backend/bridge/controller.mjs": {
+      "wave": 6,
+      "loader": "vm"
+    },
+    "backend/bridge/overlay-sync.mjs": {
+      "wave": 6,
+      "loader": "vm"
+    },
+    "backend/bridge/page-scripts.mjs": {
+      "wave": 6,
+      "loader": "vm"
+    },
+    "backend/bridge/targets.mjs": {
+      "wave": 6,
+      "loader": "vm"
+    },
+    "backend/bridge/transports.mjs": {
+      "wave": 6,
+      "loader": "vm"
+    },
+    "backend/bridge/window-rpc.mjs": {
+      "wave": 6,
+      "loader": "vm"
+    },
+    "backend/bridge/window-sync.mjs": {
+      "wave": 6,
+      "loader": "vm"
+    },
+    "backend/safety/log-format.mjs": {
+      "wave": 7,
+      "loader": "vm"
+    },
+    "backend/safety/log-reader.mjs": {
+      "wave": 7,
+      "loader": "vm"
+    },
+    "backend/safety/scanner.mjs": {
+      "wave": 7,
+      "loader": "vm"
+    },
+    "backend/quota/account-history.mjs": {
+      "wave": 7,
+      "loader": "vm"
+    },
+    "backend/quota/pools.mjs": {
+      "wave": 7,
+      "loader": "vm"
+    },
+    "backend/quota/reservation-estimates.mjs": {
+      "wave": 7,
+      "loader": "vm"
+    },
+    "backend/quota/reservation-math.mjs": {
+      "wave": 7,
+      "loader": "vm"
+    },
+    "backend/quota/reservation-observe.mjs": {
+      "wave": 7,
+      "loader": "vm"
+    },
+    "backend/quota/reservation-tracker.mjs": {
+      "wave": 7,
+      "loader": "vm"
+    },
+    "backend/scanner/background-drain.mjs": {
+      "wave": 8,
+      "loader": "vm"
+    },
+    "backend/scanner/conversation-family.mjs": {
+      "wave": 8,
+      "loader": "vm"
+    },
+    "backend/scanner/incremental-activity.mjs": {
+      "wave": 8,
+      "loader": "vm"
+    },
+    "backend/scanner/local-sources.mjs": {
+      "wave": 8,
+      "loader": "vm"
+    },
+    "backend/scanner/scan-conversations.mjs": {
+      "wave": 8,
+      "loader": "vm"
+    },
+    "backend/scanner/trajectory-refresh.mjs": {
+      "wave": 8,
+      "loader": "vm"
+    },
+    "backend/scanner/trajectory-steps.mjs": {
+      "wave": 8,
+      "loader": "vm"
+    },
+    "backend/scanner/transcript-recovery.mjs": {
+      "wave": 8,
+      "loader": "vm"
+    },
+    "backend/usage/calculation.mjs": {
+      "wave": 8,
+      "loader": "vm"
+    },
+    "backend/usage/full.mjs": {
+      "wave": 8,
+      "loader": "vm"
+    },
+    "backend/usage/selected.mjs": {
+      "wave": 8,
+      "loader": "vm"
+    },
+    "backend/usage/snapshots.mjs": {
+      "wave": 8,
+      "loader": "vm"
+    },
+    "backend/accounts/account-credentials.ps1": {
+      "wave": 0,
+      "loader": "resource"
+    },
+    "backend/accounts/actions.mjs": {
+      "wave": 9,
+      "loader": "vm"
+    },
+    "backend/accounts/credentials.mjs": {
+      "wave": 9,
+      "loader": "vm"
+    },
+    "backend/accounts/keyring.mjs": {
+      "wave": 9,
+      "loader": "vm"
+    },
+    "backend/accounts/login.mjs": {
+      "wave": 9,
+      "loader": "vm"
+    },
+    "backend/accounts/oauth/http.mjs": {
+      "wave": 9,
+      "loader": "native"
+    },
+    "backend/accounts/oauth/native-clients.mjs": {
+      "wave": 9,
+      "loader": "vm"
+    },
+    "backend/accounts/oauth/requests.mjs": {
+      "wave": 9,
+      "loader": "vm"
+    },
+    "backend/accounts/vault-store.mjs": {
+      "wave": 9,
+      "loader": "vm"
+    },
+    "backend/sessions/cleanup/artifacts.mjs": {
+      "wave": 10,
+      "loader": "native"
+    },
+    "backend/sessions/cleanup/family.mjs": {
+      "wave": 10,
+      "loader": "native"
+    },
+    "backend/sessions/cleanup/transaction.mjs": {
+      "wave": 10,
+      "loader": "native"
+    },
+    "backend/sessions/migration/artifacts.mjs": {
+      "wave": 10,
+      "loader": "native"
+    },
+    "backend/sessions/migration/catalog.mjs": {
+      "wave": 10,
+      "loader": "native"
+    },
+    "backend/sessions/migration/migrate.mjs": {
+      "wave": 10,
+      "loader": "native"
+    },
+    "backend/sessions/online-delete.mjs": {
+      "wave": 10,
+      "loader": "native"
+    },
+    "backend/sessions/preview.mjs": {
+      "wave": 10,
+      "loader": "native"
+    },
+    "backend/sessions/readers.mjs": {
+      "wave": 10,
+      "loader": "native"
+    },
+    "backend/sessions/scan.mjs": {
+      "wave": 10,
+      "loader": "native"
+    },
+    "backend/sessions/storage/artifacts.mjs": {
+      "wave": 10,
+      "loader": "native"
+    },
+    "backend/sessions/storage/layout.mjs": {
+      "wave": 10,
+      "loader": "native"
+    },
+    "backend/sessions/storage/processes.mjs": {
+      "wave": 10,
+      "loader": "native"
+    },
+    "backend/telemetry/agents.mjs": {
+      "wave": 11,
+      "loader": "vm"
+    },
+    "backend/telemetry/fast-scopes.mjs": {
+      "wave": 11,
+      "loader": "vm"
+    },
+    "backend/telemetry/service.mjs": {
+      "wave": 11,
+      "loader": "vm"
+    },
+    "backend/telemetry/steps.mjs": {
+      "wave": 11,
+      "loader": "vm"
+    },
+    "backend/telemetry/views.mjs": {
+      "wave": 11,
+      "loader": "vm"
+    },
+    "backend/updater/plugin-updater.mjs": {
+      "wave": 12,
+      "loader": "vm"
+    },
+    "backend/api/accounts.mjs": {
+      "wave": 12,
+      "loader": "vm"
+    },
+    "backend/api/local-files.mjs": {
+      "wave": 12,
+      "loader": "native"
+    },
+    "backend/api/router.mjs": {
+      "wave": 12,
+      "loader": "vm"
+    },
+    "backend/api/session-commands.mjs": {
+      "wave": 10,
+      "loader": "native"
+    },
+    "backend/api/sessions.mjs": {
+      "wave": 12,
+      "loader": "vm"
+    },
+    "backend/api/settings.mjs": {
+      "wave": 12,
+      "loader": "vm"
+    },
+    "backend/api/telemetry.mjs": {
+      "wave": 12,
+      "loader": "vm"
+    },
+    "backend/runtime/account-switch-posix-worker.mjs": {
+      "wave": 0,
+      "loader": "native"
+    },
+    "backend/runtime/sidecar-worker.mjs": {
+      "wave": 0,
+      "loader": "native"
+    },
+    "backend/runtime/standalone-server.mjs": {
+      "wave": 13,
+      "loader": "native"
+    },
+    "backend/sidecar-worker.mjs": {
+      "wave": 0,
+      "loader": "native"
+    }
+  },
+  "domainDependencies": {
+    "core": [
+      "shared"
+    ],
+    "metrics": [
+      "shared"
+    ],
+    "storage": [
+      "core",
+      "metrics",
+      "shared"
+    ],
+    "settings": [
+      "core",
+      "storage",
+      "shared"
+    ],
+    "pricing": [
+      "core",
+      "storage",
+      "settings",
+      "metrics",
+      "shared"
+    ],
+    "sources": [
+      "core",
+      "storage",
+      "settings",
+      "pricing",
+      "metrics",
+      "shared"
+    ],
+    "upstream": [
+      "core",
+      "storage",
+      "settings",
+      "sources",
+      "shared"
+    ],
+    "remote": [
+      "core",
+      "settings",
+      "upstream",
+      "shared"
+    ],
+    "cli": [
+      "core",
+      "storage",
+      "sources",
+      "settings",
+      "metrics",
+      "pricing",
+      "quota",
+      "shared"
+    ],
+    "host": [
+      "core",
+      "storage",
+      "settings",
+      "cli",
+      "shared"
+    ],
+    "host-i18n": [
+      "core",
+      "storage",
+      "settings",
+      "pricing",
+      "upstream",
+      "shared"
+    ],
+    "launcher": [
+      "core",
+      "settings",
+      "host",
+      "shared"
+    ],
+    "bridge": [
+      "core",
+      "storage",
+      "settings",
+      "host",
+      "launcher",
+      "cli",
+      "upstream",
+      "remote",
+      "host-i18n",
+      "shared"
+    ],
+    "safety": [
+      "core",
+      "storage",
+      "metrics",
+      "shared"
+    ],
+    "quota": [
+      "core",
+      "storage",
+      "settings",
+      "metrics",
+      "pricing",
+      "safety",
+      "shared"
+    ],
+    "scanner": [
+      "core",
+      "storage",
+      "settings",
+      "metrics",
+      "pricing",
+      "sources",
+      "upstream",
+      "shared"
+    ],
+    "usage": [
+      "core",
+      "storage",
+      "metrics",
+      "pricing",
+      "sources",
+      "upstream",
+      "shared"
+    ],
+    "accounts": [
+      "core",
+      "storage",
+      "settings",
+      "upstream",
+      "pricing",
+      "quota",
+      "shared"
+    ],
+    "sessions": [
+      "core",
+      "storage",
+      "metrics",
+      "pricing",
+      "upstream",
+      "shared"
+    ],
+    "updater": [
+      "core",
+      "storage",
+      "settings",
+      "pricing",
+      "shared"
+    ],
+    "telemetry": [
+      "core",
+      "metrics",
+      "storage",
+      "settings",
+      "pricing",
+      "sources",
+      "upstream",
+      "remote",
+      "cli",
+      "host",
+      "host-i18n",
+      "launcher",
+      "bridge",
+      "safety",
+      "quota",
+      "scanner",
+      "usage",
+      "accounts",
+      "sessions",
+      "shared"
+    ],
+    "api": [
+      "core",
+      "metrics",
+      "storage",
+      "settings",
+      "pricing",
+      "sources",
+      "upstream",
+      "remote",
+      "cli",
+      "host",
+      "host-i18n",
+      "launcher",
+      "bridge",
+      "safety",
+      "quota",
+      "scanner",
+      "usage",
+      "accounts",
+      "sessions",
+      "updater",
+      "telemetry",
+      "shared"
+    ],
+    "runtime": [
+      "core",
+      "metrics",
+      "storage",
+      "settings",
+      "pricing",
+      "sources",
+      "upstream",
+      "remote",
+      "cli",
+      "host",
+      "host-i18n",
+      "launcher",
+      "bridge",
+      "safety",
+      "quota",
+      "scanner",
+      "usage",
+      "accounts",
+      "sessions",
+      "updater",
+      "telemetry",
+      "api",
+      "shared"
+    ]
+  },
+  "remainingLegacyFiles": [],
+  "expectedLegacyImports": [],
+  "vmFiles": [
+    "shared/settings-normalization.mjs",
+    "shared/currency-catalog.mjs",
+    "shared/telemetry-display-rules.mjs",
+    "shared/window-bridge-protocol.mjs",
+    "shared/host-i18n-protocol.mjs",
+    "shared/host-theme.mjs",
+    "shared/workspace-uri.mjs",
+    "shared/prompt-clean.mjs",
+    "backend/core/fs-atomic.mjs",
+    "backend/core/paths.mjs",
+    "backend/core/environment.mjs",
+    "backend/core/runtime-version.mjs",
+    "backend/settings/schema.mjs",
+    "backend/core/http-helpers.mjs",
+    "backend/storage/sqlite/client.mjs",
+    "backend/storage/ledger/codec.mjs",
+    "backend/storage/cache/json-files.mjs",
+    "backend/storage/ledger/read.mjs",
+    "backend/storage/ledger/store.mjs",
+    "backend/storage/cache/store.mjs",
+    "backend/storage/cache/local-store.mjs",
+    "backend/pricing/catalog.mjs",
+    "backend/pricing/model-pricing.mjs",
+    "backend/sources/external-stats.mjs",
+    "backend/storage/proto-wire.mjs",
+    "backend/storage/sqlite/native-metadata.mjs",
+    "backend/storage/sqlite/native-summary.mjs",
+    "backend/settings/store.mjs",
+    "backend/host/devtools-port-probe.mjs",
+    "backend/host/theme-store.mjs",
+    "backend/quota/pools.mjs",
+    "backend/upstream/discovery.mjs",
+    "backend/upstream/endpoints.mjs",
+    "backend/upstream/rpc.mjs",
+    "backend/quota/account-history.mjs",
+    "backend/pricing/fx-rates.mjs",
+    "backend/upstream/proxy-transport.mjs",
+    "backend/host-i18n/http-fetch.mjs",
+    "backend/host-i18n/rules.mjs",
+    "backend/host-i18n/pack-manager.mjs",
+    "backend/host-i18n/runtime-translator.mjs",
+    "backend/sources/conversation-file-snapshot.mjs",
+    "backend/storage/sqlite/native-step.mjs",
+    "backend/storage/sqlite/native-live.mjs",
+    "backend/storage/sqlite/native-trajectory.mjs",
+    "backend/sources/transcript-fallback.mjs",
+    "backend/remote/ssh-probe.mjs",
+    "backend/remote/ide-ssh.mjs",
+    "backend/host-i18n/service.mjs",
+    "backend/launcher/common.mjs",
+    "backend/launcher/windows.mjs",
+    "backend/launcher/posix.mjs",
+    "backend/launcher/configure.mjs",
+    "backend/launcher/ide-argv.mjs",
+    "backend/cli/install.mjs",
+    "backend/bridge/cloudcode-proxy.mjs",
+    "backend/bridge/page-scripts.mjs",
+    "backend/bridge/transports.mjs",
+    "backend/bridge/targets.mjs",
+    "backend/bridge/context-sync.mjs",
+    "backend/bridge/window-rpc.mjs",
+    "backend/bridge/overlay-sync.mjs",
+    "backend/bridge/window-sync.mjs",
+    "backend/bridge/controller.mjs",
+    "backend/safety/log-format.mjs",
+    "backend/safety/log-reader.mjs",
+    "backend/safety/scanner.mjs",
+    "backend/quota/reservation-math.mjs",
+    "backend/quota/reservation-estimates.mjs",
+    "backend/quota/reservation-observe.mjs",
+    "backend/quota/reservation-tracker.mjs",
+    "backend/scanner/local-sources.mjs",
+    "backend/scanner/trajectory-steps.mjs",
+    "backend/scanner/transcript-recovery.mjs",
+    "backend/scanner/incremental-activity.mjs",
+    "backend/scanner/background-drain.mjs",
+    "backend/scanner/trajectory-refresh.mjs",
+    "backend/scanner/conversation-family.mjs",
+    "backend/scanner/scan-conversations.mjs",
+    "backend/usage/calculation.mjs",
+    "backend/usage/snapshots.mjs",
+    "backend/usage/selected.mjs",
+    "backend/usage/full.mjs",
+    "backend/accounts/credentials.mjs",
+    "backend/accounts/keyring.mjs",
+    "backend/accounts/oauth/native-clients.mjs",
+    "backend/accounts/oauth/requests.mjs",
+    "backend/accounts/login.mjs",
+    "backend/accounts/vault-store.mjs",
+    "backend/accounts/actions.mjs",
+    "backend/telemetry/steps.mjs",
+    "backend/telemetry/agents.mjs",
+    "backend/telemetry/views.mjs",
+    "backend/telemetry/fast-scopes.mjs",
+    "backend/telemetry/service.mjs",
+    "backend/updater/plugin-updater.mjs",
+    "backend/api/telemetry.mjs",
+    "backend/api/accounts.mjs",
+    "backend/api/settings.mjs",
+    "backend/api/sessions.mjs",
+    "backend/api/router.mjs",
+    "main.mjs",
+    "backend/cli/terminal.mjs",
+    "backend/cli/render.mjs"
+  ],
+  "nativeOnly": [
+    "backend/accounts/oauth/http.mjs",
+    "backend/cli/local-session.mjs",
+    "backend/cli/statusline.mjs",
+    "backend/api/local-files.mjs",
+    "backend/host/vscode-support.mjs",
+    "backend/metrics/activity.mjs",
+    "backend/metrics/context.mjs",
+    "backend/metrics/measurement.mjs",
+    "backend/metrics/model-evidence.mjs",
+    "backend/metrics/model-steps.mjs",
+    "backend/metrics/tool-summary.mjs",
+    "backend/runtime/account-switch-posix-worker.mjs",
+    "backend/runtime/sidecar-worker.mjs",
+    "backend/sidecar-worker.mjs",
+    "backend/runtime/standalone-server.mjs",
+    "backend/storage/cache/file-writer.mjs",
+    "backend/sessions/cleanup/artifacts.mjs",
+    "backend/sessions/cleanup/family.mjs",
+    "backend/sessions/cleanup/transaction.mjs",
+    "backend/sessions/migration/artifacts.mjs",
+    "backend/sessions/migration/catalog.mjs",
+    "backend/sessions/migration/migrate.mjs",
+    "backend/sessions/online-delete.mjs",
+    "backend/sessions/preview.mjs",
+    "backend/sessions/readers.mjs",
+    "backend/sessions/scan.mjs",
+    "backend/sessions/storage/artifacts.mjs",
+    "backend/sessions/storage/layout.mjs",
+    "backend/sessions/storage/processes.mjs",
+    "backend/api/session-commands.mjs"
+  ],
+  "harnessContextKeys": [
+    "Response",
+    "SidecarApp",
+    "basename",
+    "console",
+    "cpSync",
+    "delimiter",
+    "dirname",
+    "execFile",
+    "existsSync",
+    "fetch",
+    "fileURLToPath",
+    "homedir",
+    "join",
+    "lstatSync",
+    "mkdirSync",
+    "pathWin32",
+    "posixPath",
+    "process",
+    "readFileSync",
+    "readdirSync",
+    "readlinkSync",
+    "renameSync",
+    "rmSync",
+    "spawnSync",
+    "statSync",
+    "tmpdir",
+    "unlinkSync",
+    "winPath",
+    "writeFileSync",
+    "writeTrajectoryCacheFile"
+  ],
+  "dynamicImports": [
+    {
+      "file": "backend/accounts/vault-store.mjs",
+      "specifier": "node:child_process"
+    },
+    {
+      "file": "backend/accounts/vault-store.mjs",
+      "specifier": "node:fs"
+    },
+    {
+      "file": "backend/upstream/proxy-transport.mjs",
+      "specifier": "node:http"
+    },
+    {
+      "file": "backend/upstream/proxy-transport.mjs",
+      "specifier": "node:https"
+    },
+    {
+      "file": "backend/upstream/proxy-transport.mjs",
+      "specifier": "node:net"
+    },
+    {
+      "file": "backend/upstream/proxy-transport.mjs",
+      "specifier": "node:tls"
+    },
+    {
+      "file": "backend/upstream/proxy-transport.mjs",
+      "specifier": "node:zlib"
+    },
+    {
+      "file": "backend/upstream/proxy-transport.mjs",
+      "specifier": "node:child_process"
+    },
+    {
+      "file": "backend/upstream/proxy-transport.mjs",
+      "specifier": "node:fs"
+    },
+    {
+      "file": "backend/launcher/common.mjs",
+      "specifier": "node:child_process"
+    },
+    {
+      "file": "backend/launcher/posix.mjs",
+      "specifier": "node:fs"
+    },
+    {
+      "file": "backend/host/devtools-port-probe.mjs",
+      "specifier": "node:http"
+    },
+    {
+      "file": "backend/host-i18n/http-fetch.mjs",
+      "specifier": "node:http"
+    },
+    {
+      "file": "backend/host-i18n/http-fetch.mjs",
+      "specifier": "node:https"
+    },
+    {
+      "file": "backend/host-i18n/http-fetch.mjs",
+      "specifier": "node:net"
+    },
+    {
+      "file": "backend/host-i18n/http-fetch.mjs",
+      "specifier": "node:tls"
+    },
+    {
+      "file": "backend/remote/ssh-probe.mjs",
+      "specifier": "node:child_process"
+    },
+    {
+      "file": "backend/remote/ssh-probe.mjs",
+      "specifier": "node:net"
+    },
+    {
+      "file": "backend/remote/ssh-probe.mjs",
+      "specifier": "node:http"
+    },
+    {
+      "file": "backend/remote/ssh-probe.mjs",
+      "specifier": "node:https"
+    },
+    {
+      "file": "backend/upstream/discovery.mjs",
+      "specifier": "node:fs"
+    },
+    {
+      "file": "backend/upstream/discovery.mjs",
+      "specifier": "node:child_process"
+    },
+    {
+      "file": "backend/upstream/rpc.mjs",
+      "specifier": "node:https"
+    },
+    {
+      "file": "backend/bridge/transports.mjs",
+      "specifier": "node:http"
+    },
+    {
+      "file": "backend/bridge/transports.mjs",
+      "specifier": "node:crypto"
+    }
+  ],
+  "resources": [
+    {
+      "from": "main.mjs",
+      "to": "backend/runtime/sidecar-worker.mjs",
+      "expression": "new URL('./backend/runtime/sidecar-worker.mjs', import.meta.url)"
+    },
+    {
+      "from": "backend/accounts/vault-store.mjs",
+      "to": "backend/runtime/account-switch-posix-worker.mjs",
+      "binding": "ACCOUNT_SWITCH_POSIX_WORKER_FILE",
+      "uses": 1
+    },
+    {
+      "from": "backend/accounts/actions.mjs",
+      "to": "backend/accounts/account-credentials.ps1",
+      "binding": "ACCOUNT_CREDENTIALS_SCRIPT_FILE",
+      "uses": 2
+    },
+    {
+      "from": "backend/launcher/windows.mjs",
+      "to": "backend/launcher/windows-shortcut-provision.ps1",
+      "binding": "WINDOWS_SHORTCUT_SCRIPT_FILE",
+      "uses": 1
+    }
+  ],
+  "rootCompatibility": {
+    "file": "backend/sidecar-worker.mjs",
+    "content": "import './runtime/sidecar-worker.mjs';\n",
+    "remove": "Remove in v1.6.1 after v1.5.9 parent main.mjs lifecycle ends"
+  },
+  "importMetaCounts": {
+    "backend/core/paths.mjs": 1,
+    "main.mjs": 1,
+    "backend/runtime/account-switch-posix-worker.mjs": 1,
+    "mcp-entry.mjs": 2,
+    "bridge-daemon.mjs": 1,
+    "standalone.mjs": 1,
+    "cli-statusline.mjs": 2
+  },
+  "sharedFiles": [
+    "shared/settings-normalization.mjs",
+    "shared/currency-catalog.mjs",
+    "shared/telemetry-display-rules.mjs",
+    "shared/window-bridge-protocol.mjs",
+    "shared/host-i18n-protocol.mjs",
+    "shared/host-theme.mjs",
+    "shared/workspace-uri.mjs",
+    "shared/prompt-clean.mjs"
+  ]
+}

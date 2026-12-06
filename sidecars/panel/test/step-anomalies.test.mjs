@@ -3,13 +3,11 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { readLocalSqliteTrajectory } from '../backend/cli-sqlite-reader.mjs';
-import { classifyStepAnomalyError, extractModelSteps } from '../trajectory-metrics.mjs';
-import { buildScopedModelBreakdown } from '../backend/usage-aggregator.mjs';
-import {
-  buildSlimStepFromAccounting,
-  splitStepForStorage,
-} from '../backend/trajectory-sqlite-ledger.mjs';
+import { readLocalSqliteTrajectory } from '../backend/storage/sqlite/native-trajectory.mjs';
+import { classifyStepAnomalyError } from '../backend/metrics/model-evidence.mjs';
+import { extractModelSteps } from '../backend/metrics/model-steps.mjs';
+import { buildScopedModelBreakdown } from '../backend/usage/calculation.mjs';
+import { buildSlimStepFromAccounting, splitStepForStorage } from '../backend/storage/ledger/codec.mjs';
 import { backendHarness } from './backend-harness.mjs';
 import { createMockDom } from './mock-dom.mjs';
 import { i18nStore, setI18nLanguage } from '../src/i18n/index.js';

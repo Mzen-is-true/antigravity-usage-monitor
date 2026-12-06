@@ -759,7 +759,7 @@ test('argon_weekly capsule & CLI slot enables only when user has an Argon weekly
   ] = await Promise.all([
     import('../shared/settings-normalization.mjs'),
     import('../shared/telemetry-display-rules.mjs'),
-    import('../backend/cli-statusline-config.mjs'),
+    import('../backend/cli/render.mjs'),
     import('../src/registries/metricRegistry.js'),
     import('../src/i18n/index.js'),
   ]);
@@ -1122,7 +1122,7 @@ test('accounts without Claude quota entitlement hide Claude & GPT pool, skip res
   ] = await Promise.all([
     import('../src/components/widgets/QuotaPoolsWidget.js'),
     import('../src/registries/metricRegistry.js'),
-    import('../backend/cli-statusline-config.mjs'),
+    import('../backend/cli/render.mjs'),
     import('../src/i18n/index.js'),
   ]);
   setI18nLanguage('zh-CN');

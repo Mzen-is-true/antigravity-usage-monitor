@@ -5,20 +5,20 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import vm from 'node:vm';
-import { createContextWindowSyncExpression } from '../backend/context-windows.mjs';
-import {
-  clearRemoteEndpointRegistry,
-  getRegisteredRemoteEndpoint,
-  registerRemoteEndpoint,
-} from '../backend/endpoint-registry.mjs';
+import { createContextWindowSyncExpression } from '../backend/settings/schema.mjs';
+import { clearRemoteEndpointRegistry, getRegisteredRemoteEndpoint, registerRemoteEndpoint } from '../backend/upstream/endpoints.mjs';
 import {
   buildWindowRemoteRpcExpression,
+} from '../backend/bridge/window-rpc.mjs';
+import {
   classifyWindowTargetEndpoint,
-  createWindowBridgeController,
   extractRemoteHostMetadata,
   readDesktopSshWindowsMetadata,
   resolveDesktopSshHostFromWindows,
-} from '../backend/window-bridge.mjs';
+} from '../backend/bridge/targets.mjs';
+import {
+  createWindowBridgeController,
+} from '../backend/bridge/controller.mjs';
 import {
   LOCAL_ENDPOINT_ID,
   WINDOW_BRIDGE_ENDPOINT_HEADER,
@@ -26,7 +26,7 @@ import {
   WINDOW_BRIDGE_KEY,
   WINDOW_OVERLAY_KEY,
 } from '../shared/window-bridge-protocol.mjs';
-import { extractModelSteps } from '../trajectory-metrics.mjs';
+import { extractModelSteps } from '../backend/metrics/model-steps.mjs';
 import { backendHarness } from './backend-harness.mjs';
 
 test('Window classification strictly distinguishes local Desktop/IDE windows from SSH remote windows (including 2.33.0+ without csrfToken)', () => {
@@ -973,7 +973,7 @@ test('Multi-window Tier-2 failover switches from a dead wsUrl to a live wsUrl on
 });
 
 test('Multi-file atomic cache writes preserve independent local and remote_caches files without clobbering byte reuse', async () => {
-  const { writeTrajectoryCacheFile } = await import('../backend/trajectory-cache-file.mjs');
+  const { writeTrajectoryCacheFile } = await import('../backend/storage/cache/file-writer.mjs');
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ag-wm-multicache-'));
   const localFile = path.join(tmpDir, 'trajectory_usage_cache.json');
   const remoteFile = path.join(tmpDir, 'ssh-gpu-abcdef123456.json');
@@ -1111,7 +1111,7 @@ test('WindowOverlayShell updateBridge rejects stale CDP rpcQueue on endpoint swi
 
 test('window-bridge does NOT leak localFallbackRules into SSH window when remote host verifies its models and rejects the override', async () => {
   clearRemoteEndpointRegistry();
-  const { setRemoteWindowRpcInvoker } = await import('../backend/endpoint-registry.mjs');
+  const { setRemoteWindowRpcInvoker } = await import('../backend/upstream/endpoints.mjs');
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ag-wm-ssh-ctx-iso-'));
   const portFile = path.join(tmpDir, 'DevToolsActivePort');
   const carbon = 'MODEL_PLACEHOLDER_M427';
@@ -1640,7 +1640,7 @@ test('Fast snapshot invalidates when a remote endpoint is pruned and re-register
 });
 
 test('extractSwarmMetaFromSteps parses pure-RPC swarm title & kill calls and ignores failed/canceled calls', async () => {
-  const { extractSwarmMetaFromSteps } = await import('../trajectory-metrics.mjs');
+  const { extractSwarmMetaFromSteps } = await import('../backend/metrics/activity.mjs');
 
   assert.equal(extractSwarmMetaFromSteps([]), null);
   assert.equal(
@@ -1987,7 +1987,7 @@ test('SSH remote Swarm recovers swarmTitle, worker killed state (including helpe
 
 test('extractSwarmMetaFromSteps guards prototype keys, non-string args, pending/waiting calls, and ID-less failed calls', async () => {
   const { isDeepStrictEqual } = await import('node:util');
-  const { extractSwarmMetaFromSteps } = await import('../trajectory-metrics.mjs');
+  const { extractSwarmMetaFromSteps } = await import('../backend/metrics/activity.mjs');
 
   const t1 = '2026-11-20T11:00:00Z';
   const t2 = '2026-11-20T11:01:00Z';
@@ -2424,9 +2424,9 @@ test('remote endpoint caps background history fetches per poll, prioritizes acti
 });
 
 test('remote RPC enforces single Tier-1->Tier-2 deadline, clamps per-poll trajectory budget, recognizes ETIMEDOUT, and caps Stage 2/3 background fetches', async () => {
-  const { callLsRpc } = await import('../backend/ls-rpc.mjs');
+  const { callLsRpc } = await import('../backend/upstream/rpc.mjs');
   const { setRemoteWindowRpcInvoker, shouldRemoteEndpointPreferTier2 } = await import(
-    '../backend/endpoint-registry.mjs'
+    '../backend/upstream/endpoints.mjs'
   );
 
   // 1. Tier-1 timeout consuming the full deadline must NOT double-wait in Tier-2;

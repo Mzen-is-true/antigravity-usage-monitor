@@ -6,18 +6,10 @@ import net from 'node:net';
 import test from 'node:test';
 import tls from 'node:tls';
 import vm from 'node:vm';
-import { createContextWindowSyncExpression } from '../backend/context-windows.mjs';
-import {
-  createCloudCodeProxyController,
-  detectSystemHttpsProxy,
-  extractUpstreamCheckpointDefaults,
-  isValidUpstreamCloudCodeUrl,
-  normalizeCcProxyCandidateUrl,
-  openCcProxyTunnelSocket,
-  rewriteFetchAvailableModelsPayload,
-  shouldCcProxyBypassHost,
-} from '../backend/cloudcode-proxy.mjs';
-import { createWindowBridgeController } from '../backend/window-bridge.mjs';
+import { createContextWindowSyncExpression } from '../backend/settings/schema.mjs';
+import { createCloudCodeProxyController, extractUpstreamCheckpointDefaults, isValidUpstreamCloudCodeUrl, rewriteFetchAvailableModelsPayload } from '../backend/bridge/cloudcode-proxy.mjs';
+import { detectSystemHttpsProxy, normalizeCcProxyCandidateUrl, openCcProxyTunnelSocket, shouldCcProxyBypassHost } from '../backend/upstream/proxy-transport.mjs';
+import { createWindowBridgeController } from '../backend/bridge/controller.mjs';
 import { backendHarness } from './backend-harness.mjs';
 import { createMockDom } from './mock-dom.mjs';
 

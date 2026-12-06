@@ -5,12 +5,10 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { isDeepStrictEqual, promisify } from 'node:util';
-import { MODEL_IDENTITY_VERSION } from '../trajectory-metrics.mjs';
-import {
-  DEFAULT_HOT_SESSION_LRU_LIMIT,
-  createTrajectoryCacheStore,
-} from '../backend/trajectory-cache-store.mjs';
-import { createTrajectorySqliteLedger, splitStepForStorage } from '../backend/trajectory-sqlite-ledger.mjs';
+import { MODEL_IDENTITY_VERSION } from '../backend/metrics/measurement.mjs';
+import { DEFAULT_HOT_SESSION_LRU_LIMIT, createTrajectoryCacheStore } from '../backend/storage/cache/store.mjs';
+import { createTrajectorySqliteLedger } from '../backend/storage/ledger/store.mjs';
+import { splitStepForStorage } from '../backend/storage/ledger/codec.mjs';
 
 const execFileAsync = promisify(execFile);
 
@@ -218,8 +216,8 @@ test('failed RPC refresh keeps historical ledger details cold and available on d
     })),
   });
 
-  const scannerUrl = new URL('../backend/local-scanner.mjs', import.meta.url).href;
-  const registryUrl = new URL('../backend/endpoint-registry.mjs', import.meta.url).href;
+  const scannerUrl = new URL('../backend/scanner/scan-conversations.mjs', import.meta.url).href;
+  const registryUrl = new URL('../backend/upstream/endpoints.mjs', import.meta.url).href;
   const script = `
     import assert from 'node:assert/strict';
     import { enumerateAndSyncConversations } from ${JSON.stringify(scannerUrl)};
@@ -576,15 +574,15 @@ test('Deleting source conversation in Antigravity + clicking Rebuild Cache perma
   const deletedDbFile = createConvSqlite(cidDeleted, 'Keep my billing forever', 100_000, 10_000);
   const liveDbFile = createConvSqlite(cidLive, 'Still working on this', 50_000, 5_000);
 
-  const apiUrl = new URL('../backend/api-actions.mjs', import.meta.url).href;
-  const telUrl = new URL('../backend/telemetry-builder.mjs', import.meta.url).href;
-  const cfgUrl = new URL('../backend/config.mjs', import.meta.url).href;
+  const apiUrl = new URL('../backend/api/telemetry.mjs', import.meta.url).href;
+  const telUrl = new URL('../backend/telemetry/service.mjs', import.meta.url).href;
+  const cfgUrl = new URL('../backend/', import.meta.url).href;
 
   const script = `
     import { unlinkSync } from 'node:fs';
     import { executeRebuildCacheAction } from ${JSON.stringify(apiUrl)};
     import { buildTelemetryPayloadInternal } from ${JSON.stringify(telUrl)};
-    import { flushTrajectoryCacheNow, getCachedTrajectory, getHydratedTrajectory } from ${JSON.stringify(cfgUrl)};
+    import { flushTrajectoryCacheNow, getCachedTrajectory, getHydratedTrajectory } from ${JSON.stringify(new URL('../backend/storage/cache/local-store.mjs', import.meta.url).href)};
     const { DatabaseSync } = process.getBuiltinModule('node:sqlite');
 
     // 1. Initial scan records both conversations in trajectory_store.sqlite
@@ -931,24 +929,24 @@ test('Non-blocking progressive cache rebuild: foreground active session priority
   const deletedDbPath = createConvSqlite(cidDeleted, -3600, 'Archived prompt forever', 50_000, 5_000);
   sumDb.close();
 
-  const apiUrl = new URL('../backend/api-actions.mjs', import.meta.url).href;
-  const scannerUrl = new URL('../backend/local-scanner.mjs', import.meta.url).href;
-  const cfgUrl = new URL('../backend/config.mjs', import.meta.url).href;
-  const epUrl = new URL('../backend/endpoint-registry.mjs', import.meta.url).href;
+  const apiUrl = new URL('../backend/api/telemetry.mjs', import.meta.url).href;
+  const scannerUrl = new URL('../backend/scanner/background-drain.mjs', import.meta.url).href;
+  const cfgUrl = new URL('../backend/', import.meta.url).href;
+  const epUrl = new URL('../backend/upstream/endpoints.mjs', import.meta.url).href;
 
   const script = `
     import { unlinkSync } from 'node:fs';
     import {
       executeRebuildCacheAction,
-      executeSettingsAction,
       executeTelemetryAction,
     } from ${JSON.stringify(apiUrl)};
+    import { executeSettingsAction } from ${JSON.stringify(new URL('../backend/api/settings.mjs', import.meta.url).href)};
     import {
       getLocalCacheRebuildStatus,
       isLocalBackgroundRebuildActive,
       stopLocalBackgroundCacheRebuild,
     } from ${JSON.stringify(scannerUrl)};
-    import { flushTrajectoryCacheNow } from ${JSON.stringify(cfgUrl)};
+    import { flushTrajectoryCacheNow } from ${JSON.stringify(new URL('../backend/storage/cache/local-store.mjs', import.meta.url).href)};
     import { getEndpointCacheStore } from ${JSON.stringify(epUrl)};
     const { DatabaseSync } = process.getBuiltinModule('node:sqlite');
 
@@ -1383,10 +1381,10 @@ test('Progressive sync & rebuild hardening: silent modified-session drain, mid-r
     outputTokens: 0,
   }).toString('base64');
 
-  const apiUrl = new URL('../backend/api-actions.mjs', import.meta.url).href;
-  const scannerUrl = new URL('../backend/local-scanner.mjs', import.meta.url).href;
-  const epUrl = new URL('../backend/endpoint-registry.mjs', import.meta.url).href;
-  const standaloneUrl = new URL('../backend/standalone-server.mjs', import.meta.url).href;
+  const apiUrl = new URL('../backend/api/telemetry.mjs', import.meta.url).href;
+  const scannerUrl = new URL('../backend/scanner/background-drain.mjs', import.meta.url).href;
+  const epUrl = new URL('../backend/upstream/endpoints.mjs', import.meta.url).href;
+  const standaloneUrl = new URL('../backend/runtime/standalone-server.mjs', import.meta.url).href;
 
   const childScript = `
     import { utimesSync } from 'node:fs';
@@ -1748,8 +1746,7 @@ test('loadExternalDeepStatsCache prunes ledger-covered entries, persists zero-un
   };
   writeFileSync(deepPath, JSON.stringify(deepPayload), 'utf8');
 
-  const scannerUrl = new URL('../backend/local-scanner.mjs', import.meta.url).href;
-  const configUrl = new URL('../backend/config.mjs', import.meta.url).href;
+  const configUrl = new URL('../backend/', import.meta.url).href;
   const runChild = async (scriptBody) => {
     const { stdout } = await execFileAsync(
       process.execPath,
@@ -1769,8 +1766,9 @@ test('loadExternalDeepStatsCache prunes ledger-covered entries, persists zero-un
   // Pass 1: 100% covered -> pruned to empty Map + skip memo persisted; missing accountName -> lightweight metadata stub only (0 steps)
   const p1 = await runChild(`
     import { existsSync } from 'node:fs';
-    import { loadExternalDeepStatsCache } from ${JSON.stringify(scannerUrl)};
-    import { DEEP_STATS_COVERAGE_MEMO_FILE, clearRuntimeCaches } from ${JSON.stringify(configUrl)};
+    import { loadExternalDeepStatsCache } from ${JSON.stringify(new URL('../backend/sources/external-stats.mjs', import.meta.url).href)};
+    import { DEEP_STATS_COVERAGE_MEMO_FILE } from ${JSON.stringify(new URL('./core/environment.mjs', configUrl).href)};
+    import { clearRuntimeCaches } from ${JSON.stringify(new URL('../backend/upstream/endpoints.mjs', import.meta.url).href)};
     const cid1 = ${JSON.stringify(cid1)};
     const cid2 = ${JSON.stringify(cid2)};
     const partialLive = new Map([
@@ -1818,8 +1816,9 @@ test('loadExternalDeepStatsCache prunes ledger-covered entries, persists zero-un
   // Pass 2: fresh process cold boot hits persisted skip memo without parsing .deep_stats_cache.json, and clearRuntimeCaches() removes memo
   const p2 = await runChild(`
     import { existsSync, statSync, utimesSync, writeFileSync } from 'node:fs';
-    import { loadExternalDeepStatsCache } from ${JSON.stringify(scannerUrl)};
-    import { DEEP_STATS_COVERAGE_MEMO_FILE, clearRuntimeCaches } from ${JSON.stringify(configUrl)};
+    import { loadExternalDeepStatsCache } from ${JSON.stringify(new URL('../backend/sources/external-stats.mjs', import.meta.url).href)};
+    import { DEEP_STATS_COVERAGE_MEMO_FILE } from ${JSON.stringify(new URL('./core/environment.mjs', configUrl).href)};
+    import { clearRuntimeCaches } from ${JSON.stringify(new URL('../backend/upstream/endpoints.mjs', import.meta.url).href)};
     const cid1 = ${JSON.stringify(cid1)};
     const cid2 = ${JSON.stringify(cid2)};
     const deepPath = ${JSON.stringify(deepPath)};

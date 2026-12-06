@@ -2,12 +2,12 @@
  * @fileoverview 受控的 Antigravity 宿主语言包 HTTPS 拉取器。
  *
  * - 严格限制仅允许官方白名单域名（`raw.githubusercontent.com` / `cdn.jsdelivr.net`）；
- * - 复用 `cloudcode-proxy.mjs` 的系统 HTTPS 代理检测与 CONNECT 隧道，兼容代理环境；
+ * - 复用 `upstream/proxy-transport.mjs` 的系统 HTTPS 代理检测与 CONNECT 隧道，兼容代理环境；
  * - 主源超时或 5xx/网络失败时自动回退至 jsDelivr CDN 镜像；
  * - 响应体严格限制大小上限，避免异常大载荷撑爆内存。
  */
 
-import { detectSystemHttpsProxy, openCcProxyTunnelSocket } from '../cloudcode-proxy.mjs';
+import { detectSystemHttpsProxy, openCcProxyTunnelSocket } from '../upstream/proxy-transport.mjs';
 
 export const HOST_I18N_ALLOWED_HOSTS = Object.freeze([
   'raw.githubusercontent.com',

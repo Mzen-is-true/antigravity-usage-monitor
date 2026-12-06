@@ -19,7 +19,7 @@ import {
   readBridgeLeaseSync,
   resolveBridgeLeaseFilePath,
   resolveSharedSidecarDataDir,
-} from './backend/bridge-paths.mjs';
+} from './backend/core/paths.mjs';
 
 const PANEL_DIR = dirname(fileURLToPath(import.meta.url));
 const PLUGIN_MANIFEST_PATH = join(dirname(dirname(PANEL_DIR)), 'plugin.json');

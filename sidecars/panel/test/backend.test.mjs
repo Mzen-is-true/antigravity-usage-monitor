@@ -5,14 +5,10 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {backendHarness} from './backend-harness.mjs';
-import {
-  getNodeSqliteDatabaseSync,
-  parseAnnotationPbtxtTitle,
-  readAnnotationTitleForCascade,
-  readLocalSqliteTrajectory,
-  readLocalSummaryIndex,
-} from '../backend/cli-sqlite-reader.mjs';
-import { writeTrajectoryCacheFile } from '../backend/trajectory-cache-file.mjs';
+import { getNodeSqliteDatabaseSync } from '../backend/storage/sqlite/client.mjs';
+import { parseAnnotationPbtxtTitle, readAnnotationTitleForCascade, readLocalSummaryIndex } from '../backend/storage/sqlite/native-summary.mjs';
+import { readLocalSqliteTrajectory } from '../backend/storage/sqlite/native-trajectory.mjs';
+import { writeTrajectoryCacheFile } from '../backend/storage/cache/file-writer.mjs';
 
 const raw={trajectory:{steps:[{status:'CORTEX_STEP_STATUS_DONE',metadata:{
   createdAt:'2026-01-01T00:00:00Z',finishedGeneratingAt:'2026-01-01T00:00:10Z',
@@ -666,7 +662,7 @@ test('cached incomplete timing is refreshed once without invalidating completed 
     ...structuredClone(raw.trajectory.steps[0]),
     status: 'CORTEX_STEP_STATUS_CLEARED',
   };
-  const { extractModelSteps } = await import('../trajectory-metrics.mjs');
+  const { extractModelSteps } = await import('../backend/metrics/model-steps.mjs');
   const [completed] = extractModelSteps(raw.trajectory.steps, raw.trajectory.generatorMetadata);
   const [incomplete] = extractModelSteps([{ ...incompleteStep, status: 'CORTEX_STEP_STATUS_GENERATING' }]);
   const cacheEntry = (step) => ({
@@ -843,7 +839,7 @@ test('simultaneous ranges share the trajectory scan while keeping their own tota
 });
 
 test('cached usage follows rolling boundaries and reprices unchanged steps', async () => {
-  const { extractModelSteps } = await import('../trajectory-metrics.mjs');
+  const { extractModelSteps } = await import('../backend/metrics/model-steps.mjs');
   const [step] = extractModelSteps(raw.trajectory.steps, raw.trajectory.generatorMetadata);
   const modelKey = 'test-metered-model';
   let now = Date.parse('2026-03-08T07:00:00Z');
@@ -1886,7 +1882,7 @@ test('Antigravity CLI annotations.pbtxt + SQLite trajectory reader recovers titl
     assert.equal(decoded.generatorMetadata[0].chatModel.modelDisplayName, 'Gemini 4 Hydrogen (Medium)');
 
     // End-to-end verification in isolated child process with ANTIGRAVITY_GEMINI_DIR
-    const builderUrl = new URL('../backend/telemetry-builder.mjs', import.meta.url).href;
+    const builderUrl = new URL('../backend/telemetry/service.mjs', import.meta.url).href;
     const rawOut = execFileSync(
       process.execPath,
       [
@@ -1946,7 +1942,7 @@ test('Antigravity CLI annotations.pbtxt + SQLite trajectory reader recovers titl
 test('CLI snapshot writes only on content changes, heartbeat expiry, or missing disk state', (t) => {
   const dataDir = mkdtempSync(fileURLToPath(new URL('./.cli-snapshot-', import.meta.url)));
   t.after(() => rmSync(dataDir, { recursive: true, force: true }));
-  const builderUrl = new URL('../backend/telemetry-builder.mjs', import.meta.url).href;
+  const builderUrl = new URL('../backend/telemetry/service.mjs', import.meta.url).href;
   const script = `
     import assert from 'node:assert/strict';
     import { readFileSync, unlinkSync, writeFileSync } from 'node:fs';
@@ -2475,7 +2471,7 @@ test('provisions Antigravity CLI statusLine safely and renders live capsule from
     assert.ok(limitAnsiOut.replace(/\x1b\[[0-9;]*m/g, '').includes(' 上下文 92% '));
 
     // Verify real non-test.invalid buildTelemetryPayload writes cli-status-snapshot.json cleanly without throwing
-    const builderUrl = new URL('../backend/telemetry-builder.mjs', import.meta.url).href;
+    const builderUrl = new URL('../backend/telemetry/service.mjs', import.meta.url).href;
     execFileSync(
       process.execPath,
       [
@@ -2934,9 +2930,7 @@ test('CLI statusLine v1.5.4 upgrades: /statusline inline flags, preserved manage
     );
 
     // 9. Runtime CLI installation & status detection (strictly gated on antigravity-cli dir) + forceReplaceCustom recovery
-    const { ensureCliStatusLineConfigured, getCliStatusLineRuntimeStatus } = await import(
-      '../backend/cli-statusline-config.mjs'
-    );
+    const { ensureCliStatusLineConfigured, getCliStatusLineRuntimeStatus } = await import('../backend/cli/install.mjs');
     const missingStatus = getCliStatusLineRuntimeStatus({
       env: { ANTIGRAVITY_GEMINI_DIR: join(tempRoot, 'nonexistent-gemini') },
     });
@@ -3117,7 +3111,7 @@ test('v1.5 feedback settings schema: custom token combo DSL, 3-way model display
 
   // 4. Real Worker isolate (`sidecar-worker.mjs`) handles API IPC & graceful shutdown without parent exit
   const workerTemp = mkdtempSync(fileURLToPath(new URL('./.worker-test-', import.meta.url)));
-  const workerUrl = new URL('../backend/sidecar-worker.mjs', import.meta.url);
+  const workerUrl = new URL('../backend/runtime/sidecar-worker.mjs', import.meta.url);
   const worker = new Worker(workerUrl, {
     env: {
       ...process.env,
@@ -3554,11 +3548,7 @@ test('scope=conversation switches sessions with zero LS RPCs, preserves usageRev
 });
 
 test('CLI statusLine supports --style pill|bar|compact switching, flag persistence, and --json snapshot output', async () => {
-  const {
-    buildCliJsonStatusOutput,
-    formatCliStatusLineCapsule,
-    normalizeCliStatusLineGaugeStyle,
-  } = await import('../backend/cli-statusline-config.mjs');
+  const { buildCliJsonStatusOutput, formatCliStatusLineCapsule, normalizeCliStatusLineGaugeStyle } = await import('../backend/cli/render.mjs');
   const {
     parseCliStatusLineArgs,
     buildPersistableStatusLineFlags,
@@ -4215,7 +4205,7 @@ test('executeSettingsAction preserves 1-row mixed Bento layout when adding/reord
 
 test('CLI statusLine preserves multi-session LRU memo entries and uses short SQLite busy_timeout', async () => {
   const { resolveCliLocalSessionMetrics } = await import('../cli-statusline.mjs');
-  const { computeSqliteWalSig } = await import('../backend/sqlite-client.mjs');
+  const { computeSqliteWalSig } = await import('../backend/storage/sqlite/client.mjs');
   const { DatabaseSync } = await import('node:sqlite');
   const { tmpdir } = await import('node:os');
 
@@ -4292,12 +4282,9 @@ test('CLI statusLine preserves multi-session LRU memo entries and uses short SQL
     assert.equal(hitAfterB.usedPct, 31);
 
     // 4. Short busy_timeout (150ms) and single attempt propagate through cli-sqlite-reader helpers
-    const {
-      readLocalSummaryIndex,
-      readLocalSqliteParentLink,
-      readLocalSqliteLiveTail,
-      readLocalSqliteTrajectory,
-    } = await import('../backend/cli-sqlite-reader.mjs');
+    const { readLocalSummaryIndex } = await import('../backend/storage/sqlite/native-summary.mjs');
+  const { readLocalSqliteParentLink, readLocalSqliteLiveTail } = await import('../backend/storage/sqlite/native-live.mjs');
+  const { readLocalSqliteTrajectory } = await import('../backend/storage/sqlite/native-trajectory.mjs');
     const seenPragmas = [];
     let openCalls = 0;
     const origGlobalDb = globalThis.DatabaseSync;

@@ -2,16 +2,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   extractActiveBackgroundTasks,
-  extractContextBreakdown,
   extractLiveActivity,
-  extractModelSteps,
   isDaemonBackgroundTaskStep,
+} from '../backend/metrics/activity.mjs';
+import { extractContextBreakdown } from '../backend/metrics/context.mjs';
+import { extractModelSteps } from '../backend/metrics/model-steps.mjs';
+import {
   normalizeCachedStep,
   speedMetric,
   streamSpeedMetric,
   summarizeSpeed,
   summarizeTtft,
-} from '../trajectory-metrics.mjs';
+} from '../backend/metrics/measurement.mjs';
 
 function sample({total=12,ttft='2s',stream='10s',output=1100,thinking=100,response=1000,
   thinkingDuration='4s',tools=false,text=true,status='CORTEX_STEP_STATUS_DONE'}={}) {
@@ -814,7 +816,7 @@ test('Issue #98: stream_tps stays default-off across all 4 surfaces and renders 
     import('../src/i18n/index.js'),
     import('../src/registries/metricRegistry.js'),
     import('../src/registries/stepColumnRegistry.js'),
-    import('../backend/cli-statusline-config.mjs'),
+    import('../backend/cli/render.mjs'),
   ]);
 
   // Opt-in only: present in candidate lists, absent from defaults

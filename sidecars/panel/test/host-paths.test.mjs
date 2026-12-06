@@ -11,8 +11,8 @@ import {
   getAntigravityDevToolsPortPaths,
   getUsageMonitorVaultBaseDir,
   resolveAntigravityGeminiDir,
-} from '../backend/host-paths.mjs';
-import { detectUpstreamCloudCodeUrl } from '../backend/cloudcode-proxy.mjs';
+} from '../backend/core/paths.mjs';
+import { detectUpstreamCloudCodeUrl } from '../backend/bridge/cloudcode-proxy.mjs';
 
 test('host-paths resolves Desktop AppData, logs, app_storage, DevToolsActivePort, and vault dirs across OSes', () => {
   const winHome = 'C:\\Users\\Alice';

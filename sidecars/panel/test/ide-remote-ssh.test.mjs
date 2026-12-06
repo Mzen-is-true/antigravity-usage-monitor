@@ -6,26 +6,23 @@ import os from 'node:os';
 import path from 'node:path';
 import vm from 'node:vm';
 import { parseIdeRemoteAuthority } from '../shared/workspace-uri.mjs';
-import {
-  IDE_SSH_REMOTE_PROBE_SH,
-  buildSshProbeCommandArgs,
-  createIdeRemoteSshCoordinator,
-  parseRemoteDaemonJsonObjects,
-  parseRemoteProbeStdout,
-} from '../backend/ide-remote-ssh.mjs';
+import { IDE_SSH_REMOTE_PROBE_SH, buildSshProbeCommandArgs, parseRemoteDaemonJsonObjects, parseRemoteProbeStdout } from '../backend/remote/ssh-probe.mjs';
+import { createIdeRemoteSshCoordinator } from '../backend/remote/ide-ssh.mjs';
 import {
   clearRemoteEndpointRegistry,
   getRegisteredRemoteEndpoint,
   getRemoteEndpointTargetWsUrls,
   registerRemoteEndpoint,
   shouldRemoteEndpointPreferTier2,
-} from '../backend/endpoint-registry.mjs';
-import { callLsRpc } from '../backend/ls-rpc.mjs';
+} from '../backend/upstream/endpoints.mjs';
+import { callLsRpc } from '../backend/upstream/rpc.mjs';
 import {
   associateIdeIframeRoutes,
   classifyWindowTargetEndpoint,
+} from '../backend/bridge/targets.mjs';
+import {
   createWindowBridgeController,
-} from '../backend/window-bridge.mjs';
+} from '../backend/bridge/controller.mjs';
 import { createMockDom } from './mock-dom.mjs';
 
 test('parseIdeRemoteAuthority handles Plain, Percent-encoded, and Hex-JSON ssh-remote+ authorities while blocking non-SSH & option injection', () => {

@@ -10,42 +10,49 @@ import { stripModuleSyntax } from '../scripts/build-bundle.mjs';
 import { MockMutationObserver, createMockDom } from './mock-dom.mjs';
 import {
   associateIdeIframeRoutes,
-  createWindowBridgeController,
-  ensureIdeRemoteDebuggingArgv,
-  ensureRemoteDebuggingInArgvText,
   extractIdeExtensionCascadeId,
-  isAllowedBridgeOrigin,
   isAntigravityMainPageTarget,
   isIdeExtensionChatTarget,
   parseDevToolsPortFile,
   resolveDevToolsPortCandidates,
+} from '../backend/bridge/targets.mjs';
+import {
+  createWindowBridgeController,
+} from '../backend/bridge/controller.mjs';
+import {
+  isAllowedBridgeOrigin,
+} from '../backend/bridge/transports.mjs';
+import {
+  ensureIdeRemoteDebuggingArgv,
+  ensureRemoteDebuggingInArgvText,
   resolveIdeArgvPath,
-} from '../backend/window-bridge.mjs';
+} from '../backend/launcher/ide-argv.mjs';
 import {
   buildSanitizedDesktopRelaunchEnv,
-  buildWindowsRelaunchInnerScript,
-  ensureDesktopLaunchEntriesConfigured,
   ensureRemoteDebugFlagInArgs,
+  resolveDesktopHostExecutable,
+  resolveWindowsPowerShellExecutable,
+} from '../backend/launcher/common.mjs';
+import {
+  buildWindowsRelaunchInnerScript,
   inspectWindowsLnkBuffer,
-  patchLinuxDesktopEntryText,
   patchWindowsRunRegistryCommand,
   patchWindowsShellOpenCommand,
   probeWindowsShortcutsFast,
-  resolveDesktopHostExecutable,
-  resolveWindowsPowerShellExecutable,
-  triggerDesktopHostRelaunch,
-} from '../backend/desktop-launcher-config.mjs';
+} from '../backend/launcher/windows.mjs';
 import {
-  discoverAntigravityLsEndpoint,
-  parseLinuxProcNetTcpPorts,
-  parseLsArgsFromCommandLine,
-  parseSsListeningPorts,
-} from '../backend/ls-discovery.mjs';
+  ensureDesktopLaunchEntriesConfigured,
+  triggerDesktopHostRelaunch,
+} from '../backend/launcher/configure.mjs';
+import {
+  patchLinuxDesktopEntryText,
+} from '../backend/launcher/posix.mjs';
+import { discoverAntigravityLsEndpoint, parseLinuxProcNetTcpPorts, parseLsArgsFromCommandLine, parseSsListeningPorts } from '../backend/upstream/discovery.mjs';
 import {
   createStandaloneWebServer,
   isLoopbackBindHost,
   parseStandaloneCliArgs,
-} from '../backend/standalone-server.mjs';
+} from '../backend/runtime/standalone-server.mjs';
 import {
   handleMcpJsonRpcMessage,
   isOneShotCliParentCommand,
@@ -5135,7 +5142,7 @@ test('Issue #44: standalone Web UI & panel sync <html lang> and <title> across e
   const {
     resolveStandaloneRequestLocale,
     localizeStandaloneIndexHtml,
-  } = await import('../backend/standalone-server.mjs');
+  } = await import('../backend/runtime/standalone-server.mjs');
 
   // 1. Pure helper equality guard & locale sync
   let titleWrites = 0;
@@ -8206,7 +8213,7 @@ test('WindowOverlayShell mirrors host --font-sans and --font-mono onto portalHos
 
 test('WindowOverlayShell and buildHostThemeProbeSnippet fall back to --font-family and --editor-font-family before VS Code or body defaults', async () => {
   const { mountWindowOverlay } = await import('../src/components/layout/WindowOverlayShell.js');
-  const { buildHostThemeProbeSnippet } = await import('../backend/window-bridge.mjs');
+  const { buildHostThemeProbeSnippet } = await import('../backend/bridge/page-scripts.mjs');
   const { createMockDom } = await import('./mock-dom.mjs');
   const { WINDOW_BRIDGE_KEY } = await import('../shared/window-bridge-protocol.mjs');
   const prevDoc = globalThis.document;
@@ -8919,9 +8926,9 @@ test('Issue #67: shared lease path decouples from DATA_DIR, sidecar preempts dae
   const {
     resolveBridgeLeaseFilePath,
     resolveSharedSidecarDataDir,
-  } = await import('../backend/bridge-paths.mjs');
-  const { resolveDefaultDataDir } = await import('../backend/config.mjs');
-  const { createWindowBridgeController } = await import('../backend/window-bridge.mjs');
+  } = await import('../backend/core/paths.mjs');
+  const { resolveDefaultDataDir } = await import('../backend/core/environment.mjs');
+  const { createWindowBridgeController } = await import('../backend/bridge/controller.mjs');
   const { shouldDeferDaemonToActiveSidecar } = await import('../mcp-entry.mjs');
 
   const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'ag-issue67-'));

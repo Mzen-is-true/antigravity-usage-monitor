@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
 import test from 'node:test';
-import { createAccountLoginController } from '../backend/account-login.mjs';
-import { exchangeGoogleAccountCode } from '../backend/account-oauth.mjs';
+import { createAccountLoginController } from '../backend/accounts/login.mjs';
+import { exchangeGoogleAccountCode } from '../backend/accounts/oauth/requests.mjs';
 
 const TEST_OAUTH_CLIENTS = async () => [
   {
