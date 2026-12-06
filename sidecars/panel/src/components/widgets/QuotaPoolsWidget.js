@@ -1494,7 +1494,7 @@ export const QuotaPoolsWidget = defineComponent({
     const titleTextEl = h('span', { text: t('module.quotas') });
     bindSubEditable(titleTextEl, 'title');
 
-    const tierBadge = h('span', { className: 'panel-meta', text: 'Google AI · Pro' });
+    const tierBadge = h('span', { className: 'panel-meta', text: 'Google AI' });
     bindSubEditable(tierBadge, 'tierBadge');
 
     const ratePopTitleEl = h('span', {

@@ -866,7 +866,11 @@ export function createStandaloneWebServer(options = {}) {
         ? Promise.resolve(true)
         : ensureLsEndpointDiscovered({ force: false });
       endpointReady.then(async (ok) => {
-        if (!ok) return;
+        if (!ok) {
+          const { warmCliFallbackQuotaSummary } = await import('../upstream/rpc.mjs');
+          warmCliFallbackQuotaSummary();
+          return;
+        }
         const { syncCloudCatalog } = await import('../updater/plugin-updater.mjs');
         await syncCloudCatalog({ force: false });
       }).catch(() => {});

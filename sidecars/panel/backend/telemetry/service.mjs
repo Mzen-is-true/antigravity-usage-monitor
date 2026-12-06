@@ -39,6 +39,7 @@ import { buildKnownUpstreamModelMap, findTrajectoryCacheEntry } from './steps.mj
 import { buildOfficialQuotaPools, selectVisibleQuotaPools } from '../quota/pools.mjs';
 import {
   callLsRpc,
+  getCliFallbackQuotaSummary,
   getContextModelCatalog,
   getOfficialQuotaSummary,
 } from '../upstream/rpc.mjs';
@@ -145,7 +146,13 @@ async function readTelemetrySources(
     localSummaries.available
       ? Promise.resolve(null)
       : callLsRpc('GetAllCascadeTrajectories', {}, 5000, endpoint).catch(() => ({})),
-    userStatus ? getOfficialQuotaSummary(forceQuotaRefresh, currentAccountName, endpoint) : null,
+    userStatus
+      ? getOfficialQuotaSummary(forceQuotaRefresh, currentAccountName, endpoint)
+      : !isRemote && lsRuntimeEndpoint.addr !== 'test.invalid'
+        ? getCliFallbackQuotaSummary(forceQuotaRefresh, {
+            onUpdate: () => clearTelemetryBuilderMemo(LOCAL_ENDPOINT_ID),
+          })
+        : null,
     getContextModelCatalog(endpoint),
   ]);
 
@@ -442,7 +449,9 @@ export async function buildTelemetryPayloadInternal(
     ? 'Free'
     : isUltraTier
       ? resolvedTierMultiplier || 'Ultra'
-      : 'Pro';
+      : /\bpro\b/i.test(resolvedTierName)
+        ? 'Pro'
+        : '';
   // Google 上游对 Ultra 订阅的 planStatus.planInfo.planName 仍会返回 "Pro"，按 userTier.id 还原 5x / 20x
   const resolvedPlanName = isUltraTier
     ? resolvedTierMultiplier ||

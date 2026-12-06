@@ -11,7 +11,8 @@
  */
 
 
-import { lsRuntimeEndpoint } from '../core/environment.mjs';
+import { CLI_QUOTA_FALLBACK_CACHE_FILE, lsRuntimeEndpoint } from '../core/environment.mjs';
+import { loadJson, saveJson } from '../storage/cache/json-files.mjs';
 import {
   getEndpointQuotaCache,
   getRemoteEndpointTargetWsUrls,
@@ -19,7 +20,7 @@ import {
   markRemoteEndpointPreferTier2,
   shouldRemoteEndpointPreferTier2,
 } from './endpoints.mjs';
-import { ensureLsEndpointDiscovered } from './discovery.mjs';
+import { ensureLsEndpointDiscovered, probeCliUsageQuotaSummary } from './discovery.mjs';
 
 const QUOTA_CACHE_TTL_MS = 10_000;
 
@@ -484,4 +485,215 @@ export async function getOfficialQuotaSummary(forceRefresh = false, accountName 
   });
   qCache.inFlight = flight;
   return flight.promise;
+}
+
+const CLI_QUOTA_FALLBACK_TTL_MS = 5 * 60 * 1000;
+const CLI_QUOTA_FALLBACK_DISK_MAX_AGE_MS = 24 * 3600 * 1000;
+const CLI_QUOTA_FALLBACK_FAIL_COOLDOWN_MS = 2 * 60 * 1000;
+const CLI_QUOTA_FALLBACK_MISSING_COOLDOWN_MS = 5 * 60 * 1000;
+const CLI_QUOTA_FALLBACK_FORCE_MIN_INTERVAL_MS = 15 * 1000;
+
+const cliFallbackQuotaCache = {
+  loadedFromDisk: false,
+  ts: 0,
+  lastAttemptTs: 0,
+  lastErrorCooldownMs: CLI_QUOTA_FALLBACK_FAIL_COOLDOWN_MS,
+  data: null,
+  error: null,
+  inFlight: null,
+  notInstalled: false,
+};
+
+function isValidCliQuotaPayload(payload) {
+  return Boolean(
+    payload &&
+      typeof payload === 'object' &&
+      !Array.isArray(payload) &&
+      Array.isArray(payload.groups) &&
+      payload.groups.length > 0
+  );
+}
+
+function hydrateCliFallbackQuotaFromDisk(cacheFilePath, nowMs) {
+  if (cliFallbackQuotaCache.loadedFromDisk) return;
+  cliFallbackQuotaCache.loadedFromDisk = true;
+  if (!cacheFilePath) return;
+  try {
+    const saved = loadJson(cacheFilePath, null);
+    const fetchedAtMs = Number(saved?.fetchedAtMs || 0);
+    if (
+      saved &&
+      Number.isFinite(fetchedAtMs) &&
+      fetchedAtMs > 0 &&
+      nowMs - fetchedAtMs <= CLI_QUOTA_FALLBACK_DISK_MAX_AGE_MS &&
+      isValidCliQuotaPayload(saved.data)
+    ) {
+      cliFallbackQuotaCache.ts = fetchedAtMs;
+      cliFallbackQuotaCache.data = saved.data;
+    }
+  } catch {
+    // 忽略损坏的磁盘配额缓存
+  }
+}
+
+export function resetCliFallbackQuotaCache() {
+  cliFallbackQuotaCache.loadedFromDisk = false;
+  cliFallbackQuotaCache.ts = 0;
+  cliFallbackQuotaCache.lastAttemptTs = 0;
+  cliFallbackQuotaCache.lastErrorCooldownMs = CLI_QUOTA_FALLBACK_FAIL_COOLDOWN_MS;
+  cliFallbackQuotaCache.data = null;
+  cliFallbackQuotaCache.error = null;
+  cliFallbackQuotaCache.inFlight = null;
+  cliFallbackQuotaCache.notInstalled = false;
+}
+
+/**
+ * 无头/WSL 纯 CLI 环境的非阻塞 SWR 官方配额回退器。
+ * - 优先秒返内存或磁盘持久化缓存（300s TTL），绝不阻塞 `/api/telemetry` 轮询；
+ * - 缓存缺失、过期或手动强制刷新时在后台单飞触发 `agy -p "/usage" --output-format json`；
+ * - 刷新完成后落盘并回调 `onUpdate` 失效遥测快路径缓存，下一次轮询立即呈现最新配额。
+ *
+ * @param {boolean} [forceRefresh=false]
+ * @param {{
+ *   onUpdate?: (() => void) | null,
+ *   probeFn?: (opts?: object) => Promise<{ ok: boolean, data?: object, notInstalled?: boolean, error?: string }>,
+ *   cacheFilePath?: string,
+ *   nowMs?: number,
+ *   waitForRefresh?: boolean,
+ * }} [options]
+ * @returns {Promise<{data: object|null, fetchedAtMs: number, isStale: boolean, refreshFailed: boolean, error: string|null, fromCache: boolean, source: string}|null>}
+ */
+export async function getCliFallbackQuotaSummary(forceRefresh = false, options = {}) {
+  const hasFixedNow = Number.isFinite(Number(options?.nowMs));
+  const readNowMs = () => (hasFixedNow ? Number(options.nowMs) : Date.now());
+  const nowMs = readNowMs();
+  const isCustomCachePath = typeof options?.cacheFilePath === 'string';
+  const cacheFilePath = isCustomCachePath
+    ? options.cacheFilePath
+    : lsRuntimeEndpoint.addr === 'test.invalid'
+      ? ''
+      : CLI_QUOTA_FALLBACK_CACHE_FILE;
+  const probeFn = typeof options?.probeFn === 'function' ? options.probeFn : probeCliUsageQuotaSummary;
+  const onUpdate = typeof options?.onUpdate === 'function' ? options.onUpdate : null;
+
+  hydrateCliFallbackQuotaFromDisk(cacheFilePath, nowMs);
+
+  const hasData = isValidCliQuotaPayload(cliFallbackQuotaCache.data);
+  const ageMs = hasData ? Math.max(0, nowMs - cliFallbackQuotaCache.ts) : Infinity;
+  const isFresh = hasData && ageMs < CLI_QUOTA_FALLBACK_TTL_MS;
+
+  if (!forceRefresh && isFresh) {
+    return {
+      data: cliFallbackQuotaCache.data,
+      fetchedAtMs: cliFallbackQuotaCache.ts,
+      isStale: false,
+      refreshFailed: false,
+      error: null,
+      fromCache: true,
+      source: 'cli-usage',
+    };
+  }
+
+  const sinceLastAttemptMs =
+    cliFallbackQuotaCache.lastAttemptTs > 0
+      ? Math.max(0, nowMs - cliFallbackQuotaCache.lastAttemptTs)
+      : Infinity;
+  const inErrorCooldown =
+    !forceRefresh &&
+    Boolean(cliFallbackQuotaCache.error) &&
+    sinceLastAttemptMs < cliFallbackQuotaCache.lastErrorCooldownMs;
+  const inForceThrottle =
+    forceRefresh && sinceLastAttemptMs < CLI_QUOTA_FALLBACK_FORCE_MIN_INTERVAL_MS;
+
+  if (!cliFallbackQuotaCache.inFlight && !inErrorCooldown && !inForceThrottle) {
+    cliFallbackQuotaCache.lastAttemptTs = nowMs;
+    const flight = Promise.resolve()
+      .then(() => probeFn())
+      .then((res) => {
+        if (res?.ok && isValidCliQuotaPayload(res.data)) {
+          const completedAtMs = readNowMs();
+          cliFallbackQuotaCache.ts = completedAtMs;
+          cliFallbackQuotaCache.data = res.data;
+          cliFallbackQuotaCache.error = null;
+          cliFallbackQuotaCache.notInstalled = false;
+          cliFallbackQuotaCache.lastErrorCooldownMs = CLI_QUOTA_FALLBACK_FAIL_COOLDOWN_MS;
+          if (cacheFilePath) {
+            try {
+              saveJson(cacheFilePath, {
+                version: 1,
+                fetchedAtMs: completedAtMs,
+                data: res.data,
+              });
+            } catch {
+              // 磁盘缓存落盘失败不影响内存态
+            }
+          }
+          if (onUpdate) {
+            try {
+              onUpdate();
+            } catch {
+              // 忽略外部缓存失效回调异常
+            }
+          }
+          return;
+        }
+        cliFallbackQuotaCache.notInstalled = Boolean(res?.notInstalled);
+        cliFallbackQuotaCache.error = res?.error || 'agy /usage probe failed';
+        cliFallbackQuotaCache.lastErrorCooldownMs = res?.notInstalled
+          ? CLI_QUOTA_FALLBACK_MISSING_COOLDOWN_MS
+          : CLI_QUOTA_FALLBACK_FAIL_COOLDOWN_MS;
+      })
+      .catch((err) => {
+        cliFallbackQuotaCache.error = err?.message || 'agy /usage probe failed';
+        cliFallbackQuotaCache.lastErrorCooldownMs = CLI_QUOTA_FALLBACK_FAIL_COOLDOWN_MS;
+      })
+      .finally(() => {
+        if (cliFallbackQuotaCache.inFlight === flight) {
+          cliFallbackQuotaCache.inFlight = null;
+        }
+      });
+    cliFallbackQuotaCache.inFlight = flight;
+  }
+
+  if (options?.waitForRefresh === true && cliFallbackQuotaCache.inFlight) {
+    await cliFallbackQuotaCache.inFlight;
+  }
+
+  if (isValidCliQuotaPayload(cliFallbackQuotaCache.data)) {
+    const refreshedAgeMs = Math.max(0, readNowMs() - cliFallbackQuotaCache.ts);
+    const stillStale = refreshedAgeMs >= CLI_QUOTA_FALLBACK_TTL_MS;
+    return {
+      data: cliFallbackQuotaCache.data,
+      fetchedAtMs: cliFallbackQuotaCache.ts,
+      isStale: stillStale,
+      refreshFailed: Boolean(cliFallbackQuotaCache.error && !cliFallbackQuotaCache.inFlight),
+      error: cliFallbackQuotaCache.inFlight ? null : cliFallbackQuotaCache.error,
+      fromCache: true,
+      source: 'cli-usage',
+    };
+  }
+
+  if (cliFallbackQuotaCache.notInstalled) {
+    return null;
+  }
+
+  return {
+    data: null,
+    fetchedAtMs: 0,
+    isStale: false,
+    refreshFailed: Boolean(cliFallbackQuotaCache.error && !cliFallbackQuotaCache.inFlight),
+    error: cliFallbackQuotaCache.inFlight ? null : cliFallbackQuotaCache.error,
+    fromCache: false,
+    source: 'cli-usage',
+  };
+}
+
+/**
+ * 独立 WebUI 启动预热：无头/WSL 环境下若启动时未探测到 LS 端点，立即后台触发一次单飞 `/usage` 预热。
+ */
+export function warmCliFallbackQuotaSummary(options = {}) {
+  if (lsRuntimeEndpoint.addr === 'test.invalid' && !options?.probeFn) {
+    return null;
+  }
+  return getCliFallbackQuotaSummary(false, options).catch(() => null);
 }

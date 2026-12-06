@@ -10,8 +10,10 @@
 
 
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { homedir, tmpdir } from 'node:os';
+import { join, posix as posixPath, win32 as winPath } from 'node:path';
 import { DAEMON_DIRS, lsRuntimeEndpoint, setLsRuntimeEndpoint } from '../core/environment.mjs';
+import { resolveSharedGeminiBaseDir } from '../core/paths.mjs';
 
 const LS_DISC_COOLDOWN_MS = 4000;
 
@@ -649,4 +651,292 @@ export function getLocalHubPorts({
   localHubPortsCache.key = cacheKey;
   localHubPortsCache.value = snapshot;
   return snapshot;
+}
+
+const CLI_QUOTA_PROBE_ENV_FLAG = 'USAGE_MONITOR_INTERNAL_CLI_QUOTA_PROBE';
+const CLI_QUOTA_PROBE_TIMEOUT_MS = 45_000;
+
+/**
+ * 定位本机已安装的官方 `agy` CLI 可执行文件（不触发任何子进程）。
+ * 仅在显式配置 `USAGE_MONITOR_AGY_BIN` 或检测到 `~/.gemini/antigravity-cli` 数据目录存在时启用，
+ * 避免纯桌面端未初始化 CLI 的机器在 LS 瞬态重连时误拉起 `agy`。
+ *
+ * @param {{
+ *   env?: Record<string, string | undefined>,
+ *   platform?: string,
+ *   homeDir?: string,
+ *   existsSyncFn?: (p: string) => boolean,
+ * }} [options]
+ * @returns {string}
+ */
+export function resolveLocalAgyCliExecutable({
+  env = process.env,
+  platform = process.platform,
+  homeDir = homedir(),
+  existsSyncFn = existsSync,
+} = {}) {
+  const explicitBin = String(env?.USAGE_MONITOR_AGY_BIN || '').trim();
+  if (explicitBin) {
+    try {
+      return existsSyncFn(explicitBin) ? explicitBin : '';
+    } catch {
+      return '';
+    }
+  }
+
+  const joinForPlatform = platform === 'win32' ? winPath.join : posixPath.join;
+  const envGemini = String(env?.ANTIGRAVITY_GEMINI_DIR || '').trim();
+  const geminiBase = envGemini || (homeDir ? joinForPlatform(homeDir, '.gemini') : resolveSharedGeminiBaseDir(env, homeDir));
+  const cliDataDir = geminiBase ? joinForPlatform(geminiBase, 'antigravity-cli') : '';
+  let hasCliDataDir = false;
+  if (cliDataDir) {
+    try {
+      hasCliDataDir = existsSyncFn(cliDataDir);
+    } catch {
+      hasCliDataDir = false;
+    }
+  }
+  if (!hasCliDataDir) {
+    return '';
+  }
+
+  const binNames = platform === 'win32' ? ['agy.exe', 'agy'] : ['agy'];
+  const searchDirs = [];
+  const seenDirs = new Set();
+  const pushDir = (rawDir) => {
+    const clean = String(rawDir || '').trim().replace(/^"+|"+$/g, '');
+    if (!clean) return;
+    const key = platform === 'win32' ? clean.replace(/\//g, '\\').toLowerCase() : clean;
+    if (seenDirs.has(key)) return;
+    seenDirs.add(key);
+    searchDirs.push(clean);
+  };
+
+  if (cliDataDir) pushDir(joinForPlatform(cliDataDir, 'bin'));
+  const rawPath = String(env?.PATH || env?.Path || env?.path || '').trim();
+  if (rawPath) {
+    const sep = platform === 'win32' ? ';' : ':';
+    for (const dir of rawPath.split(sep)) {
+      pushDir(dir);
+    }
+  }
+  if (platform !== 'win32') {
+    if (homeDir) pushDir(joinForPlatform(homeDir, '.local', 'bin'));
+    pushDir('/usr/local/bin');
+    if (platform === 'darwin') pushDir('/opt/homebrew/bin');
+  }
+
+  for (const dir of searchDirs) {
+    for (const bin of binNames) {
+      const candidate = joinForPlatform(dir, bin);
+      try {
+        if (existsSyncFn(candidate)) return candidate;
+      } catch {
+        // 忽略无权限目录
+      }
+    }
+  }
+  return '';
+}
+
+function normalizeCliUsageResetTime(rawReset) {
+  const text = String(rawReset || '').trim();
+  if (!text) return null;
+  const ms = Date.parse(text);
+  // agy 对未启动的 100% 滑动窗口会返回 Unix 零点 1970-01-01T00:00:00Z，归一化为 null 避免错显 1970 年
+  return Number.isFinite(ms) && ms > 0 ? text : null;
+}
+
+/**
+ * 将 `agy -p "/usage" --output-format json` 的标准输出解析并归一化为
+ * `RetrieveUserQuotaSummary` 兼容的 camelCase `{ groups, description }` 结构。
+ *
+ * @param {string} rawStdout
+ * @returns {{ description: string, groups: Array<object> } | null}
+ */
+export function parseCliUsageQuotaJson(rawStdout) {
+  const raw = String(rawStdout || '').trim();
+  if (!raw) return null;
+
+  let parsed = null;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    const lines = raw.split(/\r?\n/);
+    for (let i = lines.length - 1; i >= 0; i -= 1) {
+      const line = lines[i].trim();
+      if (!line.startsWith('{') || !line.endsWith('}')) continue;
+      try {
+        const cand = JSON.parse(line);
+        if (cand && typeof cand === 'object' && !Array.isArray(cand)) {
+          parsed = cand;
+          break;
+        }
+      } catch {
+        // 继续向上扫描有效 JSON 行
+      }
+    }
+  }
+
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    return null;
+  }
+  if (
+    typeof parsed.status === 'string' &&
+    parsed.status.trim() &&
+    parsed.status.trim().toUpperCase() !== 'SUCCESS'
+  ) {
+    return null;
+  }
+
+  const cmdData =
+    parsed.command && typeof parsed.command === 'object' && parsed.command.data
+      ? parsed.command.data
+      : parsed.data && typeof parsed.data === 'object'
+        ? parsed.data
+        : parsed;
+  const rawGroups = Array.isArray(cmdData?.groups) ? cmdData.groups : [];
+  if (rawGroups.length === 0) return null;
+
+  const groups = [];
+  let totalBuckets = 0;
+  for (const grp of rawGroups) {
+    if (!grp || typeof grp !== 'object') continue;
+    const rawBuckets = Array.isArray(grp.buckets) ? grp.buckets : [];
+    const buckets = [];
+    for (const b of rawBuckets) {
+      if (!b || typeof b !== 'object') continue;
+      const rawFrac =
+        b.remainingFraction !== undefined ? b.remainingFraction : b.remaining_fraction;
+      const hasFiniteFrac =
+        rawFrac !== undefined && rawFrac !== null && rawFrac !== '' && Number.isFinite(Number(rawFrac));
+      const resetTime = normalizeCliUsageResetTime(
+        b.resetTime !== undefined ? b.resetTime : b.reset_time
+      );
+      const disabled = b.disabled === true;
+      if (!hasFiniteFrac && !disabled && !resetTime) continue;
+
+      const normalizedBucket = {
+        bucketId: String(b.bucketId || b.id || '').trim(),
+        displayName: String(b.displayName || b.name || '').trim(),
+        window: String(b.window || '').trim(),
+        description: String(b.description || '').trim(),
+        ...(hasFiniteFrac
+          ? { remainingFraction: Math.max(0, Math.min(1, Number(rawFrac))) }
+          : {}),
+        ...(resetTime ? { resetTime } : {}),
+        ...(disabled ? { disabled: true } : {}),
+      };
+      buckets.push(normalizedBucket);
+      totalBuckets += 1;
+    }
+    if (buckets.length > 0) {
+      groups.push({
+        displayName: String(grp.displayName || grp.name || '').trim(),
+        description: String(grp.description || '').trim(),
+        buckets,
+      });
+    }
+  }
+
+  if (groups.length === 0 || totalBuckets === 0) {
+    return null;
+  }
+  return {
+    description: String(cmdData?.description || '').trim(),
+    groups,
+  };
+}
+
+/**
+ * 在无头/WSL 纯 CLI 环境下，通过官方 `agy -p "/usage" --output-format json` 低频回退拉取官方配额。
+ * - 不直连 Google 端点，不创建会话记录，不消耗模型 Token；
+ * - 固定 `cwd: tmpdir()` 避免 `agy` 扫描用户大型 Git 工作区；
+ * - 注入 `USAGE_MONITOR_INTERNAL_CLI_QUOTA_PROBE=1` 彻底杜绝递归调用。
+ *
+ * @param {{
+ *   agyBin?: string,
+ *   env?: Record<string, string | undefined>,
+ *   platform?: string,
+ *   homeDir?: string,
+ *   cwd?: string,
+ *   timeoutMs?: number,
+ *   existsSyncFn?: (p: string) => boolean,
+ *   execFileFn?: (file: string, args: string[], opts: object) => Promise<string>,
+ * }} [options]
+ * @returns {Promise<{ ok: boolean, data?: object, notInstalled?: boolean, error?: string }>}
+ */
+export async function probeCliUsageQuotaSummary(options = {}) {
+  const {
+    env = process.env,
+    platform = process.platform,
+    homeDir = homedir(),
+    cwd = tmpdir(),
+    timeoutMs = CLI_QUOTA_PROBE_TIMEOUT_MS,
+    existsSyncFn = existsSync,
+    execFileFn = null,
+  } = options;
+
+  if (String(env?.[CLI_QUOTA_PROBE_ENV_FLAG] || '').trim() === '1') {
+    return { ok: false, error: 'Recursive CLI quota probe blocked' };
+  }
+
+  const agyBin =
+    String(options.agyBin || '').trim() ||
+    resolveLocalAgyCliExecutable({ env, platform, homeDir, existsSyncFn });
+  if (!agyBin) {
+    return { ok: false, notInstalled: true, error: 'agy CLI unavailable' };
+  }
+
+  const childEnv = {
+    ...env,
+    [CLI_QUOTA_PROBE_ENV_FLAG]: '1',
+  };
+  const args = ['-p', '/usage', '--output-format', 'json'];
+
+  let stdout = '';
+  try {
+    if (typeof execFileFn === 'function') {
+      stdout = String((await execFileFn(agyBin, args, { cwd, timeout: timeoutMs, env: childEnv })) || '');
+    } else {
+      const cpMod = await import('node:child_process');
+      const nativeExecFile = cpMod.execFile || cpMod.default?.execFile;
+      if (typeof nativeExecFile !== 'function') {
+        return { ok: false, error: 'child_process.execFile unavailable' };
+      }
+      stdout = await new Promise((resolveDone, rejectDone) => {
+        nativeExecFile(
+          agyBin,
+          args,
+          {
+            cwd,
+            env: childEnv,
+            windowsHide: true,
+            timeout: timeoutMs,
+            maxBuffer: 2 * 1024 * 1024,
+          },
+          (err, out) => {
+            if (err) {
+              rejectDone(err);
+              return;
+            }
+            resolveDone(String(out || ''));
+          }
+        );
+      });
+    }
+  } catch (err) {
+    const isMissing = err?.code === 'ENOENT';
+    return {
+      ok: false,
+      ...(isMissing ? { notInstalled: true } : {}),
+      error: err?.message || 'agy /usage execution failed',
+    };
+  }
+
+  const normalized = parseCliUsageQuotaJson(stdout);
+  if (!normalized) {
+    return { ok: false, error: 'agy /usage returned empty or unparseable quota summary' };
+  }
+  return { ok: true, data: normalized };
 }

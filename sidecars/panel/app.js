@@ -40290,7 +40290,7 @@ onClickSubElement(partKey,el,extra);
 const titleIconEl = createSvgIcon('pulse',{size: 13});
 const titleTextEl = h('span',{text: t('module.quotas')});
 bindSubEditable(titleTextEl,'title');
-const tierBadge = h('span',{className: 'panel-meta',text: 'Google AI · Pro'});
+const tierBadge = h('span',{className: 'panel-meta',text: 'Google AI'});
 bindSubEditable(tierBadge,'tierBadge');
 const ratePopTitleEl = h('span',{
 className: 'quota-rate-pop-title',
