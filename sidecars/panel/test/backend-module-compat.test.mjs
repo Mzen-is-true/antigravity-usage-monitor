@@ -36,7 +36,7 @@ function fixture(t) {
 
 test('backend Wave 13 exact graph, original VM injection and native-only boundaries pass', () => {
   const result = checkBackend();
-  assert.deepEqual(result, { wave: 13, modules: 141, vmModules: 104, nativeModules: 33, remainingLegacyFiles: 0, expectedLegacyImports: 0 });
+  assert.deepEqual(result, { wave: 13, modules: 145, vmModules: 108, nativeModules: 33, remainingLegacyFiles: 0, expectedLegacyImports: 0 });
   const harness = readFileSync(new URL('./backend-harness.mjs', import.meta.url), 'utf8');
   const files = readHarnessModuleFiles(harness);
   assert.ok(files.includes('backend/core/paths.mjs'));
@@ -429,7 +429,7 @@ test('pricing catalog owns live revision and shared state while telemetry owns r
 
 test('non-cache imports stay lightweight while cache consumers initialize one shared default store', async t => {
   const panel = fixture(t), dataDir = join(panel, '.data');
-  const lightweight = ['runtime/standalone-server', 'core/paths', 'core/environment', 'core/fs-atomic', 'core/http-helpers', 'core/runtime-version', 'settings/schema', 'settings/store', 'pricing/catalog', 'pricing/model-pricing', 'pricing/fx-rates',
+  const lightweight = ['runtime/standalone-server', 'core/paths', 'core/environment', 'core/fs-atomic', 'core/http-helpers', 'core/runtime-version', 'settings/schema', 'settings/store', 'proxy/system-proxy', 'proxy/tunnel', 'proxy/host-profile', 'pricing/catalog', 'pricing/model-pricing', 'pricing/fx-rates',
     'storage/cache/store', 'storage/cache/json-files',
     'cli/install', 'cli/terminal', 'cli/render', 'cli/local-session', 'cli/statusline',
     'host/devtools-port-probe', 'host/theme-store', 'host/vscode-support', 'launcher/common', 'launcher/windows', 'launcher/posix', 'launcher/configure', 'launcher/ide-argv',
@@ -439,7 +439,7 @@ test('non-cache imports stay lightweight while cache consumers initialize one sh
     'quota/pools', 'quota/account-history', 'quota/reservation-math', 'quota/reservation-estimates', 'quota/reservation-observe', 'quota/reservation-tracker',
     'scanner/local-sources', 'scanner/transcript-recovery', 'scanner/trajectory-steps', 'scanner/incremental-activity', 'scanner/background-drain', 'usage/calculation',
     'accounts/credentials', 'accounts/keyring', 'accounts/vault-store', 'accounts/login', 'accounts/oauth/http', 'accounts/oauth/native-clients', 'accounts/oauth/requests', 'sessions/artifact-index', 'sessions/pages', 'sessions/storage/layout', 'sessions/storage/processes', 'sessions/storage/artifacts', 'sessions/cleanup/family', 'sessions/cleanup/artifacts', 'sessions/cleanup/transaction', 'sessions/migration/catalog', 'sessions/migration/artifacts', 'sessions/readers'];
-  const consumers = ['accounts/actions', 'bridge/cloudcode-proxy', 'bridge/window-rpc', 'bridge/context-sync', 'bridge/window-sync', 'bridge/controller', 'upstream/endpoints', 'scanner/trajectory-refresh', 'scanner/conversation-family', 'scanner/scan-conversations', 'usage/snapshots', 'usage/full', 'usage/selected', 'telemetry/agents', 'telemetry/fast-scopes', 'telemetry/service', 'telemetry/steps', 'telemetry/views', 'sessions/online-delete', 'sessions/scan', 'sessions/preview', 'sessions/migration/migrate', 'api/session-commands', 'api/accounts', 'api/router', 'api/settings', 'api/sessions', 'api/telemetry'];
+  const consumers = ['accounts/actions', 'bridge/cloudcode-proxy', 'bridge/window-rpc', 'bridge/context-sync', 'bridge/window-sync', 'bridge/controller', 'upstream/endpoints', 'scanner/trajectory-refresh', 'scanner/conversation-family', 'scanner/scan-conversations', 'usage/snapshots', 'usage/full', 'usage/selected', 'telemetry/agents', 'telemetry/fast-scopes', 'telemetry/service', 'telemetry/steps', 'telemetry/views', 'sessions/online-delete', 'sessions/scan', 'sessions/preview', 'sessions/migration/migrate', 'api/session-commands', 'api/accounts', 'api/network-proxy', 'api/router', 'api/settings', 'api/sessions', 'api/telemetry'];
   for (const name of [...lightweight, ...consumers]) {
     const configUrl = pathToFileURL(join(panel, 'backend/storage/cache/local-store.mjs')).href;
     const script = `

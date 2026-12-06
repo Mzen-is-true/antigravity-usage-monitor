@@ -2265,3 +2265,187 @@ export const BUILT_IN_STRUCTURE_PRESETS = Object.freeze({
     })
   ),
 });
+
+export const NETWORK_PROXY_MODES = Object.freeze(['off', 'system', 'manual']);
+export const DEFAULT_NETWORK_PROXY_MODE = 'system';
+export const DEFAULT_NETWORK_PROXY_BYPASS = 'localhost,127.0.0.1,::1';
+
+const NETWORK_PROXY_ALLOWED_PROTOCOLS = new Set(['http:', 'https:', 'socks5:', 'socks5h:']);
+const NETWORK_PROXY_UNSAFE_URL_RE = /[\x00-\x1f\x7f\s'"`\\;$|&<>]/;
+const NETWORK_PROXY_UNSAFE_BYPASS_RE = /[\x00-\x1f\x7f'"`\\$|&<>]/;
+const NETWORK_PROXY_REQUIRED_LOOPBACK = Object.freeze(['localhost', '127.0.0.1', '::1']);
+
+/**
+ * 归一化应用独立代理模式（`'off'` | `'system'` | `'manual'`，默认 `'system'`）。
+ *
+ * @param {unknown} val
+ * @returns {'off'|'system'|'manual'}
+ */
+export function normalizeNetworkProxyMode(val) {
+  const clean = String(val ?? '').trim().toLowerCase();
+  if (clean === 'off' || clean === 'disabled' || clean === 'none' || clean === 'false') {
+    return 'off';
+  }
+  if (clean === 'manual' || clean === 'custom') return 'manual';
+  if (clean === 'system' || clean === 'os') return 'system';
+  return DEFAULT_NETWORK_PROXY_MODE;
+}
+
+/**
+ * 将主机名规范化为 URL 主机格式（自动剥离多余方括号并为 IPv6 字面量补齐 `[...]`）。
+ *
+ * @param {unknown} rawHost
+ * @returns {string}
+ */
+export function formatNetworkProxyHost(rawHost) {
+  const clean = String(rawHost ?? '').trim().replace(/^\[|\]$/g, '');
+  if (!clean) return '';
+  return clean.includes(':') ? `[${clean}]` : clean;
+}
+
+/**
+ * 校验并规范化代理服务器 URL（仅允许 `http://`、`https://`、`socks5://`、`socks5h://`，拒绝路径、查询参数与 Shell 元字符）。
+ * 非法输入返回空字符串 `''`。
+ *
+ * @param {unknown} raw
+ * @returns {string}
+ */
+export function normalizeNetworkProxyUrl(raw) {
+  if (typeof raw !== 'string') return '';
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > 256 || NETWORK_PROXY_UNSAFE_URL_RE.test(trimmed)) return '';
+  let parsed;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return '';
+  }
+  const proto = parsed.protocol.toLowerCase();
+  if (!NETWORK_PROXY_ALLOWED_PROTOCOLS.has(proto)) return '';
+  if (!parsed.hostname) return '';
+  if (parsed.pathname && parsed.pathname !== '/') return '';
+  if (parsed.search || parsed.hash) return '';
+  if (parsed.port) {
+    const portNum = Number(parsed.port);
+    if (!Number.isInteger(portNum) || portNum < 1 || portNum > 65535) return '';
+  }
+  const auth =
+    parsed.username || parsed.password
+      ? `${parsed.username}${parsed.password ? `:${parsed.password}` : ''}@`
+      : '';
+  const host = formatNetworkProxyHost(parsed.hostname);
+  const port = parsed.port ? `:${parsed.port}` : '';
+  return `${proto}//${auth}${host}${port}`;
+}
+
+/**
+ * 判断代理地址是否为合法值（允许空字符串表示未填）。
+ *
+ * @param {unknown} raw
+ * @returns {boolean}
+ */
+export function isValidNetworkProxyUrl(raw) {
+  if (typeof raw !== 'string') return false;
+  if (!raw.trim()) return true;
+  return Boolean(normalizeNetworkProxyUrl(raw));
+}
+
+/**
+ * 脱敏展示代理 URL（隐藏可能包含的用户名密码）。
+ *
+ * @param {unknown} raw
+ * @returns {string}
+ */
+export function maskNetworkProxyUrl(raw) {
+  const normalized = normalizeNetworkProxyUrl(raw);
+  if (!normalized) return '';
+  try {
+    const parsed = new URL(normalized);
+    if (!parsed.username && !parsed.password) return normalized;
+    const host = formatNetworkProxyHost(parsed.hostname);
+    const port = parsed.port ? `:${parsed.port}` : '';
+    return `${parsed.protocol.toLowerCase()}//***@${host}${port}`;
+  } catch {
+    return normalized;
+  }
+}
+
+/**
+ * 归一化代理绕过列表（`NO_PROXY`），强制前置保留 `localhost,127.0.0.1,::1` 防止本地回环被代理劫持。
+ *
+ * @param {unknown} raw
+ * @returns {string}
+ */
+export function normalizeNetworkProxyBypass(raw) {
+  const str = typeof raw === 'string' ? raw : '';
+  if (!str || str.length > 512 || NETWORK_PROXY_UNSAFE_BYPASS_RE.test(str)) {
+    return DEFAULT_NETWORK_PROXY_BYPASS;
+  }
+  const seen = new Set();
+  const ordered = [];
+  const push = (item) => {
+    const trimmed = String(item || '').trim();
+    const clean = trimmed === '[::1]' ? '::1' : trimmed;
+    const key = clean.toLowerCase();
+    if (!clean || seen.has(key)) return;
+    seen.add(key);
+    ordered.push(clean);
+  };
+  for (const required of NETWORK_PROXY_REQUIRED_LOOPBACK) push(required);
+  for (const part of str.split(/[,;\s]+/)) push(part);
+  return ordered.join(',');
+}
+
+/**
+ * 判断代理绕过列表字符串是否不包含非法控制/注入字符。
+ *
+ * @param {unknown} raw
+ * @returns {boolean}
+ */
+export function isValidNetworkProxyBypass(raw) {
+  if (typeof raw !== 'string') return false;
+  return raw.length <= 512 && !NETWORK_PROXY_UNSAFE_BYPASS_RE.test(raw);
+}
+
+/**
+ * 归一化强制 HTTP/1.1（`GODEBUG=http2client=0`）缓解开关（默认 `false`）。
+ *
+ * @param {unknown} val
+ * @returns {boolean}
+ */
+export function normalizeNetworkProxyForceHttp1(val) {
+  return val === true;
+}
+
+/**
+ * 归一化冷启动自动重启并注入代理开关（默认 `false`）。
+ *
+ * @param {unknown} val
+ * @returns {boolean}
+ */
+export function normalizeNetworkProxyAutoRelaunch(val) {
+  return val === true;
+}
+
+/**
+ * 判断应用独立代理功能是否可用（已作为常规功能常驻开放，保留导出以维持向后兼容）。
+ *
+ * @returns {boolean}
+ */
+export function isNetworkProxyGateOpen() {
+  return true;
+}
+
+/**
+ * 判断应用独立代理当前是否处于有效启用状态（非 `'off'` 且手动模式具有有效地址）。
+ *
+ * @param {Record<string, unknown> | null | undefined} settings
+ * @returns {boolean}
+ */
+export function isNetworkProxyFeatureActive(settings) {
+  if (!settings || typeof settings !== 'object') return false;
+  const mode = normalizeNetworkProxyMode(settings.networkProxyMode);
+  if (mode === 'system') return true;
+  if (mode === 'manual') return Boolean(normalizeNetworkProxyUrl(settings.networkProxyUrl));
+  return false;
+}

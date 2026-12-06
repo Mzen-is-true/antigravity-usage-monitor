@@ -29,6 +29,18 @@
       "wave": 0,
       "loader": "vm"
     },
+    "backend/proxy/system-proxy.mjs": {
+      "wave": 1,
+      "loader": "vm"
+    },
+    "backend/proxy/tunnel.mjs": {
+      "wave": 1,
+      "loader": "vm"
+    },
+    "backend/proxy/host-profile.mjs": {
+      "wave": 1,
+      "loader": "vm"
+    },
     "backend/metrics/activity.mjs": {
       "wave": 1,
       "loader": "native"
@@ -481,6 +493,10 @@
       "wave": 12,
       "loader": "native"
     },
+    "backend/api/network-proxy.mjs": {
+      "wave": 12,
+      "loader": "vm"
+    },
     "backend/api/router.mjs": {
       "wave": 12,
       "loader": "vm"
@@ -539,10 +555,14 @@
       "storage",
       "shared"
     ],
+    "proxy": [
+      "shared"
+    ],
     "pricing": [
       "core",
       "storage",
       "settings",
+      "proxy",
       "metrics",
       "shared"
     ],
@@ -558,6 +578,7 @@
       "core",
       "storage",
       "settings",
+      "proxy",
       "sources",
       "shared"
     ],
@@ -588,6 +609,7 @@
       "core",
       "storage",
       "settings",
+      "proxy",
       "pricing",
       "upstream",
       "shared"
@@ -595,6 +617,7 @@
     "launcher": [
       "core",
       "settings",
+      "proxy",
       "host",
       "shared"
     ],
@@ -602,6 +625,7 @@
       "core",
       "storage",
       "settings",
+      "proxy",
       "host",
       "launcher",
       "cli",
@@ -648,6 +672,7 @@
       "core",
       "storage",
       "settings",
+      "proxy",
       "upstream",
       "pricing",
       "quota",
@@ -665,6 +690,7 @@
       "core",
       "storage",
       "settings",
+      "proxy",
       "pricing",
       "shared"
     ],
@@ -673,6 +699,7 @@
       "metrics",
       "storage",
       "settings",
+      "proxy",
       "pricing",
       "sources",
       "upstream",
@@ -695,6 +722,7 @@
       "metrics",
       "storage",
       "settings",
+      "proxy",
       "pricing",
       "sources",
       "upstream",
@@ -719,6 +747,7 @@
       "metrics",
       "storage",
       "settings",
+      "proxy",
       "pricing",
       "sources",
       "upstream",
@@ -757,6 +786,9 @@
     "backend/core/runtime-version.mjs",
     "backend/settings/schema.mjs",
     "backend/core/http-helpers.mjs",
+    "backend/proxy/system-proxy.mjs",
+    "backend/proxy/tunnel.mjs",
+    "backend/proxy/host-profile.mjs",
     "backend/storage/sqlite/client.mjs",
     "backend/storage/ledger/codec.mjs",
     "backend/storage/cache/json-files.mjs",
@@ -842,6 +874,7 @@
     "backend/api/telemetry.mjs",
     "backend/api/accounts.mjs",
     "backend/api/settings.mjs",
+    "backend/api/network-proxy.mjs",
     "backend/api/sessions.mjs",
     "backend/api/router.mjs",
     "main.mjs",
@@ -1015,6 +1048,26 @@
     {
       "file": "backend/bridge/transports.mjs",
       "specifier": "node:crypto"
+    },
+    {
+      "file": "backend/proxy/system-proxy.mjs",
+      "specifier": "node:child_process"
+    },
+    {
+      "file": "backend/proxy/tunnel.mjs",
+      "specifier": "node:http"
+    },
+    {
+      "file": "backend/proxy/tunnel.mjs",
+      "specifier": "node:https"
+    },
+    {
+      "file": "backend/proxy/tunnel.mjs",
+      "specifier": "node:net"
+    },
+    {
+      "file": "backend/proxy/tunnel.mjs",
+      "specifier": "node:tls"
     }
   ],
   "resources": [

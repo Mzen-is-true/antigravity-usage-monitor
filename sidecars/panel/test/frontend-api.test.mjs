@@ -5,7 +5,7 @@ import { saveSettingsPatch, resetAllSettings } from '../src/store/settingsAction
 import { telemetryStore } from '../src/store/telemetryState.js';
 import { captureEndpointContext, resetTelemetryForEndpointSwitch, stopAsyncTelemetryLoop, fetchTelemetry, prefetchConsumptionPresets, selectConsumptionTimeRange } from '../src/store/telemetryActions.js';
 import { recordConsumptionSliceToCache, recordConversationViewToCache, getConsumptionRangeCacheEntry, getConversationViewCacheEntry } from '../src/store/telemetryCache.js';
-import { callSidecarApi, deliverCdpBridgeResponses } from '../src/core/httpClient.js';
+import { callSidecarApi, canSafelyReloadSidecarWindow, deliverCdpBridgeResponses } from '../src/core/httpClient.js';
 import { requestSessionMigration } from '../src/api/sessionApi.js';
 import { submitAccountAction } from '../src/api/accountApi.js';
 import { WINDOW_BRIDGE_KEY } from '../shared/window-bridge-protocol.mjs';
@@ -649,4 +649,65 @@ test('frontend:R15: CDP terminal errors retain the HTTP network error alongside 
   bridge.rpcPending.get(request.id).reject(last);
   bridge.rpcPending.delete(request.id);
   await rejected;
+});
+
+test('frontend:SafeContentFrame: skips location.reload in blob or host-injected frames and reloads standard http pages', async (t) => {
+  restoreTelemetry(t);
+  let reloads = 0;
+  const makeLocation = (overrides = {}) => ({
+    protocol: 'http:',
+    href: 'http://127.0.0.1:29230/?token=test',
+    search: '?token=test',
+    reload: () => { reloads += 1; },
+    ...overrides,
+  });
+
+  // 1. SafeContentFrame blob: document with host-injected sidecar config
+  installWindow(t, {
+    sidecar: { fetch: async () => response({ ok: true }) },
+    __ANTIGRAVITY_SIDECAR_CONFIG__: { token: 'host-token' },
+    location: makeLocation({ protocol: 'blob:', href: 'blob:http://localhost:29230/uuid-1', search: '' }),
+  });
+  assert.equal(canSafelyReloadSidecarWindow(), false);
+
+  // 2. Host-injected config with empty query string even under http:
+  globalThis.window.location = makeLocation({ protocol: 'http:', href: 'http://localhost:29230/', search: '' });
+  assert.equal(canSafelyReloadSidecarWindow(), false);
+
+  // 3. about:srcdoc / data: / blob: href fallback
+  globalThis.window.__ANTIGRAVITY_SIDECAR_CONFIG__ = undefined;
+  globalThis.window.location = makeLocation({ protocol: '', href: 'blob:https://example.invalid/abc', search: '' });
+  assert.equal(canSafelyReloadSidecarWindow(), false);
+  globalThis.window.location = makeLocation({ protocol: 'about:', href: 'about:srcdoc', search: '' });
+  assert.equal(canSafelyReloadSidecarWindow(), false);
+
+  // 4. Overlay mode never reloads host window
+  globalThis.window = {
+    [WINDOW_BRIDGE_KEY]: { port: 12345, token: 'bridge-token' },
+    location: makeLocation(),
+  };
+  assert.equal(canSafelyReloadSidecarWindow(), false);
+
+  // 5. fetchTelemetry skips reload inside SafeContentFrame when uiBundleVersion changes, then commits state
+  let bundleVer = 1001;
+  let nextEmail = 'first@example.test';
+  globalThis.window = {
+    sidecar: { fetch: async () => response({ uiBundleVersion: bundleVer, account: { email: nextEmail }, settings: {} }) },
+    __ANTIGRAVITY_SIDECAR_CONFIG__: { token: 'host-token' },
+    location: makeLocation({ protocol: 'blob:', href: 'blob:http://localhost:29230/uuid-2', search: '' }),
+  };
+  await fetchTelemetry();
+  bundleVer = 1002;
+  nextEmail = 'second@example.test';
+  await fetchTelemetry();
+  assert.equal(reloads, 0);
+  assert.equal(telemetryStore.getState().telemetry.account.email, 'second@example.test');
+
+  // 6. Standard http: page with token query still reloads on uiBundleVersion change
+  globalThis.window.__ANTIGRAVITY_SIDECAR_CONFIG__ = undefined;
+  globalThis.window.location = makeLocation();
+  assert.equal(canSafelyReloadSidecarWindow(), true);
+  bundleVer = 1003;
+  await fetchTelemetry();
+  assert.equal(reloads, 1);
 });

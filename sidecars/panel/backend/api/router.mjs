@@ -27,6 +27,11 @@ import {
   executeSettingsAction,
 } from './settings.mjs';
 import {
+  executeNetworkProxyGetAction,
+  executeNetworkProxyPostAction,
+  maybeAutoRelaunchNetworkProxy,
+} from './network-proxy.mjs';
+import {
   executeSessionMigrationCatalogAction,
   executeSessionMigrationMigrateAction,
   executeSessionsCleanupPreviewAction,
@@ -170,6 +175,15 @@ export async function dispatchBridgeApiRequest(pathname, method, data, opts = un
           opts
         );
       }
+      if (isPlainObject(data) && typeof data.__networkProxyAction === 'string') {
+        if (data.__networkProxyAction === 'get') {
+          return executeNetworkProxyGetAction(data.payload || data, opts);
+        }
+        return executeNetworkProxyPostAction(
+          { ...(isPlainObject(data.payload) ? data.payload : {}), action: data.__networkProxyAction },
+          opts
+        );
+      }
       if (isPlainObject(data) && data.__fxAction === 'sync') {
         return executeFxSyncAction(opts);
       }
@@ -218,6 +232,10 @@ export async function dispatchBridgeApiRequest(pathname, method, data, opts = un
       return executeHostI18nGetAction(opts);
     case 'host_i18n_action':
       return executeHostI18nPostAction(data, opts);
+    case 'network_proxy_get':
+      return executeNetworkProxyGetAction(data, opts);
+    case 'network_proxy_action':
+      return executeNetworkProxyPostAction(data, opts);
     case 'sessions_list_page':
       return executeSessionsListAction({ ...data, stream: true }, opts);
     case 'sessions_list':
@@ -242,13 +260,23 @@ export async function dispatchBridgeApiRequest(pathname, method, data, opts = un
 /**
  * 启动进程级双栖窗口桥接器（兼容 Sidecar 环境与独立后台守护进程环境）。
  *
- * @param {{ allowDynamicLs?: boolean, onRestart?: () => void }} [options]
+ * @param {{ allowDynamicLs?: boolean, onRestart?: () => void, isInitialBoot?: boolean }} [options]
  */
-export function bootWindowBridgeRuntime({ allowDynamicLs = false, onRestart = null } = {}) {
+export function bootWindowBridgeRuntime({
+  allowDynamicLs = false,
+  onRestart = null,
+  isInitialBoot = false,
+} = {}) {
   if (lsRuntimeEndpoint.addr === 'test.invalid') return null;
   if (!allowDynamicLs && !lsRuntimeEndpoint.addr) return null;
 
   const bootSettings = loadSettings();
+  if (isInitialBoot && lsRuntimeEndpoint.addr) {
+    void maybeAutoRelaunchNetworkProxy({
+      settings: bootSettings,
+      isInitialBoot: true,
+    }).catch(() => {});
+  }
   ensureCliStatusLineConfigured({ enabled: bootSettings.enableCliStatusLine !== false });
   if (allowDynamicLs && isAccountSwitchFeatureActive(bootSettings)) {
     setTimeout(() => {

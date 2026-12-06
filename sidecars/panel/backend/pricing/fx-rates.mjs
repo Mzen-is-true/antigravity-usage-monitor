@@ -18,6 +18,9 @@ import {
   lsRuntimeEndpoint,
 } from '../core/environment.mjs';
 import { loadJson, saveJson } from '../storage/cache/json-files.mjs';
+import { loadSettings } from '../settings/store.mjs';
+import { resolveEffectivePluginProxyUrl } from '../proxy/system-proxy.mjs';
+import { fetchHttpsViaExplicitProxy } from '../proxy/tunnel.mjs';
 
 export const FRANKFURTER_USD_URL = 'https://api.frankfurter.dev/v1/latest?base=USD';
 export const ER_API_USD_URL = 'https://open.er-api.com/v6/latest/USD';
@@ -71,13 +74,54 @@ function assertAllowedFxUrl(rawUrl) {
   return parsed.toString();
 }
 
-async function fetchJsonWithTimeout(url, fetchImpl = globalThis.fetch, timeoutMs = FX_FETCH_TIMEOUT_MS) {
+async function fetchJsonWithTimeout(
+  url,
+  fetchImpl = globalThis.fetch,
+  timeoutMs = FX_FETCH_TIMEOUT_MS,
+  { useProxy = false } = {}
+) {
+  const safeUrl = assertAllowedFxUrl(url);
+  const deadlineMs = Date.now() + timeoutMs;
+  if (useProxy) {
+    const settings = loadSettings();
+    const isExplicitManualProxy =
+      settings?.developerModeEnabled === true && settings?.networkProxyMode === 'manual';
+    let proxyUrl = '';
+    try {
+      const host = new URL(safeUrl).hostname;
+      proxyUrl = await resolveEffectivePluginProxyUrl(host, { settings }).catch(() => '');
+    } catch {
+      proxyUrl = '';
+    }
+    if (proxyUrl) {
+      try {
+        const proxiedRes = await fetchHttpsViaExplicitProxy(safeUrl, {
+          proxyUrl,
+          headers: { Accept: 'application/json' },
+          timeoutMs,
+          validateUrl: (u) => assertAllowedFxUrl(u.href),
+        });
+        if (!proxiedRes?.ok) {
+          throw new Error(`HTTP ${proxiedRes?.status || 'ERR'}`);
+        }
+        return await proxiedRes.json();
+      } catch (proxyErr) {
+        if (isExplicitManualProxy || typeof fetchImpl !== 'function') {
+          throw proxyErr;
+        }
+        const remainingMs = deadlineMs - Date.now();
+        if (remainingMs < 500) {
+          throw proxyErr;
+        }
+      }
+    }
+  }
   if (typeof fetchImpl !== 'function') {
     throw new Error('Global fetch is unavailable');
   }
-  const safeUrl = assertAllowedFxUrl(url);
+  const remainingTimeoutMs = Math.max(500, deadlineMs - Date.now());
   const controller = typeof AbortController === 'function' ? new AbortController() : null;
-  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+  const timer = controller ? setTimeout(() => controller.abort(), remainingTimeoutMs) : null;
   timer?.unref?.();
   try {
     const res = await fetchImpl(safeUrl, {
@@ -213,6 +257,7 @@ export function createFxRatesManager({
     }
 
     const activeFetch = fetchImpl || globalThis.fetch;
+    const allowProxyTransport = !fetchImpl && !isTestEnvFn();
     state.inFlight = (async () => {
       state.isSyncing = true;
       state.lastAttemptMs = nowFn();
@@ -222,7 +267,9 @@ export function createFxRatesManager({
       let fallbackErr = null;
 
       try {
-        const json = await fetchJsonWithTimeout(primaryUrl, activeFetch);
+        const json = await fetchJsonWithTimeout(primaryUrl, activeFetch, FX_FETCH_TIMEOUT_MS, {
+          useProxy: allowProxyTransport,
+        });
         primaryRes = parseFrankfurterResponse(json);
       } catch (err) {
         primaryErr = err;
@@ -234,7 +281,9 @@ export function createFxRatesManager({
 
       if (!primaryRes || missingTracked) {
         try {
-          const json = await fetchJsonWithTimeout(fallbackUrl, activeFetch);
+          const json = await fetchJsonWithTimeout(fallbackUrl, activeFetch, FX_FETCH_TIMEOUT_MS, {
+            useProxy: allowProxyTransport,
+          });
           fallbackRes = parseErApiResponse(json);
         } catch (err) {
           fallbackErr = err;

@@ -7,7 +7,7 @@
  * without ever exiting the parent `SidecarApp` process or losing its host-assigned HTTP port.
  */
 
-import { parentPort } from 'node:worker_threads';
+import { parentPort, workerData } from 'node:worker_threads';
 import {
   bootBundleVersion,
 } from '../api/telemetry.mjs';
@@ -37,6 +37,7 @@ function requestWorkerReload() {
 const bridgeController = bootWindowBridgeRuntime({
   allowDynamicLs: true,
   onRestart: requestWorkerReload,
+  isInitialBoot: workerData?.isInitialBoot === true,
 });
 
 const driftWatchTimer = setInterval(() => {

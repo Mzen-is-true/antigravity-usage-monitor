@@ -61,6 +61,7 @@ test('pack-release-zip ships only runtime-essential files, excludes dev bloat, a
     'sidecars/panel/backend/updater/plugin-updater.mjs',
     'sidecars/panel/backend/api/accounts.mjs',
     'sidecars/panel/backend/api/local-files.mjs',
+    'sidecars/panel/backend/api/network-proxy.mjs',
     'sidecars/panel/backend/api/router.mjs',
     'sidecars/panel/backend/api/sessions.mjs',
     'sidecars/panel/backend/api/settings.mjs',
@@ -70,6 +71,9 @@ test('pack-release-zip ships only runtime-essential files, excludes dev bloat, a
     'sidecars/panel/backend/core/runtime-version.mjs',
     'sidecars/panel/backend/settings/schema.mjs',
     'sidecars/panel/backend/settings/store.mjs',
+    'sidecars/panel/backend/proxy/system-proxy.mjs',
+    'sidecars/panel/backend/proxy/tunnel.mjs',
+    'sidecars/panel/backend/proxy/host-profile.mjs',
     'sidecars/panel/backend/sidecar-worker.mjs',
     'sidecars/panel/backend/runtime/sidecar-worker.mjs',
     'sidecars/panel/backend/runtime/standalone-server.mjs',
@@ -228,10 +232,10 @@ test('pack-release-zip ships only runtime-essential files, excludes dev bloat, a
   assert.ok(existsSync(zipPath));
   assert.ok(summary.zipBytes > 100 * 1024, 'ZIP should contain compiled assets and backend');
   assert.ok(
-    summary.zipBytes < 1560 * 1024,
-    `Runtime-only ZIP should stay compact (<1560 KiB), got ${(summary.zipBytes / 1024).toFixed(1)} KiB`
+    summary.zipBytes < 1600 * 1024,
+    `Runtime-only ZIP should stay compact (<1600 KiB), got ${(summary.zipBytes / 1024).toFixed(1)} KiB`
   );
-  assert.ok(summary.zipBytes - 1_365_255 <= 170 * 1024, `ZIP growth exceeds the b88e3e0 baseline budget: ${summary.zipBytes} B`);
+  assert.ok(summary.zipBytes - 1_365_255 <= 230 * 1024, `ZIP growth exceeds the b88e3e0 baseline budget: ${summary.zipBytes} B`);
 
   // Extract via OS-native expander (same path used by plugin-updater.mjs, where extractDir already exists)
   mkdirSync(extractDir, { recursive: true });

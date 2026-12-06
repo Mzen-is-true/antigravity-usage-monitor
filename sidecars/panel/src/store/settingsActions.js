@@ -25,6 +25,10 @@ import {
   normalizeHoverModules,
   normalizeHoverSyncOverviewMetrics,
   normalizeModelDisplayMode,
+  normalizeNetworkProxyBypass,
+  normalizeNetworkProxyForceHttp1,
+  normalizeNetworkProxyMode,
+  normalizeNetworkProxyUrl,
   normalizeOverviewMetricRows,
   normalizeOverviewMetricSizes,
   normalizeOverviewMetricStyle,
@@ -79,6 +83,10 @@ const TELEMETRY_RECOMPUTE_SETTING_KEYS = new Set([
   'showStepSafetyReview',
   'developerModeEnabled',
   'riskyFeaturesEnabled',
+  'networkProxyMode',
+  'networkProxyUrl',
+  'networkProxyBypass',
+  'networkProxyForceHttp1',
   'contextWindowRiskAccepted',
   'contextWindowMainEnabled',
   'contextWindowSwarmEnabled',
@@ -184,6 +192,20 @@ export async function saveSettingsPatch(patch) {
       safePatch.contextWindowRiskAccepted = false;
       safePatch.contextWindowSwarmEnabled = false;
     }
+  }
+  if (Object.prototype.hasOwnProperty.call(safePatch, 'networkProxyMode')) {
+    safePatch.networkProxyMode = normalizeNetworkProxyMode(safePatch.networkProxyMode);
+  }
+  if (Object.prototype.hasOwnProperty.call(safePatch, 'networkProxyUrl')) {
+    safePatch.networkProxyUrl = normalizeNetworkProxyUrl(safePatch.networkProxyUrl);
+  }
+  if (Object.prototype.hasOwnProperty.call(safePatch, 'networkProxyBypass')) {
+    safePatch.networkProxyBypass = normalizeNetworkProxyBypass(safePatch.networkProxyBypass);
+  }
+  if (Object.prototype.hasOwnProperty.call(safePatch, 'networkProxyForceHttp1')) {
+    safePatch.networkProxyForceHttp1 = normalizeNetworkProxyForceHttp1(
+      safePatch.networkProxyForceHttp1
+    );
   }
   if (Object.prototype.hasOwnProperty.call(safePatch, 'riskyFeaturesEnabled')) {
     const effectiveDevMode = Object.prototype.hasOwnProperty.call(safePatch, 'developerModeEnabled')
@@ -452,7 +474,7 @@ export async function saveSettingsPatch(patch) {
     invalidateTelemetryPoll();
     void fetchTelemetry({ force: false });
   }
-  return res;
+  return serverSettings || safePatch;
 }
 
 export async function saveModelContextWindow(modelId, option) {

@@ -2,7 +2,10 @@
  * @fileoverview Maintenance operations and their telemetry refreshes.
  */
 
-import { assertRequestContext, isWindowOverlayMode } from '../core/httpClient.js';
+import {
+  assertRequestContext,
+  canSafelyReloadSidecarWindow,
+} from '../core/httpClient.js';
 import { getSettingsRevision, reconcileIncomingTelemetrySettings } from './settingsTransactions.js';
 import {
   postCacheRebuild,
@@ -116,11 +119,7 @@ export async function triggerPluginUpdate() {
   assertRequestContext(context);
   if (res?.ok && res?.restarting) {
     await new Promise((r) => setTimeout(r, 1100));
-    if (
-      !isWindowOverlayMode() &&
-      typeof window !== 'undefined' &&
-      typeof window.location?.reload === 'function'
-    ) {
+    if (canSafelyReloadSidecarWindow()) {
       window.location.reload();
       return res;
     }

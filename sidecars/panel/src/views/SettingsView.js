@@ -219,7 +219,8 @@ export const SettingsView = defineComponent({
             telemetry?.windowBridge,
             telemetry?.hostPlatform,
             telemetry?.cloudCodeProxy,
-            telemetry?.cacheRebuild
+            telemetry?.cacheRebuild,
+            telemetry?.networkProxy
           );
         }
       } else if (settingsSubTab !== 'account') {
@@ -252,6 +253,7 @@ export const SettingsView = defineComponent({
         account: st.telemetry?.account,
         quotas: st.telemetry?.quotas,
         cacheRebuild: st.telemetry?.cacheRebuild,
+        networkProxy: st.telemetry?.networkProxy,
       }),
       syncActiveTab
     );

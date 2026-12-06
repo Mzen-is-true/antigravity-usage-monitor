@@ -2588,8 +2588,10 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
     assert.equal(otherPane.hasAttribute('hidden'), false);
     assert.equal(thirdNavBar.hasAttribute('hidden'), true, '3rd-level menu hidden when switching to Other tab');
     const otherSelects = otherPane.querySelectorAll('.custom-select');
-    assert.equal(otherSelects.length, 3);
+    assert.equal(otherSelects.length, 4);
     const modelFormatSelectEl = otherSelects[0];
+    assert.ok(otherSelects[1].classList.contains('proxy-protocol-select'));
+    assert.equal(otherPane.querySelector('.settings-proxy-panel').hasAttribute('hidden'), false);
 
     // Toggle stepModelSelect: short -> upstream -> upstream_compact
     assert.ok(modelFormatSelectEl.querySelector('.select-label').textContent.includes('精简代号'));
@@ -2606,7 +2608,7 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
     assert.equal(mockSettings.showUpstreamModel, true);
     assert.ok(modelFormatSelectEl.querySelector('.select-label').textContent.includes('去前缀原始 ID'));
 
-    const [contextModel, contextWindow] = otherSelects.slice(1);
+    const [contextModel, contextWindow] = otherSelects.slice(2);
     const selectOption = (select, index) => {
       select.querySelector('.select-trigger').dispatchEvent({ type: 'click', stopPropagation() {} });
       if (select.querySelector('.select-trigger').hasAttribute('disabled')) {
@@ -6555,17 +6557,23 @@ test('Issue #26: Antigravity Desktop 2.33.0+ automatic shortcut/launcher provisi
       'Built-in Administrator without token filtering prefers Shell.Application over WMI'
     );
 
+    let blockedPs1Path = '';
     const blockedRelaunchRes = await triggerDesktopHostRelaunch({
       env: { ...simEnv, TEMP: simTmp },
       platform: 'win32',
       homeDir,
       stalePortFiles: [stalePortFile],
       allowInTest: true,
-      execFileFn: async () => '{"ok":false,"error":"relaunch_script_blocked"}',
+      execFileFn: async (_file, _args, opts) => {
+        blockedPs1Path = opts?.env?.AGY_RELAUNCH_PS1 || '';
+        return '{"ok":false,"error":"relaunch_script_blocked"}';
+      },
     });
     assert.equal(blockedRelaunchRes.ok, false, 'Propagates dispatcher failure instead of silent success');
     assert.equal(blockedRelaunchRes.status, 500);
-    assert.equal(fs.existsSync(capturedRelaunchEnv.AGY_RELAUNCH_PS1), false, 'Cleans up orphaned temp .ps1 on dispatch failure');
+    assert.ok(blockedPs1Path, 'Captures unique temp .ps1 path for blocked dispatch');
+    assert.notEqual(blockedPs1Path, capturedRelaunchEnv.AGY_RELAUNCH_PS1, 'Each relaunch writes a unique temp .ps1');
+    assert.equal(fs.existsSync(blockedPs1Path), false, 'Cleans up orphaned temp .ps1 on dispatch failure');
 
     // Verify dynamic running-process path discovery when installed on custom non-default drive (e.g. D:\Apps\Antigravity)
     const customDriveRes = await triggerDesktopHostRelaunch({

@@ -50,6 +50,31 @@ export function isWindowOverlayMode() {
 }
 
 /**
+ * 判断当前侧栏文档是否允许安全调用 `window.location.reload()`。
+ *
+ * Antigravity 2.38+ 的 `SafeContentFrame` 在 `blob:` / `about:` 文档中承载侧栏并通过宿主注入
+ * `window.__ANTIGRAVITY_SIDECAR_CONFIG__`（`window.location.search` 为空）。此类上下文内调用
+ * `location.reload()` 会导航到已吊销的 `blob:` URL 或丢失认证令牌导致侧栏永久白屏。
+ *
+ * @returns {boolean}
+ */
+export function canSafelyReloadSidecarWindow() {
+  if (isWindowOverlayMode() || typeof window === 'undefined') return false;
+  if (typeof window.location?.reload !== 'function') return false;
+  const proto = String(window.location?.protocol || '').trim().toLowerCase();
+  if (proto && proto !== 'http:' && proto !== 'https:') return false;
+  const href = String(window.location?.href || '').trim();
+  if (/^(blob|about|data|file):/i.test(href)) return false;
+  const hasHostInjectedConfig =
+    typeof window.__ANTIGRAVITY_SIDECAR_CONFIG__ === 'object' &&
+    window.__ANTIGRAVITY_SIDECAR_CONFIG__ !== null;
+  if (hasHostInjectedConfig && !String(window.location?.search || '').trim()) {
+    return false;
+  }
+  return true;
+}
+
+/**
  * 接收 Sidecar 通过 CDP `Runtime.evaluate` 批量投递的 RPC 响应，完成因 CSP/代理解除 HTTP 直连时的兜底请求。
  *
  * @param {Array<{ id: string, ok: boolean, status?: number, data?: any, error?: string }>} responses

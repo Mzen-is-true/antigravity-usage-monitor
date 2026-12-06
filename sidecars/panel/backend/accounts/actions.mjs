@@ -33,6 +33,10 @@ import { homedir } from 'node:os';
 import { isAccountPlatformSupported } from './keyring.mjs';
 import { isAllowedOAuthClientId, loadNativeOAuthClients } from './oauth/native-clients.mjs';
 import { join } from 'node:path';
+import { lsRuntimeEndpoint } from '../core/environment.mjs';
+import { loadSettings } from '../settings/store.mjs';
+import { NETWORK_PROXY_MANAGED_ENV_KEY } from '../proxy/system-proxy.mjs';
+import { resolveHostLaunchProxyProfileForSettings } from '../proxy/host-profile.mjs';
 import { recordAccountQuotaSnapshot, removeAccountQuotaHistory } from '../quota/account-history.mjs';
 import { resolveGoogleCredential, retrieveCredentialQuota } from './oauth/requests.mjs';
 import { spawn } from 'node:child_process';
@@ -827,12 +831,25 @@ export async function handleAccountCredentialAction(
       fallbackEmail: email,
       maxBytes: platform === 'darwin' ? 1900 : 2560,
     });
+    let switchProxyProfile = null;
+    if (lsRuntimeEndpoint.addr !== 'test.invalid' || !store) {
+      const savedSettings = loadSettings();
+      const { profile: candidateProfile } = await resolveHostLaunchProxyProfileForSettings(
+        savedSettings,
+        { platform, forceRefresh: true }
+      );
+      const hadManagedInEnv = Boolean(String(process.env?.[NETWORK_PROXY_MANAGED_ENV_KEY] || '').trim());
+      if (candidateProfile.active || hadManagedInEnv) {
+        switchProxyProfile = candidateProfile;
+      }
+    }
     const updated = await runStore({
       action: 'scheduleSwitch',
       email,
       credential: hostSwitchCredential,
       vaultCredential: sealedCurrent.stored,
       expectedCredential: saved.credential,
+      ...(switchProxyProfile ? { proxyProfile: switchProxyProfile } : {}),
       ...(sealedCurrent.vaultUnlocked
         ? { vaultUnlocked: true, expectedSecuritySalt: sealedCurrent.expectedSecuritySalt }
         : {}),

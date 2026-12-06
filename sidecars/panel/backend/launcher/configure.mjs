@@ -21,6 +21,13 @@ import {
 import { configureWindowsLaunchEntries, relaunchWindowsHost } from './windows.mjs';
 import { configureLinuxLaunchEntries, relaunchPosixHost } from './posix.mjs';
 import { classifyDevToolsPortProduct } from '../host/devtools-port-probe.mjs';
+import { lsRuntimeEndpoint } from '../core/environment.mjs';
+import { loadSettings } from '../settings/store.mjs';
+import { NETWORK_PROXY_MANAGED_ENV_KEY } from '../proxy/system-proxy.mjs';
+import {
+  applyOrClearManagedProxyEnv,
+  resolveHostLaunchProxyProfileForSettings,
+} from '../proxy/host-profile.mjs';
 
 /**
  * 自动同步当前系统下用户空间启动入口（Windows `.lnk` / `HKCU:Run` / `HKCU:Classes`、Linux `.desktop`）中的 `--remote-debugging-port=0`。
@@ -113,6 +120,8 @@ export async function triggerDesktopHostRelaunch({
   preferredProduct = 'auto',
   stalePortFiles = [],
   readOnlyShortcutPaths = [],
+  proxyProfile = undefined,
+  includeDebugPort = true,
   execFileFn = null,
   spawnFn = null,
   existsFn = existsSync,
@@ -196,7 +205,26 @@ export async function triggerDesktopHostRelaunch({
     };
   }
 
+  let resolvedProxyProfile = proxyProfile;
+  if (resolvedProxyProfile === undefined) {
+    const savedSettings =
+      lsRuntimeEndpoint.addr === 'test.invalid' ? { networkProxyMode: 'off' } : loadSettings();
+    const resolved = await resolveHostLaunchProxyProfileForSettings(savedSettings, {
+      platform,
+      env,
+      forceRefresh: true,
+    });
+    resolvedProxyProfile = resolved.profile;
+  }
+
+  const hadManagedProxyInEnv = Boolean(String(env?.[NETWORK_PROXY_MANAGED_ENV_KEY] || '').trim());
   const cleanEnv = buildSanitizedDesktopRelaunchEnv(env);
+  if (!resolvedProxyProfile?.active) {
+    applyOrClearManagedProxyEnv(cleanEnv, resolvedProxyProfile, {
+      hadManagedInEnv: hadManagedProxyInEnv,
+    });
+  }
+
   const targetKind = hostInfo.kind === 'ide' ? 'ide' : 'desktop';
   const cleanStaleFiles = (Array.isArray(stalePortFiles) ? stalePortFiles : [])
     .map((p) => String(p || '').trim())
@@ -219,8 +247,14 @@ export async function triggerDesktopHostRelaunch({
       writeFileFn,
       cleanEnv,
       platform,
+      resolvedProxyProfile,
+      hadManagedProxyInEnv,
+      includeDebugPort,
     });
   }
 
-  return relaunchPosixHost(spawnFn, platform, hostInfo, targetKind, cleanStaleFiles, cleanEnv);
+  return relaunchPosixHost(spawnFn, platform, hostInfo, targetKind, cleanStaleFiles, cleanEnv, {
+    resolvedProxyProfile,
+    includeDebugPort,
+  });
 }

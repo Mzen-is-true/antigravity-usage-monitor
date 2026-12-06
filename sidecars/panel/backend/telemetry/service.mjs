@@ -10,6 +10,7 @@
  */
 
 import { CLI_STATUS_SNAPSHOT_FILE, lsRuntimeEndpoint } from '../core/environment.mjs';
+import { normalizeNetworkProxyMode } from '../../shared/settings-normalization.mjs';
 import { LOCAL_ENDPOINT_ID } from '../../shared/window-bridge-protocol.mjs';
 import {
   SM_DAY_MS,
@@ -67,6 +68,8 @@ import {
 import { getContextWindowGroups, getContextWindowModels } from '../settings/schema.mjs';
 import { getDefaultCloudCodeProxyStatus } from '../bridge/cloudcode-proxy.mjs';
 import { getDefaultWindowBridgeStatus } from '../bridge/controller.mjs';
+import { getCachedOsSystemProxyUrl } from '../proxy/system-proxy.mjs';
+import { inspectNetworkProxyRuntime } from '../proxy/host-profile.mjs';
 import { getEffectiveHostTheme } from '../host/theme-store.mjs';
 import { getEndpointCacheStore } from '../upstream/endpoints.mjs';
 import { getFxStatus } from '../pricing/fx-rates.mjs';
@@ -598,6 +601,15 @@ export async function buildTelemetryPayloadInternal(
     windowBridge: getDefaultWindowBridgeStatus(),
     hostTheme: getEffectiveHostTheme(),
     cloudCodeProxy: getDefaultCloudCodeProxyStatus(),
+    networkProxy: inspectNetworkProxyRuntime(settings, {
+      systemProxyUrl: getCachedOsSystemProxyUrl(process.platform, {
+        triggerRefresh:
+          normalizeNetworkProxyMode(settings?.networkProxyMode) === 'system' &&
+          !(isRemote && !endpoint.isLocalVsCode) &&
+          lsRuntimeEndpoint.addr !== 'test.invalid',
+      }),
+      isRemote: isRemote && !endpoint.isLocalVsCode,
+    }),
     cliStatusLine: getCliStatusLineRuntimeStatus(),
     ...(hasSafetyMonitorData
       ? {

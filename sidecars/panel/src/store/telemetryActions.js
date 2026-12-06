@@ -2,7 +2,12 @@
  * @fileoverview Telemetry requests, endpoint generations and selection coordination.
  */
 
-import { abortSidecarApiKey, getWindowBridgeConfig, isWindowOverlayMode } from '../core/httpClient.js';
+import {
+  abortSidecarApiKey,
+  canSafelyReloadSidecarWindow,
+  getWindowBridgeConfig,
+  isWindowOverlayMode,
+} from '../core/httpClient.js';
 import { LOCAL_ENDPOINT_ID, WINDOW_BRIDGE_ENDPOINT_KEY } from '../../shared/window-bridge-protocol.mjs';
 import { queryTelemetry } from '../api/telemetryApi.js';
 import { telemetryStore } from './telemetryState.js';
@@ -276,11 +281,7 @@ async function requestTelemetry(params, force) {
 
     if (payload?.uiBundleVersion) {
       if (activeBundleVersion && activeBundleVersion !== payload.uiBundleVersion) {
-        if (
-          !isWindowOverlayMode() &&
-          typeof window !== 'undefined' &&
-          typeof window.location?.reload === 'function'
-        ) {
+        if (canSafelyReloadSidecarWindow()) {
           window.location.reload();
           return payload;
         }

@@ -45,6 +45,8 @@ import { ensureIdeRemoteDebuggingArgv } from '../launcher/ide-argv.mjs';
 import { handleHostI18nGetRequest, handleHostI18nPostAction } from '../host-i18n/service.mjs';
 import { isPlainObject } from '../core/http-helpers.mjs';
 import { loadSettings } from '../settings/store.mjs';
+import { invalidateDefaultCloudCodeProxyUpstreamCache } from '../bridge/cloudcode-proxy.mjs';
+import { clearOsSystemProxyCache } from '../proxy/system-proxy.mjs';
 import { resolveDevToolsPortCandidates } from '../bridge/targets.mjs';
 import { saveJson } from '../storage/cache/json-files.mjs';
 
@@ -180,6 +182,12 @@ export function executeSettingsAction(data) {
   const bridgeAuxChanged =
     (updated.autoConfigureLaunch !== false) !== (current.autoConfigureLaunch !== false) ||
     (updated.enableRemoteSshTelemetry !== false) !== (current.enableRemoteSshTelemetry !== false);
+  const networkProxyChanged =
+    String(updated.networkProxyMode || 'system') !== String(current.networkProxyMode || 'system') ||
+    String(updated.networkProxyUrl || '') !== String(current.networkProxyUrl || '') ||
+    String(updated.networkProxyBypass || '') !== String(current.networkProxyBypass || '') ||
+    Boolean(updated.networkProxyForceHttp1) !== Boolean(current.networkProxyForceHttp1) ||
+    Boolean(updated.networkProxyAutoRelaunch) !== Boolean(current.networkProxyAutoRelaunch);
   const affectsBackendTelemetry =
     updated.weeklyLimitMode !== current.weeklyLimitMode ||
     updated.weeklyTokenBudget !== current.weeklyTokenBudget ||
@@ -190,8 +198,12 @@ export function executeSettingsAction(data) {
     updated.vsCodeMountMode !== prevVsCodeMountMode ||
     bridgeAuxChanged ||
     riskyGateChanged ||
-    contextWindowScopeChanged;
+    contextWindowScopeChanged ||
+    networkProxyChanged;
   inFlightRequests.clear();
+  if (networkProxyChanged || riskyGateChanged) {
+    invalidateDefaultCloudCodeProxyUpstreamCache();
+  }
   if (affectsBackendTelemetry) {
     clearTelemetryBuilderMemo();
   }
@@ -320,6 +332,8 @@ export function executeResetSettingsAction() {
     };
   }
   inFlightRequests.clear();
+  invalidateDefaultCloudCodeProxyUpstreamCache();
+  clearOsSystemProxyCache();
   clearTelemetryBuilderMemo();
   const prevMountMode = normalizeWindowMountMode(
     current.windowMountMode,

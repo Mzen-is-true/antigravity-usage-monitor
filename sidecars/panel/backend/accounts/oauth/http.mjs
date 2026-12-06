@@ -1,10 +1,12 @@
-/** @fileoverview Google account requests using the panel's system proxy transport. */
+/** @fileoverview Google account requests using the panel's unified proxy transport. */
 
 import * as http from 'node:http';
 import * as https from 'node:https';
 import * as net from 'node:net';
 import * as tls from 'node:tls';
-import { detectSystemHttpsProxy, openCcProxyTunnelSocket } from '../../upstream/proxy-transport.mjs';
+import { loadSettings } from '../../settings/store.mjs';
+import { resolveEffectivePluginProxyUrl } from '../../proxy/system-proxy.mjs';
+import { openNetworkProxyTunnelSocket } from '../../proxy/tunnel.mjs';
 
 export async function fetchGoogleAccount(url, { method = 'GET', body, headers = {}, signal } = {}) {
   const target = new URL(url);
@@ -12,10 +14,12 @@ export async function fetchGoogleAccount(url, { method = 'GET', body, headers = 
     throw new Error('Unsupported Google account endpoint');
   }
   signal?.throwIfAborted();
-  const proxy = await detectSystemHttpsProxy(target.hostname);
+  const proxy = await resolveEffectivePluginProxyUrl(target.hostname, {
+    settings: loadSettings(),
+  });
   signal?.throwIfAborted();
   const socket = proxy
-    ? await openCcProxyTunnelSocket({ http, https, net, tls }, target.hostname, 443, proxy, { timeoutMs: 4500 })
+    ? await openNetworkProxyTunnelSocket({ http, https, net, tls }, target.hostname, 443, proxy, { timeoutMs: 4500 })
     : null;
   if (signal?.aborted) {
     socket?.destroy();

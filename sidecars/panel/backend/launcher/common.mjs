@@ -172,6 +172,23 @@ export function buildSanitizedDesktopRelaunchEnv(baseEnv = process.env) {
  * }} [options]
  * @returns {{ found: boolean, kind: 'desktop'|'ide'|'', executablePath: string, appBundlePath: string }}
  */
+function resolveProcessExecPathHostHint(platform, env) {
+  if (env !== process.env || typeof process === 'undefined') return '';
+  const execPath = String(process.execPath || '').trim();
+  if (!execPath) return '';
+  if (platform === 'win32') {
+    const leaf = pathWin32.basename(execPath).toLowerCase();
+    return leaf === 'antigravity.exe' || leaf === 'antigravity ide.exe' ? execPath : '';
+  }
+  if (platform === 'darwin') {
+    return /antigravity(?:\s+ide)?\.app(?:\/|$)/i.test(execPath) ? execPath : '';
+  }
+  if (platform === 'linux') {
+    return matchesLinuxExeLeafForProduct(basename(execPath), 'both') ? execPath : '';
+  }
+  return '';
+}
+
 export function resolveDesktopHostExecutable({
   env = process.env,
   platform = process.platform,
@@ -203,10 +220,12 @@ export function resolveDesktopHostExecutable({
     }
   }
 
+  const procExecHint = resolveProcessExecPathHostHint(platform, env);
   const hintPaths = [
     String(env?.USAGE_MONITOR_HOST_EXE || '').trim(),
     String(env?.ANTIGRAVITY_AGENTAPI_EXE || '').trim(),
     String(env?.CHROME_DEVTOOLS_MCP_JS || '').trim(),
+    procExecHint,
   ].filter(Boolean);
 
   for (const rawHint of hintPaths) {

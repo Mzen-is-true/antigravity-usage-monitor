@@ -33,6 +33,7 @@ import { resetAllSettings, saveModelContextWindow, saveSettingsPatch } from '../
 import { CustomSelect } from '../../components/ui/CustomSelect.js';
 import { ToggleSwitch } from '../../components/ui/ToggleSwitch.js';
 import { BridgeStatusNotice } from '../../components/settings/BridgeStatusNotice.js';
+import { NetworkProxyCard } from '../../components/settings/NetworkProxyCard.js';
 
 function formatQuotaReservationLogForClipboard(snapshot) {
   const safe = snapshot && typeof snapshot === 'object' ? snapshot : {};
@@ -79,6 +80,7 @@ export const SettingsOtherTab = defineComponent({
     let latestWindowBridge = null;
     let latestCloudCodeProxy = null;
     let latestCacheRebuild = null;
+    let latestNetworkProxy = null;
     let latestHostPlatform = 'win32';
     let contextWindowModels = [];
     let contextModelId = '';
@@ -592,6 +594,11 @@ export const SettingsOtherTab = defineComponent({
         riskyFeaturesRow,
       ],
     }).el;
+
+    // --- Card 1.2: 应用代理（常规设置，位于运行设置上方） ---
+    const networkProxyCard = NetworkProxyCard({
+      onLayoutChange: () => getProps().onLayoutChange?.(),
+    });
 
     // --- Card 2: 按模型设置上下文窗口 ---
     const baselineTitleEl = h('span', { text: t('settings.oth.baselineTitle') });
@@ -1220,6 +1227,7 @@ export const SettingsOtherTab = defineComponent({
 
     const rootEl = h('div', { className: 'settings-tab-stack' }, [
       modelPanel,
+      networkProxyCard.el,
       hostIntegrationPanel,
       experimentalPanel,
       developerPanel,
@@ -1233,7 +1241,8 @@ export const SettingsOtherTab = defineComponent({
       windowBridge = latestWindowBridge,
       hostPlatform = latestHostPlatform,
       cloudCodeProxy = latestCloudCodeProxy,
-      cacheRebuild = latestCacheRebuild
+      cacheRebuild = latestCacheRebuild,
+      networkProxy = latestNetworkProxy
     ) {
       if (!settings) return;
       latestSettings = settings;
@@ -1242,6 +1251,7 @@ export const SettingsOtherTab = defineComponent({
       if (hostPlatform) latestHostPlatform = hostPlatform;
       if (cloudCodeProxy !== undefined) latestCloudCodeProxy = cloudCodeProxy;
       if (cacheRebuild !== undefined) latestCacheRebuild = cacheRebuild;
+      if (networkProxy !== undefined) latestNetworkProxy = networkProxy;
       syncRebuildButtonState();
       draftModelDisplayMode = normalizeClientModelDisplayMode(
         settings.modelDisplayMode,
@@ -1293,6 +1303,11 @@ export const SettingsOtherTab = defineComponent({
       });
       renderDeveloperOptions();
       renderContextWindows();
+      networkProxyCard.refs.update({
+        settings,
+        networkProxy: latestNetworkProxy,
+        hostPlatform: latestHostPlatform,
+      });
     }
 
     function refreshLabels() {
@@ -1332,6 +1347,7 @@ export const SettingsOtherTab = defineComponent({
       patchText(riskyFeaturesLabelEl, t('settings.oth.riskyFeaturesLabel'));
       patchText(riskyFeaturesDescEl, t('settings.oth.riskyFeaturesDesc'));
       renderDeveloperOptions();
+      networkProxyCard.refs.refreshLabels();
       patchText(baselineTitleEl, t('settings.oth.baselineTitle'));
       renderContextWindows();
       patchText(maintTitleEl, t('settings.oth.maintTitle'));
@@ -1369,6 +1385,7 @@ export const SettingsOtherTab = defineComponent({
       quotaReserveToggle.destroy();
       developerModeToggle.destroy();
       riskyFeaturesToggle.destroy();
+      networkProxyCard.destroy();
       ctxBridgeNotice.destroy();
       ctxMainToggle.destroy();
       ctxSwarmToggle.destroy();
@@ -1389,6 +1406,7 @@ export const SettingsOtherTab = defineComponent({
         developerPanel,
         developerModeToggle,
         riskyFeaturesToggle,
+        networkProxyCard,
         baselinePanel,
         ctxBridgeNotice,
         ctxMainToggle,

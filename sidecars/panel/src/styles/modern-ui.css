@@ -850,6 +850,44 @@ html[data-standalone="true"][data-modern-ui="true"] .app-shell {
   background: transparent;
 }
 
+[data-modern-ui="true"] .proxy-status-banner,
+[data-modern-ui="true"] .proxy-feedback-box {
+  border: none;
+  background: var(--modern-surface-subtle);
+  border-radius: var(--radius-sm);
+}
+
+[data-modern-ui="true"] .proxy-status-banner.is-active,
+[data-modern-ui="true"] .proxy-feedback-box.is-ok {
+  border: none;
+  background: color-mix(in srgb, var(--metric-ok) 12%, var(--modern-surface-subtle));
+}
+
+[data-modern-ui="true"] .proxy-status-banner.is-warn,
+[data-modern-ui="true"] .proxy-feedback-box.is-warn {
+  border: none;
+  background: color-mix(in srgb, var(--metric-warn) 12%, var(--modern-surface-subtle));
+}
+
+[data-modern-ui="true"] .proxy-feedback-box.is-error {
+  border: none;
+  background: color-mix(in srgb, var(--metric-danger) 12%, var(--modern-surface-subtle));
+}
+
+[data-modern-ui="true"] .proxy-h1-row {
+  border-top: none;
+}
+
+[data-modern-ui="true"] .proxy-protocol-select .select-trigger {
+  border: none;
+  background: var(--modern-surface-subtle);
+}
+
+[data-modern-ui="true"] .proxy-clear-auth-btn {
+  border: none;
+  background: var(--modern-surface-subtle);
+}
+
 [data-modern-ui="true"] .smig-list {
   padding: 2px 6px 2px 0;
 }

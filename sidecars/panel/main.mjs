@@ -33,6 +33,7 @@ const isTestHarnessEnv =
 
 let activeWorker = null;
 let workerSwapPromise = null;
+let initialBootConsumed = false;
 let rpcSeq = 0;
 const pendingWorkerRpcs = new Map();
 
@@ -55,12 +56,13 @@ function createBackendWorker(workerUrl, options) {
   return new Worker(workerUrl, options);
 }
 
-function createBackendWorkerInstance() {
+function createBackendWorkerInstance({ isInitialBoot = false } = {}) {
   const workerUrl = new URL('./backend/runtime/sidecar-worker.mjs', import.meta.url);
   // 限制 Electron 宿主中新一轮遥测的临时对象空间，保留历史账本所用的老生代容量。
-  const workerOptions = process.versions.electron
-    ? { resourceLimits: { maxYoungGenerationSizeMb: 20 } }
-    : undefined;
+  const workerOptions = {
+    workerData: { isInitialBoot: Boolean(isInitialBoot) },
+    ...(process.versions.electron ? { resourceLimits: { maxYoungGenerationSizeMb: 20 } } : {}),
+  };
   const worker = createBackendWorker(workerUrl, workerOptions);
 
   worker.on('message', (msg) => {
@@ -163,7 +165,9 @@ async function ensureActiveWorker() {
     return workerSwapPromise;
   }
   if (!activeWorker) {
-    activeWorker = createBackendWorkerInstance();
+    const isInitialBoot = !initialBootConsumed;
+    initialBootConsumed = true;
+    activeWorker = createBackendWorkerInstance({ isInitialBoot });
   }
   return activeWorker;
 }
@@ -270,7 +274,11 @@ for (const route of BRIDGE_API_ROUTE_DEFS) {
       handleProtectedApi(
         route.path,
         route.method,
-        route.method === 'GET' && route.action !== 'telemetry' ? undefined : data,
+        route.method === 'GET' &&
+          route.action !== 'telemetry' &&
+          route.action !== 'network_proxy_get'
+          ? undefined
+          : data,
         req
       ),
     route.method

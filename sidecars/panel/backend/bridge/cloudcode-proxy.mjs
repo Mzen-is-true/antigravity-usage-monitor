@@ -10,12 +10,13 @@
 import {
   CC_PROXY_DEFAULT_TUNNEL_TIMEOUT_MS,
   CC_PROXY_SYS_PROXY_CACHE_MS,
-  detectSystemHttpsProxy,
   isCcProxyLoopbackHost,
   loadCcProxyNodeModules,
   normalizeCcProxyCandidateUrl,
   openCcProxyTunnelSocket,
 } from '../upstream/proxy-transport.mjs';
+import { resolveEffectivePluginProxyUrl } from '../proxy/system-proxy.mjs';
+import { loadSettings } from '../settings/store.mjs';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { getAntigravityDesktopLogDirs } from '../core/paths.mjs';
 import { homedir } from 'node:os';
@@ -471,22 +472,27 @@ export function createCloudCodeProxyController({
   }
 
   async function resolveSystemProxyForHost(targetHostname) {
-    const now = Date.now();
-    if (
-      cachedSysProxy.host === targetHostname &&
-      now - cachedSysProxy.checkedAtMs < CC_PROXY_SYS_PROXY_CACHE_MS
-    ) {
-      return cachedSysProxy.url;
-    }
-    let proxyUrl = '';
     if (typeof detectProxyFn === 'function') {
+      const now = Date.now();
+      if (
+        cachedSysProxy.host === targetHostname &&
+        now - cachedSysProxy.checkedAtMs < CC_PROXY_SYS_PROXY_CACHE_MS
+      ) {
+        return cachedSysProxy.url;
+      }
       const rawDetected = String((await detectProxyFn(targetHostname)) || '').trim();
-      proxyUrl = normalizeCcProxyCandidateUrl(rawDetected);
-    } else {
-      proxyUrl = await detectSystemHttpsProxy(targetHostname);
+      const proxyUrl = normalizeCcProxyCandidateUrl(rawDetected);
+      cachedSysProxy = { host: targetHostname, url: proxyUrl, checkedAtMs: now };
+      return proxyUrl;
     }
-    cachedSysProxy = { host: targetHostname, url: proxyUrl, checkedAtMs: now };
-    return proxyUrl;
+    return resolveEffectivePluginProxyUrl(targetHostname, {
+      settings: loadSettings(),
+    });
+  }
+
+  function invalidateUpstreamProxyCache() {
+    cachedSysProxy = { url: '', checkedAtMs: 0, host: '' };
+    destroyActiveUpstreamAgent();
   }
 
   async function closeProxyServer() {
@@ -861,6 +867,7 @@ export function createCloudCodeProxyController({
     getStatus,
     getUpstreamDefaults,
     seedUpstreamDefaultsFromCatalog,
+    invalidateUpstreamProxyCache,
   };
 }
 
@@ -911,4 +918,8 @@ export function reconcileDefaultCloudCodeProxy(opts) {
 export function stopDefaultCloudCodeProxy() {
   if (!defaultCloudCodeProxyController) return Promise.resolve();
   return defaultCloudCodeProxyController.stop();
+}
+
+export function invalidateDefaultCloudCodeProxyUpstreamCache() {
+  defaultCloudCodeProxyController?.invalidateUpstreamProxyCache?.();
 }

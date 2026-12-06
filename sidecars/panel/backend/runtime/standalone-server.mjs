@@ -719,6 +719,21 @@ export function createStandaloneWebServer(options = {}) {
       );
       return;
     }
+    if (
+      (pathname === '/api/network-proxy' || pathname === '/api/bridge/relaunch') &&
+      !isLoopbackClient
+    ) {
+      sendResponse(
+        res,
+        403,
+        'application/json; charset=utf-8',
+        JSON.stringify({
+          ok: false,
+          error: 'Host network proxy and relaunch controls are only allowed from loopback clients',
+        })
+      );
+      return;
+    }
     let data = undefined;
     if (method === 'GET') {
       data = Object.fromEntries(urlObj.searchParams.entries());
@@ -773,6 +788,25 @@ export function createStandaloneWebServer(options = {}) {
           JSON.stringify({
             ok: false,
             error: 'Session file reveal is only allowed from loopback clients',
+          })
+        );
+        return;
+      }
+      if (
+        pathname === '/api/settings' &&
+        data &&
+        typeof data === 'object' &&
+        (typeof data.__networkProxyAction === 'string' ||
+          typeof data.__bridgeAction === 'string') &&
+        !isLoopbackClient
+      ) {
+        sendResponse(
+          res,
+          403,
+          'application/json; charset=utf-8',
+          JSON.stringify({
+            ok: false,
+            error: 'Host network proxy and relaunch controls are only allowed from loopback clients',
           })
         );
         return;

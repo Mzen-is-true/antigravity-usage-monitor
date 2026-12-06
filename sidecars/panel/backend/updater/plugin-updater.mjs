@@ -52,6 +52,93 @@ import {
 import { execFile } from 'node:child_process';
 import { loadJson, saveJson } from '../storage/cache/json-files.mjs';
 import { loadSettings } from '../settings/store.mjs';
+import {
+  MANAGED_PROXY_ENV_KEYS,
+  NETWORK_PROXY_MANAGED_ENV_KEY,
+  resolveEffectivePluginProxyUrl,
+} from '../proxy/system-proxy.mjs';
+import { fetchHttpsViaExplicitProxy } from '../proxy/tunnel.mjs';
+import { applyOrClearManagedProxyEnv } from '../proxy/host-profile.mjs';
+
+function extractGitRemoteHostname(rawRemoteUrl) {
+  const raw = String(rawRemoteUrl || '').trim();
+  if (!raw) return 'github.com';
+  const scpLike = /^(?:[^@\s]+@)?([A-Za-z0-9.-]+):/.exec(raw);
+  if (scpLike && !raw.includes('://')) {
+    return scpLike[1];
+  }
+  try {
+    const parsed = new URL(raw);
+    return parsed.hostname || 'github.com';
+  } catch {
+    return 'github.com';
+  }
+}
+
+async function fetchPluginRemoteViaProxy(url, { headers = {}, timeoutMs = 15000, signal } = {}) {
+  const activeAddr = lsRuntimeEndpoint.addr || LS_ADDR;
+  if (activeAddr !== 'test.invalid' && String(url || '').startsWith('https://')) {
+    const settings = loadSettings();
+    const isExplicitManualProxy =
+      settings?.developerModeEnabled === true && settings?.networkProxyMode === 'manual';
+    let proxyUrl = '';
+    try {
+      const host = new URL(url).hostname;
+      proxyUrl = await resolveEffectivePluginProxyUrl(host, { settings }).catch(() => '');
+    } catch {
+      proxyUrl = '';
+    }
+    if (proxyUrl) {
+      try {
+        return await fetchHttpsViaExplicitProxy(url, {
+          proxyUrl,
+          headers,
+          timeoutMs,
+          signal,
+        });
+      } catch (proxyErr) {
+        if (isExplicitManualProxy) {
+          throw proxyErr;
+        }
+        try {
+          return await fetch(url, { method: 'GET', headers, signal });
+        } catch {
+          throw proxyErr;
+        }
+      }
+    }
+  }
+  return fetch(url, { method: 'GET', headers, signal });
+}
+
+async function resolveGitNetworkExecOpts(remoteUrl = '') {
+  const activeAddr = lsRuntimeEndpoint.addr || LS_ADDR;
+  if (activeAddr === 'test.invalid') return {};
+  try {
+    const settings = loadSettings();
+    const remoteHost = extractGitRemoteHostname(remoteUrl);
+    const proxyUrl = await resolveEffectivePluginProxyUrl(remoteHost, { settings }).catch(() => '');
+    const hadManagedInEnv = Boolean(String(process.env?.[NETWORK_PROXY_MANAGED_ENV_KEY] || '').trim());
+    if (!proxyUrl) {
+      if (!hadManagedInEnv) return {};
+      const cleanedEnv = { ...process.env };
+      applyOrClearManagedProxyEnv(
+        cleanedEnv,
+        { active: false, clearManaged: true },
+        { hadManagedInEnv: true }
+      );
+      return { env: cleanedEnv };
+    }
+    const envCopy = { ...process.env };
+    const bypass = settings?.networkProxyBypass || 'localhost,127.0.0.1,::1';
+    for (const key of MANAGED_PROXY_ENV_KEYS) {
+      envCopy[key] = key.toLowerCase() === 'no_proxy' ? bypass : proxyUrl;
+    }
+    return { env: envCopy };
+  } catch {
+    return {};
+  }
+}
 
 /**
  * 以 Promise 形式安全执行外部子进程命令（默认隐藏 Windows 控制台窗口并设置 25 秒超时）。
@@ -404,6 +491,7 @@ export async function performPluginUpdate({ isAuto = false } = {}) {
         const remoteRef = `origin/${targetBranch}`;
 
         // 3. 存量旧仓库远程地址平滑迁移：若 origin 仍指向已更换的旧官方仓库，自动切换至新仓库地址
+        let activeOriginUrl = '';
         try {
           const remoteUrlRes = await runExecFile('git', [
             '-C',
@@ -412,6 +500,7 @@ export async function performPluginUpdate({ isAuto = false } = {}) {
             'get-url',
             'origin',
           ]);
+          activeOriginUrl = String(remoteUrlRes.stdout || '').trim();
           const migratedRemoteUrl = resolveMigratedGitRemoteUrl(remoteUrlRes.stdout);
           if (migratedRemoteUrl) {
             await runExecFile('git', [
@@ -422,13 +511,15 @@ export async function performPluginUpdate({ isAuto = false } = {}) {
               'origin',
               migratedRemoteUrl,
             ]);
+            activeOriginUrl = migratedRemoteUrl;
           }
         } catch {
           // 忽略非标准 remote 配置异常，不阻断常规拉取
         }
 
         // 4. 只读拉取远端分支引用，并严格从 origin/<branch>:plugin.json 读取远端版本号（严禁回退使用缓存版本）
-        await runExecFile('git', ['-C', PLUGIN_ROOT, 'fetch', 'origin', targetBranch, '--tags']);
+        const gitNetOpts = await resolveGitNetworkExecOpts(activeOriginUrl);
+        await runExecFile('git', ['-C', PLUGIN_ROOT, 'fetch', 'origin', targetBranch, '--tags'], gitNetOpts);
 
         let remoteVersion = '';
         try {
@@ -494,7 +585,7 @@ export async function performPluginUpdate({ isAuto = false } = {}) {
         }
 
         // 7. 确认全部门禁通过后，执行快进合并并校验 JS 语法
-        await runExecFile('git', ['-C', PLUGIN_ROOT, 'pull', '--ff-only', 'origin', targetBranch]);
+        await runExecFile('git', ['-C', PLUGIN_ROOT, 'pull', '--ff-only', 'origin', targetBranch], gitNetOpts);
         await verifyPluginJsSyntax(PLUGIN_ROOT);
         rebuildActiveCatalog();
         const currentVersion = readInstalledPluginVersion();
@@ -545,8 +636,8 @@ export async function performPluginUpdate({ isAuto = false } = {}) {
         const backupDir = join(stagingDir, 'backup');
         try {
           mkdirSync(extractDir, { recursive: true });
-          const res = await fetch(zipUrl, {
-            method: 'GET',
+          const res = await fetchPluginRemoteViaProxy(zipUrl, {
+            timeoutMs: 25000,
             signal: AbortSignal.timeout(25000),
           });
           if (!res.ok) {
@@ -713,14 +804,14 @@ export async function syncCloudCatalog({ force = false, urls = CLOUD_CATALOG_URL
         try {
           const sep = url.includes('?') ? '&' : '?';
           const reqUrl = force ? `${url}${sep}_t=${Date.now()}` : url;
-          const res = await fetch(reqUrl, {
-            method: 'GET',
+          const res = await fetchPluginRemoteViaProxy(reqUrl, {
             headers: {
               Accept: url.startsWith('https://api.github.com/')
                 ? 'application/vnd.github.raw+json'
                 : 'application/json',
               'Cache-Control': 'no-cache',
             },
+            timeoutMs: 4500,
             signal: AbortSignal.timeout(4500),
           });
           if (!res.ok) {

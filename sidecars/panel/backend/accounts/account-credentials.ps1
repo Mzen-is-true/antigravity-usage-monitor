@@ -163,13 +163,53 @@ function Stop-AccountClients {
     }
 }
 
-function Start-AccountClients {
+function Start-AccountClients($proxyProfile = $null) {
     foreach ($envVar in @('ELECTRON_RUN_AS_NODE', 'ELECTRON_NO_ATTACH_CONSOLE', 'VSCODE_IPC_HOOK', 'CHROME_CRASHPAD_PIPE_NAME')) {
         Remove-Item -Path ("Env:\" + $envVar) -ErrorAction SilentlyContinue
     }
+    $hasActiveProxy = [bool]($proxyProfile -and $proxyProfile.active -and $proxyProfile.url)
+    if ($hasActiveProxy) {
+        $pUrl = [string]$proxyProfile.url
+        $pBypass = if ($proxyProfile.bypass) { [string]$proxyProfile.bypass } else { 'localhost,127.0.0.1,::1' }
+        $pSpec = [string]$proxyProfile.specKey
+        $env:HTTP_PROXY = $pUrl
+        $env:HTTPS_PROXY = $pUrl
+        $env:ALL_PROXY = $pUrl
+        $env:http_proxy = $pUrl
+        $env:https_proxy = $pUrl
+        $env:all_proxy = $pUrl
+        $env:NO_PROXY = $pBypass
+        $env:no_proxy = $pBypass
+        $env:USAGE_MONITOR_PROXY_SPEC = $pSpec
+        $gdTokens = @(([string]$env:GODEBUG) -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ -and $_ -ne 'http2client=0' })
+        if ($proxyProfile.forceHttp1) { $gdTokens += 'http2client=0' }
+        if ($gdTokens.Count -gt 0) {
+            $env:GODEBUG = ($gdTokens -join ',')
+        } else {
+            Remove-Item -Path 'Env:\GODEBUG' -ErrorAction SilentlyContinue
+        }
+    } elseif ($proxyProfile -and $proxyProfile.clearManaged -and $env:USAGE_MONITOR_PROXY_SPEC) {
+        foreach ($pKey in @('HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY', 'http_proxy', 'https_proxy', 'all_proxy', 'NO_PROXY', 'no_proxy', 'USAGE_MONITOR_PROXY_SPEC')) {
+            Remove-Item -Path ("Env:\" + $pKey) -ErrorAction SilentlyContinue
+        }
+        $gdTokens = @(([string]$env:GODEBUG) -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ -and $_ -ne 'http2client=0' })
+        if ($gdTokens.Count -gt 0) {
+            $env:GODEBUG = ($gdTokens -join ',')
+        } else {
+            Remove-Item -Path 'Env:\GODEBUG' -ErrorAction SilentlyContinue
+        }
+    }
     foreach ($client in $script:clientsToRestart) {
         $start = @{ FilePath = $client.path; WorkingDirectory = [IO.Path]::GetDirectoryName($client.path) }
-        if ($client.useDebugPort) { $start.ArgumentList = '--remote-debugging-port=0' }
+        $argParts = @()
+        if ($client.useDebugPort) { $argParts += '--remote-debugging-port=0' }
+        if ($hasActiveProxy -and $proxyProfile.chromiumServer) {
+            $argParts += ('"--proxy-server=' + [string]$proxyProfile.chromiumServer + '"')
+            if ($proxyProfile.chromiumBypass) {
+                $argParts += ('"--proxy-bypass-list=' + [string]$proxyProfile.chromiumBypass + '"')
+            }
+        }
+        if ($argParts.Count -gt 0) { $start.ArgumentList = ($argParts -join ' ') }
         [void](Start-Process @start -PassThru)
     }
     $script:clientsToRestart = @()
@@ -510,7 +550,7 @@ try {
 } finally {
     if ($JobPath) {
         if ($script:clientsStopped) {
-            try { Start-AccountClients } catch { Write-SwitchState $request 'failed' 'clientRestartFailed' }
+            try { Start-AccountClients $request.proxyProfile } catch { Write-SwitchState $request 'failed' 'clientRestartFailed' }
         }
         [IO.File]::Delete($JobPath)
     }
