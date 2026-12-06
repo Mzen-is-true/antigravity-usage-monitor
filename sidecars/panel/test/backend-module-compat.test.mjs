@@ -482,7 +482,7 @@ test('old main keeps its in-memory Worker URL across local Git checkout and ZIP 
     writeFileSync(join(panel, 'main.mjs'), oldMain);
     writeFileSync(legacyEntry, readFileSync(join(panel, 'backend/runtime/sidecar-worker.mjs'), 'utf8').replace(/(from\s+['"])\.\.\//g, '$1./'));
     writeFileSync(join(panel, 'backend/obsolete.mjs'), 'export const obsolete = true;');
-    const git = (...args) => execFileSync('git', ['-c', 'user.name=Backend fixture', '-c', 'user.email=fixture@example.invalid', ...args], { cwd: panel, stdio: 'pipe', windowsHide: true }).toString().trim();
+    const git = (...args) => execFileSync('git', ['-c', 'core.autocrlf=false', '-c', 'user.name=Backend fixture', '-c', 'user.email=fixture@example.invalid', ...args], { cwd: panel, stdio: 'pipe', windowsHide: true }).toString().trim();
     if (mode === 'git') {
       git('init', '-q'); git('add', '-f', '.'); git('commit', '-qm', 'before');
       const previous = git('rev-parse', 'HEAD');
@@ -541,7 +541,7 @@ test('old main keeps its in-memory Worker URL across local Git checkout and ZIP 
         prune(panel, reference);
       }
       assert.equal(existsSync(join(panel, 'backend/obsolete.mjs')), false);
-      assert.equal(readFileSync(legacyEntry, 'utf8'), "import './runtime/sidecar-worker.mjs';\n");
+      assert.equal(readFileSync(legacyEntry, 'utf8').replace(/\r\n/g, '\n'), "import './runtime/sidecar-worker.mjs';\n");
       await runtime.reloadBackendWorker();
       assert.equal((await workers[1].ready)[0].type, 'ready');
       assert.notEqual(workers[1].threadId, firstThread);

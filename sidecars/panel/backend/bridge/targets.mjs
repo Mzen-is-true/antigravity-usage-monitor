@@ -1124,6 +1124,7 @@ export function classifyDesktopPorts({
   remoteSshEnabled,
   desktopSshWindows,
   confirmedLocalPorts,
+  platform = process.platform,
 }) {
     for (const target of desktopTargets) {
       const probedInfo = probedByWsUrl.get(String(target.webSocketDebuggerUrl || '')) || null;
@@ -1134,6 +1135,7 @@ export function classifyDesktopPorts({
         confirmedLocalPorts: null,
         enableRemoteSsh: remoteSshEnabled,
         desktopSshWindows,
+        platform,
       });
       if (
         !firstPass.isRemote &&

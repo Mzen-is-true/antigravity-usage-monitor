@@ -639,6 +639,7 @@ export function createWindowSyncRunner({
         localHubInfo,
         confirmedLocalPorts: null,
         enableRemoteSsh: remoteSshEnabled,
+        platform,
       });
       if (preliminaryCls.isRemote && preliminaryCls.isIdeRemoteSsh) {
         ideChatProbeTargets.set(chatWs, primaryChat);
@@ -695,6 +696,7 @@ export function createWindowSyncRunner({
       remoteSshEnabled,
       desktopSshWindows,
       confirmedLocalPorts,
+      platform,
     });
 
     const activeRemoteWsUrls = new Set();
@@ -712,6 +714,7 @@ export function createWindowSyncRunner({
         confirmedLocalPorts,
         enableRemoteSsh: remoteSshEnabled,
         desktopSshWindows,
+        platform,
       });
       const disabledSshRemote =
         !remoteSshEnabled &&
@@ -723,6 +726,7 @@ export function createWindowSyncRunner({
           localHubInfo,
           confirmedLocalPorts,
           enableRemoteSsh: true,
+          platform,
         }).isRemote;
       classifiedTargets.push({ target, wsUrl, cls, disabledSshRemote });
       if (cls.isRemote && wsUrl && cls.isIdeRemoteSsh && cls.parsedIdeAuthority) {

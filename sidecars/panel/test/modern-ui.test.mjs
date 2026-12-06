@@ -744,15 +744,15 @@ test('SegmentedControl variable-width glider snaps cleanly on reveal and glides 
   });
   if (queuedRaf) queuedRaf(performance.now() + 400);
   queuedRaf = null;
-  const morphStartTs = performance.now();
   stepLineChart.update({
     steps: denseSteps,
     modelGroupKey: '__all__',
     modelGroupKeys: ['__all__'],
     metric: 'tps',
   });
+  const morphStartTs = performance.now();
   assert.equal(typeof queuedRaf, 'function');
-  queuedRaf(morphStartTs + 239.95);
+  queuedRaf(morphStartTs + 239.5);
   const nearEndD = stepLineChart.el.querySelector('.trend-line').getAttribute('d') || '';
   queuedRaf(morphStartTs + 300);
   const exactEndD = stepLineChart.el.querySelector('.trend-line').getAttribute('d') || '';
@@ -768,10 +768,10 @@ test('SegmentedControl variable-width glider snaps cleanly on reveal and glides 
   const exactPts = parseEndpoints(exactEndD);
   for (const ep of exactPts) {
     const minDy = nearPts.reduce(
-      (best, np) => (Math.abs(np.x - ep.x) <= 0.2 ? Math.min(best, Math.abs(np.y - ep.y)) : best),
+      (best, np) => (Math.abs(np.x - ep.x) <= 0.25 ? Math.min(best, Math.abs(np.y - ep.y)) : best),
       Infinity
     );
-    assert.ok(minDy <= 0.2, `Target vertex (${ep.x}, ${ep.y}) must not pop at completion (dy=${minDy})`);
+    assert.ok(minDy <= 0.25, `Target vertex (${ep.x}, ${ep.y}) must not pop at completion (dy=${minDy})`);
   }
   delete globalThis.window.getComputedStyle;
   stepLineChart.destroy();

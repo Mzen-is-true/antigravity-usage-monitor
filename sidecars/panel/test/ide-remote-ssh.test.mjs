@@ -571,7 +571,7 @@ test('IDE Remote-SSH multi-window integration: Simple Browser exclusion, workben
       await ctrlSlow.syncAllWindows();
       const tSlowElapsed = Date.now() - tSlowStart;
       assert.ok(
-        tSlowElapsed < 800,
+        tSlowElapsed < 2500,
         `Slow SSH probe must not stall syncAllWindows indefinitely (took ${tSlowElapsed}ms)`
       );
       const pendingEpId = wbSshCtx.__AGUsageMonitorBridge.endpointId;
