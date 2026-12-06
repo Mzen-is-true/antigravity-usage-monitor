@@ -2934,6 +2934,155 @@ test('CLI statusLine v1.5.4 upgrades: /statusline inline flags, preserved manage
       'Q 73%'
     );
 
+    // 8d. Multi-bucket stdin.quota (gemini-5h/weekly + 3p-5h/weekly) splits windows, merges per pool, and preserves valid reset times
+    const multiBucketCtx = buildMergedCliCapsuleContext({
+      nowMs: Date.parse('2026-12-05T12:00:00Z'),
+      stdinData: {
+        agent_state: 'idle',
+        model: { id: 'Gemini 4 Neon (XHigh)', display_name: 'Gemini 4 Neon (XHigh)' },
+        context_window: { used_percentage: 27 },
+        quota: {
+          '3p-5h': { remaining_fraction: 1, reset_time: '1970-01-01T00:00:00Z', reset_in_seconds: 0 },
+          '3p-weekly': { remaining_fraction: 1, reset_time: '1970-01-01T00:00:00Z', reset_in_seconds: 0 },
+          'gemini-5h': { remaining_fraction: 0.9878, reset_time: '2026-12-05T15:27:29Z', reset_in_seconds: 12481 },
+          'gemini-weekly': { remaining_fraction: 0.9481, reset_time: '2026-12-11T06:13:15Z', reset_in_seconds: 497627 },
+        },
+      },
+      snapshot: null,
+    });
+    assert.equal(multiBucketCtx.quotas?.pools?.length, 2);
+    assert.equal(multiBucketCtx.quotas?.activePool?.poolKey, 'Gemini');
+    assert.equal(multiBucketCtx.quotas?.activePool?.family, 'Gemini');
+    assert.equal(multiBucketCtx.quotas?.activePool?.remainingPct, 99);
+    assert.equal(multiBucketCtx.quotas?.activePool?.weeklyRemainingPct, 95);
+    assert.equal(multiBucketCtx.quotas?.activePool?.resetTime, '2026-12-05T15:27:29Z');
+    assert.equal(multiBucketCtx.quotas?.activePool?.weeklyResetTime, '2026-12-11T06:13:15Z');
+    assert.equal(multiBucketCtx.quotas?.activePool?.windowUnknown, false);
+    const claudeFallbackPool = multiBucketCtx.quotas.pools.find((p) => p.poolKey === 'Claude & GPT');
+    assert.equal(claudeFallbackPool?.family, 'Claude & GPT');
+    assert.equal(claudeFallbackPool?.remainingPct, 100);
+    assert.equal(claudeFallbackPool?.weeklyRemainingPct, 100);
+    assert.equal(claudeFallbackPool?.resetTime, null);
+    assert.equal(claudeFallbackPool?.weeklyResetTime, null);
+    assert.equal(
+      h.formatCliStatusLineCapsule(multiBucketCtx, {
+        slots: ['gemini_5h', 'gemini_weekly', 'claude_5h', 'claude_weekly', 'context'],
+        showMultiSession: false,
+        language: 'en-US',
+        color: false,
+      }),
+      'G5h 99% | Gw 95% | C5h 100% | Cw 100% | Ctx 27%'
+    );
+    assert.equal(
+      h.formatCliStatusLineCapsule(multiBucketCtx, {
+        slots: ['gemini_5h', 'gemini_weekly', 'context'],
+        showMultiSession: false,
+        language: 'zh-CN',
+        color: false,
+      }),
+      'G5h 99% | G周 95% | 上下文 27%'
+    );
+    assert.equal(
+      h.formatCliStatusLineCapsule(multiBucketCtx, {
+        slots: ['quota_auto'],
+        showMultiSession: false,
+        language: 'en-US',
+        color: false,
+      }),
+      'Wk 95%'
+    );
+
+    // 8e. Weekly-only stdin.quota must populate weeklyRemainingPct without mislabeling as 5h
+    const weeklyOnlyStdinCtx = buildMergedCliCapsuleContext({
+      nowMs: Date.parse('2026-12-05T12:00:00Z'),
+      stdinData: {
+        agent_state: 'idle',
+        model: { display_name: 'Gemini 4 Neon (High)' },
+        quota: {
+          'gemini-weekly': { remaining_fraction: 0.9378, reset_time: '2026-12-11T06:13:15Z', reset_in_seconds: 497627 },
+        },
+      },
+      snapshot: null,
+    });
+    assert.equal(weeklyOnlyStdinCtx.quotas?.activePool?.remainingPct, null);
+    assert.equal(weeklyOnlyStdinCtx.quotas?.activePool?.weeklyRemainingPct, 94);
+    assert.equal(
+      h.formatCliStatusLineCapsule(weeklyOnlyStdinCtx, {
+        slots: ['gemini_5h', 'gemini_weekly'],
+        showMultiSession: false,
+        language: 'en-US',
+        color: false,
+      }),
+      'Gw 94%'
+    );
+    assert.equal(
+      h.formatCliStatusLineCapsule(
+        { ...weeklyOnlyStdinCtx, stepCount: 2 },
+        {
+          slots: ['gemini_5h', 'gemini_weekly'],
+          showMultiSession: false,
+          language: 'en-US',
+          color: false,
+        }
+      ),
+      'G5h --% | Gw 94%'
+    );
+    assert.equal(
+      h.formatCliStatusLineCapsule(weeklyOnlyStdinCtx, {
+        slots: ['quota_auto'],
+        showMultiSession: false,
+        language: 'en-US',
+        color: false,
+      }),
+      'Wk 94%'
+    );
+
+    // 8f. Argon/Carbon underscore & placeholder IDs, reset_in_seconds fallback, null/empty fraction skip, and resetTime preservation
+    const argonAndResetSecCtx = buildMergedCliCapsuleContext({
+      nowMs: Date.parse('2026-12-05T12:00:00Z'),
+      stdinData: {
+        agent_state: 'idle',
+        model: { id: 'gemini_4_argon_high', display_name: 'Gemini 4 Argon (High)' },
+        quota: {
+          'argon-weekly': { remaining_fraction: 0.8 },
+          'gemini-default': { remaining_fraction: 0.62, reset_in_seconds: 7200 },
+          'gemini-5h-empty': { remaining_fraction: null },
+          'gemini-5h-blank': { remaining_fraction: '' },
+        },
+      },
+      snapshot: null,
+    });
+    assert.equal(argonAndResetSecCtx.quotas?.activePool?.poolKey, 'Argon');
+    assert.equal(argonAndResetSecCtx.quotas?.activePool?.family, 'Argon');
+    assert.equal(argonAndResetSecCtx.quotas?.activePool?.weeklyRemainingPct, 80);
+    assert.equal(
+      h.formatCliStatusLineCapsule(argonAndResetSecCtx, {
+        slots: ['gemini_5h', 'argon_weekly', 'quota_auto'],
+        showMultiSession: false,
+        language: 'en-US',
+        color: false,
+      }),
+      'G5h 62% | Aw 80% | Wk 80%'
+    );
+
+    const carbonUnderscoreCtx = buildMergedCliCapsuleContext({
+      nowMs: Date.parse('2026-12-05T12:00:00Z'),
+      stdinData: {
+        agent_state: 'idle',
+        model: { id: 'gemini_4_carbon_high' },
+        quota: {
+          'carbon-5h-primary': { remaining_fraction: 0.85, reset_time: '2026-12-05T16:00:00Z' },
+          'carbon-5h-tighter': { remaining_fraction: 0.45 },
+          'gemini-5h': { remaining_fraction: 0.2, reset_time: '2026-12-05T15:00:00Z' },
+        },
+      },
+      snapshot: null,
+    });
+    assert.equal(carbonUnderscoreCtx.quotas?.activePool?.poolKey, 'Carbon');
+    assert.equal(carbonUnderscoreCtx.quotas?.activePool?.family, 'Carbon');
+    assert.equal(carbonUnderscoreCtx.quotas?.activePool?.remainingPct, 45);
+    assert.equal(carbonUnderscoreCtx.quotas?.activePool?.resetTime, '2026-12-05T16:00:00Z');
+
     // 9. Runtime CLI installation & status detection (strictly gated on antigravity-cli dir) + forceReplaceCustom recovery
     const { ensureCliStatusLineConfigured, getCliStatusLineRuntimeStatus } = await import('../backend/cli/install.mjs');
     const missingStatus = getCliStatusLineRuntimeStatus({

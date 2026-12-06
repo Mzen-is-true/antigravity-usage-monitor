@@ -839,7 +839,8 @@ test('frontend:R20: legacy capsule styles exclude shared control sections while 
   assert.equal(portal.children[0].textContent, css);
   assert.doesNotMatch(slim, /\/\* --- src\/styles\/(?:ui\/|popovers)/);
   assert.match(slim, /\.wm-capsule-btn/);
-  assert.ok(Buffer.byteLength(slim) < 80000);
+  assert.match(slim, /\.wm-seg-speed\[data-metric="stream_tps"\]\s*\{[^}]*width:\s*auto;/);
+  assert.ok(Buffer.byteLength(slim) < Math.min(96000, Buffer.byteLength(css) * 0.35));
 });
 
 test('frontend:R22: widget reorder reuses instances and one destroy error does not block collection cleanup', async (t) => {

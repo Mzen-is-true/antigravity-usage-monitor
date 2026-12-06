@@ -485,6 +485,12 @@
   width: 58px;
 }
 
+/* 流式速度的槽宽包含前缀，数值部分仍保留固定宽度。 */
+.wm-seg-speed[data-metric="stream_tps"] {
+  width: auto;
+  column-gap: 3px;
+}
+
 .wm-speed-text {
   width: 58px;
   text-align: center;

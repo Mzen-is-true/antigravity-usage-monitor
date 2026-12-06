@@ -12234,6 +12234,11 @@ html[data-standalone="true"] .app-shell {
   width: 58px;
 }
 
+.wm-seg-speed[data-metric="stream_tps"] {
+  width: auto;
+  column-gap: 3px;
+}
+
 .wm-speed-text {
   width: 58px;
   text-align: center;
