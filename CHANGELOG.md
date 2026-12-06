@@ -2,6 +2,17 @@
 
 All notable changes to **Antigravity Usage & Speed Monitor** are documented in this file.
 
+## [1.6.0] - 2026-12
+
+### Changed & Optimized
+- **Backend Domain Modularization & Contract Gates**: Reorganized flat panel backend modules and `trajectory-metrics.mjs` into 23 cohesive domain directories under `sidecars/panel/backend/` while keeping all 5 root entrypoints and the `v1.6.0` transitional `backend/sidecar-worker.mjs` shim compatible for zero-disconnect hot upgrades from `v1.5.9`, backed by static layout, boundary, and VM/ESM contract gates (`check-backend.mjs`, `backend-layout.json`) in CI.
+- **Event-Driven Runtime Version Watching & Safety Bar Refinement**: Replaced repeated per-poll directory scans in `computeRuntimeCodeVersion` (`backend/core/runtime-version.mjs`) with recursive `fs.watch` dirty-flag invalidation and a 30s fallback TTL; updated the quota safety-review segment to a theme-matched `2px` vertical grate with `14×4px` aligned legend swatches (`tokens.css`, `views-overview.css`).
+
+### Fixed
+- **Per-Account Safety Attribution, 1x Base Safety Rate & Bidirectional Quota Healing**: Tagged live `safety/scanner.mjs` scans with active `accountScope` (skipping stale historical log lines) and isolated untagged legacy safety buckets on multi-account machines (`safety/log-format.mjs`); anchored safety-review quota attribution to the pool's lowest calibrated base model rate (`qrResolveSafetyBillingRate`) to eliminate 3x inflation when switching to higher-multiplier models such as Carbon; added zero-local-call guards and bidirectional self-healing in `qrReconcileExternalUsageBound` to clamp over-attributed `safetyReviewUsedPct` and restore reclaimed share to `externalUsedPct`.
+- **Post-Revert Cross-Account Step Ownership**: Preferred timestamp comparison over `stepIndex` in `attachStepAccountOwners` (`backend/scanner/trajectory-steps.mjs`) so newer steps produced after a revert, retry, or compaction branch inside a multi-account conversation stay attributed to the active account instead of falling back to the original conversation owner.
+- **Pending Subagent Ordinals & Windows File-Sync Races**: Fixed undefined counter references (`runCounters.swarm` / `runCounters.normal`) when projecting pending `swarm_add` / `invoke_subagent` spawns (`backend/telemetry/views.mjs`), added bounded `IOException` retry backoff around `File.Replace` in `account-credentials.ps1` for transient Windows file-lock contention, and bypassed `stat` `mtime` short-circuiting on explicit `syncExternalChangesNow` barriers (`storage/cache/store.mjs`, `storage/ledger/store.mjs`) while keeping 2-second opportunistic ledger checks `stat`-gated.
+
 ## [1.5.9] - 2026-12
 
 ### Added
