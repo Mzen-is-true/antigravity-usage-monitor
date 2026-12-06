@@ -264,26 +264,26 @@ test('applyAppearanceToRoot and SettingsGeneralTab toggle data-modern-ui + data-
   const builtStyles = fs.readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
   assert.match(builtStyles, /\[data-modern-ui="true"\]\s+\.panel/);
   assert.match(builtStyles, /\[data-modern-ui="true"\]\[data-color-scheme="light"\]/);
-  assert.match(
-    builtStyles,
-    /--modern-surface-card:\s*color-mix\(in srgb,\s*var\(--surface-bg\)\s*78%,\s*#ffffff\s*22%\);/
-  );
-  assert.match(
-    builtStyles,
-    /--modern-glider-bg:\s*color-mix\(in srgb,\s*var\(--surface-bg\)\s*56%,\s*#ffffff\s*44%\);/
-  );
+  assert.match(builtStyles, /--surface-elevated:\s*var\(\s*--card,/);
+  assert.match(builtStyles, /--surface-elevated-light:\s*var\(\s*--card,/);
+  assert.match(builtStyles, /--surface-glider-light:\s*var\(\s*--card,/);
+  assert.match(builtStyles, /--surface-muted-fill:\s*var\(--muted,/);
+  assert.match(builtStyles, /--surface-secondary-fill:\s*var\(--secondary,/);
+  assert.match(builtStyles, /--border-card:\s*var\(\s*--card-border,/);
+  assert.match(builtStyles, /--text-secondary:\s*var\(\s*--secondary-foreground,/);
+  assert.match(builtStyles, /--text-muted:\s*var\(\s*--muted-foreground,/);
+  assert.match(builtStyles, /--text-inverse:\s*var\(\s*--user-accent-contrast,\s*var\(--primary-foreground,/);
+  assert.match(builtStyles, /--metric-danger:\s*var\(--error,\s*var\(--destructive,/);
+  assert.match(builtStyles, /--ctx-cached:\s*var\(--accent-primary\);/);
+  assert.match(builtStyles, /--modern-surface-card:\s*var\(--surface-elevated\);/);
+  assert.match(builtStyles, /--modern-surface-card:\s*var\(--surface-elevated-light\);/);
+  assert.match(builtStyles, /--modern-glider-bg:\s*var\(--surface-glider-light\);/);
+  assert.match(builtStyles, /:host\(\.wm-capsule-host\)\s*\{[^}]*font-family:\s*var\(--host-font-sans,/);
   const modernUiSection = builtStyles.slice(builtStyles.indexOf('/* --- src/styles/modern-ui.css --- */'));
   assert.doesNotMatch(modernUiSection, /hsl\(216\s+/);
   assert.doesNotMatch(modernUiSection, /hsl\(220\s+14%/);
   assert.doesNotMatch(modernUiSection, /rgb\(15 23 42/);
-  assert.match(
-    builtStyles,
-    /--text-secondary:\s*color-mix\(in srgb,\s*var\(--text-primary\)\s*80%,\s*transparent\);/
-  );
-  assert.match(
-    builtStyles,
-    /--text-muted:\s*color-mix\(in srgb,\s*var\(--text-primary\)\s*62%,\s*transparent\);/
-  );
+  assert.doesNotMatch(modernUiSection, /#ffffff/i);
   assert.match(
     builtStyles,
     /\[data-modern-ui="true"\]\s+\.ctx-agent-pill\.is-more-toggle\s*\{[^}]*color:\s*var\(--text-secondary\);/

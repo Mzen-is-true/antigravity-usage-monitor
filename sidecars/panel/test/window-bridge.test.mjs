@@ -2321,6 +2321,8 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
     mockDocument.dispatchEvent({ type: 'pointermove', clientX: 15, clientY: 13, preventDefault() {} });
     assert.equal(previewStepTable.classList.contains('is-dragging-cols'), true);
     mockDocument.dispatchEvent({ type: 'pointerup', clientX: 15, clientY: 13 });
+    // Consume the post-drag click suppressor that a real browser click after pointerup clears
+    prevTheadRow.children[0].dispatchEvent({ type: 'click', stopPropagation() {} });
     await new Promise((r) => setTimeout(r, 30));
     assert.equal(mockSettings.stepTableColumns[0], 'model', 'Direct Steps preview column header drag persists new order');
     assert.equal(mockSettings.stepTableColumns[1], 'step');
@@ -2329,6 +2331,8 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
     prevTheadRow.children[1].dispatchEvent({ type: 'pointerdown', button: 0, clientX: 90, clientY: 13, preventDefault() {}, stopPropagation() {} });
     mockDocument.dispatchEvent({ type: 'pointermove', clientX: 15, clientY: 13, preventDefault() {} });
     mockDocument.dispatchEvent({ type: 'pointerup', clientX: 15, clientY: 13 });
+    // Consume the post-drag click suppressor that a real browser click after pointerup clears
+    prevTheadRow.children[0].dispatchEvent({ type: 'click', stopPropagation() {} });
     await new Promise((r) => setTimeout(r, 30));
     assert.equal(mockSettings.stepTableColumns[0], 'step');
     assert.equal(mockSettings.stepTableColumns[1], 'model');
@@ -3690,8 +3694,11 @@ test('Compiled app.js in Antigravity IDE workbench.html docks into .part.titleba
     ['--vscode-editorWidget-background', '#202020'],
     ['--vscode-foreground', '#cccccc'],
     ['--vscode-descriptionForeground', '#9d9d9d'],
+    ['--vscode-toolbar-hoverBackground', 'rgba(90, 93, 94, 0.31)'],
     ['--vscode-widget-border', '#303031'],
     ['--vscode-textLink-foreground', '#4daafc'],
+    ['--vscode-button-foreground', '#ffffff'],
+    ['--vscode-focusBorder', '#007fd4'],
     ['--vscode-errorForeground', '#f14c4c'],
   ]);
 
@@ -3804,12 +3811,17 @@ test('Compiled app.js in Antigravity IDE workbench.html docks into .part.titleba
     assert.equal(portalHost.style.getPropertyValue('--card'), '#202020');
     assert.equal(portalHost.style.getPropertyValue('--foreground'), '#cccccc');
     assert.equal(portalHost.style.getPropertyValue('--muted-foreground'), '#9d9d9d');
+    assert.equal(portalHost.style.getPropertyValue('--secondary'), 'rgba(90, 93, 94, 0.31)');
     assert.equal(portalHost.style.getPropertyValue('--border'), '#303031');
+    assert.equal(portalHost.style.getPropertyValue('--card-border'), '#303031');
     assert.equal(portalHost.style.getPropertyValue('--primary'), '#4daafc');
+    assert.equal(portalHost.style.getPropertyValue('--primary-foreground'), '#ffffff');
+    assert.equal(portalHost.style.getPropertyValue('--ring'), '#007fd4');
     assert.equal(portalHost.style.getPropertyValue('--destructive'), '#f14c4c');
 
-    // Live theme switch updates portalHost variables
+    // Live theme switch updates portalHost variables (and clears --card when widget bg matches sidebar bg)
     vscodeVars.set('--vscode-sideBar-background', '#f8f8f8');
+    vscodeVars.set('--vscode-editorWidget-background', '#f8f8f8');
     vscodeVars.set('--vscode-foreground', '#1f1f1f');
     for (const mo of mutationObservers) {
       if (mo.targets.some((t) => t.target === workbench)) {
@@ -3817,6 +3829,7 @@ test('Compiled app.js in Antigravity IDE workbench.html docks into .part.titleba
       }
     }
     assert.equal(portalHost.style.getPropertyValue('--background'), '#f8f8f8');
+    assert.equal(portalHost.style.getPropertyValue('--card'), '');
     assert.equal(portalHost.style.getPropertyValue('--foreground'), '#1f1f1f');
 
     // 3. Extracts active conversation UUID from [data-testid="conversation-view"][data-cascade-id] and reacts to session switch

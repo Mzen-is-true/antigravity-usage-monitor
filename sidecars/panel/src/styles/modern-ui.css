@@ -20,12 +20,12 @@
   --dur-fast: 180ms;
   --dur-normal: 240ms;
   --modern-canvas-bg: var(--surface-bg);
-  --modern-surface-card: color-mix(in srgb, var(--surface-panel) 95.2%, #ffffff 4.8%);
-  --modern-surface-subtle: color-mix(in srgb, var(--text-primary) 5.2%, transparent);
-  --modern-surface-hover: color-mix(in srgb, var(--accent-primary) 11%, color-mix(in srgb, var(--text-primary) 4%, transparent));
-  --modern-pill-select-bg: color-mix(in srgb, var(--text-primary) 8.5%, var(--modern-surface-card));
-  --modern-pill-select-hover: color-mix(in srgb, var(--text-primary) 12.5%, var(--modern-surface-card));
-  --modern-pill-select-open: color-mix(in srgb, var(--text-primary) 15%, var(--modern-surface-card));
+  --modern-surface-card: var(--surface-elevated);
+  --modern-surface-subtle: var(--surface-muted-fill);
+  --modern-surface-hover: var(--surface-secondary-fill);
+  --modern-pill-select-bg: var(--surface-muted-fill);
+  --modern-pill-select-hover: var(--surface-secondary-fill);
+  --modern-pill-select-open: color-mix(in srgb, var(--text-primary) 13%, var(--modern-surface-card));
   --modern-card-shadow: none;
   --panel-bg: var(--modern-surface-card);
   --panel-border: none;
@@ -34,13 +34,11 @@
   --popover-border: none;
   --popover-strong-border: none;
   --modern-nav-track-bg: var(--modern-surface-card);
-  --modern-inline-track-bg: color-mix(in srgb, var(--text-primary) 4.2%, transparent);
-  --modern-glider-bg: color-mix(in srgb, var(--accent-primary) 17%, color-mix(in srgb, var(--text-primary) 4%, transparent));
+  --modern-inline-track-bg: var(--surface-muted-fill);
+  --modern-glider-bg: color-mix(in srgb, var(--accent-primary) 17%, var(--surface-muted-fill));
   --modern-glider-shadow: none;
-  --modern-progress-track: color-mix(in srgb, var(--text-primary) 8%, transparent);
-  --modern-stripe-bg: rgb(255 255 255 / 0.022);
-  --text-secondary: color-mix(in srgb, var(--text-primary) 80%, transparent);
-  --text-muted: color-mix(in srgb, var(--text-primary) 62%, transparent);
+  --modern-progress-track: var(--surface-secondary-fill);
+  --modern-stripe-bg: color-mix(in srgb, var(--text-primary) 2.2%, transparent);
   --modern-active-accent: color-mix(in srgb, var(--accent-primary) 86%, var(--text-primary) 14%);
   --shadow-popover: 0 10px 28px rgb(0 0 0 / 0.28), 0 2px 8px rgb(0 0 0 / 0.14);
   --shadow-overlay: 0 22px 52px rgb(0 0 0 / 0.42), 0 4px 16px rgb(0 0 0 / 0.20);
@@ -49,22 +47,20 @@
 :root[data-modern-ui="true"][data-color-scheme="light"],
 :host([data-modern-ui="true"][data-color-scheme="light"]),
 [data-modern-ui="true"][data-color-scheme="light"] {
-  --modern-canvas-bg: color-mix(in srgb, var(--surface-bg) 93.5%, var(--text-primary) 6.5%);
-  --modern-surface-card: color-mix(in srgb, var(--surface-bg) 78%, #ffffff 22%);
-  --modern-surface-subtle: color-mix(in srgb, var(--text-primary) 4%, var(--modern-surface-card));
-  --modern-surface-hover: color-mix(in srgb, var(--text-primary) 7.5%, var(--modern-surface-card));
-  --modern-pill-select-bg: color-mix(in srgb, var(--text-primary) 6%, var(--modern-surface-card));
-  --modern-pill-select-hover: color-mix(in srgb, var(--text-primary) 9.5%, var(--modern-surface-card));
+  --modern-canvas-bg: color-mix(in srgb, var(--surface-bg) 94.5%, var(--text-primary) 5.5%);
+  --modern-surface-card: var(--surface-elevated-light);
+  --modern-surface-subtle: var(--surface-muted-fill);
+  --modern-surface-hover: var(--surface-secondary-fill);
+  --modern-pill-select-bg: var(--surface-muted-fill);
+  --modern-pill-select-hover: var(--surface-secondary-fill);
   --modern-pill-select-open: color-mix(in srgb, var(--text-primary) 12.5%, var(--modern-surface-card));
   --modern-card-shadow: 0 1px 3px rgb(0 0 0 / 0.045), 0 4px 14px rgb(0 0 0 / 0.028);
-  --modern-nav-track-bg: color-mix(in srgb, var(--text-primary) 7%, var(--surface-bg));
-  --modern-inline-track-bg: color-mix(in srgb, var(--text-primary) 4.5%, var(--modern-surface-card));
-  --modern-glider-bg: color-mix(in srgb, var(--surface-bg) 56%, #ffffff 44%);
+  --modern-nav-track-bg: var(--surface-muted-fill);
+  --modern-inline-track-bg: var(--surface-muted-fill);
+  --modern-glider-bg: var(--surface-glider-light);
   --modern-glider-shadow: 0 1px 2px rgb(0 0 0 / 0.08), 0 1px 1px rgb(0 0 0 / 0.04);
-  --modern-progress-track: color-mix(in srgb, var(--text-primary) 8.5%, var(--modern-surface-card));
-  --modern-stripe-bg: color-mix(in srgb, var(--text-primary) 2.5%, var(--modern-surface-card));
-  --text-secondary: color-mix(in srgb, var(--text-primary) 72%, transparent);
-  --text-muted: color-mix(in srgb, var(--text-primary) 58%, transparent);
+  --modern-progress-track: var(--surface-secondary-fill);
+  --modern-stripe-bg: color-mix(in srgb, var(--text-primary) 2.2%, transparent);
   --modern-active-accent: var(--accent-primary);
   --shadow-popover: 0 10px 28px rgb(0 0 0 / 0.10), 0 2px 8px rgb(0 0 0 / 0.05);
   --shadow-overlay: 0 20px 48px rgb(0 0 0 / 0.14), 0 4px 14px rgb(0 0 0 / 0.06);
@@ -770,7 +766,7 @@ html[data-standalone="true"][data-modern-ui="true"] .app-shell {
 }
 
 [data-modern-ui="true"][data-color-scheme="light"] .quota-pool-row.has-divider {
-  border-top-color: color-mix(in srgb, var(--border-hairline) 75%, transparent);
+  border-top-color: var(--border-hairline);
 }
 
 [data-modern-ui="true"] .settings-bridge-relaunch-btn,

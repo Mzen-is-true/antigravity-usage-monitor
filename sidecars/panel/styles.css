@@ -19,27 +19,50 @@
       var(--vscode-editorWidget-background, var(--vscode-sideBar-background, var(--vscode-editor-background, hsl(0 0% 100%))))
     )
   );
-  --surface-subtle: color-mix(in srgb, var(--surface-panel) 97%, var(--text-primary) 3%);
-  --surface-track: color-mix(in srgb, var(--border-hairline) 42%, var(--surface-panel));
-  --surface-hover: color-mix(in srgb, var(--accent-primary) 6%, var(--surface-panel));
-  --surface-active: color-mix(in srgb, var(--accent-primary) 12%, var(--surface-panel));
+  --surface-elevated: var(
+    --card,
+    var(--vscode-editorWidget-background, color-mix(in srgb, var(--surface-panel) 95.2%, hsl(0 0% 100%) 4.8%))
+  );
+  --surface-elevated-light: var(
+    --card,
+    var(--vscode-editorWidget-background, color-mix(in srgb, var(--surface-bg) 82%, hsl(0 0% 100%) 18%))
+  );
+  --surface-glider-light: var(
+    --card,
+    var(--vscode-editorWidget-background, color-mix(in srgb, var(--surface-bg) 60%, hsl(0 0% 100%) 40%))
+  );
+  --surface-muted-fill: var(--muted, color-mix(in srgb, var(--text-primary) 4.5%, transparent));
+  --surface-secondary-fill: var(--secondary, color-mix(in srgb, var(--text-primary) 7.5%, transparent));
+  --surface-subtle: var(--muted, color-mix(in srgb, var(--surface-panel) 97%, var(--text-primary) 3%));
+  --surface-track: var(--secondary, color-mix(in srgb, var(--border-hairline) 42%, var(--surface-panel)));
+  --surface-hover: var(--secondary, color-mix(in srgb, var(--accent-primary) 6%, var(--surface-panel)));
+  --surface-active: color-mix(in srgb, var(--text-primary) 10%, var(--surface-panel));
 
   
-  --border-hairline: color-mix(
-    in srgb,
+  --border-card: var(
+    --card-border,
     var(
       --border,
       var(
         --vscode-widget-border,
         var(
           --vscode-panel-border,
-          var(--vscode-contrastBorder, color-mix(in srgb, var(--text-primary) 18%, var(--surface-panel)))
+          var(--vscode-contrastBorder, color-mix(in srgb, var(--text-primary) 16%, var(--surface-panel)))
         )
       )
-    ) 82%,
-    var(--surface-panel)
+    )
   );
-  --border-strong: color-mix(in srgb, var(--border-hairline) 72%, var(--text-primary) 28%);
+  --border-hairline: var(
+    --border,
+    var(
+      --vscode-widget-border,
+      var(
+        --vscode-panel-border,
+        var(--vscode-contrastBorder, color-mix(in srgb, var(--text-primary) 14%, var(--surface-panel)))
+      )
+    )
+  );
+  --border-strong: color-mix(in srgb, var(--border-card) 72%, var(--text-primary) 28%);
 
   
   --fs-2xs: calc(10.5px * var(--ui-font-scale, 1));
@@ -58,9 +81,18 @@
   --fs-3xl: calc(24px * var(--ui-font-scale, 1));
 
   --text-primary: var(--foreground, var(--vscode-foreground, var(--vscode-editor-foreground, hsl(215 22% 15%))));
-  --text-secondary: var(--muted-foreground, var(--vscode-descriptionForeground, hsl(215 12% 44%)));
-  --text-muted: color-mix(in srgb, var(--text-secondary) 74%, var(--surface-panel) 26%);
-  --text-inverse: var(--user-accent-contrast, var(--surface-panel));
+  --text-secondary: var(
+    --secondary-foreground,
+    color-mix(in srgb, var(--text-primary) 78%, transparent)
+  );
+  --text-muted: var(
+    --muted-foreground,
+    var(--vscode-descriptionForeground, color-mix(in srgb, var(--text-primary) 58%, transparent))
+  );
+  --text-inverse: var(
+    --user-accent-contrast,
+    var(--primary-foreground, var(--vscode-button-foreground, var(--surface-panel)))
+  );
   --text-swatch-mark: hsl(0 0% 100%);
   --color-picker-rainbow: conic-gradient(
     from 0deg,
@@ -110,7 +142,7 @@
   --metric-warn: hsl(35 88% 47%);
   --metric-warn-soft: color-mix(in srgb, var(--metric-warn) 15%, transparent);
 
-  --metric-danger: hsl(4 78% 55%);
+  --metric-danger: var(--error, var(--destructive, hsl(4 78% 55%)));
   --metric-danger-soft: color-mix(in srgb, var(--metric-danger) 14%, transparent);
 
   --metric-violet: hsl(266 74% 58%);
@@ -138,7 +170,7 @@
   --ctx-free: color-mix(in srgb, var(--text-muted) 38%, var(--surface-panel));
 
   
-  --ctx-cached: hsl(217 82% 51%);
+  --ctx-cached: var(--accent-primary);
   --ctx-input: hsl(22 86% 50%);
   --ctx-thinking: hsl(145 64% 38%);
   --ctx-output: hsl(190 80% 38%);
@@ -159,12 +191,12 @@
   --space-4: 10px;
   --space-5: 12px;
   --panel-bg: var(--surface-panel);
-  --panel-border: 1px solid var(--border-hairline);
+  --panel-border: 1px solid var(--border-card);
   --panel-shadow: none;
   --popover-bg: var(--surface-panel);
-  --popover-border: 1px solid var(--border-hairline);
+  --popover-border: 1px solid var(--border-card);
   --popover-strong-border: 1px solid var(--border-strong);
-  --focus-ring: 0 0 0 1.5px color-mix(in srgb, var(--accent-primary) 55%, transparent);
+  --focus-ring: 0 0 0 1.5px color-mix(in srgb, var(--user-accent-primary, var(--ring, var(--accent-primary))) 55%, transparent);
 
   --space-form-gap: 5px;
   --control-icon-size: 24px;
@@ -242,10 +274,16 @@ html[data-host-theme-fallback="dark"] {
   color-scheme: dark;
   --background: hsl(222 18% 10%);
   --card: hsl(222 16% 13%);
-  --border: hsl(220 14% 21%);
+  --border: rgb(255 255 255 / 0.08);
+  --card-border: rgb(255 255 255 / 0.10);
+  --muted: rgb(255 255 255 / 0.045);
+  --secondary: rgb(255 255 255 / 0.08);
   --foreground: hsl(214 24% 92%);
-  --muted-foreground: hsl(215 14% 63%);
+  --secondary-foreground: hsl(214 18% 76%);
+  --muted-foreground: hsl(215 14% 58%);
   --primary: hsl(217 86% 61%);
+  --primary-foreground: hsl(0 0% 100%);
+  --error: hsl(4 78% 60%);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -253,10 +291,16 @@ html[data-host-theme-fallback="dark"] {
     color-scheme: dark;
     --background: hsl(222 18% 10%);
     --card: hsl(222 16% 13%);
-    --border: hsl(220 14% 21%);
+    --border: rgb(255 255 255 / 0.08);
+    --card-border: rgb(255 255 255 / 0.10);
+    --muted: rgb(255 255 255 / 0.045);
+    --secondary: rgb(255 255 255 / 0.08);
     --foreground: hsl(214 24% 92%);
-    --muted-foreground: hsl(215 14% 63%);
+    --secondary-foreground: hsl(214 18% 76%);
+    --muted-foreground: hsl(215 14% 58%);
     --primary: hsl(217 86% 61%);
+    --primary-foreground: hsl(0 0% 100%);
+    --error: hsl(4 78% 60%);
   }
 }
 
@@ -11408,7 +11452,7 @@ html[data-standalone="true"] .app-shell {
   -webkit-app-region: no-drag;
   pointer-events: auto;
   user-select: none;
-  font-family: "Google Sans Flex", "Google Sans", system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  font-family: var(--host-font-sans, "Google Sans Flex", "Google Sans", system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif);
   font-size: 12px;
   font-weight: 450;
   font-stretch: 100%;
@@ -11521,7 +11565,7 @@ html[data-standalone="true"] .app-shell {
 }
 
 .wm-multi-btn:hover {
-  background: color-mix(in srgb, var(--text-primary) 7%, transparent);
+  background: var(--surface-secondary-fill);
   color: var(--text-primary);
 }
 
@@ -11606,7 +11650,7 @@ html[data-standalone="true"] .app-shell {
 }
 
 .wm-capsule-btn:hover {
-  background: color-mix(in srgb, var(--text-primary) 7%, transparent);
+  background: var(--surface-secondary-fill);
   color: var(--text-primary);
 }
 
@@ -11849,7 +11893,7 @@ html[data-standalone="true"] .app-shell {
 
 .wm-capsule-btn.is-slot-hover-mode:not(.is-open) .wm-cap-slot:hover,
 .wm-capsule-btn.is-slot-hover-mode:not(.is-open) .wm-cap-slot[data-slot-active="1"] {
-  background: color-mix(in srgb, var(--text-primary) 9%, transparent);
+  background: var(--surface-secondary-fill);
   color: var(--text-primary);
 }
 
@@ -12196,7 +12240,7 @@ html[data-standalone="true"] .app-shell {
   flex-direction: column;
   background: var(--surface-bg);
   color: var(--text-primary);
-  border: 1px solid var(--border-hairline);
+  border: 1px solid var(--border-card);
   border-radius: var(--radius-sm);
   box-shadow: var(--shadow-overlay);
   pointer-events: auto;
@@ -12224,7 +12268,7 @@ html[data-standalone="true"] .app-shell {
   gap: var(--space-3);
   background: var(--surface-bg);
   color: var(--text-primary);
-  border: 1px solid var(--border-hairline);
+  border: 1px solid var(--border-card);
   border-radius: var(--radius-sm);
   box-shadow: var(--shadow-overlay);
   pointer-events: none;
@@ -12267,7 +12311,7 @@ html[data-standalone="true"] .app-shell {
   gap: 0;
   background: var(--surface-bg);
   color: var(--text-primary);
-  border: 1px solid var(--border-hairline);
+  border: 1px solid var(--border-card);
   border-radius: var(--radius-sm);
   box-shadow: var(--shadow-overlay);
   pointer-events: auto;
@@ -12497,12 +12541,12 @@ html[data-standalone="true"] .app-shell {
   --dur-fast: 180ms;
   --dur-normal: 240ms;
   --modern-canvas-bg: var(--surface-bg);
-  --modern-surface-card: color-mix(in srgb, var(--surface-panel) 95.2%, #ffffff 4.8%);
-  --modern-surface-subtle: color-mix(in srgb, var(--text-primary) 5.2%, transparent);
-  --modern-surface-hover: color-mix(in srgb, var(--accent-primary) 11%, color-mix(in srgb, var(--text-primary) 4%, transparent));
-  --modern-pill-select-bg: color-mix(in srgb, var(--text-primary) 8.5%, var(--modern-surface-card));
-  --modern-pill-select-hover: color-mix(in srgb, var(--text-primary) 12.5%, var(--modern-surface-card));
-  --modern-pill-select-open: color-mix(in srgb, var(--text-primary) 15%, var(--modern-surface-card));
+  --modern-surface-card: var(--surface-elevated);
+  --modern-surface-subtle: var(--surface-muted-fill);
+  --modern-surface-hover: var(--surface-secondary-fill);
+  --modern-pill-select-bg: var(--surface-muted-fill);
+  --modern-pill-select-hover: var(--surface-secondary-fill);
+  --modern-pill-select-open: color-mix(in srgb, var(--text-primary) 13%, var(--modern-surface-card));
   --modern-card-shadow: none;
   --panel-bg: var(--modern-surface-card);
   --panel-border: none;
@@ -12511,13 +12555,11 @@ html[data-standalone="true"] .app-shell {
   --popover-border: none;
   --popover-strong-border: none;
   --modern-nav-track-bg: var(--modern-surface-card);
-  --modern-inline-track-bg: color-mix(in srgb, var(--text-primary) 4.2%, transparent);
-  --modern-glider-bg: color-mix(in srgb, var(--accent-primary) 17%, color-mix(in srgb, var(--text-primary) 4%, transparent));
+  --modern-inline-track-bg: var(--surface-muted-fill);
+  --modern-glider-bg: color-mix(in srgb, var(--accent-primary) 17%, var(--surface-muted-fill));
   --modern-glider-shadow: none;
-  --modern-progress-track: color-mix(in srgb, var(--text-primary) 8%, transparent);
-  --modern-stripe-bg: rgb(255 255 255 / 0.022);
-  --text-secondary: color-mix(in srgb, var(--text-primary) 80%, transparent);
-  --text-muted: color-mix(in srgb, var(--text-primary) 62%, transparent);
+  --modern-progress-track: var(--surface-secondary-fill);
+  --modern-stripe-bg: color-mix(in srgb, var(--text-primary) 2.2%, transparent);
   --modern-active-accent: color-mix(in srgb, var(--accent-primary) 86%, var(--text-primary) 14%);
   --shadow-popover: 0 10px 28px rgb(0 0 0 / 0.28), 0 2px 8px rgb(0 0 0 / 0.14);
   --shadow-overlay: 0 22px 52px rgb(0 0 0 / 0.42), 0 4px 16px rgb(0 0 0 / 0.20);
@@ -12526,22 +12568,20 @@ html[data-standalone="true"] .app-shell {
 :root[data-modern-ui="true"][data-color-scheme="light"],
 :host([data-modern-ui="true"][data-color-scheme="light"]),
 [data-modern-ui="true"][data-color-scheme="light"] {
-  --modern-canvas-bg: color-mix(in srgb, var(--surface-bg) 93.5%, var(--text-primary) 6.5%);
-  --modern-surface-card: color-mix(in srgb, var(--surface-bg) 78%, #ffffff 22%);
-  --modern-surface-subtle: color-mix(in srgb, var(--text-primary) 4%, var(--modern-surface-card));
-  --modern-surface-hover: color-mix(in srgb, var(--text-primary) 7.5%, var(--modern-surface-card));
-  --modern-pill-select-bg: color-mix(in srgb, var(--text-primary) 6%, var(--modern-surface-card));
-  --modern-pill-select-hover: color-mix(in srgb, var(--text-primary) 9.5%, var(--modern-surface-card));
+  --modern-canvas-bg: color-mix(in srgb, var(--surface-bg) 94.5%, var(--text-primary) 5.5%);
+  --modern-surface-card: var(--surface-elevated-light);
+  --modern-surface-subtle: var(--surface-muted-fill);
+  --modern-surface-hover: var(--surface-secondary-fill);
+  --modern-pill-select-bg: var(--surface-muted-fill);
+  --modern-pill-select-hover: var(--surface-secondary-fill);
   --modern-pill-select-open: color-mix(in srgb, var(--text-primary) 12.5%, var(--modern-surface-card));
   --modern-card-shadow: 0 1px 3px rgb(0 0 0 / 0.045), 0 4px 14px rgb(0 0 0 / 0.028);
-  --modern-nav-track-bg: color-mix(in srgb, var(--text-primary) 7%, var(--surface-bg));
-  --modern-inline-track-bg: color-mix(in srgb, var(--text-primary) 4.5%, var(--modern-surface-card));
-  --modern-glider-bg: color-mix(in srgb, var(--surface-bg) 56%, #ffffff 44%);
+  --modern-nav-track-bg: var(--surface-muted-fill);
+  --modern-inline-track-bg: var(--surface-muted-fill);
+  --modern-glider-bg: var(--surface-glider-light);
   --modern-glider-shadow: 0 1px 2px rgb(0 0 0 / 0.08), 0 1px 1px rgb(0 0 0 / 0.04);
-  --modern-progress-track: color-mix(in srgb, var(--text-primary) 8.5%, var(--modern-surface-card));
-  --modern-stripe-bg: color-mix(in srgb, var(--text-primary) 2.5%, var(--modern-surface-card));
-  --text-secondary: color-mix(in srgb, var(--text-primary) 72%, transparent);
-  --text-muted: color-mix(in srgb, var(--text-primary) 58%, transparent);
+  --modern-progress-track: var(--surface-secondary-fill);
+  --modern-stripe-bg: color-mix(in srgb, var(--text-primary) 2.2%, transparent);
   --modern-active-accent: var(--accent-primary);
   --shadow-popover: 0 10px 28px rgb(0 0 0 / 0.10), 0 2px 8px rgb(0 0 0 / 0.05);
   --shadow-overlay: 0 20px 48px rgb(0 0 0 / 0.14), 0 4px 14px rgb(0 0 0 / 0.06);
@@ -13231,7 +13271,7 @@ html[data-standalone="true"][data-modern-ui="true"] .app-shell {
 }
 
 [data-modern-ui="true"][data-color-scheme="light"] .quota-pool-row.has-divider {
-  border-top-color: color-mix(in srgb, var(--border-hairline) 75%, transparent);
+  border-top-color: var(--border-hairline);
 }
 
 [data-modern-ui="true"] .settings-bridge-relaunch-btn,
