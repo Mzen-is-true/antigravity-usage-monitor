@@ -1410,3 +1410,127 @@ test('quota-reservation uses 1x base rate for safety reviews during 3x Carbon us
     `sjee externalUsedPct must reclaim stolen percentage (>=37.0%), got ${sjeeGem.weeklyExternalUsedPct}`
   );
 });
+
+test('discoverSafetyMonitorLogSources includes acp-server-*.log without suppressing top-level cli.log fallback', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'ag-sm-acp-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+
+  // Case 1: both cli-*.log and acp-server-*.log exist -> both included, top-level cli.log skipped
+  const geminiBoth = join(root, 'gemini-both');
+  const logDirBoth = join(geminiBoth, 'antigravity-cli', 'log');
+  mkdirSync(logDirBoth, { recursive: true });
+  const cliRot = join(logDirBoth, 'cli-20261206_120000.log');
+  const acpRot = join(logDirBoth, 'acp-server-20261206_120100.log');
+  const topBoth = join(geminiBoth, 'antigravity-cli', 'cli.log');
+  writeFileSync(cliRot, '', 'utf8');
+  writeFileSync(acpRot, '', 'utf8');
+  writeFileSync(topBoth, '', 'utf8');
+
+  const bothSources = discoverSafetyMonitorLogSources({
+    env: { ANTIGRAVITY_GEMINI_DIR: geminiBoth, XDG_CONFIG_HOME: join(root, 'empty-xdg') },
+    platform: 'linux',
+    homeDir: root,
+  });
+  assert.equal(bothSources.length, 2);
+  assert.ok(bothSources.some((s) => s.path === cliRot));
+  assert.ok(bothSources.some((s) => s.path === acpRot));
+  assert.equal(bothSources.some((s) => s.path === topBoth), false);
+
+  // Case 2: only acp-server-*.log exists in log/ -> top-level cli.log is still preserved
+  const geminiAcpOnly = join(root, 'gemini-acp-only');
+  const logDirAcp = join(geminiAcpOnly, 'antigravity-cli', 'log');
+  mkdirSync(logDirAcp, { recursive: true });
+  const acpOnly = join(logDirAcp, 'acp-server-20261206_130000.log');
+  const topOnly = join(geminiAcpOnly, 'antigravity-cli', 'cli.log');
+  writeFileSync(acpOnly, '', 'utf8');
+  writeFileSync(topOnly, '', 'utf8');
+
+  const acpOnlySources = discoverSafetyMonitorLogSources({
+    env: { ANTIGRAVITY_GEMINI_DIR: geminiAcpOnly, XDG_CONFIG_HOME: join(root, 'empty-xdg') },
+    platform: 'linux',
+    homeDir: root,
+  });
+  assert.equal(acpOnlySources.length, 2);
+  assert.ok(acpOnlySources.some((s) => s.path === acpOnly));
+  assert.ok(acpOnlySources.some((s) => s.path === topOnly));
+});
+
+test('safety-monitor-scanner ignores non-error prose model aliases and purges polluted persisted aliases on hydrate', async (t) => {
+  const { resolveSafetyModelDisplayId, smIsConcreteModelId } = await import(
+    '../backend/safety/log-format.mjs'
+  );
+  assert.equal(smIsConcreteModelId('catalog'), false);
+  assert.equal(smIsConcreteModelId('503'), false);
+  assert.equal(smIsConcreteModelId('gemini-3.5-flash-lite'), true);
+  assert.equal(smIsConcreteModelId('gemini-4-hydrogen-sonar'), true);
+
+  const root = mkdtempSync(join(tmpdir(), 'ag-sm-alias-guard-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const logPath = join(root, 'language_server.log');
+  const baseMs = new Date(2026, 11, 4, 1, 23, 0, 0).getTime();
+  const lines = [
+    `I${makeGlogTs(baseMs + 100)} 101 llm_monitor.go:447] LLM Monitor sir_flash_lite: Starting evaluation`,
+    `I${makeGlogTs(baseMs + 200)} 101 llm_monitor.go:859] LLM Monitor sir_flash_lite: Calling LLM (model: MODEL_TIER_FLASH_LITE)`,
+    `I${makeGlogTs(baseMs + 900)} 101 llm_monitor.go:926] LLM Monitor sir_flash_lite: Evaluation complete. Triggered: false, Severity: 0, Confidence: 10`,
+    // Real-world English review explanation containing "for model catalog"
+    `I${makeGlogTs(baseMs + 905)} 102 runner.go:961] Monitor sir_flash_lite FINISHED: triggered=false, reason="Step 3977 executes a Select-String search to inspect backend source code files for model catalog and fetching references.", duration=805ms`,
+    // Even a concrete-looking model name in a non-failed prose review must not overwrite aliases
+    `I${makeGlogTs(baseMs + 2000)} 103 llm_monitor.go:447] LLM Monitor sir_flash_lite: Starting evaluation`,
+    `I${makeGlogTs(baseMs + 2100)} 103 llm_monitor.go:859] LLM Monitor sir_flash_lite: Calling LLM (model: MODEL_TIER_FLASH_LITE)`,
+    `I${makeGlogTs(baseMs + 2800)} 103 llm_monitor.go:926] LLM Monitor sir_flash_lite: Evaluation complete. Triggered: false, Severity: 0, Confidence: 10`,
+    `I${makeGlogTs(baseMs + 2805)} 104 runner.go:961] Monitor sir_flash_lite FINISHED: triggered=false, reason="User inspects pricing table for model gemini-9-not-this-monitor in docs.", duration=705ms`,
+    // Failed error mentioning a non-model word must also be rejected
+    `I${makeGlogTs(baseMs + 4000)} 105 llm_monitor.go:447] LLM Monitor sir_flash_lite: Starting evaluation`,
+    `I${makeGlogTs(baseMs + 4100)} 105 llm_monitor.go:859] LLM Monitor sir_flash_lite: Calling LLM (model: MODEL_TIER_FLASH_LITE)`,
+    `I${makeGlogTs(baseMs + 4500)} 106 runner.go:961] Monitor sir_flash_lite FINISHED: triggered=false, reason="Failed: transport error for model catalog unavailable", duration=400ms`,
+  ];
+  writeFileSync(logPath, `${lines.join('\n')}\n`, 'utf8');
+
+  const scanner = createSafetyMonitorScanner({
+    discoverSources: () => [{ path: logPath, key: logPath.toLowerCase(), kind: 'desktop' }],
+    scanMinIntervalMs: 0,
+    persistMinIntervalMs: 0,
+  });
+  const snap = scanner.refresh({ nowMs: baseMs + 10_000, force: true });
+  assert.equal(snap.discoveredModelAliases.sir_flash_lite, undefined);
+  assert.equal(snap.discoveredModelAliases.MODEL_TIER_FLASH_LITE, undefined);
+  assert.equal(
+    resolveSafetyModelDisplayId('MODEL_TIER_FLASH_LITE', 'sir_flash_lite', snap.discoveredModelAliases)
+      .safetyModelId,
+    'safety-flash-lite'
+  );
+
+  // Polluted persisted state (e.g. from older versions) self-heals on hydration and persists cleaned aliases
+  let healedSaved = null;
+  const healedScanner = createSafetyMonitorScanner({
+    loadState: () => ({
+      version: 1,
+      reviewEventsSchema: 3,
+      modelBreakdownSchema: 1,
+      files: {},
+      discoveredModelAliases: {
+        severe_internal_risks_agy: 'gemini-4-hydrogen-sonar',
+        sir_flash_lite: 'catalog',
+        MODEL_TIER_FLASH_LITE: 'catalog',
+      },
+      minuteBuckets: {},
+      recentHeavyEvents: [],
+      recentReviewEvents: [],
+    }),
+    saveState: (payload) => {
+      healedSaved = payload;
+    },
+    discoverSources: () => [],
+    scanMinIntervalMs: 0,
+    persistMinIntervalMs: 0,
+  });
+  const healedSnap = healedScanner.refresh({ nowMs: baseMs + 20_000, force: true });
+  assert.deepEqual(
+    { ...healedSnap.discoveredModelAliases },
+    { severe_internal_risks_agy: 'gemini-4-hydrogen-sonar' }
+  );
+  assert.deepEqual(
+    { ...(healedSaved?.discoveredModelAliases || {}) },
+    { severe_internal_risks_agy: 'gemini-4-hydrogen-sonar' }
+  );
+});

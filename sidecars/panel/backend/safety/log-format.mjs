@@ -135,7 +135,9 @@ export function smIsConcreteModelId(raw) {
   if (!s || s.length < 3 || s.length > 80) return false;
   if (SM_MODEL_ENUM_RE.test(s)) return false;
   if (/^(?:sir_|severe_|agy_|unknown|default)/i.test(s)) return false;
-  return /^[a-z0-9][a-z0-9._/-]*$/i.test(s);
+  if (!/^[a-z0-9][a-z0-9._/-]*[a-z0-9]$/i.test(s)) return false;
+  // Require both a letter and a version/family separator or digit so plain English words (e.g. "catalog") or bare status codes (e.g. "503") are never accepted as model IDs.
+  return /[a-z]/i.test(s) && /[-./\d]/.test(s);
 }
 
 function smNormalizeModelSlug(raw) {

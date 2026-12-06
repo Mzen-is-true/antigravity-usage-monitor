@@ -106,7 +106,9 @@ export function discoverSafetyMonitorLogSources({
       const cutoffMs = nowMs - SM_RETENTION_MS;
       for (const rawName of entries) {
         const name = typeof rawName === 'string' ? rawName : String(rawName?.name || '');
-        if (!/^cli-.*\.log$/i.test(name)) continue;
+        const isRotatedCli = /^cli-.*\.log$/i.test(name);
+        const isAcpServer = /^acp-server-.*\.log$/i.test(name);
+        if (!isRotatedCli && !isAcpServer) continue;
         const full = join(cliLogDir, name);
         let mtimeMs = 0;
         try {
@@ -115,10 +117,10 @@ export function discoverSafetyMonitorLogSources({
           mtimeMs = 0;
         }
         if (mtimeMs > 0 && mtimeMs < cutoffMs) continue;
+        if (isRotatedCli) foundRotatedCliLogs = true;
         cliFiles.push({ full, mtimeMs });
       }
       if (cliFiles.length > 0) {
-        foundRotatedCliLogs = true;
         cliFiles.sort((a, b) => b.mtimeMs - a.mtimeMs);
         for (const item of cliFiles.slice(0, SM_MAX_CLI_LOG_FILES)) {
           pushSource(item.full, 'cli');
@@ -129,7 +131,8 @@ export function discoverSafetyMonitorLogSources({
     // 忽略无权限或不存在的 CLI 日志目录
   }
 
-  // 当 `log/cli-*.log` 存在时跳过顶层 `cli.log`，避免与最新一份轮转日志双倍计数
+  // 当 `log/cli-*.log` 存在时跳过顶层 `cli.log`，避免与最新一份轮转日志双倍计数；
+  // 仅存在 `acp-server-*.log` 时保留顶层 `cli.log`
   if (!foundRotatedCliLogs) {
     pushSource(join(cliBaseDir, 'cli.log'), 'cli');
   }
@@ -680,8 +683,9 @@ export function createSafetyLogReader({
           const durMs = smParseDurationMs(mFin[4], mFin[5]);
           const isFailed = /^Failed:/i.test(finReason);
 
-          // 动态从上游错误信息（如 `for model gemini-3.5-flash-lite`）学习层枚举背后的真实模型 ID
-          if (finReason) {
+          // 仅从上游失败错误信息（如 `Failed: ... for model gemini-3.5-flash-lite`）学习层枚举背后的真实模型 ID，
+          // 避免将正常审查说明中的自然语言短语（如 `for model catalog`）误识别为模型名
+          if (isFailed && finReason) {
             const mErrModel = SM_ERROR_MODEL_RE.exec(finReason);
             if (mErrModel && smIsConcreteModelId(mErrModel[1])) {
               const learned = mErrModel[1].trim();

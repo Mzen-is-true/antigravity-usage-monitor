@@ -78,6 +78,7 @@ export function createSafetyMonitorScanner({
   let recentReviewEvents = [];
   let needsReviewEventsBackfill = false;
   let needsModelBackfill = false;
+  let needsAliasCleanupPersist = false;
   let lastHeavyEventAtMs = 0;
   let lastAnyMonitorAtMs = 0;
   let lastFallbackAtMs = 0;
@@ -188,7 +189,9 @@ export function createSafetyMonitorScanner({
       }
       if (persisted.discoveredModelAliases && typeof persisted.discoveredModelAliases === 'object') {
         for (const [k, v] of Object.entries(persisted.discoveredModelAliases)) {
-          recordModelAlias(k, v);
+          if (!recordModelAlias(k, v)) {
+            needsAliasCleanupPersist = true;
+          }
         }
       }
       if (persisted.minuteBuckets && typeof persisted.minuteBuckets === 'object') {
@@ -581,6 +584,10 @@ export function createSafetyMonitorScanner({
     }
     const sources = cachedSources;
     const stats = { mutated: false, urgent: false };
+    if (needsAliasCleanupPersist) {
+      needsAliasCleanupPersist = false;
+      stats.mutated = true;
+    }
     let activeSources = 0;
     if (needsReviewEventsBackfill || needsModelBackfill) {
       const doModels = needsModelBackfill;
@@ -620,6 +627,7 @@ export function createSafetyMonitorScanner({
     recentReviewEvents = [];
     needsReviewEventsBackfill = false;
     needsModelBackfill = false;
+    needsAliasCleanupPersist = false;
     lastHeavyEventAtMs = 0;
     lastAnyMonitorAtMs = 0;
     lastFallbackAtMs = 0;
