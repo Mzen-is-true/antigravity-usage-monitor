@@ -649,6 +649,7 @@ export const I18N_MESSAGES_VI_VN = Object.freeze({
   'settings.smgr.totalSizeTitle': 'Tổng dung lượng lưu trữ cục bộ đã dùng: {size}',
   'settings.smgr.filteredSizeTitle': 'Khớp bộ lọc: {filtered} / Tất cả phiên: {total}',
   'settings.smgr.selectedSizeTitle': 'Các phiên đã chọn chiếm {size}',
+  'settings.smgr.sizing': 'Đang tính dung lượng tệp đính kèm',
   'settings.smgr.sizeTooltipTotal': 'Dung lượng đã dùng: {size}',
   'settings.smgr.sizePartDb': 'DB {size}',
   'settings.smgr.sizePartBrain': 'Artifact & media {size}',

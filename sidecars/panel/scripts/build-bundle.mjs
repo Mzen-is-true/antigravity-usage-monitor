@@ -699,6 +699,7 @@ export const jsOrder = [
   'src/components/ui/CustomColorPicker.js',
   'src/components/ui/CustomDateTimePicker.js',
   'src/components/ui/CustomScrollbar.js',
+  'src/components/ui/SessionVirtualList.js',
   'src/components/ui/SegmentedControl.js',
   'src/components/ui/ToggleSwitch.js',
   'src/components/widgets/ContextSegmentMeter.js',

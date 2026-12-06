@@ -25,7 +25,9 @@ const localTrajectoryCacheStore = createTrajectoryCacheStore({
   writeCacheFn: (targetPath, dataObj) => saveJson(targetPath, dataObj),
   shouldBypassThrottleFn: (allowThrottleInTest) =>
     lsRuntimeEndpoint.addr === 'test.invalid' && !allowThrottleInTest,
-  registerExitHook: !isUnscopedHostTestRunner,
+  // 独立会话扫描 Worker 仅只读账本，待落盘的旧 JSON 刷写由主服务持有。
+  registerExitHook:
+    !isUnscopedHostTestRunner && process.env.USAGE_MONITOR_SESSION_SCAN_WORKER !== '1',
 });
 
 export function getLocalTrajectoryCacheStore() {

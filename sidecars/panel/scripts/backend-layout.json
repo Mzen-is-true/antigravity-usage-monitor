@@ -389,6 +389,10 @@
       "wave": 9,
       "loader": "vm"
     },
+    "backend/sessions/artifact-index.mjs": {
+      "wave": 10,
+      "loader": "native"
+    },
     "backend/sessions/cleanup/artifacts.mjs": {
       "wave": 10,
       "loader": "native"
@@ -414,6 +418,10 @@
       "loader": "native"
     },
     "backend/sessions/online-delete.mjs": {
+      "wave": 10,
+      "loader": "native"
+    },
+    "backend/sessions/pages.mjs": {
       "wave": 10,
       "loader": "native"
     },
@@ -494,6 +502,10 @@
       "loader": "vm"
     },
     "backend/runtime/account-switch-posix-worker.mjs": {
+      "wave": 0,
+      "loader": "native"
+    },
+    "backend/runtime/session-page-worker.mjs": {
       "wave": 0,
       "loader": "native"
     },
@@ -849,10 +861,12 @@
     "backend/metrics/model-steps.mjs",
     "backend/metrics/tool-summary.mjs",
     "backend/runtime/account-switch-posix-worker.mjs",
+    "backend/runtime/session-page-worker.mjs",
     "backend/runtime/sidecar-worker.mjs",
     "backend/sidecar-worker.mjs",
     "backend/runtime/standalone-server.mjs",
     "backend/storage/cache/file-writer.mjs",
+    "backend/sessions/artifact-index.mjs",
     "backend/sessions/cleanup/artifacts.mjs",
     "backend/sessions/cleanup/family.mjs",
     "backend/sessions/cleanup/transaction.mjs",
@@ -860,6 +874,7 @@
     "backend/sessions/migration/catalog.mjs",
     "backend/sessions/migration/migrate.mjs",
     "backend/sessions/online-delete.mjs",
+    "backend/sessions/pages.mjs",
     "backend/sessions/preview.mjs",
     "backend/sessions/readers.mjs",
     "backend/sessions/scan.mjs",
@@ -1012,6 +1027,12 @@
       "from": "backend/accounts/vault-store.mjs",
       "to": "backend/runtime/account-switch-posix-worker.mjs",
       "binding": "ACCOUNT_SWITCH_POSIX_WORKER_FILE",
+      "uses": 1
+    },
+    {
+      "from": "backend/sessions/pages.mjs",
+      "to": "backend/runtime/session-page-worker.mjs",
+      "binding": "SESSION_PAGE_WORKER_FILE",
       "uses": 1
     },
     {

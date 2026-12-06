@@ -28,6 +28,28 @@ export function requestLocalSessionsList(context) {
     businessResult: true,
   });
 }
+export async function requestLocalSessionsPage(payload, context) {
+  const compatibilityBody = { __sessionManagerAction: 'list', payload: payload || {} };
+  try {
+    return await callSidecarApiWithCompatibility('/api/sessions/list', {
+      method: 'POST',
+      body: payload || {},
+      compatibilityBody,
+      context,
+      businessResult: true,
+    });
+  } catch (error) {
+    if (payload?.stream && Number(error?.httpStatus) === 405) {
+      return callSidecarApiWithCompatibility('/api/settings', {
+        method: 'POST',
+        body: compatibilityBody,
+        context,
+        businessResult: true,
+      });
+    }
+    throw error;
+  }
+}
 export function requestSessionCleanupPreview(payload, context) {
   return callSidecarApiWithCompatibility('/api/sessions/cleanup-preview', {
     method: 'POST',

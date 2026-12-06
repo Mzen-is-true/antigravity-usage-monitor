@@ -218,6 +218,8 @@ export async function dispatchBridgeApiRequest(pathname, method, data, opts = un
       return executeHostI18nGetAction(opts);
     case 'host_i18n_action':
       return executeHostI18nPostAction(data, opts);
+    case 'sessions_list_page':
+      return executeSessionsListAction({ ...data, stream: true }, opts);
     case 'sessions_list':
       return executeSessionsListAction(data, opts);
     case 'sessions_cleanup_preview':

@@ -1,5 +1,7 @@
 /** @fileoverview 会话候选资料读取及 brain、数据库、转录、注释和摘要五类缓存。 */
 
+import { basename, join } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import {
   closeSync,
   lstatSync,
@@ -7,6 +9,7 @@ import {
   readFileSync,
   readSync,
 } from 'node:fs';
+import { clearSessionArtifactIndex } from './artifact-index.mjs';
 import {
   computeSqliteWalSig,
   hasBuiltinNodeSqlite,
@@ -19,10 +22,9 @@ import {
   normalizeSessionUuid,
   readConversationParentsMap,
   resolveNoFollowFile,
-  sumVerifiedDirTreeBytes,
+  walkVerifiedDirBytes,
 } from './storage/layout.mjs';
 import { extractShortPromptTitle } from '../../shared/prompt-clean.mjs';
-import { join } from 'node:path';
 import { parseAnnotationPbtxtTitle } from '../storage/sqlite/native-summary.mjs';
 import { parseIsoMs } from '../metrics/measurement.mjs';
 import { parseWorkspaceUrisColumn } from '../../shared/workspace-uri.mjs';
@@ -39,10 +41,10 @@ import {
 // ---------------------------------------------------------------------------
 
 const TITLE_TRANSCRIPT_HEAD_BYTES = 128 * 1024;
-const MAX_BRAIN_SIZE_CACHE = 8192;
 const MAX_SESSION_META_CACHE = 4096;
 const MAX_SUMMARY_SNAPSHOT_CACHE = 16;
-const brainInfoMemo = new Map(); // absBrainPath -> { sig, sizeBytes, hasTranscript, transcriptPath, transcriptStat }
+const sessionIndexFileMemo = new Map();
+const sessionRowsByClient = new Map();
 const dbLightMemo = new Map(); // absDbPath -> { sig: string, hasPromptTitle: boolean, data: object | null }
 const transcriptTitleMemo = new Map(); // absTranscriptPath -> { sig: string, title: string }
 const annotationTitleMemo = new Map(); // absAnnPath -> { sig: string, title: string }
@@ -65,8 +67,18 @@ function lruSet(map, key, val, maxSize) {
   }
 }
 
+export function getSessionRowsForClient(clientRoot) {
+  return sessionRowsByClient.get(clientRoot);
+}
+
+export function setSessionRowsForClient(clientRoot, nextRows) {
+  lruSet(sessionRowsByClient, clientRoot, nextRows, MAX_SUMMARY_SNAPSHOT_CACHE);
+}
+
 export function clearSessionManagerScanCaches() {
-  brainInfoMemo.clear();
+  clearSessionArtifactIndex();
+  sessionIndexFileMemo.clear();
+  sessionRowsByClient.clear();
   dbLightMemo.clear();
   transcriptTitleMemo.clear();
   annotationTitleMemo.clear();
@@ -80,7 +92,8 @@ export function lstatVerifiedChild(verifiedParentDir, childName, { expectFile = 
   }
   const fullPath = join(verifiedParentDir, seg);
   try {
-    const st = lstatSync(fullPath);
+    const st = lstatSync(fullPath, { throwIfNoEntry: false });
+    if (!st) return { ok: true, path: fullPath, exists: false, stat: null };
     if (st.isSymbolicLink()) return { ok: false, path: fullPath, exists: true, stat: st };
     if (expectFile && !st.isFile()) return { ok: false, path: fullPath, exists: true, stat: st };
     if (expectDir && !st.isDirectory()) return { ok: false, path: fullPath, exists: true, stat: st };
@@ -101,65 +114,56 @@ function lstatMtimeAndSizeSig(filePath) {
   }
 }
 
-export function inspectBrainDirInfo(brainPath, brainStat, extraSig = '') {
-  if (!brainPath || !brainStat || !brainStat.isDirectory()) {
-    return { sizeBytes: 0, truncated: false, hasTranscript: false, transcriptPath: '', transcriptStat: null };
+export function sessionFileStamp(stat) {
+  return [stat.dev, stat.ino, stat.ctimeMs, stat.mtimeMs, stat.size].join(':');
+}
+
+export function readSessionIndexFile(check, parse, empty) {
+  if (!check.ok || !check.stat) return empty;
+  const sig = sessionFileStamp(check.stat);
+  const hit = lruGet(sessionIndexFileMemo, check.path);
+  if (hit?.sig === sig) return hit.value;
+  try {
+    const value = parse(readFileSync(check.path), hit?.value);
+    lruSet(sessionIndexFileMemo, check.path, { sig, value }, MAX_SUMMARY_SNAPSHOT_CACHE);
+    return value;
+  } catch {
+    return empty;
   }
-  const sysCheck = lstatVerifiedChild(brainPath, '.system_generated', { expectDir: true });
-  const sysDir = sysCheck.ok && sysCheck.exists ? sysCheck.path : '';
-  const logsCheck = sysDir ? lstatVerifiedChild(sysDir, 'logs', { expectDir: true }) : null;
-  const logsDir = logsCheck && logsCheck.ok && logsCheck.exists ? logsCheck.path : '';
-  const stepsDir = sysDir ? join(sysDir, 'steps') : '';
-  const tasksDir = sysDir ? join(sysDir, 'tasks') : '';
-  const uploadsDir = join(brainPath, '.user_uploaded');
-  const scratchDir = join(brainPath, 'scratch');
-  const browserSandboxDir = join(brainPath, 'browser_sandbox');
+}
 
-  const fullLogCheck = logsDir
-    ? lstatVerifiedChild(logsDir, 'transcript_full.jsonl', { expectFile: true })
-    : null;
-  const fullLogStat = fullLogCheck && fullLogCheck.ok && fullLogCheck.exists ? fullLogCheck.stat : null;
-  const fullLogPath = fullLogStat ? fullLogCheck.path : '';
-
-  const shortLogCheck = logsDir
-    ? lstatVerifiedChild(logsDir, 'transcript.jsonl', { expectFile: true })
-    : null;
-  const shortLogStat = shortLogCheck && shortLogCheck.ok && shortLogCheck.exists ? shortLogCheck.stat : null;
-  const shortLogPath = shortLogStat ? shortLogCheck.path : '';
-
-  const transcriptPath = fullLogStat ? fullLogPath : shortLogStat ? shortLogPath : '';
-  const transcriptStat = fullLogStat || shortLogStat || null;
-  const hasTranscript = Boolean(transcriptStat);
-
-  const sig = [
-    Math.trunc(brainStat.mtimeMs),
-    fullLogStat ? `${Math.trunc(fullLogStat.mtimeMs)}:${fullLogStat.size}` : '0',
-    shortLogStat ? `${Math.trunc(shortLogStat.mtimeMs)}:${shortLogStat.size}` : '0',
-    sysCheck.ok && sysCheck.exists && sysCheck.stat ? `${Math.trunc(sysCheck.stat.mtimeMs)}:${sysCheck.stat.size}` : '0',
-    logsCheck && logsCheck.ok && logsCheck.exists && logsCheck.stat ? `${Math.trunc(logsCheck.stat.mtimeMs)}:${logsCheck.stat.size}` : '0',
-    stepsDir ? lstatMtimeAndSizeSig(stepsDir) : '0',
-    tasksDir ? lstatMtimeAndSizeSig(tasksDir) : '0',
-    lstatMtimeAndSizeSig(uploadsDir),
-    lstatMtimeAndSizeSig(scratchDir),
-    lstatMtimeAndSizeSig(browserSandboxDir),
-    extraSig || '',
-  ].join('|');
-
-  const hit = lruGet(brainInfoMemo, brainPath);
-  if (hit && hit.sig === sig) {
-    return hit;
+export function* inspectBrainDirInfoChunks(brainPath) {
+  const logsDir = join(brainPath, '.system_generated', 'logs');
+  const full = join(logsDir, 'transcript_full.jsonl');
+  const short = join(logsDir, 'transcript.jsonl');
+  const fullKey = process.platform === 'win32' ? full.toLowerCase() : full;
+  const shortKey = process.platform === 'win32' ? short.toLowerCase() : short;
+  let transcriptPath = '';
+  let transcriptStat;
+  const size = yield* walkVerifiedDirBytes(brainPath, {
+    onFile(filePath, stat) {
+      const key = process.platform === 'win32' ? filePath.toLowerCase() : filePath;
+      if (key === fullKey || (key === shortKey && !transcriptPath)) {
+        transcriptPath = filePath;
+        transcriptStat = stat;
+      }
+    },
+  });
+  if (size.truncated) {
+    for (const name of ['transcript_full.jsonl', 'transcript.jsonl']) {
+      const file = resolveNoFollowFile(brainPath, ['.system_generated', 'logs', name]);
+      if (file.ok && file.exists) {
+        transcriptPath = file.path;
+        transcriptStat = file.stat;
+        break;
+      }
+    }
   }
-
-  // 全量递归统计 brain/<cid> 磁盘占用（含 .system_generated/steps、browser_sandbox、媒体与嵌套子目录），
-  // 严格拦截符号链接并对遍历深度与条目数设置安全上界，通过 signature + LRU 缓存规避重复冷扫开销
-  const { sizeBytes, truncated } = sumVerifiedDirTreeBytes(brainPath);
-  const info = { sig, sizeBytes, truncated, hasTranscript, transcriptPath, transcriptStat };
-  lruSet(brainInfoMemo, brainPath, info, MAX_BRAIN_SIZE_CACHE);
-  return info;
+  return { ...size, hasTranscript: Boolean(transcriptPath), transcriptPath, transcriptStat };
 }
 
 export function readAnnotationTitleCached(annPath, annStat) {
-  const sig = annStat ? `${Math.trunc(annStat.mtimeMs)}:${annStat.size}` : lstatMtimeAndSizeSig(annPath);
+  const sig = annStat ? sessionFileStamp(annStat) : lstatMtimeAndSizeSig(annPath);
   if (sig && sig !== '0' && sig !== 'sym') {
     const cached = lruGet(annotationTitleMemo, annPath);
     if (cached && cached.sig === sig) return cached.title;
@@ -233,9 +237,9 @@ function extractTranscriptTextContent(entry) {
   return '';
 }
 
-export function extractFirstUserTitleFromTranscriptFile(filePath, fileStat = null) {
+export function extractFirstUserTitleFromTranscriptFile(filePath, fileStat = null, clientRoot = '', cid = '') {
   const sig = fileStat
-    ? `${Math.trunc(fileStat.mtimeMs)}:${fileStat.size}`
+    ? sessionFileStamp(fileStat)
     : lstatMtimeAndSizeSig(filePath);
   if (sig && sig !== '0' && sig !== 'sym') {
     const cached = lruGet(transcriptTitleMemo, filePath);
@@ -243,7 +247,13 @@ export function extractFirstUserTitleFromTranscriptFile(filePath, fileStat = nul
       return cached.title;
     }
   }
-  const chunk = readTranscriptHeadText(filePath, TITLE_TRANSCRIPT_HEAD_BYTES);
+  let targetPath = filePath;
+  if (clientRoot && cid) {
+    const verified = resolveNoFollowFile(clientRoot, ['brain', cid, '.system_generated', 'logs', basename(filePath)]);
+    if (!verified.ok || !verified.exists) return '';
+    targetPath = verified.path;
+  }
+  const chunk = readTranscriptHeadText(targetPath, TITLE_TRANSCRIPT_HEAD_BYTES);
   let title = '';
   if (chunk) {
     for (const rawLine of chunk.split(/\r?\n/)) {
@@ -321,19 +331,26 @@ function decodeUserPromptFromStepPayload(rawBlob) {
 
 export function inspectConversationDbLight(
   dbPath,
-  { needPromptTitle = false, dbStat = null, walStat = null } = {}
+  { needPromptTitle = false, dbStat = null, walStat = null, clientRoot = '' } = {}
 ) {
   const dbSig = dbStat
-    ? `${Math.trunc(dbStat.mtimeMs)}:${dbStat.size}`
+    ? sessionFileStamp(dbStat)
     : lstatMtimeAndSizeSig(dbPath);
   const walSize = Number(walStat?.size || 0);
-  const walSig = walSize > 0 ? `${Math.trunc(walStat.mtimeMs)}:${walSize}` : '0';
+  const walSig = walSize > 0 ? sessionFileStamp(walStat) : '0';
   const sig = `${dbSig}|${walSig}`;
   if (dbSig && dbSig !== '0' && dbSig !== 'sym') {
     const cached = lruGet(dbLightMemo, dbPath);
     if (cached && cached.sig === sig && (!needPromptTitle || cached.hasPromptTitle)) {
       return cached.data;
     }
+  }
+
+  if (clientRoot) {
+    const name = basename(dbPath);
+    const dbCheck = resolveNoFollowFile(clientRoot, ['conversations', name]);
+    const walCheck = resolveNoFollowFile(clientRoot, ['conversations', `${name}-wal`]);
+    if (!dbCheck.ok || !dbCheck.exists || !walCheck.ok) return null;
   }
 
   let result = null;
@@ -432,13 +449,13 @@ export function readClientSummarySnapshot(clientRoot, expectedAppDataDir) {
     return { hasSummaryDb: Boolean(sumCheck.exists), summaryMap, parentTableMap, sideQuestionParentMap };
   }
   const walSig = computeSqliteWalSig(sumCheck.path);
+  const sig = `${sessionFileStamp(sumCheck.stat)}|${walSig.sig}`;
   const cacheKey = `${sumCheck.path}|${expectedAppDataDir || ''}`;
-  if (walSig.exists && walSig.sig) {
-    const cached = lruGet(summarySnapshotMemo, cacheKey);
-    if (cached && cached.sig === walSig.sig) {
-      return cached.snapshot;
-    }
+  const cached = lruGet(summarySnapshotMemo, cacheKey);
+  if (walSig.exists && cached?.sig === sig) {
+    return cached.snapshot;
   }
+  let readSucceeded = false;
   try {
     withReadOnlySqliteDb(sumCheck.path, (db) => {
       let rows = [];
@@ -464,7 +481,7 @@ export function readClientSummarySnapshot(clientRoot, expectedAppDataDir) {
             )
             .all();
         } catch {
-          rows = [];
+          return;
         }
       }
 
@@ -475,9 +492,15 @@ export function readClientSummarySnapshot(clientRoot, expectedAppDataDir) {
         const isNative = !rowDir || rowDir === expectedAppDataDir;
         const prev = summaryMap.get(cid);
         if (!prev || (isNative && !prev._isNative)) {
-          const rel = decodeSummaryRelationsLight(row);
-          summaryMap.set(cid, { ...row, _isNative: isNative, _relations: rel });
-          for (const sqId of rel.sideQuestionChildren) {
+          const oldRow = cached?.snapshot.summaryMap.get(cid);
+          const same =
+            oldRow &&
+            oldRow._isNative === isNative &&
+            Object.keys(row).every((key) => isDeepStrictEqual(row[key], oldRow[key])) &&
+            Object.keys(oldRow).length === Object.keys(row).length + 2;
+          const entry = same ? oldRow : { ...row, _isNative: isNative, _relations: decodeSummaryRelationsLight(row) };
+          summaryMap.set(cid, entry);
+          for (const sqId of entry._relations.sideQuestionChildren) {
             if (sqId !== cid) {
               sideQuestionParentMap.set(sqId, cid);
             }
@@ -486,13 +509,14 @@ export function readClientSummarySnapshot(clientRoot, expectedAppDataDir) {
       }
 
       parentTableMap = readConversationParentsMap(db);
+      readSucceeded = true;
     });
   } catch {
     // 忽略读取异常
   }
   const snapshot = { hasSummaryDb: true, summaryMap, parentTableMap, sideQuestionParentMap };
-  if (walSig.exists && walSig.sig) {
-    lruSet(summarySnapshotMemo, cacheKey, { sig: walSig.sig, snapshot }, MAX_SUMMARY_SNAPSHOT_CACHE);
+  if (readSucceeded && walSig.exists && walSig.sig) {
+    lruSet(summarySnapshotMemo, cacheKey, { sig, snapshot }, MAX_SUMMARY_SNAPSHOT_CACHE);
   }
   return snapshot;
 }
@@ -500,28 +524,31 @@ export function readClientSummarySnapshot(clientRoot, expectedAppDataDir) {
 export function readClientMetadataCache(clientRoot) {
   const map = new Map();
   const check = resolveNoFollowFile(clientRoot, ['cache', 'conversation_metadata.json']);
-  if (!check.ok || !check.exists) return map;
-  try {
-    const parsed = JSON.parse(readFileSync(check.path, 'utf8'));
-    const convs = parsed?.conversations;
-    if (convs && typeof convs === 'object') {
-      for (const [rawId, val] of Object.entries(convs)) {
-        const cid = normalizeSessionUuid(rawId);
-        if (!cid || !val || typeof val !== 'object') continue;
-        const sum = val.summary && typeof val.summary === 'object' ? val.summary : val;
-        map.set(cid, {
-          title: String(sum.Title || sum.title || '').trim(),
-          preview: String(sum.Preview || sum.preview || '').trim(),
-          workspaceUris: Array.isArray(sum.WorkspaceURIs)
-            ? sum.WorkspaceURIs
-            : parseWorkspaceUrisColumn(sum.workspace_uris || ''),
-          updatedAtMs:
-            parseIsoMs(sum.UpdatedAt || sum.updated_at || normalizeSqliteIsoTime(sum.last_modified_time)) || 0,
-        });
+  return readSessionIndexFile(
+    check,
+    (bytes, previous) => {
+      const parsed = JSON.parse(bytes.toString('utf8'));
+      const convs = parsed?.conversations;
+      if (convs && typeof convs === 'object') {
+        for (const [rawId, val] of Object.entries(convs)) {
+          const cid = normalizeSessionUuid(rawId);
+          if (!cid || !val || typeof val !== 'object') continue;
+          const sum = val.summary && typeof val.summary === 'object' ? val.summary : val;
+          const record = {
+            title: String(sum.Title || sum.title || '').trim(),
+            preview: String(sum.Preview || sum.preview || '').trim(),
+            workspaceUris: Array.isArray(sum.WorkspaceURIs)
+              ? sum.WorkspaceURIs
+              : parseWorkspaceUrisColumn(sum.workspace_uris || ''),
+            updatedAtMs:
+              parseIsoMs(sum.UpdatedAt || sum.updated_at || normalizeSqliteIsoTime(sum.last_modified_time)) || 0,
+          };
+          const old = previous?.get(cid);
+          map.set(cid, old && isDeepStrictEqual(old, record) ? old : record);
+        }
       }
-    }
-  } catch {
-    // ignore corrupt cache json
-  }
-  return map;
+      return map;
+    },
+    map
+  );
 }

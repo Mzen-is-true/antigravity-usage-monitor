@@ -10476,10 +10476,25 @@ html[data-standalone="true"] .app-shell {
   color: var(--text-secondary);
 }
 
-.smgr-load-more-btn {
-  width: 100%;
-  margin-top: 4px;
-  justify-content: center;
+.session-row-canvas {
+  position: relative;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.session-row-canvas.is-virtual > * {
+  position: absolute;
+  inset-inline: 0;
+  height: var(--session-row-height);
+  box-sizing: border-box;
+}
+.session-row-canvas.is-virtual .smgr-item-tags {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+}
+.session-row-canvas.is-virtual .smgr-item-tags > * {
+  flex: none;
 }
 
 .smgr-item {

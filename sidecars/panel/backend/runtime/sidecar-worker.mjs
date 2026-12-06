@@ -18,6 +18,7 @@ import {
 import { computeRuntimeCodeVersion } from '../core/runtime-version.mjs';
 import { flushAccountQuotaHistoryNow } from '../quota/account-history.mjs';
 import { flushAllEndpointCachesNow } from '../upstream/endpoints.mjs';
+import { shutdownSessionPages } from '../sessions/pages.mjs';
 import { stopLocalBackgroundCacheRebuild } from '../scanner/background-drain.mjs';
 
 let shuttingDown = false;
@@ -59,6 +60,11 @@ async function gracefulStop() {
     await stopLocalBackgroundCacheRebuild();
   } catch {
     // Ignore background rebuild cancellation errors
+  }
+  try {
+    await shutdownSessionPages();
+  } catch {
+    // Ignore session scan worker termination errors
   }
   try {
     flushAccountQuotaHistoryNow();

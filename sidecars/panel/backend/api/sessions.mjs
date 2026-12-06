@@ -5,6 +5,8 @@ import { SESSION_CLIENT_DEFS, resolveClientRoot } from '../sessions/storage/layo
 import {
   authorizeSessionPathsForReveal,
   getAuthorizedRevealSnapshot,
+  prepareSessionScanOverlay,
+  rememberAuthorizedProjectDir,
   scanLocalSessionsAsync,
 } from '../sessions/scan.mjs';
 import {
@@ -19,8 +21,11 @@ import { clearUsageAggregatorMemo } from '../usage/snapshots.mjs';
 import { deleteLocalSessionsAsync, sweepLedgerPrivacy } from './session-commands.mjs';
 import { getSessionMigrationCatalog } from '../sessions/migration/catalog.mjs';
 import { invalidateLocalDisplayProjectionCaches } from './telemetry.mjs';
+import { invalidateSessionPages, readSessionPage } from '../sessions/pages.mjs';
+import { lsRuntimeEndpoint } from '../core/environment.mjs';
 import { migrateSessions } from '../sessions/migration/migrate.mjs';
 import { previewSessionCleanupAsync } from '../sessions/preview.mjs';
+import { pricingCatalogRevision } from '../pricing/catalog.mjs';
 import { revealLocalSessionPath } from './local-files.mjs';
 
 export function executeSessionMigrationCatalogAction(data = undefined, opts = {}) {
@@ -101,6 +106,51 @@ export async function executeSessionsListAction(data = undefined, opts = {}) {
       }),
     };
   }
+  if (data?.stream === true) {
+    // 仅允许服务端注入的 sessionOptions 选择文件系统根目录
+    const source = opts?.sessionOptions || {};
+    const {
+      geminiDir,
+      backupDir,
+      electronAppDataDir,
+      runningClientsOverride,
+      onlineDeleteClientsOverride,
+      skipRecovery,
+    } = source;
+    try {
+      const telemetryOverlay = data.scanId ? undefined : await prepareSessionScanOverlay(source);
+      const page = await readSessionPage(data, {
+        geminiDir,
+        backupDir,
+        electronAppDataDir,
+        runningClientsOverride,
+        onlineDeleteClientsOverride,
+        skipRecovery,
+        includePreview: data.includePreview !== false,
+        telemetryOverlay,
+        runtimeEndpoint: { ...lsRuntimeEndpoint },
+        pricingRevision: pricingCatalogRevision,
+      });
+      if (Array.isArray(page?.sessions)) {
+        for (const row of page.sessions) {
+          if (row?.projectDir) rememberAuthorizedProjectDir(row.projectDir);
+        }
+      }
+      return {
+        status: 200,
+        contentType: 'application/json',
+        headers: { 'Cache-Control': 'no-store' },
+        body: JSON.stringify(page),
+      };
+    } catch (error) {
+      return {
+        status: 409,
+        contentType: 'application/json',
+        headers: { 'Cache-Control': 'no-store' },
+        body: JSON.stringify({ ok: false, error: error?.message || 'session_stream_failed' }),
+      };
+    }
+  }
   const sessionOpts = opts?.sessionOptions || {};
   const isDefaultLocal = !opts?.sessionOptions;
   let result;
@@ -146,6 +196,7 @@ export async function executeSessionsCleanupPreviewAction(data = undefined, opts
 }
 
 function invalidateLocalSessionDisplayCaches() {
+  invalidateSessionPages();
   invalidateLocalDisplayProjectionCaches();
   clearScannerRuntimeMemos(LOCAL_ENDPOINT_ID);
   clearTelemetryBuilderMemo(LOCAL_ENDPOINT_ID);

@@ -616,6 +616,7 @@ export const I18N_MESSAGES_JA_JP = Object.freeze({
   "settings.smgr.totalSizeTitle": "ローカルストレージ使用量合計: {size}",
   "settings.smgr.filteredSizeTitle": "絞り込み結果: {filtered} / 全体合計: {total}",
   "settings.smgr.selectedSizeTitle": "選択中のセッション使用量: {size}",
+  "settings.smgr.sizing": "添付ファイルのサイズを集計中",
   "settings.smgr.sizeTooltipTotal": "使用ストレージ: {size}",
   "settings.smgr.sizePartDb": "会話DB {size}",
   "settings.smgr.sizePartBrain": "成果物・添付 {size}",

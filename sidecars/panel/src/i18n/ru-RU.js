@@ -649,6 +649,7 @@ export const I18N_MESSAGES_RU_RU = Object.freeze({
   'settings.smgr.totalSizeTitle': 'Занято на диске: {size}',
   'settings.smgr.filteredSizeTitle': 'По фильтру: {filtered} / Всего сессий: {total}',
   'settings.smgr.selectedSizeTitle': 'Выбранные сессии занимают {size}',
+  'settings.smgr.sizing': 'Подсчёт размера вложений',
   'settings.smgr.sizeTooltipTotal': 'Занято места: {size}',
   'settings.smgr.sizePartDb': 'БД {size}',
   'settings.smgr.sizePartBrain': 'Артефакты и медиа {size}',

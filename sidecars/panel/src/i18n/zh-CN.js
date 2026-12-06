@@ -650,6 +650,7 @@ export const I18N_MESSAGES_ZH_CN = Object.freeze({
   'settings.smgr.totalSizeTitle': '共占用本地存储 {size}',
   'settings.smgr.filteredSizeTitle': '当前筛选占用 {filtered} / 全部共 {total}',
   'settings.smgr.selectedSizeTitle': '已选会话共占用 {size}',
+  'settings.smgr.sizing': '正在统计附件大小',
   'settings.smgr.sizeTooltipTotal': '占用存储：{size}',
   'settings.smgr.sizePartDb': '对话库 {size}',
   'settings.smgr.sizePartBrain': '产物与附件 {size}',

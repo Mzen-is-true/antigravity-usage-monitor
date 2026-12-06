@@ -36,7 +36,7 @@ function fixture(t) {
 
 test('backend Wave 13 exact graph, original VM injection and native-only boundaries pass', () => {
   const result = checkBackend();
-  assert.deepEqual(result, { wave: 13, modules: 138, vmModules: 104, nativeModules: 30, remainingLegacyFiles: 0, expectedLegacyImports: 0 });
+  assert.deepEqual(result, { wave: 13, modules: 141, vmModules: 104, nativeModules: 33, remainingLegacyFiles: 0, expectedLegacyImports: 0 });
   const harness = readFileSync(new URL('./backend-harness.mjs', import.meta.url), 'utf8');
   const files = readHarnessModuleFiles(harness);
   assert.ok(files.includes('backend/core/paths.mjs'));
@@ -80,6 +80,7 @@ test('backend Wave 13 exact graph, original VM injection and native-only boundar
   for (const file of ['backend/accounts/oauth/http.mjs', 'backend/runtime/sidecar-worker.mjs', 'backend/storage/cache/file-writer.mjs']) assert.ok(!files.includes(file));
   for (const file of ['cli/local-session', 'cli/statusline', 'host/vscode-support']) assert.ok(!files.includes('backend/' + file + '.mjs'), file);
   for (const file of [
+    'backend/sessions/artifact-index.mjs',
     'backend/sessions/cleanup/artifacts.mjs',
     'backend/sessions/cleanup/family.mjs',
     'backend/sessions/cleanup/transaction.mjs',
@@ -87,12 +88,14 @@ test('backend Wave 13 exact graph, original VM injection and native-only boundar
     'backend/sessions/migration/catalog.mjs',
     'backend/sessions/migration/migrate.mjs',
     'backend/sessions/online-delete.mjs',
+    'backend/sessions/pages.mjs',
     'backend/sessions/preview.mjs',
     'backend/sessions/readers.mjs',
     'backend/sessions/scan.mjs',
     'backend/sessions/storage/artifacts.mjs',
     'backend/sessions/storage/layout.mjs',
     'backend/sessions/storage/processes.mjs',
+    'backend/runtime/session-page-worker.mjs',
     'backend/api/session-commands.mjs',
   ]) assert.ok(!files.includes(file), file);
   for (const file of [
@@ -435,7 +438,7 @@ test('non-cache imports stay lightweight while cache consumers initialize one sh
     'safety/log-format', 'safety/log-reader', 'safety/scanner',
     'quota/pools', 'quota/account-history', 'quota/reservation-math', 'quota/reservation-estimates', 'quota/reservation-observe', 'quota/reservation-tracker',
     'scanner/local-sources', 'scanner/transcript-recovery', 'scanner/trajectory-steps', 'scanner/incremental-activity', 'scanner/background-drain', 'usage/calculation',
-    'accounts/credentials', 'accounts/keyring', 'accounts/vault-store', 'accounts/login', 'accounts/oauth/http', 'accounts/oauth/native-clients', 'accounts/oauth/requests', 'sessions/storage/layout', 'sessions/storage/processes', 'sessions/storage/artifacts', 'sessions/cleanup/family', 'sessions/cleanup/artifacts', 'sessions/cleanup/transaction', 'sessions/migration/catalog', 'sessions/migration/artifacts', 'sessions/readers'];
+    'accounts/credentials', 'accounts/keyring', 'accounts/vault-store', 'accounts/login', 'accounts/oauth/http', 'accounts/oauth/native-clients', 'accounts/oauth/requests', 'sessions/artifact-index', 'sessions/pages', 'sessions/storage/layout', 'sessions/storage/processes', 'sessions/storage/artifacts', 'sessions/cleanup/family', 'sessions/cleanup/artifacts', 'sessions/cleanup/transaction', 'sessions/migration/catalog', 'sessions/migration/artifacts', 'sessions/readers'];
   const consumers = ['accounts/actions', 'bridge/cloudcode-proxy', 'bridge/window-rpc', 'bridge/context-sync', 'bridge/window-sync', 'bridge/controller', 'upstream/endpoints', 'scanner/trajectory-refresh', 'scanner/conversation-family', 'scanner/scan-conversations', 'usage/snapshots', 'usage/full', 'usage/selected', 'telemetry/agents', 'telemetry/fast-scopes', 'telemetry/service', 'telemetry/steps', 'telemetry/views', 'sessions/online-delete', 'sessions/scan', 'sessions/preview', 'sessions/migration/migrate', 'api/session-commands', 'api/accounts', 'api/router', 'api/settings', 'api/sessions', 'api/telemetry'];
   for (const name of [...lightweight, ...consumers]) {
     const configUrl = pathToFileURL(join(panel, 'backend/storage/cache/local-store.mjs')).href;

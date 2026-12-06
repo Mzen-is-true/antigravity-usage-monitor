@@ -977,11 +977,12 @@ test('SessionMigrationCard stays hidden for single-client hosts and renders mult
       },
     });
     await bigCard.refs.ensureLoaded();
-    assert.equal(bigCard.el.querySelectorAll('.smig-item').length, 100, 'Initial DOM renders first 100 sessions');
-    const loadMoreBtn = bigCard.el.querySelector('.smig-load-more-btn');
-    assert.ok(loadMoreBtn, 'Load More button rendered when total > 100');
-    loadMoreBtn.dispatchEvent({ type: 'click', target: loadMoreBtn });
-    assert.equal(bigCard.el.querySelectorAll('.smig-item').length, 200, 'Clicking Load More appends next 100');
+    const viewport = bigCard.el.querySelector('.smig-list');
+    assert.ok(viewport.querySelectorAll('.smig-item').length < 24);
+    viewport.scrollTop = 245 * 56;
+    viewport.dispatchEvent({ type: 'scroll' });
+    assert.ok(viewport.querySelectorAll('.smig-item').length < 24);
+    assert.ok([...viewport.querySelectorAll('.smig-item-title')].some((row) => row.textContent === 'Ancient Legacy Task 245'));
 
     // Full-catalog search immediately locates item #245 beyond initial page
     const searchEl = bigCard.el.querySelector('.smig-search-input');

@@ -616,6 +616,7 @@ export const I18N_MESSAGES_KO_KR = Object.freeze({
   "settings.smgr.totalSizeTitle": "총 로컬 저장 공간 사용량: {size}",
   "settings.smgr.filteredSizeTitle": "필터 결과: {filtered} / 전체 합계: {total}",
   "settings.smgr.selectedSizeTitle": "선택한 세션 저장 공간: {size}",
+  "settings.smgr.sizing": "첨부 파일 크기 계산 중",
   "settings.smgr.sizeTooltipTotal": "저장 공간 사용량: {size}",
   "settings.smgr.sizePartDb": "대화 DB {size}",
   "settings.smgr.sizePartBrain": "산출물·첨부 {size}",

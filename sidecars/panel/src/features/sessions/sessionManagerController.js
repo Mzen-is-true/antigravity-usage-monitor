@@ -60,6 +60,7 @@ export function createSessionManagerController({ getProps, ui }) {
     prefs: loadCleanupPrefs(),
     loadedOnce: false,
     isLoading: false,
+    partial: false,
     isDeleting: false,
     isSweeping: false,
     remoteUnsupported: false,
@@ -74,6 +75,8 @@ export function createSessionManagerController({ getProps, ui }) {
   let operationEpoch = 0;
   let previewReqSeq = 0;
   let reloadSeq = 0;
+  let previewTimer = null;
+  let inFlightReloadPromise = null;
   function dismissConfirmDrawer() {
     previewReqSeq += 1;
     if (!state.confirmState || state.isDeleting) return;
@@ -254,6 +257,8 @@ export function createSessionManagerController({ getProps, ui }) {
     if (disposed) return;
     const seq = ++reloadSeq;
     const context = captureEndpointContext(() => !disposed && seq === reloadSeq);
+    clearTimeout(previewTimer);
+    previewTimer = null;
     state.isLoading = true;
     state.loadError = '';
     ui.syncLoading();
@@ -262,56 +267,113 @@ export function createSessionManagerController({ getProps, ui }) {
       ui.renderResultBanner();
     }
     if (!state.catalog) ui.renderList();
-    try {
-      const res = await resolveApi().loadList(context);
-      if (!context.isValid()) return;
-      state.loadedOnce = true;
-      state.loadError = '';
-      if (res?.error === 'unsupported_remote') {
-        state.remoteUnsupported = true;
-        state.catalog = { clients: [], runningClients: null, sessions: [], counts: { total: 0, byClient: {} }, warnings: [] };
-      } else {
-        state.remoteUnsupported = false;
-        state.catalog = res || { clients: [], runningClients: null, sessions: [], counts: { total: 0, byClient: {} }, warnings: [] };
-      }
-      getProps()?.onCatalogLoaded?.(res);
 
-      const validKeys = new Set(getAllSessions().map(sessionItemKey));
-      for (const k of Array.from(state.selectedKeys)) {
-        if (!validKeys.has(k)) state.selectedKeys.delete(k);
-      }
-      if (state.lastAnchorKey && !validKeys.has(state.lastAnchorKey)) {
-        state.lastAnchorKey = '';
-      }
-      ui.refreshCatalog();
-    } catch (err) {
-      if (err?.name !== 'AbortError') console.error('Session catalog failed', err);
-      if (!context.isValid()) return;
-      state.loadError = err?.message || 'scan_failed';
-      state.resultBanner = { ok: false, text: state.loadError };
-      ui.renderResultBanner();
-      getProps()?.onCatalogError?.(state.loadError);
-    } finally {
-      if (context.isValid()) {
-        state.isLoading = false;
-        ui.syncLoading();
-        if (!state.catalog) {
+    const run = (async () => {
+      try {
+        const previewClients = new Set();
+        const previewRows = [];
+        const byClient = {};
+        const showPreview = !state.loadedOnce;
+        let lastPaint = -Infinity;
+        const res = await resolveApi().loadList({
+          context,
+          includePreview: showPreview,
+          isCurrent: () => context.isValid(),
+          onPage(page) {
+            if (!context.isValid() || !showPreview || !Array.isArray(page?.sessions) || !page.sessions.length) {
+              return;
+            }
+            if (page.preview) previewClients.add(page.clientId);
+            if (!page.preview && previewClients.has(page.clientId)) return;
+            previewRows.push(...page.sessions);
+            state.partial = true;
+            byClient[page.clientId] = (byClient[page.clientId] || 0) + page.sessions.length;
+            state.catalog = { sessions: previewRows, counts: { total: previewRows.length, byClient } };
+            const now = Date.now();
+            const paint = () => {
+              previewTimer = null;
+              if (!context.isValid() || !state.partial) return;
+              ui.refreshPreview?.();
+              lastPaint = Date.now();
+            };
+            if (now - lastPaint >= 70) {
+              clearTimeout(previewTimer);
+              paint();
+            } else if (previewTimer === null) {
+              previewTimer = setTimeout(paint, 70 - (now - lastPaint));
+            }
+          },
+        });
+        if (!context.isValid()) return;
+        clearTimeout(previewTimer);
+        previewTimer = null;
+        state.loadedOnce = true;
+        state.partial = false;
+        state.loadError = '';
+        if (res?.error === 'unsupported_remote') {
+          state.remoteUnsupported = true;
+          state.catalog = { clients: [], runningClients: null, sessions: [], counts: { total: 0, byClient: {} }, warnings: [] };
+        } else {
+          state.remoteUnsupported = false;
+          state.catalog = res || { clients: [], runningClients: null, sessions: [], counts: { total: 0, byClient: {} }, warnings: [] };
+        }
+        getProps()?.onCatalogLoaded?.(res);
+
+        const validKeys = new Set(getAllSessions().map(sessionItemKey));
+        for (const k of Array.from(state.selectedKeys)) {
+          if (!validKeys.has(k)) state.selectedKeys.delete(k);
+        }
+        if (state.lastAnchorKey && !validKeys.has(state.lastAnchorKey)) {
+          state.lastAnchorKey = '';
+        }
+        ui.refreshCatalog();
+      } catch (err) {
+        if (err?.name !== 'AbortError') console.error('Session catalog failed', err);
+        if (!context.isValid()) return;
+        clearTimeout(previewTimer);
+        previewTimer = null;
+        if (state.partial) {
+          state.catalog = null;
+          state.partial = false;
           ui.renderList();
         }
+        state.loadError = err?.message || 'scan_failed';
+        state.resultBanner = { ok: false, text: state.loadError };
+        ui.renderResultBanner();
+        getProps()?.onCatalogError?.(state.loadError);
+      } finally {
+        if (inFlightReloadPromise === run) {
+          inFlightReloadPromise = null;
+        }
+        if (context.isValid()) {
+          state.isLoading = false;
+          ui.syncLoading();
+          if (!state.catalog) {
+            ui.renderList();
+          }
+        }
       }
-    }
+    })();
+
+    inFlightReloadPromise = run;
+    return run;
   }
 
   async function ensureLoaded() {
-    if (disposed || state.loadedOnce || state.isLoading) return;
+    if (disposed || state.loadedOnce) return;
+    if (inFlightReloadPromise) return inFlightReloadPromise;
     await reload();
   }
 
   function markStale() {
     operationEpoch += 1;
+    clearTimeout(previewTimer);
+    previewTimer = null;
+    inFlightReloadPromise = null;
     state.isDeleting = false;
     state.isSweeping = false;
     state.isLoading = false;
+    state.partial = false;
     reloadSeq += 1;
     state.loadedOnce = false;
     state.remoteUnsupported = false;
@@ -329,6 +391,9 @@ export function createSessionManagerController({ getProps, ui }) {
 
   function destroy() {
     disposed = true;
+    clearTimeout(previewTimer);
+    previewTimer = null;
+    inFlightReloadPromise = null;
     operationEpoch += 1;
     reloadSeq += 1;
     previewReqSeq += 1;

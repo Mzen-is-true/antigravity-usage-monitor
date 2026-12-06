@@ -649,6 +649,7 @@ export const I18N_MESSAGES_EN_US = Object.freeze({
   'settings.smgr.totalSizeTitle': 'Total local storage used: {size}',
   'settings.smgr.filteredSizeTitle': 'Matching filter: {filtered} / All sessions: {total}',
   'settings.smgr.selectedSizeTitle': 'Selected sessions occupy {size}',
+  'settings.smgr.sizing': 'Measuring attachment size',
   'settings.smgr.sizeTooltipTotal': 'Storage used: {size}',
   'settings.smgr.sizePartDb': 'DB {size}',
   'settings.smgr.sizePartBrain': 'Artifacts & media {size}',

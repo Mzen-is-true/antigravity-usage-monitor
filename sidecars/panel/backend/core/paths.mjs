@@ -16,6 +16,7 @@ export const PLUGIN_MANIFEST_FILE = join(PLUGIN_ROOT, 'plugin.json');
 export const LOCAL_CATALOG_FILE = join(PLUGIN_ROOT, 'pricing-catalog.json');
 export const ACCOUNT_CREDENTIALS_SCRIPT_FILE = join(HERE, 'backend', 'accounts', 'account-credentials.ps1');
 export const ACCOUNT_SWITCH_POSIX_WORKER_FILE = join(HERE, 'backend', 'runtime', 'account-switch-posix-worker.mjs');
+export const SESSION_PAGE_WORKER_FILE = join(HERE, 'backend', 'runtime', 'session-page-worker.mjs');
 export const WINDOWS_SHORTCUT_SCRIPT_FILE = join(HERE, 'backend', 'launcher', 'windows-shortcut-provision.ps1');
 
 /**

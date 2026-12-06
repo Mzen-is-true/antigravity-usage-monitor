@@ -616,6 +616,7 @@ export const I18N_MESSAGES_DE_DE = Object.freeze({
   "settings.smgr.totalSizeTitle": "Gesamter lokaler Speicherbedarf: {size}",
   "settings.smgr.filteredSizeTitle": "Gefiltert: {filtered} / Alle Sitzungen: {total}",
   "settings.smgr.selectedSizeTitle": "Ausgewählte Sitzungen belegen {size}",
+  "settings.smgr.sizing": "Anhangsgröße wird ermittelt",
   "settings.smgr.sizeTooltipTotal": "Speicherbedarf: {size}",
   "settings.smgr.sizePartDb": "DB {size}",
   "settings.smgr.sizePartBrain": "Artefakte & Medien {size}",

@@ -17,20 +17,20 @@ import { createSvgIcon } from '../../icons/SvgIcon.js';
 export { formatCompactBytes };
 import { t } from '../../i18n/index.js';
 import { ActionMenu } from '../ui/ActionMenu.js';
+import { createSessionVirtualList } from '../ui/SessionVirtualList.js';
 import { CustomScrollbar } from '../ui/CustomScrollbar.js';
 import { CustomSelect } from '../ui/CustomSelect.js';
 import { createSearchInput } from '../ui/SearchInput.js';
 import { SegmentedControl } from '../ui/SegmentedControl.js';
 import { ToggleSwitch } from '../ui/ToggleSwitch.js';
 
-const SMGR_PAGE_SIZE = 80;
 const SMGR_EXACT_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SMGR_LARGE_SESSION_BYTES = 50 * 1024 * 1024;
 
 function buildSessionSizeTooltip(session) {
   const totalBytes = Math.max(0, Number(session?.sizeBytes || 0));
   const totalLine = t('settings.smgr.sizeTooltipTotal', {
-    size: formatCompactBytes(totalBytes),
+    size: (session?.sizeTruncated ? '≥ ' : '') + formatCompactBytes(totalBytes),
   });
   const dbBytes = Math.max(0, Number(session?.dbSizeBytes || 0));
   const brainBytes = Math.max(0, Number(session?.brainSizeBytes || 0));
@@ -109,7 +109,14 @@ export const SessionManagerCard = defineComponent({
       ui: {
         renderConfirmBox, renderList, renderResultBanner, rebuildTopMoreMenu,
         refreshScroll: () => listScrollbar.refresh(),
-        syncLoading: () => patchAttr(refreshBtn, 'disabled', state.isLoading),
+        syncLoading: () => {
+          patchAttr(refreshBtn, 'disabled', state.isLoading);
+          patchAttr(listEl, 'aria-busy', state.isLoading ? 'true' : 'false');
+        },
+        refreshPreview: () => {
+          syncSourceSegments();
+          renderList();
+        },
         refreshCatalog: () => {
           syncSourceSegments(); syncGuardNotice(); rebuildTopMoreMenu(); renderList();
           getProps()?.onLayoutChange?.();
@@ -120,7 +127,6 @@ export const SessionManagerCard = defineComponent({
     const { getAllSessions, dismissConfirmDrawer, openDeleteConfirm, executeConfirmedDelete, handleSweepLedger, reload, ensureLoaded, markStale } = controller;
     let sourceFilter = 'all';
     let searchQuery = '';
-    let visibleLimit = SMGR_PAGE_SIZE;
     let prefsExpanded = false;
 
     // 1. 顶栏
@@ -168,7 +174,7 @@ export const SessionManagerCard = defineComponent({
       ariaLabel: t('settings.smgr.sourceAria'),
       onChange: (val) => {
         sourceFilter = val || 'all';
-        visibleLimit = SMGR_PAGE_SIZE;
+        listEl.scrollTop = 0;
         state.lastAnchorKey = '';
         dismissConfirmDrawer();
         renderList();
@@ -239,7 +245,7 @@ export const SessionManagerCard = defineComponent({
       clearAriaLabel: t('settings.smgr.clearSearchAria'),
       onInput: (val) => {
         searchQuery = String(val || '').trim();
-        visibleLimit = SMGR_PAGE_SIZE;
+        listEl.scrollTop = 0;
         state.lastAnchorKey = '';
         dismissConfirmDrawer();
         renderList();
@@ -256,7 +262,7 @@ export const SessionManagerCard = defineComponent({
         if (nextSort === state.prefs.sortBy) return;
         state.prefs.sortBy = nextSort;
         controller.savePrefs();
-        visibleLimit = SMGR_PAGE_SIZE;
+        listEl.scrollTop = 0;
         state.lastAnchorKey = '';
         dismissConfirmDrawer();
         renderList();
@@ -316,7 +322,7 @@ export const SessionManagerCard = defineComponent({
           state.prefs.hideIndexOnly = !state.prefs.hideIndexOnly;
           controller.savePrefs();
           syncHideIdxButton();
-          visibleLimit = SMGR_PAGE_SIZE;
+          listEl.scrollTop = 0;
           state.lastAnchorKey = '';
           dismissConfirmDrawer();
           renderList();
@@ -420,13 +426,15 @@ export const SessionManagerCard = defineComponent({
     function getSelectedStats() {
       const targets = [];
       let totalSizeBytes = 0;
+      let sizeTruncated = false;
       for (const s of getAllSessions()) {
         if (s.canDelete && state.selectedKeys.has(sessionItemKey(s))) {
+          if (s.sizeTruncated) sizeTruncated = true;
           targets.push({ clientId: s.clientId, sessionId: s.sessionId });
           totalSizeBytes += Math.max(0, Number(s.sizeBytes || 0));
         }
       }
-      return { targets, count: targets.length, totalSizeBytes };
+      return { targets, count: targets.length, totalSizeBytes, sizeTruncated };
     }
 
     function getSelectedTargets() {
@@ -452,7 +460,8 @@ export const SessionManagerCard = defineComponent({
         : allTotalBytes;
       const isNarrowed = sourceFilter !== 'all' || Boolean(searchQuery);
       const displayBytes = isNarrowed ? filteredBytes : filteredBytes || allTotalBytes;
-      const formattedDisplay = formatCompactBytes(displayBytes);
+      const lowerBound = filtered?.some((row) => row.sizeTruncated);
+      const formattedDisplay = (lowerBound ? '≥ ' : '') + formatCompactBytes(displayBytes);
       patchText(totalSizeTextEl, formattedDisplay);
       patchClasses(totalSizeBadge, { 'is-filtered': isNarrowed });
       const tip = isNarrowed
@@ -463,7 +472,7 @@ export const SessionManagerCard = defineComponent({
         : t('settings.smgr.totalSizeTitle', { size: formattedDisplay });
       patchAttr(totalSizeBadge, 'title', tip);
       patchAttr(totalSizeBadge, 'aria-label', tip);
-      patchAttr(totalSizeBadge, 'hidden', false);
+      patchAttr(totalSizeBadge, 'hidden', state.partial);
     }
 
     function rebuildTopMoreMenu() {
@@ -617,7 +626,7 @@ export const SessionManagerCard = defineComponent({
         selectAllCheckBoxEl.appendChild(h('span', { className: 'smgr-partial-dash' }));
       }
 
-      const { count: selCount, totalSizeBytes: selSizeBytes } = getSelectedStats();
+      const { count: selCount, totalSizeBytes: selSizeBytes, sizeTruncated } = getSelectedStats();
       patchText(
         toggleAllTextEl,
         allSelected
@@ -626,13 +635,13 @@ export const SessionManagerCard = defineComponent({
             ? t('settings.smgr.selectedCount', { n: selCount })
             : t('settings.smgr.selectAll')
       );
-      patchAttr(toggleAllBtn, 'disabled', deletableFiltered.length === 0 || state.isDeleting);
+      patchAttr(toggleAllBtn, 'disabled', deletableFiltered.length === 0 || state.isDeleting || state.partial);
       patchAttr(clearSelBtn, 'hidden', selCount === 0 || allSelected);
       patchAttr(clearSelBtn, 'disabled', state.isDeleting);
 
       patchAttr(selectedSizeEl, 'hidden', selCount === 0);
       if (selCount > 0) {
-        const formattedSelSize = formatCompactBytes(selSizeBytes);
+        const formattedSelSize = (sizeTruncated ? '≥ ' : '') + formatCompactBytes(selSizeBytes);
         patchText(selectedSizeTextEl, formattedSelSize);
         const selSizeTip = t('settings.smgr.selectedSizeTitle', { size: formattedSelSize });
         patchAttr(selectedSizeEl, 'title', selSizeTip);
@@ -640,7 +649,7 @@ export const SessionManagerCard = defineComponent({
       }
 
       patchAttr(batchDeleteBtn, 'hidden', selCount === 0);
-      patchAttr(batchDeleteBtn, 'disabled', selCount === 0 || state.isDeleting);
+      patchAttr(batchDeleteBtn, 'disabled', selCount === 0 || state.isDeleting || state.partial);
       patchText(batchDeleteTextEl, t('settings.smgr.deleteSelected', { n: selCount }));
     }
 
@@ -857,7 +866,7 @@ export const SessionManagerCard = defineComponent({
     }
 
     function handleToggleSessionSelection(session, filtered, event) {
-      if (!session?.canDelete || state.isDeleting) return;
+      if (!session?.canDelete || state.isDeleting || state.partial) return;
       const key = sessionItemKey(session);
       const willSelect = !state.selectedKeys.has(key);
 
@@ -888,168 +897,143 @@ export const SessionManagerCard = defineComponent({
       renderList();
     }
 
-    function renderList() {
-      listEl.textContent = '';
-      if (state.isLoading && !state.catalog) {
-        listEl.appendChild(
-          h('div', { className: 'smgr-empty', text: t('settings.smgr.emptyLoading') })
-        );
-        syncTotalSizeBadge([]);
-        syncSelectionButtons([]);
-        listScrollbar.refresh();
-        return;
-      }
+    const virtualList = createSessionVirtualList(listEl, 78, createRow, () => listScrollbar.refresh());
 
+    function renderList() {
       if (!state.catalog && state.loadError) {
+        virtualList.setRows([], () => h('div', { className: 'smgr-empty', hidden: true }));
         syncTotalSizeBadge([]);
         syncSelectionButtons([]);
-        listScrollbar.refresh();
         return;
       }
 
       const filtered = getFilteredSessions();
       syncTotalSizeBadge(filtered);
       syncSelectionButtons(filtered);
+      virtualList.setRows(filtered, () =>
+        h('div', {
+          className: 'smgr-empty',
+          text: t(state.isLoading && (!state.catalog || state.partial) ? 'settings.smgr.emptyLoading' : 'settings.smgr.emptyNone'),
+        })
+      );
+    }
 
-      if (filtered.length === 0) {
-        listEl.appendChild(
-          h('div', { className: 'smgr-empty', text: t('settings.smgr.emptyNone') })
-        );
-        listScrollbar.refresh();
-        return;
-      }
+    function createRow(s, filtered) {
+      const key = sessionItemKey(s);
+      const isChecked = s.canDelete && state.selectedKeys.has(key);
+      const blockedTip = getSessionDeleteBlockedTip(s);
 
-      const pageItems = filtered.slice(0, visibleLimit);
-      for (const s of pageItems) {
-        const key = sessionItemKey(s);
-        const isChecked = s.canDelete && state.selectedKeys.has(key);
-        const blockedTip = getSessionDeleteBlockedTip(s);
-
-        const checkBtn = h(
-          'button',
-          {
-            type: 'button',
-            role: 'checkbox',
-            'aria-checked': isChecked ? 'true' : 'false',
-            className: `select-checkbox smgr-checkbox${isChecked ? ' is-checked' : ''}`,
-            disabled: !s.canDelete || state.isDeleting,
-            title: blockedTip,
-            onClick: (e) => {
-              e?.stopPropagation?.();
-              handleToggleSessionSelection(s, filtered, e);
-            },
+      const checkBtn = h(
+        'button',
+        {
+          type: 'button',
+          role: 'checkbox',
+          'aria-checked': isChecked ? 'true' : 'false',
+          className: `select-checkbox smgr-checkbox${isChecked ? ' is-checked' : ''}`,
+          disabled: !s.canDelete || state.isDeleting || state.partial,
+          title: blockedTip,
+          onClick: (e) => {
+            e?.stopPropagation?.();
+            handleToggleSessionSelection(s, filtered, e);
           },
-          isChecked ? [createSvgIcon('check', { size: 9 })] : []
-        );
+        },
+        isChecked ? [createSvgIcon('check', { size: 9 })] : []
+      );
 
-        const sessionSizeBytes = Math.max(0, Number(s.sizeBytes || 0));
-        const sizeBadgeClass = [
-          'smgr-badge',
-          'smgr-size-badge',
-          sessionSizeBytes >= SMGR_LARGE_SESSION_BYTES ? 'is-large' : '',
-          sessionSizeBytes === 0 ? 'is-zero' : '',
-        ]
-          .filter(Boolean)
-          .join(' ');
-        const tags = [
-          h('span', {
-            className: `smgr-badge is-client-${s.clientId}`,
-            text: getClientDisplayName(s.clientId),
-          }),
-          h(
-            'span',
-            {
-              className: sizeBadgeClass,
-              title: buildSessionSizeTooltip(s),
-            },
-            [
-              createSvgIcon('database', { size: 10 }),
-              h('span', { text: formatCompactBytes(sessionSizeBytes) }),
-            ]
-          ),
-        ];
-        if (s.indexOnly) {
-          tags.push(h('span', { className: 'smgr-badge is-muted', text: t('settings.smgr.tagIndexOnly') }));
-        }
-        if (s.isFork) {
-          tags.push(h('span', { className: 'smgr-badge is-accent', text: t('settings.smgr.tagFork') }));
-        }
-        if (s.subagentCount > 0) {
-          tags.push(
-            h('span', {
-              className: 'smgr-badge is-muted',
-              text: t('settings.smgr.tagSubagents', { n: s.subagentCount }),
-            })
-          );
-        }
-        if (s.protectedByMigration) {
-          tags.push(h('span', { className: 'smgr-badge is-info', text: t('settings.smgr.tagProtected') }));
-        }
-        if (s.sessionRunning) {
-          tags.push(h('span', { className: 'smgr-badge is-warn', text: t('settings.smgr.tagGenerating') }));
-        } else if (s.clientRunning && !s.canDelete) {
-          tags.push(h('span', { className: 'smgr-badge is-warn', text: t('settings.smgr.tagRunning') }));
-        }
-
-        const rightMetaParts = [];
-        if (s.lastModifiedMs > 0) rightMetaParts.push(formatCompactDateTime(s.lastModifiedMs));
-
-        const telNodes = [];
-        if (s.telemetry?.recorded && s.telemetry.hasUsage) {
-          const tParts = [];
-          if (s.telemetry.totalTokens > 0) tParts.push(formatTokensPrecise(s.telemetry.totalTokens));
-          if (s.telemetry.costUsd > 0) tParts.push(formatUsd(s.telemetry.costUsd));
-          if (tParts.length > 0) {
-            telNodes.push(
-              h('span', { className: 'smgr-item-tel', text: tParts.join(' · ') })
-            );
-          }
-        }
-
-        const itemEl = h(
-          'div',
+      const sessionSizeBytes = Math.max(0, Number(s.sizeBytes || 0));
+      const sizeBadgeClass = [
+        'smgr-badge',
+        'smgr-size-badge',
+        sessionSizeBytes >= SMGR_LARGE_SESSION_BYTES ? 'is-large' : '',
+        sessionSizeBytes === 0 ? 'is-zero' : '',
+      ]
+        .filter(Boolean)
+        .join(' ');
+      const tags = [
+        h('span', {
+          className: `smgr-badge is-client-${s.clientId}`,
+          text: getClientDisplayName(s.clientId),
+        }),
+        h(
+          'span',
           {
-            className: `smgr-item${isChecked ? ' is-checked' : ''}${s.canDelete ? '' : ' is-blocked'}`,
-            'data-session-key': key,
-            title: blockedTip,
-            onClick: (e) => {
-              handleToggleSessionSelection(s, filtered, e);
-            },
+            className: sizeBadgeClass,
+            title: s.sizePending ? t('settings.smgr.sizing') : buildSessionSizeTooltip(s),
           },
           [
-            checkBtn,
-            h('div', { className: 'smgr-item-body' }, [
-              h('div', { className: 'smgr-item-top' }, [
-                h('span', { className: 'smgr-item-title', text: s.title || s.sessionId }),
-                h('span', { className: 'smgr-item-meta', text: rightMetaParts.join(' · ') }),
-              ]),
-              h('div', { className: 'smgr-item-sub' }, [
-                h('span', { className: 'smgr-item-ws', text: s.workspaceName || s.sessionId.slice(0, 8) }),
-                ...telNodes,
-              ]),
-              h('div', { className: 'smgr-item-tags' }, tags),
-            ]),
+            createSvgIcon('database', { size: 10 }),
+            h('span', {
+              text: s.sizePending
+                ? '…'
+                : (s.sizeTruncated ? '≥ ' : '') + formatCompactBytes(sessionSizeBytes),
+            }),
           ]
-        );
-        listEl.appendChild(itemEl);
+        ),
+      ];
+      if (s.indexOnly) {
+        tags.push(h('span', { className: 'smgr-badge is-muted', text: t('settings.smgr.tagIndexOnly') }));
       }
-
-      if (filtered.length > visibleLimit) {
-        const remaining = filtered.length - visibleLimit;
-        listEl.appendChild(
-          h('button', {
-            type: 'button',
-            className: 'btn-ghost-sm smgr-load-more-btn',
-            text: t('settings.smgr.loadMore', { n: remaining }),
-            onClick: () => {
-              visibleLimit += SMGR_PAGE_SIZE;
-              renderList();
-            },
+      if (s.isFork) {
+        tags.push(h('span', { className: 'smgr-badge is-accent', text: t('settings.smgr.tagFork') }));
+      }
+      if (s.subagentCount > 0) {
+        tags.push(
+          h('span', {
+            className: 'smgr-badge is-muted',
+            text: t('settings.smgr.tagSubagents', { n: s.subagentCount }),
           })
         );
       }
+      if (s.protectedByMigration) {
+        tags.push(h('span', { className: 'smgr-badge is-info', text: t('settings.smgr.tagProtected') }));
+      }
+      if (s.sessionRunning) {
+        tags.push(h('span', { className: 'smgr-badge is-warn', text: t('settings.smgr.tagGenerating') }));
+      } else if (s.clientRunning && !s.canDelete) {
+        tags.push(h('span', { className: 'smgr-badge is-warn', text: t('settings.smgr.tagRunning') }));
+      }
 
-      listScrollbar.refresh();
+      const rightMetaParts = [];
+      if (s.lastModifiedMs > 0) rightMetaParts.push(formatCompactDateTime(s.lastModifiedMs));
+
+      const telNodes = [];
+      if (s.telemetry?.recorded && s.telemetry.hasUsage) {
+        const tParts = [];
+        if (s.telemetry.totalTokens > 0) tParts.push(formatTokensPrecise(s.telemetry.totalTokens));
+        if (s.telemetry.costUsd > 0) tParts.push(formatUsd(s.telemetry.costUsd));
+        if (tParts.length > 0) {
+          telNodes.push(
+            h('span', { className: 'smgr-item-tel', text: tParts.join(' · ') })
+          );
+        }
+      }
+
+      const itemEl = h(
+        'div',
+        {
+          className: `smgr-item${isChecked ? ' is-checked' : ''}${s.canDelete ? '' : ' is-blocked'}`,
+          'data-session-key': key,
+          title: blockedTip,
+          onClick: (e) => {
+            handleToggleSessionSelection(s, filtered, e);
+          },
+        },
+        [
+          checkBtn,
+          h('div', { className: 'smgr-item-body' }, [
+            h('div', { className: 'smgr-item-top' }, [
+              h('span', { className: 'smgr-item-title', text: s.title || s.sessionId }),
+              h('span', { className: 'smgr-item-meta', text: rightMetaParts.join(' · ') }),
+            ]),
+            h('div', { className: 'smgr-item-sub' }, [
+              h('span', { className: 'smgr-item-ws', text: s.workspaceName || s.sessionId.slice(0, 8) }),
+              ...telNodes,
+            ]),
+            h('div', { className: 'smgr-item-tags' }, tags),
+          ]),
+        ]
+      );
+      return itemEl;
     }
 
     // -----------------------------------------------------------------------
@@ -1057,6 +1041,7 @@ export const SessionManagerCard = defineComponent({
     // -----------------------------------------------------------------------
 
     function handleToggleSelectAll() {
+      if (state.partial) return;
       const deletable = getFilteredSessions().filter((s) => s.canDelete);
       if (deletable.length === 0) return;
       const allSelected = deletable.every((s) => state.selectedKeys.has(sessionItemKey(s)));
@@ -1103,6 +1088,7 @@ export const SessionManagerCard = defineComponent({
 
     onCleanup(() => {
       controller.destroy();
+      virtualList.destroy();
       moreMenu.destroy();
       sourceSeg.destroy();
       sortSelect.destroy();

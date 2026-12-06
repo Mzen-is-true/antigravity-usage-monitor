@@ -902,14 +902,24 @@ export function createStandaloneWebServer(options = {}) {
   }
 
   async function stop() {
-    const [{ stopLocalBackgroundCacheRebuild }, { flushAllEndpointCachesNow }] = await Promise.all([
+    const [
+      { stopLocalBackgroundCacheRebuild },
+      { flushAllEndpointCachesNow },
+      { shutdownSessionPages },
+    ] = await Promise.all([
       import('../scanner/background-drain.mjs'),
       import('../upstream/endpoints.mjs'),
+      import('../sessions/pages.mjs'),
     ]);
     try {
       await stopLocalBackgroundCacheRebuild();
     } catch {
       // Ignore background rebuild cancellation errors during shutdown
+    }
+    try {
+      await shutdownSessionPages();
+    } catch {
+      // Ignore session scan worker termination errors during shutdown
     }
     flushAllEndpointCachesNow();
     const srv = server;

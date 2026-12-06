@@ -616,6 +616,7 @@ export const I18N_MESSAGES_ZH_TW = Object.freeze({
   "settings.smgr.totalSizeTitle": "共佔用本機儲存空間 {size}",
   "settings.smgr.filteredSizeTitle": "目前篩選佔用 {filtered} / 全部共 {total}",
   "settings.smgr.selectedSizeTitle": "已選工作階段共佔用 {size}",
+  "settings.smgr.sizing": "正在統計附件大小",
   "settings.smgr.sizeTooltipTotal": "佔用儲存空間：{size}",
   "settings.smgr.sizePartDb": "對話資料庫 {size}",
   "settings.smgr.sizePartBrain": "產物與附件 {size}",

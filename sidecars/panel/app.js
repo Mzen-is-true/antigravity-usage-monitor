@@ -2365,6 +2365,7 @@ action: 'quota_reservation_log',
 }),
 Object.freeze({path: '/api/host-i18n',method: 'GET',action: 'host_i18n_get'}),
 Object.freeze({path: '/api/host-i18n',method: 'POST',action: 'host_i18n_action'}),
+Object.freeze({path: '/api/sessions/list',method: 'POST',action: 'sessions_list_page'}),
 Object.freeze({path: '/api/sessions/list',method: 'GET',action: 'sessions_list'}),
 Object.freeze({
 path: '/api/sessions/cleanup-preview',
@@ -3630,6 +3631,7 @@ const I18N_MESSAGES_ZH_CN = Object.freeze({
 'settings.smgr.totalSizeTitle': '共占用本地存储 {size}',
 'settings.smgr.filteredSizeTitle': '当前筛选占用 {filtered} / 全部共 {total}',
 'settings.smgr.selectedSizeTitle': '已选会话共占用 {size}',
+'settings.smgr.sizing': '正在统计附件大小',
 'settings.smgr.sizeTooltipTotal': '占用存储：{size}',
 'settings.smgr.sizePartDb': '对话库 {size}',
 'settings.smgr.sizePartBrain': '产物与附件 {size}',
@@ -5113,6 +5115,7 @@ const I18N_MESSAGES_ZH_TW = Object.freeze({
 "settings.smgr.totalSizeTitle": "共佔用本機儲存空間 {size}",
 "settings.smgr.filteredSizeTitle": "目前篩選佔用 {filtered} / 全部共 {total}",
 "settings.smgr.selectedSizeTitle": "已選工作階段共佔用 {size}",
+"settings.smgr.sizing": "正在統計附件大小",
 "settings.smgr.sizeTooltipTotal": "佔用儲存空間：{size}",
 "settings.smgr.sizePartDb": "對話資料庫 {size}",
 "settings.smgr.sizePartBrain": "產物與附件 {size}",
@@ -6606,6 +6609,7 @@ const I18N_MESSAGES_EN_US = Object.freeze({
 'settings.smgr.totalSizeTitle': 'Total local storage used: {size}',
 'settings.smgr.filteredSizeTitle': 'Matching filter: {filtered} / All sessions: {total}',
 'settings.smgr.selectedSizeTitle': 'Selected sessions occupy {size}',
+'settings.smgr.sizing': 'Measuring attachment size',
 'settings.smgr.sizeTooltipTotal': 'Storage used: {size}',
 'settings.smgr.sizePartDb': 'DB {size}',
 'settings.smgr.sizePartBrain': 'Artifacts & media {size}',
@@ -8090,6 +8094,7 @@ const I18N_MESSAGES_JA_JP = Object.freeze({
 "settings.smgr.totalSizeTitle": "ローカルストレージ使用量合計: {size}",
 "settings.smgr.filteredSizeTitle": "絞り込み結果: {filtered} / 全体合計: {total}",
 "settings.smgr.selectedSizeTitle": "選択中のセッション使用量: {size}",
+"settings.smgr.sizing": "添付ファイルのサイズを集計中",
 "settings.smgr.sizeTooltipTotal": "使用ストレージ: {size}",
 "settings.smgr.sizePartDb": "会話DB {size}",
 "settings.smgr.sizePartBrain": "成果物・添付 {size}",
@@ -9566,6 +9571,7 @@ const I18N_MESSAGES_KO_KR = Object.freeze({
 "settings.smgr.totalSizeTitle": "총 로컬 저장 공간 사용량: {size}",
 "settings.smgr.filteredSizeTitle": "필터 결과: {filtered} / 전체 합계: {total}",
 "settings.smgr.selectedSizeTitle": "선택한 세션 저장 공간: {size}",
+"settings.smgr.sizing": "첨부 파일 크기 계산 중",
 "settings.smgr.sizeTooltipTotal": "저장 공간 사용량: {size}",
 "settings.smgr.sizePartDb": "대화 DB {size}",
 "settings.smgr.sizePartBrain": "산출물·첨부 {size}",
@@ -11042,6 +11048,7 @@ const I18N_MESSAGES_DE_DE = Object.freeze({
 "settings.smgr.totalSizeTitle": "Gesamter lokaler Speicherbedarf: {size}",
 "settings.smgr.filteredSizeTitle": "Gefiltert: {filtered} / Alle Sitzungen: {total}",
 "settings.smgr.selectedSizeTitle": "Ausgewählte Sitzungen belegen {size}",
+"settings.smgr.sizing": "Anhangsgröße wird ermittelt",
 "settings.smgr.sizeTooltipTotal": "Speicherbedarf: {size}",
 "settings.smgr.sizePartDb": "DB {size}",
 "settings.smgr.sizePartBrain": "Artefakte & Medien {size}",
@@ -12518,6 +12525,7 @@ const I18N_MESSAGES_FR_FR = Object.freeze({
 "settings.smgr.totalSizeTitle": "Espace de stockage local total : {size}",
 "settings.smgr.filteredSizeTitle": "Filtre actuel : {filtered} / Total : {total}",
 "settings.smgr.selectedSizeTitle": "Les sessions sélectionnées occupent {size}",
+"settings.smgr.sizing": "Calcul de la taille des pièces jointes",
 "settings.smgr.sizeTooltipTotal": "Stockage utilisé : {size}",
 "settings.smgr.sizePartDb": "Base {size}",
 "settings.smgr.sizePartBrain": "Artefacts et médias {size}",
@@ -14011,6 +14019,7 @@ const I18N_MESSAGES_VI_VN = Object.freeze({
 'settings.smgr.totalSizeTitle': 'Tổng dung lượng lưu trữ cục bộ đã dùng: {size}',
 'settings.smgr.filteredSizeTitle': 'Khớp bộ lọc: {filtered} / Tất cả phiên: {total}',
 'settings.smgr.selectedSizeTitle': 'Các phiên đã chọn chiếm {size}',
+'settings.smgr.sizing': 'Đang tính dung lượng tệp đính kèm',
 'settings.smgr.sizeTooltipTotal': 'Dung lượng đã dùng: {size}',
 'settings.smgr.sizePartDb': 'DB {size}',
 'settings.smgr.sizePartBrain': 'Artifact & media {size}',
@@ -15512,6 +15521,7 @@ const I18N_MESSAGES_RU_RU = Object.freeze({
 'settings.smgr.totalSizeTitle': 'Занято на диске: {size}',
 'settings.smgr.filteredSizeTitle': 'По фильтру: {filtered} / Всего сессий: {total}',
 'settings.smgr.selectedSizeTitle': 'Выбранные сессии занимают {size}',
+'settings.smgr.sizing': 'Подсчёт размера вложений',
 'settings.smgr.sizeTooltipTotal': 'Занято места: {size}',
 'settings.smgr.sizePartDb': 'БД {size}',
 'settings.smgr.sizePartBrain': 'Артефакты и медиа {size}',
@@ -23434,7 +23444,7 @@ return { postSettingsPatch, postSettingsReset, postModelContextWindow, cacheHost
 })();
 
 // --- src/api/sessionApi.js ---
-const { requestMigrationCatalog, requestSessionMigration, requestLocalSessionsList, requestSessionCleanupPreview, requestLocalSessionsDelete, requestLocalLedgerRedaction } = (() => {
+const { requestMigrationCatalog, requestSessionMigration, requestLocalSessionsList, requestLocalSessionsPage, requestSessionCleanupPreview, requestLocalSessionsDelete, requestLocalLedgerRedaction } = (() => {
 function requestMigrationCatalog(context){
 return callSidecarApiWithCompatibility('/api/session-migration/catalog',{
 method: 'GET',
@@ -23458,6 +23468,28 @@ compatibilityBody:{__sessionManagerAction: 'list'},
 context,
 businessResult: true,
 });
+}
+async function requestLocalSessionsPage(payload,context){
+const compatibilityBody ={__sessionManagerAction: 'list',payload: payload ||{}};
+try{
+return await callSidecarApiWithCompatibility('/api/sessions/list',{
+method: 'POST',
+body: payload ||{},
+compatibilityBody,
+context,
+businessResult: true,
+});
+} catch(error){
+if(payload?.stream && Number(error?.httpStatus)=== 405){
+return callSidecarApiWithCompatibility('/api/settings',{
+method: 'POST',
+body: compatibilityBody,
+context,
+businessResult: true,
+});
+}
+throw error;
+}
 }
 function requestSessionCleanupPreview(payload,context){
 return callSidecarApiWithCompatibility('/api/sessions/cleanup-preview',{
@@ -23486,7 +23518,7 @@ context,
 businessResult: true,
 });
 }
-return { requestMigrationCatalog, requestSessionMigration, requestLocalSessionsList, requestSessionCleanupPreview, requestLocalSessionsDelete, requestLocalLedgerRedaction };
+return { requestMigrationCatalog, requestSessionMigration, requestLocalSessionsList, requestLocalSessionsPage, requestSessionCleanupPreview, requestLocalSessionsDelete, requestLocalLedgerRedaction };
 })();
 
 // --- src/api/accountApi.js ---
@@ -26856,8 +26888,72 @@ const res = await requestSessionMigration(payload ||{},context);
 if(context.isValid()&& res?.migratedCount > 0)void fetchTelemetry({force: true});
 return res;
 }
-function fetchLocalSessionsList(context = captureEndpointContext()){
-return requestLocalSessionsList(context);
+async function fetchLocalSessionsList(optionsOrContext = undefined){
+const isDirectContext =
+optionsOrContext &&
+typeof optionsOrContext.isValid === 'function' &&
+typeof optionsOrContext.onPage !== 'function' &&
+optionsOrContext.context === undefined &&
+optionsOrContext.includePreview === undefined &&
+optionsOrContext.isCurrent === undefined;
+const opts = isDirectContext ?{context: optionsOrContext} :(optionsOrContext ||{});
+const context = opts.context || captureEndpointContext();
+const onPage = typeof opts.onPage === 'function' ? opts.onPage : null;
+const includePreview = opts.includePreview !== false;
+const isCurrent =()=>
+(typeof opts.isCurrent === 'function' ? Boolean(opts.isCurrent()): true)&&
+(!context || context.isValid());
+const sessions =[];
+const sessionsByClient ={};
+const desktopProjects =[];
+let scanId;
+let index = 0;
+let complete = false;
+const read =(extra)=>
+requestLocalSessionsPage({stream: true,scanId,index,includePreview,...extra},context);
+try{
+while(isCurrent()){
+const page = await read();
+
+if(!page?.scanId){
+if(page?.ok === false && page.error !== 'unsupported_remote'){
+throw new Error(page.error || 'scan_failed');
+}
+if(Array.isArray(page?.sessions))return page;
+throw new Error('Invalid session scan response');
+}
+if((scanId && scanId !== page.scanId)|| page.index !== index){
+throw new Error('Session scan changed');
+}
+scanId = page.scanId;
+if(!isCurrent())break;
+if(page.pending)continue;
+if(page.done){
+complete = true;
+const catalog = page.catalog;
+catalog.sessions = sessions.sort((a,b)=>(b.lastModifiedMs || 0)-(a.lastModifiedMs || 0));
+Object.assign(catalog.migrationCatalog.sessionsByClient,sessionsByClient);
+catalog.migrationCatalog.desktopProjects = desktopProjects;
+return catalog;
+}
+if(!page.preview){
+sessions.push(...page.sessions);
+(sessionsByClient[page.clientId]??=[]).push(...page.moves);
+desktopProjects.push(...page.projects);
+}
+onPage?.(page);
+index += 1;
+
+await new Promise((resolve)=> setTimeout(resolve,0));
+}
+const cancelErr = new Error('Session scan cancelled');
+cancelErr.name = 'AbortError';
+throw cancelErr;
+} finally{
+if(!complete && scanId){
+void requestLocalSessionsPage({stream: true,scanId,index,cancel: true}).catch(()=>{});
+}
+}
 }
 function fetchSessionCleanupPreview(payload,context = captureEndpointContext()){
 return requestSessionCleanupPreview(payload ||{},context);
@@ -28896,6 +28992,81 @@ scheduleSyncThumb();
 },
 });
 return { CustomScrollbar };
+})();
+
+// --- src/components/ui/SessionVirtualList.js ---
+const { createSessionVirtualList } = (() => {
+function createSessionVirtualList(listEl,pitch,createRow,refresh){
+const mounted = new Map();
+let windowRows =[];
+let virtual = false;
+let windowFrame = 0;
+const rowCanvas = h('div',{className: 'session-row-canvas'});
+rowCanvas.style.setProperty('--session-row-height',`${pitch - 2}px`);
+function setRows(filtered,empty){
+windowRows = filtered;
+mounted.clear();
+rowCanvas.textContent = '';
+if(!filtered.length){
+listEl.textContent = '';
+listEl.appendChild(empty());
+refresh();
+return;
+}
+if(rowCanvas.parentNode !== listEl){
+listEl.textContent = '';
+listEl.appendChild(rowCanvas);
+}
+virtual = filtered.length > 32;
+patchClasses(rowCanvas,{'is-virtual': virtual});
+rowCanvas.style.height = virtual ? `${filtered.length * pitch}px` : '';
+renderWindow();
+}
+function renderWindow(){
+const count = windowRows.length;
+if(!count)return;
+const height = listEl.clientHeight || 480;
+const top = Math.min(listEl.scrollTop || 0,Math.max(0,count * pitch - height));
+const start = virtual ? Math.max(0,Math.floor(top / pitch)- 4): 0;
+const end = virtual ? Math.min(count,Math.ceil((top + height)/ pitch)+ 4): count;
+for(const[index,node]of mounted){
+if(index < start || index >= end){
+node.remove();
+mounted.delete(index);
+}
+}
+for(let index = start;index < end;index += 1){
+if(mounted.has(index))continue;
+const row = createRow(windowRows[index],windowRows);
+if(virtual)row.style.top = `${index * pitch}px`;
+rowCanvas.insertBefore(row,rowCanvas.children[index - start]|| null);
+mounted.set(index,row);
+}
+refresh();
+}
+function scheduleWindow(){
+if(windowFrame || !virtual)return;
+if(typeof requestAnimationFrame !== 'function')return renderWindow();
+windowFrame = requestAnimationFrame(()=>{
+windowFrame = 0;
+renderWindow();
+});
+}
+listEl.addEventListener('scroll',scheduleWindow,{passive: true});
+const viewportObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(scheduleWindow): null;
+viewportObserver?.observe(listEl);
+return{
+setRows,
+destroy(){
+listEl.removeEventListener('scroll',scheduleWindow);
+viewportObserver?.disconnect();
+if(windowFrame && typeof cancelAnimationFrame === 'function'){
+cancelAnimationFrame(windowFrame);
+}
+},
+};
+}
+return { createSessionVirtualList };
 })();
 
 // --- src/components/ui/SegmentedControl.js ---
@@ -51033,6 +51204,7 @@ const state ={
 prefs: loadCleanupPrefs(),
 loadedOnce: false,
 isLoading: false,
+partial: false,
 isDeleting: false,
 isSweeping: false,
 remoteUnsupported: false,
@@ -51047,6 +51219,8 @@ let disposed = false;
 let operationEpoch = 0;
 let previewReqSeq = 0;
 let reloadSeq = 0;
+let previewTimer = null;
+let inFlightReloadPromise = null;
 function dismissConfirmDrawer(){
 previewReqSeq += 1;
 if(!state.confirmState || state.isDeleting)return;
@@ -51216,6 +51390,8 @@ async function reload(){
 if(disposed)return;
 const seq = ++reloadSeq;
 const context = captureEndpointContext(()=> !disposed && seq === reloadSeq);
+clearTimeout(previewTimer);
+previewTimer = null;
 state.isLoading = true;
 state.loadError = '';
 ui.syncLoading();
@@ -51224,10 +51400,47 @@ state.resultBanner = null;
 ui.renderResultBanner();
 }
 if(!state.catalog)ui.renderList();
+const run =(async()=>{
 try{
-const res = await resolveApi().loadList(context);
+const previewClients = new Set();
+const previewRows =[];
+const byClient ={};
+const showPreview = !state.loadedOnce;
+let lastPaint = -Infinity;
+const res = await resolveApi().loadList({
+context,
+includePreview: showPreview,
+isCurrent:()=> context.isValid(),
+onPage(page){
+if(!context.isValid()|| !showPreview || !Array.isArray(page?.sessions)|| !page.sessions.length){
+return;
+}
+if(page.preview)previewClients.add(page.clientId);
+if(!page.preview && previewClients.has(page.clientId))return;
+previewRows.push(...page.sessions);
+state.partial = true;
+byClient[page.clientId]=(byClient[page.clientId]|| 0)+ page.sessions.length;
+state.catalog ={sessions: previewRows,counts:{total: previewRows.length,byClient}};
+const now = Date.now();
+const paint =()=>{
+previewTimer = null;
+if(!context.isValid()|| !state.partial)return;
+ui.refreshPreview?.();
+lastPaint = Date.now();
+};
+if(now - lastPaint >= 70){
+clearTimeout(previewTimer);
+paint();
+} else if(previewTimer === null){
+previewTimer = setTimeout(paint,70 -(now - lastPaint));
+}
+},
+});
 if(!context.isValid())return;
+clearTimeout(previewTimer);
+previewTimer = null;
 state.loadedOnce = true;
+state.partial = false;
 state.loadError = '';
 if(res?.error === 'unsupported_remote'){
 state.remoteUnsupported = true;
@@ -51248,11 +51461,21 @@ ui.refreshCatalog();
 } catch(err){
 if(err?.name !== 'AbortError')console.error('Session catalog failed',err);
 if(!context.isValid())return;
+clearTimeout(previewTimer);
+previewTimer = null;
+if(state.partial){
+state.catalog = null;
+state.partial = false;
+ui.renderList();
+}
 state.loadError = err?.message || 'scan_failed';
 state.resultBanner ={ok: false,text: state.loadError};
 ui.renderResultBanner();
 getProps()?.onCatalogError?.(state.loadError);
 } finally{
+if(inFlightReloadPromise === run){
+inFlightReloadPromise = null;
+}
 if(context.isValid()){
 state.isLoading = false;
 ui.syncLoading();
@@ -51261,16 +51484,24 @@ ui.renderList();
 }
 }
 }
+})();
+inFlightReloadPromise = run;
+return run;
 }
 async function ensureLoaded(){
-if(disposed || state.loadedOnce || state.isLoading)return;
+if(disposed || state.loadedOnce)return;
+if(inFlightReloadPromise)return inFlightReloadPromise;
 await reload();
 }
 function markStale(){
 operationEpoch += 1;
+clearTimeout(previewTimer);
+previewTimer = null;
+inFlightReloadPromise = null;
 state.isDeleting = false;
 state.isSweeping = false;
 state.isLoading = false;
+state.partial = false;
 reloadSeq += 1;
 state.loadedOnce = false;
 state.remoteUnsupported = false;
@@ -51287,6 +51518,9 @@ ui.rebuildTopMoreMenu();
 }
 function destroy(){
 disposed = true;
+clearTimeout(previewTimer);
+previewTimer = null;
+inFlightReloadPromise = null;
 operationEpoch += 1;
 reloadSeq += 1;
 previewReqSeq += 1;
@@ -51311,13 +51545,12 @@ return { normalizeSessionSortKey, sessionItemKey, createSessionManagerController
 // --- src/components/settings/SessionManagerCard.js ---
 const { SessionManagerCard } = (() => {
 const normalizeSortKey = normalizeSessionSortKey;
-const SMGR_PAGE_SIZE = 80;
 const SMGR_EXACT_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SMGR_LARGE_SESSION_BYTES = 50 * 1024 * 1024;
 function buildSessionSizeTooltip(session){
 const totalBytes = Math.max(0,Number(session?.sizeBytes || 0));
 const totalLine = t('settings.smgr.sizeTooltipTotal',{
-size: formatCompactBytes(totalBytes),
+size:(session?.sizeTruncated ? '≥ ' : '')+ formatCompactBytes(totalBytes),
 });
 const dbBytes = Math.max(0,Number(session?.dbSizeBytes || 0));
 const brainBytes = Math.max(0,Number(session?.brainSizeBytes || 0));
@@ -51390,7 +51623,14 @@ getProps,
 ui:{
 renderConfirmBox,renderList,renderResultBanner,rebuildTopMoreMenu,
 refreshScroll:()=> listScrollbar.refresh(),
-syncLoading:()=> patchAttr(refreshBtn,'disabled',state.isLoading),
+syncLoading:()=>{
+patchAttr(refreshBtn,'disabled',state.isLoading);
+patchAttr(listEl,'aria-busy',state.isLoading ? 'true' : 'false');
+},
+refreshPreview:()=>{
+syncSourceSegments();
+renderList();
+},
 refreshCatalog:()=>{
 syncSourceSegments();syncGuardNotice();rebuildTopMoreMenu();renderList();
 getProps()?.onLayoutChange?.();
@@ -51401,7 +51641,6 @@ const state = controller.state;
 const{getAllSessions,dismissConfirmDrawer,openDeleteConfirm,executeConfirmedDelete,handleSweepLedger,reload,ensureLoaded,markStale} = controller;
 let sourceFilter = 'all';
 let searchQuery = '';
-let visibleLimit = SMGR_PAGE_SIZE;
 let prefsExpanded = false;
 
 const titleTextEl = h('span',{text: t('settings.smgr.title')});
@@ -51445,7 +51684,7 @@ modelValue: sourceFilter,
 ariaLabel: t('settings.smgr.sourceAria'),
 onChange:(val)=>{
 sourceFilter = val || 'all';
-visibleLimit = SMGR_PAGE_SIZE;
+listEl.scrollTop = 0;
 state.lastAnchorKey = '';
 dismissConfirmDrawer();
 renderList();
@@ -51511,7 +51750,7 @@ ariaLabel: t('settings.smgr.searchAria'),
 clearAriaLabel: t('settings.smgr.clearSearchAria'),
 onInput:(val)=>{
 searchQuery = String(val || '').trim();
-visibleLimit = SMGR_PAGE_SIZE;
+listEl.scrollTop = 0;
 state.lastAnchorKey = '';
 dismissConfirmDrawer();
 renderList();
@@ -51527,7 +51766,7 @@ const nextSort = normalizeSortKey(val);
 if(nextSort === state.prefs.sortBy)return;
 state.prefs.sortBy = nextSort;
 controller.savePrefs();
-visibleLimit = SMGR_PAGE_SIZE;
+listEl.scrollTop = 0;
 state.lastAnchorKey = '';
 dismissConfirmDrawer();
 renderList();
@@ -51583,7 +51822,7 @@ onClick:()=>{
 state.prefs.hideIndexOnly = !state.prefs.hideIndexOnly;
 controller.savePrefs();
 syncHideIdxButton();
-visibleLimit = SMGR_PAGE_SIZE;
+listEl.scrollTop = 0;
 state.lastAnchorKey = '';
 dismissConfirmDrawer();
 renderList();
@@ -51673,13 +51912,15 @@ return getAllSessions().find((s)=> sessionItemKey(s)=== key)|| null;
 function getSelectedStats(){
 const targets =[];
 let totalSizeBytes = 0;
+let sizeTruncated = false;
 for(const s of getAllSessions()){
 if(s.canDelete && state.selectedKeys.has(sessionItemKey(s))){
+if(s.sizeTruncated)sizeTruncated = true;
 targets.push({clientId: s.clientId,sessionId: s.sessionId});
 totalSizeBytes += Math.max(0,Number(s.sizeBytes || 0));
 }
 }
-return{targets,count: targets.length,totalSizeBytes};
+return{targets,count: targets.length,totalSizeBytes,sizeTruncated};
 }
 function getSelectedTargets(){
 return getSelectedStats().targets;
@@ -51702,7 +51943,8 @@ const filteredBytes = Array.isArray(filtered)
 : allTotalBytes;
 const isNarrowed = sourceFilter !== 'all' || Boolean(searchQuery);
 const displayBytes = isNarrowed ? filteredBytes : filteredBytes || allTotalBytes;
-const formattedDisplay = formatCompactBytes(displayBytes);
+const lowerBound = filtered?.some((row)=> row.sizeTruncated);
+const formattedDisplay =(lowerBound ? '≥ ' : '')+ formatCompactBytes(displayBytes);
 patchText(totalSizeTextEl,formattedDisplay);
 patchClasses(totalSizeBadge,{'is-filtered': isNarrowed});
 const tip = isNarrowed
@@ -51713,7 +51955,7 @@ total: formatCompactBytes(allTotalBytes),
 : t('settings.smgr.totalSizeTitle',{size: formattedDisplay});
 patchAttr(totalSizeBadge,'title',tip);
 patchAttr(totalSizeBadge,'aria-label',tip);
-patchAttr(totalSizeBadge,'hidden',false);
+patchAttr(totalSizeBadge,'hidden',state.partial);
 }
 function rebuildTopMoreMenu(){
 moreMenu.refs.setItems([
@@ -51858,7 +52100,7 @@ selectAllCheckBoxEl.appendChild(createSvgIcon('check',{size: 9}));
 } else if(partialSelected){
 selectAllCheckBoxEl.appendChild(h('span',{className: 'smgr-partial-dash'}));
 }
-const{count: selCount,totalSizeBytes: selSizeBytes} = getSelectedStats();
+const{count: selCount,totalSizeBytes: selSizeBytes,sizeTruncated} = getSelectedStats();
 patchText(
 toggleAllTextEl,
 allSelected
@@ -51867,19 +52109,19 @@ allSelected
 ? t('settings.smgr.selectedCount',{n: selCount})
 : t('settings.smgr.selectAll')
 );
-patchAttr(toggleAllBtn,'disabled',deletableFiltered.length === 0 || state.isDeleting);
+patchAttr(toggleAllBtn,'disabled',deletableFiltered.length === 0 || state.isDeleting || state.partial);
 patchAttr(clearSelBtn,'hidden',selCount === 0 || allSelected);
 patchAttr(clearSelBtn,'disabled',state.isDeleting);
 patchAttr(selectedSizeEl,'hidden',selCount === 0);
 if(selCount > 0){
-const formattedSelSize = formatCompactBytes(selSizeBytes);
+const formattedSelSize =(sizeTruncated ? '≥ ' : '')+ formatCompactBytes(selSizeBytes);
 patchText(selectedSizeTextEl,formattedSelSize);
 const selSizeTip = t('settings.smgr.selectedSizeTitle',{size: formattedSelSize});
 patchAttr(selectedSizeEl,'title',selSizeTip);
 patchAttr(selectedSizeEl,'aria-label',selSizeTip);
 }
 patchAttr(batchDeleteBtn,'hidden',selCount === 0);
-patchAttr(batchDeleteBtn,'disabled',selCount === 0 || state.isDeleting);
+patchAttr(batchDeleteBtn,'disabled',selCount === 0 || state.isDeleting || state.partial);
 patchText(batchDeleteTextEl,t('settings.smgr.deleteSelected',{n: selCount}));
 }
 function renderResultBanner(){
@@ -52087,7 +52329,7 @@ getProps()?.onLayoutChange?.();
 confirmBoxEl.appendChild(h('div',{className: 'smgr-confirm-actions'},[execBtn,cancelBtn]));
 }
 function handleToggleSessionSelection(session,filtered,event){
-if(!session?.canDelete || state.isDeleting)return;
+if(!session?.canDelete || state.isDeleting || state.partial)return;
 const key = sessionItemKey(session);
 const willSelect = !state.selectedKeys.has(key);
 if(Boolean(event?.shiftKey)&& state.lastAnchorKey){
@@ -52115,35 +52357,25 @@ state.lastAnchorKey = key;
 dismissConfirmDrawer();
 renderList();
 }
+const virtualList = createSessionVirtualList(listEl,78,createRow,()=> listScrollbar.refresh());
 function renderList(){
-listEl.textContent = '';
-if(state.isLoading && !state.catalog){
-listEl.appendChild(
-h('div',{className: 'smgr-empty',text: t('settings.smgr.emptyLoading')})
-);
-syncTotalSizeBadge([]);
-syncSelectionButtons([]);
-listScrollbar.refresh();
-return;
-}
 if(!state.catalog && state.loadError){
+virtualList.setRows([],()=> h('div',{className: 'smgr-empty',hidden: true}));
 syncTotalSizeBadge([]);
 syncSelectionButtons([]);
-listScrollbar.refresh();
 return;
 }
 const filtered = getFilteredSessions();
 syncTotalSizeBadge(filtered);
 syncSelectionButtons(filtered);
-if(filtered.length === 0){
-listEl.appendChild(
-h('div',{className: 'smgr-empty',text: t('settings.smgr.emptyNone')})
+virtualList.setRows(filtered,()=>
+h('div',{
+className: 'smgr-empty',
+text: t(state.isLoading &&(!state.catalog || state.partial)? 'settings.smgr.emptyLoading' : 'settings.smgr.emptyNone'),
+})
 );
-listScrollbar.refresh();
-return;
 }
-const pageItems = filtered.slice(0,visibleLimit);
-for(const s of pageItems){
+function createRow(s,filtered){
 const key = sessionItemKey(s);
 const isChecked = s.canDelete && state.selectedKeys.has(key);
 const blockedTip = getSessionDeleteBlockedTip(s);
@@ -52154,7 +52386,7 @@ type: 'button',
 role: 'checkbox',
 'aria-checked': isChecked ? 'true' : 'false',
 className: `select-checkbox smgr-checkbox${isChecked ? ' is-checked' : ''}`,
-disabled: !s.canDelete || state.isDeleting,
+disabled: !s.canDelete || state.isDeleting || state.partial,
 title: blockedTip,
 onClick:(e)=>{
 e?.stopPropagation?.();
@@ -52181,11 +52413,15 @@ h(
 'span',
 {
 className: sizeBadgeClass,
-title: buildSessionSizeTooltip(s),
+title: s.sizePending ? t('settings.smgr.sizing'): buildSessionSizeTooltip(s),
 },
 [
 createSvgIcon('database',{size: 10}),
-h('span',{text: formatCompactBytes(sessionSizeBytes)}),
+h('span',{
+text: s.sizePending
+? '…'
+:(s.sizeTruncated ? '≥ ' : '')+ formatCompactBytes(sessionSizeBytes),
+}),
 ]
 ),
 ];
@@ -52249,26 +52485,11 @@ h('div',{className: 'smgr-item-tags'},tags),
 ]),
 ]
 );
-listEl.appendChild(itemEl);
-}
-if(filtered.length > visibleLimit){
-const remaining = filtered.length - visibleLimit;
-listEl.appendChild(
-h('button',{
-type: 'button',
-className: 'btn-ghost-sm smgr-load-more-btn',
-text: t('settings.smgr.loadMore',{n: remaining}),
-onClick:()=>{
-visibleLimit += SMGR_PAGE_SIZE;
-renderList();
-},
-})
-);
-}
-listScrollbar.refresh();
+return itemEl;
 }
 
 function handleToggleSelectAll(){
+if(state.partial)return;
 const deletable = getFilteredSessions().filter((s)=> s.canDelete);
 if(deletable.length === 0)return;
 const allSelected = deletable.every((s)=> state.selectedKeys.has(sessionItemKey(s)));
@@ -52312,6 +52533,7 @@ rebuildTopMoreMenu();
 syncSourceSegments();
 onCleanup(()=>{
 controller.destroy();
+virtualList.destroy();
 moreMenu.destroy();
 sourceSeg.destroy();
 sortSelect.destroy();
@@ -52349,7 +52571,6 @@ return { SessionManagerCard };
 // --- src/components/settings/SessionMigrationCard.js ---
 const { SessionMigrationCard } = (() => {
 const SMIG_OUTSIDE_PROJECT_ID = 'outside-of-project';
-const SMIG_PAGE_SIZE = 100;
 const SMIG_BATCH_CHUNK_SIZE = 50;
 function smigGetClientLabel(clientId){
 if(clientId === 'cli')return t('settings.oth.migClientCli');
@@ -52393,7 +52614,7 @@ let targetClient = '';
 let migrationMode = 'move';
 let targetProjectId = '';
 let searchQuery = '';
-let visibleLimit = SMIG_PAGE_SIZE;
+let virtualList = null;
 const selectedIds = new Set();
 let lastAnchorId = '';
 let lastResult = null;
@@ -52470,7 +52691,7 @@ options:[],
 onUpdateModelValue:(val)=>{
 if(isMigrating || !val || val === sourceClient)return;
 sourceClient = val;
-visibleLimit = SMIG_PAGE_SIZE;
+if(listEl)listEl.scrollTop = 0;
 selectedIds.clear();
 lastResult = null;
 ensureValidTarget();
@@ -52512,12 +52733,12 @@ clearAriaLabel: t('select.clearSearch'),
 closeIconSize: 10,
 onInput:(val)=>{
 searchQuery = String(val || '').trim();
-visibleLimit = SMIG_PAGE_SIZE;
+if(listEl)listEl.scrollTop = 0;
 renderSessionList();
 },
 onClear:()=>{
 searchQuery = '';
-visibleLimit = SMIG_PAGE_SIZE;
+if(listEl)listEl.scrollTop = 0;
 renderSessionList();
 searchInput.focus?.();
 },
@@ -52548,6 +52769,7 @@ listScrollbar = CustomScrollbar({
 className: 'smig-scroll-host',
 contentEl: listEl,
 });
+virtualList = createSessionVirtualList(listEl,56,createMigrationRow,()=> listScrollbar.refresh());
 migrateBtnText = h('span',{
 text: t('settings.oth.migActionBtn',{count: 0}),
 });
@@ -52778,18 +53000,21 @@ selected: selectedIds.size,
 total: filtered.length,
 })
 );
-while(listEl.firstChild){
-listEl.removeChild(listEl.firstChild);
-}
-if(all.length === 0){
-listEl.appendChild(h('div',{className: 'smig-empty',text: t('settings.oth.migEmpty')}));
-} else if(filtered.length === 0){
-listEl.appendChild(
-h('div',{className: 'smig-empty',text: t('settings.oth.migNoMatch')})
+virtualList.setRows(filtered,()=>
+h('div',{
+className: 'smig-empty',
+text: t(all.length ? 'settings.oth.migNoMatch' : 'settings.oth.migEmpty'),
+})
 );
-} else{
-const visibleItems = filtered.slice(0,visibleLimit);
-for(const item of visibleItems){
+patchAttr(migrateBtn,'disabled',isMigrating || selectedIds.size === 0 || !targetClient);
+patchText(
+migrateBtnText,
+isMigrating
+? t('settings.oth.migRunningBtn')
+: t('settings.oth.migActionBtn',{count: selectedIds.size})
+);
+}
+function createMigrationRow(item,filtered){
 const checked = selectedIds.has(item.cascadeId);
 const disabled = Boolean(item.isRunning || isMigrating);
 const checkIcon = createSvgIcon('check',{size: 10});
@@ -52831,8 +53056,8 @@ lastAnchorId = item.cascadeId;
 renderSessionList();
 };
 const metaParts =[t('settings.oth.migStepsUnit',{count: item.stepCount})];
-if(Number(item.sizeBytes || 0)> 0){
-metaParts.push(formatCompactBytes(item.sizeBytes));
+if(item.sizeTruncated || Number(item.sizeBytes || 0)> 0){
+metaParts.push((item.sizeTruncated ? '≥ ' : '')+ formatCompactBytes(item.sizeBytes));
 }
 const age = smigFormatAge(item.lastModifiedMs);
 if(age)metaParts.push(age);
@@ -52881,32 +53106,7 @@ h('span',{className: 'smig-item-meta',text: metaParts.join(' · ')}),
 ]),
 ]
 );
-listEl.appendChild(rowEl);
-}
-if(filtered.length > visibleLimit){
-const loadMoreBtn = h('button',{
-type: 'button',
-className: 'btn-ghost-sm smig-load-more-btn',
-text: t('settings.oth.migLoadMore',{
-shown: visibleItems.length,
-total: filtered.length,
-}),
-onClick:()=>{
-visibleLimit += SMIG_PAGE_SIZE;
-renderSessionList();
-},
-});
-listEl.appendChild(loadMoreBtn);
-}
-}
-listScrollbar?.refresh?.();
-patchAttr(migrateBtn,'disabled',isMigrating || selectedIds.size === 0 || !targetClient);
-patchText(
-migrateBtnText,
-isMigrating
-? t('settings.oth.migRunningBtn')
-: t('settings.oth.migActionBtn',{count: selectedIds.size})
-);
+return rowEl;
 }
 function renderResultBox(){
 if(!lastResult){
@@ -53230,6 +53430,7 @@ destroyed = true;
 migrationEpoch += 1;
 catalogLoadSeq += 1;
 modeSeg?.destroy?.();
+virtualList?.destroy?.();
 listScrollbar?.destroy?.();
 sourceSelect?.destroy?.();
 targetSelect?.destroy?.();

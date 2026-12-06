@@ -7,6 +7,7 @@ import {
   resolveGeminiDir,
   resolveMigrationBackupRoot,
   resolveNoFollowPath,
+  sumVerifiedDirTreeBytes,
 } from './storage/layout.mjs';
 import {
   collectStoreArtifactIds,
@@ -22,7 +23,6 @@ import { detectRunningClients, detectRunningClientsAsync } from './storage/proce
 import { existsSync } from 'node:fs';
 import { expandStoreCascadeTargets } from './cleanup/family.mjs';
 import {
-  inspectBrainDirInfo,
   lstatVerifiedChild,
   readClientSummarySnapshot,
 } from './readers.mjs';
@@ -153,27 +153,19 @@ function computeClientTargetsDiskSizeBytes(clientRoot, idIterable) {
 
   let total = 0;
   for (const cid of uniqueIds) {
-    let dbFilesSig = '';
     if (verifiedConvDir) {
       const dbCheck = lstatVerifiedChild(verifiedConvDir, `${cid}.db`, { expectFile: true });
       if (dbCheck.ok && dbCheck.exists && dbCheck.stat) {
         const dbBytes = Number(dbCheck.stat.size || 0);
         total += dbBytes;
-        let walSigPart = '0';
-        let shmSigPart = '0';
         const walCheck = lstatVerifiedChild(verifiedConvDir, `${cid}.db-wal`, { expectFile: true });
         if (walCheck.ok && walCheck.exists && walCheck.stat) {
-          const ws = Number(walCheck.stat.size || 0);
-          total += ws;
-          walSigPart = `${Math.trunc(walCheck.stat.mtimeMs)}:${ws}`;
+          total += Number(walCheck.stat.size || 0);
         }
         const shmCheck = lstatVerifiedChild(verifiedConvDir, `${cid}.db-shm`, { expectFile: true });
         if (shmCheck.ok && shmCheck.exists && shmCheck.stat) {
-          const ss = Number(shmCheck.stat.size || 0);
-          total += ss;
-          shmSigPart = `${Math.trunc(shmCheck.stat.mtimeMs)}:${ss}`;
+          total += Number(shmCheck.stat.size || 0);
         }
-        dbFilesSig = `${Math.trunc(dbCheck.stat.mtimeMs)}:${dbBytes}:${walSigPart}:${shmSigPart}`;
       }
       const pbCheck = lstatVerifiedChild(verifiedConvDir, `${cid}.pb`, { expectFile: true });
       if (pbCheck.ok && pbCheck.exists && pbCheck.stat) {
@@ -183,7 +175,7 @@ function computeClientTargetsDiskSizeBytes(clientRoot, idIterable) {
     if (verifiedBrainDir) {
       const brCheck = lstatVerifiedChild(verifiedBrainDir, cid, { expectDir: true });
       if (brCheck.ok && brCheck.exists && brCheck.stat) {
-        total += Number(inspectBrainDirInfo(brCheck.path, brCheck.stat, dbFilesSig).sizeBytes || 0);
+        total += sumVerifiedDirTreeBytes(brCheck.path).sizeBytes;
       }
     }
     if (verifiedAnnDir) {
