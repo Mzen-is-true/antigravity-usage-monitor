@@ -172,6 +172,33 @@ export function createSafetyLogReader({
   const readFn = fsOps?.readSync ?? (typeof readSync === 'function' ? readSync : null);
   const closeFn = fsOps?.closeSync ?? (typeof closeSync === 'function' ? closeSync : null);
 
+  const SM_ACCOUNT_ATTRIBUTION_MAX_LAG_MS = 15 * 60 * 1000;
+
+  function resolveEventAccountScope(tsMs, parseOpts) {
+    const raw = typeof parseOpts?.activeAccount === 'string' ? parseOpts.activeAccount : '';
+    if (!raw || raw === '__proto__' || raw === 'constructor' || raw === 'prototype') return '';
+    const scanNowMs = Number(parseOpts?.scanNowMs) || 0;
+    if (scanNowMs > 0 && Math.abs(scanNowMs - tsMs) > SM_ACCOUNT_ATTRIBUTION_MAX_LAG_MS) {
+      return '';
+    }
+    return raw;
+  }
+
+  function addBucketAccountDelta(bucket, acct, { sn = 0, ch = 0, fl = 0 } = {}) {
+    if (!bucket || !acct || (sn <= 0 && ch <= 0 && fl <= 0)) return;
+    if (!bucket.a || typeof bucket.a !== 'object') {
+      bucket.a = Object.create(null);
+    }
+    let entry = bucket.a[acct];
+    if (!entry) {
+      entry = { sn: 0, ch: 0, fl: 0 };
+      bucket.a[acct] = entry;
+    }
+    if (sn > 0) entry.sn += sn;
+    if (ch > 0) entry.ch += ch;
+    if (fl > 0) entry.fl += fl;
+  }
+
   function finalizeFailedMonitorFromRunner(
     fileState,
     monName,
@@ -237,10 +264,13 @@ export function createSafetyLogReader({
     );
 
     if (!eventsOnly) {
+      const evAcct = cur?.acct || resolveEventAccountScope(tsMs, parseOpts);
       if (tier === 'heavy') {
-        if (!cur?.countedCall) bucket.sn += 1;
+        const snDelta = cur?.countedCall ? 0 : 1;
+        if (snDelta > 0) bucket.sn += 1;
         bucket.ch += trajChars;
         bucket.blMs += safeDurMs;
+        addBucketAccountDelta(bucket, evAcct, { sn: snDelta, ch: trajChars });
         recordHeavyEvent({
           tsMs,
           startedAtMs: startedAtMs || tsMs,
@@ -250,12 +280,15 @@ export function createSafetyLogReader({
           respChars,
           triggered: false,
           durationMs: safeDurMs,
+          ...(evAcct ? { acct: evAcct } : {}),
         });
         stats.urgent = true;
       } else if (smIsFlashLiteMonitor(monitorName, rawModel)) {
-        if (!cur?.countedCall) bucket.fl += 1;
+        const flDelta = cur?.countedCall ? 0 : 1;
+        if (flDelta > 0) bucket.fl += 1;
         bucket.flCh += trajChars;
         bucket.blMs += safeDurMs;
+        addBucketAccountDelta(bucket, evAcct, { fl: flDelta });
       } else {
         bucket.blMs += safeDurMs;
       }
@@ -452,13 +485,17 @@ export function createSafetyLogReader({
         const callTier = smIsHeavyMonitor(name, model) ? 'heavy' : 'light';
         if (!cur.countedCall) {
           cur.countedCall = true;
+          const callAcct = resolveEventAccountScope(tsMs, parseOpts);
+          if (callAcct) cur.acct = callAcct;
           recordModelUsageInMinute(tsMs, model, name, callTier, { calls: 1 }, parseOpts);
           if (!eventsOnly) {
             if (callTier === 'heavy') {
               bucket.sn += 1;
+              addBucketAccountDelta(bucket, callAcct, { sn: 1 });
               stats.urgent = true;
             } else if (smIsFlashLiteMonitor(name, model)) {
               bucket.fl += 1;
+              addBucketAccountDelta(bucket, callAcct, { fl: 1 });
             }
             recordAnyMonitorTimestamp(tsMs);
             stats.mutated = true;
@@ -508,10 +545,13 @@ export function createSafetyLogReader({
 
         if (isHeavy) {
           if (!eventsOnly) {
-            if (!cur?.countedCall) bucket.sn += 1;
+            const evAcct = cur?.acct || resolveEventAccountScope(tsMs, parseOpts);
+            const snDelta = cur?.countedCall ? 0 : 1;
+            if (snDelta > 0) bucket.sn += 1;
             if (triggered) bucket.snTrig += 1;
             bucket.ch += trajChars;
             bucket.blMs += durationMs;
+            addBucketAccountDelta(bucket, evAcct, { sn: snDelta, ch: trajChars });
             recordHeavyEvent({
               tsMs,
               startedAtMs: baseStart || tsMs,
@@ -521,6 +561,7 @@ export function createSafetyLogReader({
               respChars,
               triggered,
               durationMs,
+              ...(evAcct ? { acct: evAcct } : {}),
             });
             stats.urgent = true;
           }
@@ -552,9 +593,12 @@ export function createSafetyLogReader({
           }
           if (!eventsOnly) {
             if (isFlashLite) {
-              if (!cur?.countedCall) bucket.fl += 1;
+              const evAcct = cur?.acct || resolveEventAccountScope(tsMs, parseOpts);
+              const flDelta = cur?.countedCall ? 0 : 1;
+              if (flDelta > 0) bucket.fl += 1;
               if (triggered) bucket.flTrig += 1;
               bucket.flCh += trajChars;
+              addBucketAccountDelta(bucket, evAcct, { fl: flDelta });
             }
             bucket.blMs += durationMs;
           }
@@ -705,7 +749,7 @@ export function createSafetyLogReader({
     source,
     nowMs,
     stats,
-    { eventsOnly = false, backfillModelsByMin = null } = {}
+    { eventsOnly = false, backfillModelsByMin = null, activeAccount = '' } = {}
   ) {
     if (!openFn || !fstatFn || !readFn || !closeFn) return false;
     let fd = null;
@@ -759,7 +803,11 @@ export function createSafetyLogReader({
       let skipPartialLine = fState.skipPartialLine;
       let completedOffset = fState.completedOffset;
       const refMs = liveMtimeMs > 0 ? liveMtimeMs : nowMs;
-      const parseOpts = eventsOnly ? { eventsOnly: true, backfillModelsByMin } : undefined;
+      const parseOpts = eventsOnly
+        ? { eventsOnly: true, backfillModelsByMin }
+        : activeAccount
+          ? { eventsOnly: false, activeAccount, scanNowMs: nowMs }
+          : undefined;
 
       while (consumed < bytesBudget) {
         const toRead = Math.min(chunkBuf.length, bytesBudget - consumed);

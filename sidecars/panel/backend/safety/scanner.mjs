@@ -60,6 +60,7 @@ export function createSafetyMonitorScanner({
 
   let hydrated = typeof loadState !== 'function';
   let lastScanMs = 0;
+  let lastScanAccount = '';
   let lastDiscoverMs = 0;
   let cachedSources = null;
   let lastPersistMs = 0;
@@ -545,10 +546,20 @@ export function createSafetyMonitorScanner({
     };
   }
 
-  function refresh({ nowMs = Date.now(), force = false } = {}) {
+  function refresh({ nowMs = Date.now(), force = false, accountScope = '' } = {}) {
     ensureHydrated(nowMs);
+    const normalizedAccount = String(accountScope || '').trim().toLowerCase().slice(0, 120);
+    const activeAccount =
+      normalizedAccount &&
+      normalizedAccount !== '__proto__' &&
+      normalizedAccount !== 'constructor' &&
+      normalizedAccount !== 'prototype'
+        ? normalizedAccount
+        : '';
+    const accountSwitched = Boolean(activeAccount && lastScanAccount && activeAccount !== lastScanAccount);
     if (
       !force &&
+      !accountSwitched &&
       cachedSnapshot &&
       lastScanMs > 0 &&
       nowMs >= lastScanMs &&
@@ -558,6 +569,7 @@ export function createSafetyMonitorScanner({
     }
 
     lastScanMs = nowMs;
+    if (activeAccount) lastScanAccount = activeAccount;
     const shouldRediscover =
       force ||
       !Array.isArray(cachedSources) ||
@@ -588,7 +600,7 @@ export function createSafetyMonitorScanner({
       stats.mutated = true;
     }
     for (let i = 0; i < sources.length; i += 1) {
-      if (scanSingleFile(sources[i], nowMs, stats)) {
+      if (scanSingleFile(sources[i], nowMs, stats, { activeAccount })) {
         activeSources += 1;
       }
     }
@@ -613,6 +625,7 @@ export function createSafetyMonitorScanner({
     lastFallbackAtMs = 0;
     last429AtMs = 0;
     lastScanMs = 0;
+    lastScanAccount = '';
     lastDiscoverMs = 0;
     cachedSources = null;
     lastPersistMs = 0;

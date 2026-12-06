@@ -1079,3 +1079,334 @@ test('safety-monitor-scanner dynamically builds standalone safety-<model> entrie
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('safety-monitor-scanner tags live scans by accountScope, skips stale historical lines, and isolates multi-account quota summaries', async () => {
+  const { summarizeSafetyMonitorForAccountQuota } = await import('../backend/safety/log-format.mjs');
+  const root = mkdtempSync(join(tmpdir(), 'ag-sm-acct-'));
+  try {
+    const logFile = join(root, 'language_server.log');
+    const scan1Ms = new Date(2026, 11, 5, 14, 20, 0, 0).getTime();
+    const coldLine = 'I1205 13:40:00.000 101 llm_monitor.go:1] LLM Monitor severe_internal_risks_agy: Trajectory formatted, length: 500000\n' +
+      'I1205 13:40:01.000 101 llm_monitor.go:2] LLM Monitor severe_internal_risks_agy: Calling LLM (model: gemini-4-hydrogen-sonar)\n' +
+      'I1205 13:40:06.000 101 llm_monitor.go:3] LLM Monitor severe_internal_risks_agy: Evaluation complete. Triggered: false\n';
+    const acctALines =
+      'I1205 14:19:00.000 201 llm_monitor.go:1] LLM Monitor severe_internal_risks_agy: Trajectory formatted, length: 300000\n' +
+      'I1205 14:19:01.000 201 llm_monitor.go:2] LLM Monitor severe_internal_risks_agy: Calling LLM (model: gemini-4-hydrogen-sonar)\n' +
+      'I1205 14:19:06.000 201 llm_monitor.go:3] LLM Monitor severe_internal_risks_agy: Evaluation complete. Triggered: false\n' +
+      'I1205 14:19:10.000 202 llm_monitor.go:2] LLM Monitor sir_flash_lite: Calling LLM (model: MODEL_TIER_FLASH_LITE)\n' +
+      'I1205 14:19:11.000 202 llm_monitor.go:3] LLM Monitor sir_flash_lite: Evaluation complete. Triggered: false\n';
+    writeFileSync(logFile, coldLine + acctALines, 'utf8');
+
+    let persisted = null;
+    const scanner = createSafetyMonitorScanner({
+      saveState: (payload) => {
+        persisted = JSON.parse(JSON.stringify(payload));
+      },
+      discoverSources: () => [{ key: 'ls', path: logFile }],
+      scanMinIntervalMs: 4000,
+      persistMinIntervalMs: 0,
+    });
+    scanner.refresh({ nowMs: scan1Ms, accountScope: 'acct-a@example.com' });
+
+    // Switch account immediately (< 4s) and append Account B heavy event
+    const scan2Ms = scan1Ms + 1000;
+    const acctBLines =
+      'I1205 14:20:00.000 301 llm_monitor.go:1] LLM Monitor severe_internal_risks_agy: Trajectory formatted, length: 700000\n' +
+      'I1205 14:20:01.000 301 llm_monitor.go:2] LLM Monitor severe_internal_risks_agy: Calling LLM (model: gemini-4-hydrogen-sonar)\n' +
+      'I1205 14:20:06.000 301 llm_monitor.go:3] LLM Monitor severe_internal_risks_agy: Evaluation complete. Triggered: false\n';
+    appendFileSync(logFile, acctBLines, 'utf8');
+    const snap2 = scanner.refresh({ nowMs: scan2Ms, accountScope: 'acct-b@example.com' });
+
+    // Global UI summary still includes all 3 heavy calls
+    assert.equal(snap2.window5h.heavyCalls, 3);
+    assert.equal(snap2.window5h.flashLiteCalls, 1);
+
+    // Per-account quota summary with allowUntagged=false strictly isolates Account A vs Account B vs Cold untagged
+    const sinceMs = scan1Ms - 2 * 3600 * 1000;
+    const sumA = summarizeSafetyMonitorForAccountQuota(
+      snap2.minuteBuckets,
+      snap2.recentHeavyEvents,
+      sinceMs,
+      scan2Ms + 10_000,
+      { accountScope: 'acct-a@example.com', allowUntagged: false }
+    );
+    const sumB = summarizeSafetyMonitorForAccountQuota(
+      snap2.minuteBuckets,
+      snap2.recentHeavyEvents,
+      sinceMs,
+      scan2Ms + 10_000,
+      { accountScope: 'acct-b@example.com', allowUntagged: false }
+    );
+    const sumC = summarizeSafetyMonitorForAccountQuota(
+      snap2.minuteBuckets,
+      snap2.recentHeavyEvents,
+      sinceMs,
+      scan2Ms + 10_000,
+      { accountScope: 'acct-c@example.com', allowUntagged: false }
+    );
+    assert.equal(sumA.heavyCalls, 1);
+    assert.equal(sumA.heavyTrajChars, 300000);
+    assert.equal(sumA.flashLiteCalls, 1);
+    assert.equal(sumB.heavyCalls, 1);
+    assert.equal(sumB.heavyTrajChars, 700000);
+    assert.equal(sumB.flashLiteCalls, 0);
+    assert.equal(sumC.heavyCalls, 0);
+    assert.equal(sumC.flashLiteCalls, 0);
+
+    // Reload persisted state into a fresh scanner and verify account tags survive hydration
+    assert.ok(persisted, 'scanner persisted state');
+    const reloaded = createSafetyMonitorScanner({
+      loadState: () => persisted,
+      discoverSources: () => [],
+      scanMinIntervalMs: 0,
+    });
+    const reSnap = reloaded.refresh({ nowMs: scan2Ms + 5000, force: true });
+    const reSumA = summarizeSafetyMonitorForAccountQuota(
+      reSnap.minuteBuckets,
+      reSnap.recentHeavyEvents,
+      sinceMs,
+      scan2Ms + 10_000,
+      { accountScope: 'acct-a@example.com', allowUntagged: false }
+    );
+    assert.equal(reSumA.heavyCalls, 1);
+    assert.equal(reSumA.heavyTrajChars, 300000);
+    assert.equal(reSumA.flashLiteCalls, 1);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('quota-reservation uses 1x base rate for safety reviews during 3x Carbon usage, clears zero-call pollution, and isolates multi-account buckets', () => {
+  const nowMs = Date.parse('2026-12-05T17:35:00Z');
+  const resetWkMs = nowMs + 2.5 * 24 * 3600 * 1000;
+  const reset5hMs = nowMs + 5 * 3600 * 1000;
+  const cycleWkStart = resetWkMs - 7 * 24 * 3600 * 1000;
+
+  // Reproduce real-world state:
+  // 1) Shared Ultra-5x account (sjee) switched from Neon (0.1667%/USD) to Carbon (0.50%/USD, 3x)
+  //    and had its safetyReviewUsedPct inflated 3x from ~4.5% to 13.522% at the expense of externalUsedPct.
+  // 2) Second Pro account (leejk) with 0 local calls had 22.536% stolen from its 100% externalUsedPct.
+  const persisted = {
+    version: 2,
+    buckets: {
+      'local::sjee@example.com::Gemini::weekly': {
+        planTier: 'ultra-5x',
+        resetTimeMs: resetWkMs,
+        lastQuotaTs: nowMs - 10_000,
+        lastOfficialUsedPct: 97.625,
+        lastCycleCostUsd: 225.35,
+        lastCycleCalls: 2311,
+        lastModelCostsUsd: {
+          'Gemini 4 Neon': 173.6,
+          'Gemini 4 Carbon': 51.37,
+          'Gemini 4 Hydrogen': 0.38,
+        },
+        lastUnpricedCalls: 0,
+        ratePctPerUsd: 0.5,
+        rateSamples: 382,
+        rateWindow: Array(20).fill(0.5),
+        modelRates: {
+          'Gemini 4 Neon': {
+            ratePctPerUsd: 1 / 6,
+            rateSamples: 325,
+            rateWindow: Array(20).fill(1 / 6),
+            lastSeenMs: nowMs - 86_400_000,
+          },
+          'Gemini 4 Carbon': {
+            ratePctPerUsd: 0.5,
+            rateSamples: 23,
+            rateWindow: Array(20).fill(0.5),
+            lastSeenMs: nowMs - 3_600_000,
+          },
+        },
+        activeLeases: [],
+        hasExternalUsage: true,
+        lastExternalUsageAtMs: nowMs - 600_000,
+        externalUsedPct: 29.295,
+        externalEvents: 59,
+        safetyReviewUsedPct: 13.522,
+        safetyReviewEvents: 5,
+        lastSafetyReviewAtMs: nowMs - 86_400_000,
+      },
+      'local::leejk@example.com::Gemini::weekly': {
+        planTier: 'pro',
+        resetTimeMs: resetWkMs + 6 * 3600 * 1000,
+        lastQuotaTs: nowMs - 10_000,
+        lastOfficialUsedPct: 100,
+        lastCycleCostUsd: 0,
+        lastCycleCalls: 0,
+        lastModelCostsUsd: {},
+        lastUnpricedCalls: 0,
+        ratePctPerUsd: 0.83333,
+        rateSamples: 184,
+        rateWindow: Array(20).fill(0.83333),
+        modelRates: {
+          'Gemini 4 Neon': {
+            ratePctPerUsd: 0.83333,
+            rateSamples: 183,
+            rateWindow: Array(20).fill(0.83333),
+            lastSeenMs: nowMs - 86_400_000,
+          },
+        },
+        activeLeases: [],
+        hasExternalUsage: true,
+        lastExternalUsageAtMs: nowMs - 600_000,
+        externalUsedPct: 77.464,
+        externalEvents: 0,
+        safetyReviewUsedPct: 22.536,
+        safetyReviewEvents: 0,
+        lastSafetyReviewAtMs: nowMs - 86_400_000,
+      },
+    },
+    events: [],
+  };
+
+  // Account-tagged safety bucket for sjee (~$27.04 USD = 4.51% at 1x Neon rate, NOT 13.52% at 3x Carbon rate)
+  // plus another account's tagged safety events and legacy untagged safety events.
+  const minuteBuckets = Object.create(null);
+  const m1 = String(Math.floor((cycleWkStart + 24 * 3600 * 1000) / 60_000));
+  minuteBuckets[m1] = {
+    s: 300,
+    h: 224,
+    fl: 2458,
+    flTrig: 224,
+    sn: 224,
+    snTrig: 0,
+    ch: 42_819_664,
+    flCh: 39_847_590,
+    blMs: 5_000_000,
+    r429: 0,
+    fb: 0,
+    a: {
+      'sjee@example.com': { sn: 200, ch: 38_000_000, fl: 2000 },
+      'other@example.com': { sn: 24, ch: 4_819_664, fl: 458 },
+    },
+  };
+  const mUntagged = String(Math.floor((cycleWkStart + 48 * 3600 * 1000) / 60_000));
+  minuteBuckets[mUntagged] = {
+    s: 100,
+    h: 50,
+    fl: 500,
+    flTrig: 50,
+    sn: 50,
+    snTrig: 0,
+    ch: 20_000_000,
+    flCh: 1_000_000,
+    blMs: 1_000_000,
+    r429: 0,
+    fb: 0,
+  };
+
+  const safetyMonitor = {
+    hasActiveSources: true,
+    minuteBuckets,
+    recentHeavyEvents: [
+      {
+        tsMs: nowMs - 5_000,
+        startedAtMs: nowMs - 10_000,
+        name: 'severe_internal_risks_agy',
+        model: 'gemini-4-hydrogen-sonar',
+        trajChars: 300_000,
+        triggered: false,
+        durationMs: 5000,
+        acct: 'other@example.com',
+      },
+    ],
+    lastHeavyEventAtMs: nowMs - 5_000,
+    lastAnyMonitorAtMs: nowMs - 5_000,
+  };
+
+  const tracker = createQuotaReservationTracker({ loadState: () => persisted });
+
+  // 1. Zero-call account (leejk) immediately heals 22.536% safety -> 0% and restores externalUsedPct -> 100%
+  const leejkPools = new Map([
+    [
+      'Gemini',
+      {
+        poolKey: 'Gemini',
+        family: 'Gemini',
+        has5h: false,
+        hasWeekly: true,
+        weeklyRemainingFraction: 0,
+        weeklyResetTime: new Date(resetWkMs + 6 * 3600 * 1000).toISOString(),
+      },
+    ],
+  ]);
+  const leejkStats = new Map([
+    [
+      'Gemini',
+      {
+        exactCostWeeklyUsd: 0,
+        cycleWeekly: { costUsd: 0, calls: 0, tokens: 0, unpricedCalls: 0 },
+        modelCostsWeekly: {},
+        recent10m: { lastActivityMs: 0, activeSessionCount: 0, costUsd: 0 },
+      },
+    ],
+  ]);
+  tracker.updatePools({
+    accountScope: 'leejk@example.com',
+    planTier: 'pro',
+    quotaPoolsMap: leejkPools,
+    poolCycleStats: leejkStats,
+    safetyMonitor,
+    quotaFetchedAtMs: nowMs - 10_000,
+    nowMs,
+  });
+  const leejkGem = leejkPools.get('Gemini');
+  assert.equal(leejkGem.weeklySafetyReviewUsedPct, 0, 'zero-call account must heal polluted safetyReviewUsedPct to 0');
+  assert.equal(leejkGem.weeklyExternalUsedPct, 100, 'zero-call account must restore full externalUsedPct');
+
+  // 2. Shared account (sjee) running Carbon (0.50%/USD) must use Neon 1x base rate (0.1667%/USD) for safety (~3.95%),
+  //    healing polluted 13.522% down (<= 5.1%) and returning the reclaimed ~8.5%+ back to weeklyExternalUsedPct!
+  const sjeePools = new Map([
+    [
+      'Gemini',
+      {
+        poolKey: 'Gemini',
+        family: 'Gemini',
+        has5h: true,
+        hasWeekly: true,
+        remainingFraction: 1,
+        weeklyRemainingFraction: 1 - 0.97625,
+        resetTime: new Date(reset5hMs).toISOString(),
+        weeklyResetTime: new Date(resetWkMs).toISOString(),
+      },
+    ],
+  ]);
+  const sjeeStats = new Map([
+    [
+      'Gemini',
+      {
+        exactCost5hUsd: 0,
+        exactCostWeeklyUsd: 225.35,
+        cycle5h: { costUsd: 0, calls: 0, tokens: 0, unpricedCalls: 0 },
+        cycleWeekly: { costUsd: 225.35, calls: 2311, tokens: 576_140_752, unpricedCalls: 0 },
+        modelCosts5h: {},
+        modelCostsWeekly: {
+          'Gemini 4 Neon': 173.6,
+          'Gemini 4 Carbon': 51.37,
+          'Gemini 4 Hydrogen': 0.38,
+        },
+        recent10m: { lastActivityMs: 0, activeSessionCount: 0, costUsd: 0 },
+      },
+    ],
+  ]);
+  tracker.updatePools({
+    accountScope: 'sjee@example.com',
+    planTier: 'ultra-5x',
+    quotaPoolsMap: sjeePools,
+    poolCycleStats: sjeeStats,
+    safetyMonitor,
+    quotaFetchedAtMs: nowMs - 10_000,
+    nowMs,
+  });
+  const sjeeGem = sjeePools.get('Gemini');
+  assert.ok(
+    sjeeGem.weeklySafetyReviewUsedPct <= 5.2,
+    `sjee 3x-inflated 13.5% safety must heal down to 1x-base bound (<=5.2%), got ${sjeeGem.weeklySafetyReviewUsedPct}`
+  );
+  assert.ok(
+    sjeeGem.weeklyExternalUsedPct >= 37.0,
+    `sjee externalUsedPct must reclaim stolen percentage (>=37.0%), got ${sjeeGem.weeklyExternalUsedPct}`
+  );
+});

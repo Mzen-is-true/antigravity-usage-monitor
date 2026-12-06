@@ -56,6 +56,7 @@ import {
   qrComputeCycleUnexplained,
   qrReconcileExpiredTentativeLeases,
   qrReconcileExternalUsageBound,
+  qrResolveSafetyBillingRate,
 } from './reservation-estimates.mjs';
 
 export function createQuotaBucketObserver({ ensureHydrated, getOrCreateBucket, appendEventLog, persistIfNeeded }) {
@@ -85,6 +86,7 @@ export function createQuotaBucketObserver({ ensureHydrated, getOrCreateBucket, a
     unmatchedHeavySafety = null,
     observedCycleSafetyPct = 0,
     observedSafetyLatestMs = 0,
+    hasObservedSafetyAuthority = false,
     nowMs = Date.now(),
   }) {
     if (officialUsedPct === null || !Number.isFinite(officialUsedPct)) {
@@ -372,6 +374,8 @@ export function createQuotaBucketObserver({ ensureHydrated, getOrCreateBucket, a
         peerHasExternalUsage,
         observedCycleSafetyPct,
         observedSafetyLatestMs,
+        hasObservedSafetyAuthority,
+        safeCalls,
         detectExternalUsage: allowExternal,
       });
       qrRefreshBucketDensities(st, safeCost, safePricedTokens, safeModelCosts, safeModelTokens);
@@ -417,6 +421,8 @@ export function createQuotaBucketObserver({ ensureHydrated, getOrCreateBucket, a
         qrReconcileExternalUsageBound(st, safeUsed, safeCost, safeModelCosts, nowMs, {
           observedCycleSafetyPct,
           observedSafetyLatestMs,
+          hasObservedSafetyAuthority,
+          safeCalls,
           detectExternalUsage: allowExternal,
         });
       } else if (
@@ -481,6 +487,8 @@ export function createQuotaBucketObserver({ ensureHydrated, getOrCreateBucket, a
           peerHasExternalUsage,
           observedCycleSafetyPct,
           observedSafetyLatestMs,
+          hasObservedSafetyAuthority,
+          safeCalls: st.lastCycleCalls,
           detectExternalUsage: allowExternal,
         }
       );
@@ -718,10 +726,14 @@ export function createQuotaBucketObserver({ ensureHydrated, getOrCreateBucket, a
       // 后续外部用量与冷启动预留须扣除本次安全审查已认领涨幅，避免重复记账
       let safetyAttributedThisTickPct = 0;
       const unmatchedSafetyCount = Number(unmatchedHeavySafety?.count) || 0;
+      const canAttributeLocalSafety = Boolean(
+        hasLocalPoolActivity || safeCalls > 0 || safeCost >= QR_EXTERNAL_BASELINE_MAX_LOCAL_COST_USD
+      );
       if (
         !isPostRefundReplicaBounce &&
         !localScanIncomplete &&
         !isExplainedByLocalCycle &&
+        canAttributeLocalSafety &&
         unmatchedSafetyCount > 0
       ) {
         const rawSafetyExcess =
@@ -731,9 +743,10 @@ export function createQuotaBucketObserver({ ensureHydrated, getOrCreateBucket, a
               ? deltaOfficial
               : 0;
         if (rawSafetyExcess >= QR_MIN_DISPLAY_RESERVED_PCT) {
+          const safetyBillingRate = qrResolveSafetyBillingRate(st, rate);
           const maxSafetyTickPct =
-            rate !== null && rate > 0
-              ? unmatchedSafetyCount * QR_SAFETY_MAX_USD_PER_HEAVY_EVENT * rate
+            safetyBillingRate > 0
+              ? unmatchedSafetyCount * QR_SAFETY_MAX_USD_PER_HEAVY_EVENT * safetyBillingRate
               : logWin === 'weekly'
                 ? unmatchedSafetyCount * 0.6
                 : unmatchedSafetyCount * 2.2;
@@ -1093,6 +1106,8 @@ export function createQuotaBucketObserver({ ensureHydrated, getOrCreateBucket, a
           peerHasExternalUsage,
           observedCycleSafetyPct,
           observedSafetyLatestMs,
+          hasObservedSafetyAuthority,
+          safeCalls,
           detectExternalUsage: allowExternal,
         }
       );

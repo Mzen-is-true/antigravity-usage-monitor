@@ -327,9 +327,10 @@ export function attachStepAccountOwners(steps, prev, currentAccountName, entryAc
       stepOwner = normalizeScannerOwnerAccount(matchedPrev.accountName) || prevOwner;
     } else {
       const cMs = Number(s?.createdAtMs || 0);
-      const isHistoricalBackfill =
-        (!candidatePrev && Number.isFinite(idx) && maxPrevStepIndex >= 0 && idx <= maxPrevStepIndex) ||
-        (cMs > 0 && maxPrevCreatedAtMs > 0 && cMs <= maxPrevCreatedAtMs);
+      const hasComparableTs = cMs > 0 && maxPrevCreatedAtMs > 0;
+      const isHistoricalBackfill = hasComparableTs
+        ? cMs <= maxPrevCreatedAtMs
+        : !candidatePrev && Number.isFinite(idx) && maxPrevStepIndex >= 0 && idx <= maxPrevStepIndex;
       stepOwner = isHistoricalBackfill ? prevOwner || activeOwner : activeOwner || prevOwner;
     }
     const storedAccount = stepOwner && stepOwner !== entryOwner ? stepOwner : undefined;

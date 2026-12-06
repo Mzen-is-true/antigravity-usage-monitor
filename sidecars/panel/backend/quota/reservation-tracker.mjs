@@ -361,7 +361,23 @@ export function createQuotaReservationTracker({ loadState = null, saveState = nu
     const allowExternal = detectExternalUsage !== false;
     const normalizedAccountScope = String(accountScope || '').trim().toLowerCase();
     const normalizedPlanTier = qrNormalizePlanTier(planTier);
-    const scopePrefix = `${String(endpointId || 'local')}::${normalizedAccountScope}`;
+    const endpointPrefix = `${String(endpointId || 'local')}::`;
+    const scopePrefix = `${endpointPrefix}${normalizedAccountScope}`;
+    const recentAccountCutoffMs = nowMs - 7 * 24 * 60 * 60 * 1000;
+    const recentActiveAccounts = new Set();
+    if (normalizedAccountScope) recentActiveAccounts.add(normalizedAccountScope);
+    for (const [bKey, bSt] of buckets.entries()) {
+      if (!bKey.startsWith(endpointPrefix) || !bSt) continue;
+      if ((Number(bSt.lastQuotaTs) || 0) < recentAccountCutoffMs) continue;
+      const bAcct = bKey.slice(endpointPrefix.length).split('::')[0] || '';
+      if (
+        bAcct &&
+        ((Number(bSt.lastCycleCalls) || 0) > 0 || (Number(bSt.lastOfficialUsedPct) || 0) > 0.05)
+      ) {
+        recentActiveAccounts.add(bAcct);
+      }
+    }
+    const allowUntaggedSafety = recentActiveAccounts.size <= 1;
 
     batchingDepth += 1;
     try {
@@ -463,11 +479,18 @@ export function createQuotaReservationTracker({ loadState = null, saveState = nu
           }
         }
 
+        const hasObservedSafetyAuthority = Boolean(
+          isSafetyPool && safetyMonitor?.hasActiveSources === true
+        );
         const unmatchedHeavy5h = isSafetyPool
-          ? qrCollectUnmatchedHeavySafetyEvents(prev5hSt, safetyMonitor, quotaFetchedAtMs, nowMs)
+          ? qrCollectUnmatchedHeavySafetyEvents(prev5hSt, safetyMonitor, quotaFetchedAtMs, nowMs, {
+              accountScope: normalizedAccountScope,
+            })
           : { count: 0, latestTsMs: 0, totalChars: 0 };
         const unmatchedHeavyWk = isSafetyPool
-          ? qrCollectUnmatchedHeavySafetyEvents(prevWkSt, safetyMonitor, quotaFetchedAtMs, nowMs)
+          ? qrCollectUnmatchedHeavySafetyEvents(prevWkSt, safetyMonitor, quotaFetchedAtMs, nowMs, {
+              accountScope: normalizedAccountScope,
+            })
           : { count: 0, latestTsMs: 0, totalChars: 0 };
         const obsSafety5h = isSafetyPool
           ? qrComputeObservedCycleSafetyPct(
@@ -476,7 +499,13 @@ export function createQuotaReservationTracker({ loadState = null, saveState = nu
               '5h',
               reset5hMs,
               nowMs,
-              prev5hSt?.ratePctPerUsd
+              prev5hSt?.ratePctPerUsd,
+              {
+                accountScope: normalizedAccountScope,
+                allowUntagged: allowUntaggedSafety,
+                cycleCalls: calls5h,
+                cycleCostUsd: cost5hUsd,
+              }
             )
           : { estPct: 0, latestEventMs: 0, heavyCalls: 0 };
         const obsSafetyWk = isSafetyPool
@@ -486,7 +515,13 @@ export function createQuotaReservationTracker({ loadState = null, saveState = nu
               'weekly',
               resetWkMs,
               nowMs,
-              prevWkSt?.ratePctPerUsd
+              prevWkSt?.ratePctPerUsd,
+              {
+                accountScope: normalizedAccountScope,
+                allowUntagged: allowUntaggedSafety,
+                cycleCalls: callsWk,
+                cycleCostUsd: costWkUsd,
+              }
             )
           : { estPct: 0, latestEventMs: 0, heavyCalls: 0 };
 
@@ -609,6 +644,7 @@ export function createQuotaReservationTracker({ loadState = null, saveState = nu
                 unmatchedHeavySafety: unmatchedHeavy5h,
                 observedCycleSafetyPct: obsSafety5h.estPct,
                 observedSafetyLatestMs: obsSafety5h.latestEventMs,
+                hasObservedSafetyAuthority,
                 nowMs,
               })
             : {
@@ -651,6 +687,7 @@ export function createQuotaReservationTracker({ loadState = null, saveState = nu
                 unmatchedHeavySafety: unmatchedHeavyWk,
                 observedCycleSafetyPct: obsSafetyWk.estPct,
                 observedSafetyLatestMs: obsSafetyWk.latestEventMs,
+                hasObservedSafetyAuthority,
                 nowMs,
               })
             : {
@@ -699,6 +736,8 @@ export function createQuotaReservationTracker({ loadState = null, saveState = nu
               peerHasExternalUsage: Boolean(stWkNow?.hasExternalUsage),
               observedCycleSafetyPct: obsSafety5h.estPct,
               observedSafetyLatestMs: obsSafety5h.latestEventMs,
+              hasObservedSafetyAuthority,
+              safeCalls: st5hNow.lastCycleCalls,
               detectExternalUsage: allowExternal,
             }
           );

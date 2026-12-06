@@ -221,6 +221,21 @@ export function smCreateEmptyMinuteBucket() {
   };
 }
 
+function smNormalizeAccountKey(raw) {
+  const s = String(raw || '').trim().toLowerCase().slice(0, 120);
+  if (!s || s === '__proto__' || s === 'constructor' || s === 'prototype') return '';
+  return s;
+}
+
+function smSanitizeAccountBucketEntry(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const sn = Math.max(0, Math.floor(Number(raw.sn) || 0));
+  const ch = Math.max(0, Math.floor(Number(raw.ch) || 0));
+  const fl = Math.max(0, Math.floor(Number(raw.fl) || 0));
+  if (sn <= 0 && ch <= 0 && fl <= 0) return null;
+  return { sn, ch, fl };
+}
+
 export function smSanitizeMinuteBucket(raw) {
   if (!raw || typeof raw !== 'object') return null;
   const out = {
@@ -247,6 +262,22 @@ export function smSanitizeMinuteBucket(raw) {
         out.m[k] = cleanEntry;
         hasModels = true;
       }
+    }
+  }
+  if (raw.a && typeof raw.a === 'object') {
+    const accMap = Object.create(null);
+    let hasAccounts = false;
+    for (const [rawAcc, rawAccEntry] of Object.entries(raw.a)) {
+      const acct = smNormalizeAccountKey(rawAcc);
+      if (!acct) continue;
+      const cleanAcc = smSanitizeAccountBucketEntry(rawAccEntry);
+      if (cleanAcc) {
+        accMap[acct] = cleanAcc;
+        hasAccounts = true;
+      }
+    }
+    if (hasAccounts) {
+      out.a = accMap;
     }
   }
   const anyPositive =
@@ -336,6 +367,7 @@ export function smSanitizeHeavyEvent(raw) {
   if (!raw || typeof raw !== 'object') return null;
   const tsMs = Math.floor(Number(raw.tsMs) || 0);
   if (tsMs <= 0) return null;
+  const acct = smNormalizeAccountKey(raw.acct);
   return {
     tsMs,
     startedAtMs: Math.max(0, Math.floor(Number(raw.startedAtMs) || tsMs)),
@@ -345,6 +377,7 @@ export function smSanitizeHeavyEvent(raw) {
     respChars: Math.max(0, Math.floor(Number(raw.respChars) || 0)),
     triggered: raw.triggered === true,
     durationMs: Math.max(0, Math.min(120_000, Math.floor(Number(raw.durationMs) || 0))),
+    ...(acct ? { acct } : {}),
   };
 }
 
@@ -884,6 +917,137 @@ export function summarizeSafetyMonitorWindow(
     flashLiteEstInputLower: Math.round(flashLiteTrajChars / 4),
     flashLiteEstInputUpper: Math.round(flashLiteTrajChars / 3),
     models,
+  };
+}
+
+/**
+ * 按账号范围汇总 `[sinceMs, untilMs]` 区间内可用于配额归因的安全审查量，防止多账号同机串号。
+ *
+ * - 已标记账号归属（`bucket.a[acct]` / `ev.acct`）的审查记录只归入对应账号；
+ * - 未标记账号的历史桶仅在 `allowUntagged === true`（单账号环境或未传 `accountScope`）时纳入，
+ *   多账号同机环境严格禁止把全局未归属历史审查重复分摊给各个账号。
+ *
+ * @param {Record<string, object>|null|undefined} minuteBuckets
+ * @param {Array<object>|null|undefined} recentHeavyEvents
+ * @param {number} sinceMs
+ * @param {number} untilMs
+ * @param {{ accountScope?: string, allowUntagged?: boolean }} [opts]
+ * @returns {{ heavyCalls: number, heavyTrajChars: number, flashLiteCalls: number, latestEventMs: number }}
+ */
+export function summarizeSafetyMonitorForAccountQuota(
+  minuteBuckets,
+  recentHeavyEvents,
+  sinceMs,
+  untilMs,
+  { accountScope = '', allowUntagged = true } = {}
+) {
+  const scope = smNormalizeAccountKey(accountScope);
+  const includeUntagged = allowUntagged !== false || !scope;
+  const safeSince = Math.max(0, Number(sinceMs) || 0);
+  const safeUntil = Math.max(safeSince, Number(untilMs) || Date.now());
+  const startMin = Math.floor(safeSince / 60_000);
+  const endMin = Math.floor(safeUntil / 60_000);
+
+  let heavyCalls = 0;
+  let heavyTrajChars = 0;
+  let flashLiteCalls = 0;
+  let latestEventMs = 0;
+
+  if (minuteBuckets && typeof minuteBuckets === 'object') {
+    for (const [k, b] of Object.entries(minuteBuckets)) {
+      const m = Number(k);
+      if (!Number.isFinite(m) || m < startMin || m > endMin || !b) continue;
+      const bSn = Number(b.sn) || 0;
+      const bCh = Number(b.ch) || 0;
+      const bFl = Number(b.fl) || 0;
+      const accMap = b.a && typeof b.a === 'object' ? b.a : null;
+      let matchedMin = false;
+      if (accMap) {
+        let taggedSn = 0;
+        let taggedCh = 0;
+        let taggedFl = 0;
+        for (const entry of Object.values(accMap)) {
+          if (!entry || typeof entry !== 'object') continue;
+          taggedSn += Math.max(0, Number(entry.sn) || 0);
+          taggedCh += Math.max(0, Number(entry.ch) || 0);
+          taggedFl += Math.max(0, Number(entry.fl) || 0);
+        }
+        const own = scope ? accMap[scope] : null;
+        if (own && typeof own === 'object') {
+          const oSn = Math.max(0, Number(own.sn) || 0);
+          const oCh = Math.max(0, Number(own.ch) || 0);
+          const oFl = Math.max(0, Number(own.fl) || 0);
+          if (oSn > 0 || oCh > 0 || oFl > 0) {
+            heavyCalls += oSn;
+            heavyTrajChars += oCh;
+            flashLiteCalls += oFl;
+            matchedMin = true;
+          }
+        }
+        if (includeUntagged) {
+          const remSn = Math.max(0, bSn - taggedSn);
+          const remCh = Math.max(0, bCh - taggedCh);
+          const remFl = Math.max(0, bFl - taggedFl);
+          if (remSn > 0 || remCh > 0 || remFl > 0) {
+            heavyCalls += remSn;
+            heavyTrajChars += remCh;
+            flashLiteCalls += remFl;
+            matchedMin = true;
+          }
+        }
+      } else if (includeUntagged) {
+        if (bSn > 0 || bCh > 0 || bFl > 0) {
+          heavyCalls += bSn;
+          heavyTrajChars += bCh;
+          flashLiteCalls += bFl;
+          matchedMin = true;
+        }
+      }
+      if (matchedMin) {
+        const minEndMs = Math.min(safeUntil, (m + 1) * 60_000);
+        if (minEndMs > latestEventMs) latestEventMs = minEndMs;
+      }
+    }
+  }
+
+  let exactHeavyCalls = 0;
+  let exactHeavyTrajChars = 0;
+  let exactLatestMs = 0;
+  let hasEventsInRange = false;
+  if (Array.isArray(recentHeavyEvents) && recentHeavyEvents.length > 0) {
+    const oldestEv = recentHeavyEvents[0].tsMs;
+    if (oldestEv <= safeSince + 60_000) {
+      hasEventsInRange = true;
+      for (let i = 0; i < recentHeavyEvents.length; i += 1) {
+        const ev = recentHeavyEvents[i];
+        if (!ev || ev.tsMs < safeSince || ev.tsMs > safeUntil) continue;
+        const evAcct = smNormalizeAccountKey(ev.acct);
+        if (scope) {
+          if (evAcct) {
+            if (evAcct !== scope) continue;
+          } else if (!includeUntagged) {
+            continue;
+          }
+        }
+        exactHeavyCalls += 1;
+        exactHeavyTrajChars += Number(ev.trajChars) || 0;
+        if (ev.tsMs > exactLatestMs) exactLatestMs = ev.tsMs;
+      }
+    }
+  }
+  if (hasEventsInRange && exactHeavyCalls >= heavyCalls) {
+    heavyCalls = exactHeavyCalls;
+    heavyTrajChars = exactHeavyTrajChars;
+  }
+  if (exactLatestMs > latestEventMs) {
+    latestEventMs = exactLatestMs;
+  }
+
+  return {
+    heavyCalls,
+    heavyTrajChars,
+    flashLiteCalls,
+    latestEventMs,
   };
 }
 

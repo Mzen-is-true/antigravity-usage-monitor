@@ -466,7 +466,9 @@ export async function buildTelemetryPayloadInternal(
               .slice(0, 32);
 
   const nowMs = Date.now();
-  const safetyMonitorSnapshot = !isRemote ? refreshSafetyMonitorTelemetry({ nowMs }) : null;
+  const safetyMonitorSnapshot = !isRemote
+    ? refreshSafetyMonitorTelemetry({ nowMs, accountScope: accountScope || '' })
+    : null;
 
   updatePoolQuotaReservationEstimates({
     endpointId,

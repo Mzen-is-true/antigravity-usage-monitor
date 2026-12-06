@@ -4493,3 +4493,52 @@ test('quota-reservation: detectExternalUsage=false suppresses detection, clears 
   assert.equal(saved5h.externalUsedPct, 0);
   assert.equal(saved5h.activeLeases[0].tentative, false, 'tentative flag cleared on existing lease');
 });
+
+test('attachStepAccountOwners attributes newer post-revert/retry steps to activeOwner even when stepIndex drops below maxPrevStepIndex', async () => {
+  const { attachStepAccountOwners } = await import('../backend/scanner/trajectory-steps.mjs');
+  const T0 = Date.parse('2026-12-05T17:38:56.844Z');
+  const prev = {
+    accountName: 'sjee@example.com',
+    steps: [
+      { stepIndex: 100, createdAtMs: T0 - 3_600_000, inputTokens: 1000, outputTokens: 200 },
+      {
+        stepIndex: 6648,
+        createdAtMs: T0,
+        inputTokens: 5000,
+        outputTokens: 300,
+        accountName: 'cloudshark@example.com',
+      },
+    ],
+  };
+  const nextSteps = [
+    // 1. Existing old step retains original entry owner (undefined === entryOwner)
+    { stepIndex: 100, createdAtMs: T0 - 3_600_000, inputTokens: 1000, outputTokens: 200 },
+    // 2. Genuine historical backfill (createdAtMs <= maxPrevCreatedAtMs) retains prevOwner
+    { stepIndex: 250, createdAtMs: T0 - 1_800_000, inputTokens: 2000, outputTokens: 250 },
+    // 3. New branch step after revert/429 retry: stepIndex dropped (6605 < 6648) BUT createdAtMs > T0!
+    { stepIndex: 6605, createdAtMs: T0 + 40_000, inputTokens: 3000, outputTokens: 400 },
+    { stepIndex: 6609, createdAtMs: T0 + 65_000, inputTokens: 3500, outputTokens: 420 },
+    // 4. Subsequent step past maxPrevStepIndex also belongs to activeOwner
+    { stepIndex: 6650, createdAtMs: T0 + 120_000, inputTokens: 4000, outputTokens: 450 },
+  ];
+
+  const owned = attachStepAccountOwners(
+    nextSteps,
+    prev,
+    'cloudshark@example.com',
+    'sjee@example.com'
+  );
+  assert.equal(owned[0].accountName, undefined, 'existing entry-owner step stays inherited');
+  assert.equal(owned[1].accountName, undefined, 'genuine older backfill retains prevOwner');
+  assert.equal(
+    owned[2].accountName,
+    'cloudshark@example.com',
+    'post-revert step with newer timestamp must belong to activeOwner, not prevOwner'
+  );
+  assert.equal(
+    owned[3].accountName,
+    'cloudshark@example.com',
+    'second post-revert branch step must belong to activeOwner'
+  );
+  assert.equal(owned[4].accountName, 'cloudshark@example.com');
+});

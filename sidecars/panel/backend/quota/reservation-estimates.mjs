@@ -34,6 +34,7 @@ import {
   QR_SAFETY_EVENT_MATCH_WINDOW_MS,
   QR_SAFETY_EVENT_MAX_LOOKBACK_MS,
   QR_SAFETY_FLASH_LITE_EST_USD_PER_CALL,
+  QR_SAFETY_MAX_USD_PER_HEAVY_EVENT,
   QR_SAFETY_SONAR_INPUT_USD_PER_MTOK,
   QR_SLOPE_MIN_DELTA_COST_USD,
   QR_SLOPE_UNLOCK_5H_PCT,
@@ -52,7 +53,7 @@ import {
   qrSanitizeModelCosts,
   qrSumLeases,
 } from './reservation-math.mjs';
-import { summarizeSafetyMonitorWindow } from '../safety/log-format.mjs';
+import { summarizeSafetyMonitorForAccountQuota } from '../safety/log-format.mjs';
 
 function qrResolveBucketDisplayRate(st, win) {
   if (!st || typeof st !== 'object') return null;
@@ -418,13 +419,54 @@ export function qrIsSafetyReviewEligiblePool(poolKey, poolObj) {
   return fam === 'gemini' && pk !== 'carbon' && pk !== 'argon';
 }
 
-export function qrCollectUnmatchedHeavySafetyEvents(st, safetyMonitor, safeFetchTs, nowMs) {
+/**
+ * 解析安全审查（Sonar / Flash Lite）在所属配额池中的稳定基础费率（%/USD）：
+ * 当同池存在多个已校准模型（如 Neon 1x 与 Carbon 3x）时，固定采用最低已校准基准费率，
+ * 避免切换到高倍率模型后把历史安全审查占比凭空放大 3 倍并侵占非自用区间。
+ *
+ * @param {object|null|undefined} st
+ * @param {number|null} [fallbackRate=null]
+ * @returns {number}
+ */
+export function qrResolveSafetyBillingRate(st, fallbackRate = null) {
+  const modelRates = st?.modelRates && typeof st.modelRates === 'object' ? st.modelRates : null;
+  let minCalibratedRate = Infinity;
+  if (modelRates) {
+    for (const mr of Object.values(modelRates)) {
+      if (
+        mr &&
+        (Number(mr.rateSamples) || 0) >= 2 &&
+        Number.isFinite(mr.ratePctPerUsd) &&
+        mr.ratePctPerUsd > 0 &&
+        mr.ratePctPerUsd < minCalibratedRate
+      ) {
+        minCalibratedRate = Number(mr.ratePctPerUsd);
+      }
+    }
+  }
+  if (Number.isFinite(minCalibratedRate) && minCalibratedRate > 0) {
+    return minCalibratedRate;
+  }
+  const fb = Number(fallbackRate);
+  if (Number.isFinite(fb) && fb > 0) return fb;
+  const stRate = Number(st?.ratePctPerUsd);
+  return Number.isFinite(stRate) && stRate > 0 ? stRate : 0;
+}
+
+export function qrCollectUnmatchedHeavySafetyEvents(
+  st,
+  safetyMonitor,
+  safeFetchTs,
+  nowMs,
+  { accountScope = '' } = {}
+) {
   const events = Array.isArray(safetyMonitor?.recentHeavyEvents)
     ? safetyMonitor.recentHeavyEvents
     : null;
   if (!events || events.length === 0) {
     return { count: 0, latestTsMs: 0, totalChars: 0 };
   }
+  const normalizedScope = String(accountScope || '').trim().toLowerCase();
   const lastAttributed = Number(st?.lastAttributedSafetyEventMs) || 0;
   const refHigh = Math.max(Number(safeFetchTs) || 0, Number(nowMs) || 0) + 5_000;
   const prevQuotaTs = Number(st?.lastQuotaTs) || 0;
@@ -442,6 +484,8 @@ export function qrCollectUnmatchedHeavySafetyEvents(st, safetyMonitor, safeFetch
     const ev = events[i];
     if (!ev || ev.tsMs <= lowerBound) break;
     if (ev.tsMs > refHigh) continue;
+    const evAcct = String(ev.acct || '').trim().toLowerCase();
+    if (evAcct && normalizedScope && evAcct !== normalizedScope) continue;
     count += 1;
     totalChars += Number(ev.trajChars) || 0;
     if (ev.tsMs > latestTsMs) latestTsMs = ev.tsMs;
@@ -449,27 +493,43 @@ export function qrCollectUnmatchedHeavySafetyEvents(st, safetyMonitor, safeFetch
   return { count, latestTsMs, totalChars };
 }
 
-export function qrComputeObservedCycleSafetyPct(st, safetyMonitor, win, safeResetMs, nowMs, fallbackRate) {
+export function qrComputeObservedCycleSafetyPct(
+  st,
+  safetyMonitor,
+  win,
+  safeResetMs,
+  nowMs,
+  fallbackRate,
+  { accountScope = '', allowUntagged = true, cycleCalls = null, cycleCostUsd = null } = {}
+) {
   if (!safetyMonitor || typeof safetyMonitor !== 'object') {
     return { estPct: 0, latestEventMs: 0, heavyCalls: 0 };
   }
-  const rate =
-    Number.isFinite(Number(fallbackRate)) && Number(fallbackRate) > 0
-      ? Number(fallbackRate)
-      : Number(st?.ratePctPerUsd) > 0
-        ? Number(st.ratePctPerUsd)
-        : 0;
+  const effCalls =
+    cycleCalls !== null && cycleCalls !== undefined
+      ? Math.max(0, Number(cycleCalls) || 0)
+      : Math.max(0, Number(st?.lastCycleCalls) || 0);
+  const effCost =
+    cycleCostUsd !== null && cycleCostUsd !== undefined
+      ? Math.max(0, Number(cycleCostUsd) || 0)
+      : Math.max(0, Number(st?.lastCycleCostUsd) || 0);
+  // 本机当前周期在该账号上无任何本地调用时，不可能由本机触发该账号的安全审查消耗
+  if (effCalls <= 0 && effCost < QR_EXTERNAL_BASELINE_MAX_LOCAL_COST_USD) {
+    return { estPct: 0, latestEventMs: 0, heavyCalls: 0 };
+  }
+  const rate = qrResolveSafetyBillingRate(st, fallbackRate);
   if (rate <= 0) {
     return { estPct: 0, latestEventMs: 0, heavyCalls: 0 };
   }
   const winMs = win === 'weekly' ? 7 * 24 * 60 * 60 * 1000 : 5 * 60 * 60 * 1000;
   const cycleStartMs =
     safeResetMs > 0 ? Math.max(0, safeResetMs - winMs) : Math.max(0, nowMs - winMs);
-  const summary = summarizeSafetyMonitorWindow(
+  const summary = summarizeSafetyMonitorForAccountQuota(
     safetyMonitor.minuteBuckets,
     safetyMonitor.recentHeavyEvents,
     cycleStartMs,
-    nowMs
+    nowMs,
+    { accountScope, allowUntagged }
   );
   if (!summary || (summary.heavyCalls <= 0 && summary.flashLiteCalls <= 0)) {
     return { estPct: 0, latestEventMs: 0, heavyCalls: 0 };
@@ -481,10 +541,14 @@ export function qrComputeObservedCycleSafetyPct(st, safetyMonitor, win, safeRese
       : summary.heavyCalls * 0.14;
   const flashLiteUsd = summary.flashLiteCalls * QR_SAFETY_FLASH_LITE_EST_USD_PER_CALL;
   const estPct = (heavyUsd + flashLiteUsd) * rate;
-  const latestEventMs = Math.max(
-    Number(safetyMonitor.lastHeavyEventAtMs) || 0,
-    Number(safetyMonitor.lastAnyMonitorAtMs) || 0
-  );
+  const latestEventMs =
+    allowUntagged !== false
+      ? Math.max(
+          Number(summary.latestEventMs) || 0,
+          Number(safetyMonitor.lastHeavyEventAtMs) || 0,
+          Number(safetyMonitor.lastAnyMonitorAtMs) || 0
+        )
+      : Number(summary.latestEventMs) || 0;
   return {
     estPct: Number.isFinite(estPct) && estPct > 0 ? estPct : 0,
     latestEventMs,
@@ -799,6 +863,8 @@ export function qrReconcileExternalUsageBound(
     peerHasExternalUsage = false,
     observedCycleSafetyPct = 0,
     observedSafetyLatestMs = 0,
+    hasObservedSafetyAuthority = false,
+    safeCalls = null,
     detectExternalUsage = true,
   } = {}
 ) {
@@ -812,8 +878,14 @@ export function qrReconcileExternalUsageBound(
   const effLocalExp = hasAnyValidRate
     ? qrEstimateModelWeightedPct(st, safeModelCosts, safeCost, st.ratePctPerUsd)
     : null;
+  const effCalls =
+    safeCalls !== null && safeCalls !== undefined
+      ? Math.max(0, Number(safeCalls) || 0)
+      : Math.max(0, Number(st.lastCycleCalls) || 0);
+  const isZeroLocalCycle =
+    !localScanIncomplete && effCalls <= 0 && safeCost < QR_EXTERNAL_BASELINE_MAX_LOCAL_COST_USD;
 
-  const curSafetyPct = Math.max(0, Number(st.safetyReviewUsedPct) || 0);
+  let curSafetyPct = Math.max(0, Number(st.safetyReviewUsedPct) || 0);
   const maxSafetyPhysical =
     effLocalExp !== null
       ? Math.max(0, safeUsed - leaseSum0 - effLocalExp * (1 - QR_EXTERNAL_SOLO_DRIFT_RATIO))
@@ -823,12 +895,65 @@ export function qrReconcileExternalUsageBound(
       maxSafetyPhysical < QR_MIN_DISPLAY_RESERVED_PCT ? 0 : maxSafetyPhysical;
     if (Math.abs(curSafetyPct - clampedSafety) > 1e-3) {
       st.safetyReviewUsedPct = clampedSafety;
+      curSafetyPct = clampedSafety;
+      mutated = true;
+    }
+  }
+
+  // 双向自愈：零本地调用周期或历史被全局串号/高倍率模型放大的安全审查占比，自动回调并归还给非自用
+  if (curSafetyPct > 0 && isZeroLocalCycle) {
+    const released = curSafetyPct;
+    st.safetyReviewUsedPct = 0;
+    st.safetyReviewEvents = 0;
+    st.lastSafetyReviewAtMs = 0;
+    curSafetyPct = 0;
+    if (detectExternalUsage && (st.hasExternalUsage || (Number(st.externalUsedPct) || 0) > 0)) {
+      st.externalUsedPct = qrClamp(
+        (Number(st.externalUsedPct) || 0) + released,
+        0,
+        Math.max(0, safeUsed - leaseSum0)
+      );
+    }
+    mutated = true;
+  } else if (curSafetyPct > 0 && hasObservedSafetyAuthority && !localScanIncomplete) {
+    const safetyRate = qrResolveSafetyBillingRate(st, st.ratePctPerUsd);
+    const evCount = Math.max(0, Number(st.safetyReviewEvents) || 0);
+    const maxLiveMatchedPct =
+      evCount > 0
+        ? safetyRate > 0
+          ? evCount * QR_SAFETY_MAX_USD_PER_HEAVY_EVENT * safetyRate
+          : evCount * 2.2
+        : 0;
+    const obsVal = Math.max(0, Number(observedCycleSafetyPct) || 0);
+    const maxObservedCap = obsVal > 0 ? obsVal * 1.25 + 0.15 : 0;
+    const maxAuthoritativeSafety = Math.max(maxLiveMatchedPct, maxObservedCap);
+    if (curSafetyPct > maxAuthoritativeSafety + QR_EXTERNAL_RECONCILE_DEADBAND_PCT) {
+      const nextSafety =
+        maxAuthoritativeSafety < QR_MIN_DISPLAY_RESERVED_PCT ? 0 : maxAuthoritativeSafety;
+      const released = Math.max(0, curSafetyPct - nextSafety);
+      st.safetyReviewUsedPct = nextSafety;
+      if (nextSafety === 0 && evCount === 0) {
+        st.lastSafetyReviewAtMs = 0;
+      }
+      curSafetyPct = nextSafety;
+      if (
+        released > 0 &&
+        detectExternalUsage &&
+        (st.hasExternalUsage || (Number(st.externalUsedPct) || 0) > 0)
+      ) {
+        st.externalUsedPct = qrClamp(
+          (Number(st.externalUsedPct) || 0) + released,
+          0,
+          Math.max(0, safeUsed - leaseSum0 - nextSafety)
+        );
+      }
       mutated = true;
     }
   }
 
   let promotedFromExternal = 0;
   if (
+    !isZeroLocalCycle &&
     !localScanIncomplete &&
     !suppressIdleExternal &&
     st.pendingDrop === null &&
