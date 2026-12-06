@@ -1,5 +1,6 @@
 /** @fileoverview 单轮 IDE 路由仲裁、目标挂载/重绑/卸载和失败退避。 */
 
+import { join } from 'node:path';
 import {
   buildDomRouteCascadeIdSnippet,
   buildIdeChatRouteProbeExpression,
@@ -10,9 +11,12 @@ import {
   buildOverlayRebindExpression,
 } from './page-scripts.mjs';
 import { collectAllChatDebuggerUrls, pickPrimaryIdeChatTarget, sanitizeRouteCascadeId } from './targets.mjs';
+import { resolveSharedGeminiBaseDir } from '../core/paths.mjs';
+import { findConversationIdByWorkspaceInRoot } from '../storage/sqlite/native-summary.mjs';
 import { LOCAL_ENDPOINT_ID, WINDOW_BRIDGE_ENDPOINT_KEY, WINDOW_BRIDGE_ROUTE_KEY } from '../../shared/window-bridge-protocol.mjs';
 
 const IDE_ROUTE_PROBE_MAX_TIMEOUT_MS = 1000;
+const LOCAL_CLI_WORKSPACE_SQLITE_OPTS = Object.freeze({ busyTimeoutMs: 150, maxAttempts: 1 });
 
 export function createWindowOverlayDisposer(injectedChatFrameWsUrls, evaluateOnTarget, disposeExpr) {
   async function disposeSingleTarget(wsUrl) {
@@ -50,6 +54,8 @@ export function createWindowOverlayPass({
   vsCodeMountMode,
   enabled,
   disposeSingleTarget,
+  cliDataRoot = '',
+  resolveLocalCliWorkspaceRouteId = null,
 }) {
     const domRouteExpr = buildDomRouteCascadeIdSnippet();
     const probeExpr = buildOverlayProbeExpression(domRouteExpr);
@@ -59,6 +65,43 @@ export function createWindowOverlayPass({
       Math.min(Number(cdpTimeoutMs) || IDE_ROUTE_PROBE_MAX_TIMEOUT_MS, IDE_ROUTE_PROBE_MAX_TIMEOUT_MS)
     );
 
+    function resolveLocalCliWorkspaceRouteForTarget(targetObj) {
+      if (
+        !targetObj?.isVsCodeHost ||
+        targetObj?.isRemoteEndpoint ||
+        targetObj?.isNonSshRemote ||
+        !targetObj?.ideFolderUri
+      ) {
+        return '';
+      }
+      const folderUri = String(targetObj.ideFolderUri || '').trim();
+      if (!folderUri) return '';
+      try {
+        if (typeof resolveLocalCliWorkspaceRouteId === 'function') {
+          return sanitizeRouteCascadeId(resolveLocalCliWorkspaceRouteId(folderUri, targetObj));
+        }
+        const effectiveCliRoot =
+          String(cliDataRoot || '').trim() || join(resolveSharedGeminiBaseDir(), 'antigravity-cli');
+        return sanitizeRouteCascadeId(
+          findConversationIdByWorkspaceInRoot(effectiveCliRoot, folderUri, {
+            sqliteOpts: LOCAL_CLI_WORKSPACE_SQLITE_OPTS,
+            requireConversationFile: true,
+          })
+        );
+      } catch {
+        return '';
+      }
+    }
+
+    function withLocalCliWorkspaceFallback(targetObj, baseState) {
+      if (baseState?.routeId) return baseState;
+      const fallbackCid = resolveLocalCliWorkspaceRouteForTarget(targetObj);
+      if (fallbackCid) {
+        return { resolved: true, routeId: fallbackCid, fromLocalCliWorkspace: true };
+      }
+      return baseState;
+    }
+
     async function resolveIdeWorkbenchRouteState(targetObj) {
       const staticRouteId = sanitizeRouteCascadeId(targetObj?.ideRouteCascadeId);
       const chatList = Array.isArray(targetObj?.ideChatTargets) ? targetObj.ideChatTargets : [];
@@ -66,7 +109,7 @@ export function createWindowOverlayPass({
         .map((chatTarget) => String(chatTarget?.webSocketDebuggerUrl || '').trim())
         .filter(Boolean);
       if (probeUrls.length === 0) {
-        return { resolved: true, routeId: staticRouteId };
+        return withLocalCliWorkspaceFallback(targetObj, { resolved: true, routeId: staticRouteId });
       }
       attachmentState.hadRouteWatchers = true;
 
@@ -79,12 +122,12 @@ export function createWindowOverlayPass({
             const cid = sanitizeRouteCascadeId(rawCid);
             if (cid) return { resolved: true, routeId: cid, chatWsUrl: probeUrls[0] };
             if (rawCid === '' && val.routeCascadeId === '') {
-              return { resolved: true, routeId: '' };
+              return withLocalCliWorkspaceFallback(targetObj, { resolved: true, routeId: '' });
             }
           }
-          return { resolved: false, routeId: staticRouteId };
+          return withLocalCliWorkspaceFallback(targetObj, { resolved: false, routeId: staticRouteId });
         } catch {
-          return { resolved: false, routeId: staticRouteId };
+          return withLocalCliWorkspaceFallback(targetObj, { resolved: false, routeId: staticRouteId });
         }
       }
 
@@ -109,9 +152,12 @@ export function createWindowOverlayPass({
           if (best) {
             return { resolved: true, routeId: best.cid, chatWsUrl: best.chatWsUrl };
           }
-          return anyExplicitEmpty
-            ? { resolved: true, routeId: '' }
-            : { resolved: false, routeId: staticRouteId };
+          return withLocalCliWorkspaceFallback(
+            targetObj,
+            anyExplicitEmpty
+              ? { resolved: true, routeId: '' }
+              : { resolved: false, routeId: staticRouteId }
+          );
         };
 
         const finishEarly = (routeId, chatWsUrl) => {
@@ -450,12 +496,32 @@ export function createWindowOverlayPass({
               // 单个聊天子视图异常不阻断主窗口兜底
             }
           }
-          if (chatComposerActive || target.isVsCodeHost) {
-            if (target.isVsCodeHost && chatComposerActive) {
+          if (chatComposerActive) {
+            if (target.isVsCodeHost) {
               hasActiveVsCodeAttachment = true;
             }
-            // VS Code 扩展在输入框模式下仅挂载于聊天输入框，扩展未打开时不污染顶栏
+            // 聊天输入框已挂载胶囊时，卸载顶栏避免重复
             await disposeSingleTarget(target.webSocketDebuggerUrl);
+          } else if (target.isVsCodeHost) {
+            // VS Code 处于输入框模式且扩展聊天未打开时：
+            // 若当前本地工作区存在本机 `agy` CLI 会话，自动以顶栏模式挂载并锁定该 CLI 会话；
+            // 未命中时保持顶栏卸载，不污染普通 VS Code 窗口。
+            const cliFallbackCid = resolveLocalCliWorkspaceRouteForTarget(target);
+            if (cliFallbackCid) {
+              const syncedState = await syncSingleTarget(
+                { ...target, forceTopbarMode: true, endpointId: LOCAL_ENDPOINT_ID },
+                {
+                  ideRouteOverride: cliFallbackCid,
+                  ideRouteResolved: true,
+                  effectiveMountMode: 'dual',
+                }
+              );
+              if (syncedState?.alive) {
+                hasActiveVsCodeAttachment = true;
+              }
+            } else {
+              await disposeSingleTarget(target.webSocketDebuggerUrl);
+            }
           } else {
             if (chatList.length > 0) keptAnyRouteWatcher = true;
             const routeState = await resolveIdeWorkbenchRouteState(target);
@@ -479,7 +545,7 @@ export function createWindowOverlayPass({
           ? await resolveIdeWorkbenchRouteState(target)
           : { resolved: false, routeId: '' };
         let overlayTarget = target;
-        if (target.isVsCodeHost && !target.isRemoteEndpoint) {
+        if (target.isVsCodeHost && !target.isRemoteEndpoint && !routeState.fromLocalCliWorkspace) {
           const chat = target.ideChatTargets?.find(
             (ct) => routeState.chatWsUrl && ct.webSocketDebuggerUrl === routeState.chatWsUrl
           ) || pickPrimaryIdeChatTarget(target);

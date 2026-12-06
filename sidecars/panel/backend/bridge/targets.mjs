@@ -632,9 +632,10 @@ export function classifyWindowTargetEndpoint({
   if (target.isIdeWorkbench) {
     const primaryChat = pickPrimaryIdeChatTarget(target);
     const urlCfg = extractIdeWorkbenchUrlConfig(target.url);
+    const ideFolderUri = String(probedInfo?.ideFolderUri || urlCfg.folderUri || '').trim();
     const candidates = [
       String(probedInfo?.ideRemoteAuthority || '').trim(),
-      String(probedInfo?.ideFolderUri || '').trim(),
+      ideFolderUri,
       String(probedInfo?.appConfig?.remoteAuthority || '').trim(),
       urlCfg.rawAuthority,
       urlCfg.folderUri,
@@ -681,7 +682,14 @@ export function classifyWindowTargetEndpoint({
     }
 
     if (!enableRemoteSsh) {
-      return { isRemote: false, endpointId: LOCAL_ENDPOINT_ID, label: '', origin: '', csrfToken: '' };
+      return {
+        isRemote: false,
+        endpointId: LOCAL_ENDPOINT_ID,
+        label: '',
+        origin: '',
+        csrfToken: '',
+        ...(ideFolderUri ? { ideFolderUri } : {}),
+      };
     }
 
     const sshTitleMatch = ideTitle.match(/\[SSH:\s*([^\]\r\n]+)\]/i);
@@ -701,7 +709,14 @@ export function classifyWindowTargetEndpoint({
       }
     }
 
-    return { isRemote: false, endpointId: LOCAL_ENDPOINT_ID, label: '', origin: '', csrfToken: '' };
+    return {
+      isRemote: false,
+      endpointId: LOCAL_ENDPOINT_ID,
+      label: '',
+      origin: '',
+      csrfToken: '',
+      ...(ideFolderUri ? { ideFolderUri } : {}),
+    };
   }
 
   let origin = String(probedInfo?.origin || '').trim();

@@ -1,12 +1,14 @@
 /** @fileoverview CLI 本地会话定位、短连接读取、Memo 和单次指标归约。 */
 
 import { loadJson, saveJson } from '../storage/cache/json-files.mjs';
-import { normalizePathForWorkspaceMatch } from '../../shared/workspace-uri.mjs';
 import { join } from 'node:path';
 import { existsSync, readdirSync, statSync } from 'node:fs';
-import { computeSqliteWalSig, withReadOnlySqliteDb } from '../storage/sqlite/client.mjs';
+import { computeSqliteWalSig } from '../storage/sqlite/client.mjs';
 import { buildTranscriptFallbackTrajectory, resolveTranscriptPathInLogsDir } from '../sources/transcript-fallback.mjs';
-import { readLocalSummaryIndex } from '../storage/sqlite/native-summary.mjs';
+import {
+  findConversationIdByWorkspaceInRoot,
+  readLocalSummaryIndex,
+} from '../storage/sqlite/native-summary.mjs';
 import { readLocalSqliteLiveTail, readLocalSqliteParentLink } from '../storage/sqlite/native-live.mjs';
 import { DATA_DIR } from '../core/environment.mjs';
 import { extractLiveActivity } from '../metrics/activity.mjs';
@@ -101,18 +103,13 @@ function saveCliTrajMemoEntry(memoFile, cidKey, targetMemoKey, metrics, nextOthe
   });
 }
 
-function normalizePathForMatch(rawPath) {
-  return normalizePathForWorkspaceMatch(rawPath);
-}
-
-function extractConversationIdFromStdin(stdinData) {
+function extractExplicitStdinConversationId(stdinData) {
   if (!stdinData || typeof stdinData !== 'object') return '';
   const direct = String(
     stdinData.conversation_id ||
       stdinData.conversationId ||
       stdinData.session_id ||
       stdinData.sessionId ||
-      process.env.ANTIGRAVITY_CONVERSATION_ID ||
       ''
   )
     .trim()
@@ -127,39 +124,44 @@ function extractConversationIdFromStdin(stdinData) {
   return m ? m[1].toLowerCase() : '';
 }
 
-function findConversationIdByWorkspaceFts(cliRoot, cwd) {
-  if (!cwd) return '';
-  const summariesDbPath = join(cliRoot, 'conversation_summaries.db');
-  if (!existsSync(summariesDbPath)) return '';
-
-  const normCwd = normalizePathForMatch(cwd);
-  if (!normCwd) return '';
-
-  try {
-    const matched = withReadOnlySqliteDb(summariesDbPath, (db) => {
-      const rows = db
-        .prepare(
-          `SELECT conversation_id, workspace, last_modified_time
-             FROM conversations_fts
-            WHERE chunk_index = -1
-            ORDER BY last_modified_time DESC
-            LIMIT 40`
-        )
-        .all();
-      for (const row of rows || []) {
-        const ws = normalizePathForMatch(row?.workspace);
-        const cid = String(row?.conversation_id || '').trim().toLowerCase();
-        if (cid && ws && ws === normCwd) {
-          return cid;
-        }
-      }
-      return '';
-    }, CLI_SQLITE_READ_OPTIONS);
-    return matched || '';
-  } catch {
-    // 忽略不存在 conversations_fts 表或读取失败
-    return '';
+function extractConversationIdFromStdin(stdinData) {
+  const fromStdin = extractExplicitStdinConversationId(stdinData);
+  if (fromStdin) return fromStdin;
+  const fromEnv = String(process.env.ANTIGRAVITY_CONVERSATION_ID || '').trim().toLowerCase();
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(fromEnv)) {
+    return fromEnv;
   }
+  return '';
+}
+
+/**
+ * 判断 stdin 是否显式表明这是一个全新空会话：
+ * - stdin 本身没有显式 `conversation_id` / `session_id` / `transcript_path` UUID（不受宿主终端继承的 `ANTIGRAVITY_CONVERSATION_ID` 干扰）；
+ * - `context_window.used_percentage` 明确上报为 `0`（避免把未上报 `context_window` 的旧版 CLI 误判为空会话）；
+ * - token 消耗与费用均为 0 或未上报。
+ *
+ * @param {object | null | undefined} stdinData
+ * @returns {boolean}
+ */
+export function isExplicitEmptyStdinSession(stdinData) {
+  if (!stdinData || typeof stdinData !== 'object') return false;
+  if (extractExplicitStdinConversationId(stdinData)) return false;
+  const cw = stdinData.context_window;
+  if (!cw || typeof cw !== 'object') return false;
+  const rawPct = cw.used_percentage;
+  if (rawPct === undefined || rawPct === null || rawPct === '') return false;
+  const usedPct = Number(rawPct);
+  if (!Number.isFinite(usedPct) || usedPct !== 0) return false;
+  const inTok = cw.total_input_tokens != null ? Number(cw.total_input_tokens) : 0;
+  const outTok = cw.total_output_tokens != null ? Number(cw.total_output_tokens) : 0;
+  const totalUsd = stdinData.cost?.total_usd != null ? Number(stdinData.cost.total_usd) : 0;
+  if ((Number.isFinite(inTok) && inTok > 0) || (Number.isFinite(outTok) && outTok > 0)) {
+    return false;
+  }
+  if (Number.isFinite(totalUsd) && totalUsd > 0) {
+    return false;
+  }
+  return true;
 }
 
 function resolveCliTranscriptPath(cliRoot, cid) {
@@ -201,6 +203,15 @@ export function resolveCliLocalSessionMetrics({
   }
   collectRunningSessions();
 
+  if (isExplicitEmptyStdinSession(stdinData)) {
+    return {
+      found: false,
+      isFreshEmptySession: true,
+      runningRootCount,
+      runningSubCount,
+    };
+  }
+
   if (!existsSync(convDir)) {
     return {
       found: false,
@@ -216,12 +227,14 @@ export function resolveCliLocalSessionMetrics({
     stdinData?.workspace?.project_dir ||
     '';
   if (!targetCid && effectiveCwd) {
-    const ftsCid = findConversationIdByWorkspaceFts(cliRoot, effectiveCwd);
-    if (
-      ftsCid &&
-      (existsSync(join(convDir, `${ftsCid}.db`)) || existsSync(join(convDir, `${ftsCid}.pb`)))
-    ) {
-      targetCid = ftsCid;
+    const matchedCid = findConversationIdByWorkspaceInRoot(cliRoot, effectiveCwd, {
+      nowMs,
+      runningStaleMs: CLI_RUNNING_STALE_MS,
+      sqliteOpts: CLI_SQLITE_READ_OPTIONS,
+      requireConversationFile: true,
+    });
+    if (matchedCid) {
+      targetCid = matchedCid;
     }
   }
 

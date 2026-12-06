@@ -3,11 +3,16 @@
 import { unescapePbtxtString } from '../proto-wire.mjs';
 import { ANNOTATION_DIRS, PRODUCT_DATA_ROOTS } from '../../core/environment.mjs';
 import { basename, join } from 'node:path';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { computeSqliteWalSig, getNodeSqliteDatabaseSync, normalizeSqliteIsoTime, withReadOnlySqliteDb } from './client.mjs';
 import { decodeProtoCascadeTrajectorySummary } from './native-metadata.mjs';
 import { parseIsoMs } from '../../metrics/measurement.mjs';
-import { parseWorkspaceUrisColumn } from '../../../shared/workspace-uri.mjs';
+import {
+  decodeWorkspaceFileUriToPath,
+  isLocalWorkspaceUriOrPath,
+  normalizePathForWorkspaceMatch,
+  parseWorkspaceUrisColumn,
+} from '../../../shared/workspace-uri.mjs';
 
 export const UUID_FILE_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -203,7 +208,8 @@ function readLocalSummaryDb({ rootName, dbPath, summarySig }, sqliteOpts = undef
         ? decoded.annotations.sideQuestionCascadeIds
         : [];
       const sideQuestionTitles = decoded?.annotations?.sideQuestionTitles || {};
-      const workspaceUri = parseWorkspaceUrisColumn(row?.workspace_uris)[0] || '';
+      const workspaceUris = parseWorkspaceUrisColumn(row?.workspace_uris);
+      const workspaceUri = workspaceUris[0] || '';
 
       const entry = {
         cascadeId: cidLower,
@@ -225,6 +231,7 @@ function readLocalSummaryDb({ rootName, dbPath, summarySig }, sqliteOpts = undef
         isSideQuestion,
         forkParentConversationId,
         ...(workspaceUri ? { workspaceUri } : {}),
+        ...(workspaceUris.length > 0 ? { workspaceUris } : {}),
       };
 
       const summaryRpcShape = {
@@ -488,3 +495,253 @@ export const localSummaryMemo = {
   byRootsKey: new Map(),
   byDbPath: new Map(),
 };
+
+const WORKSPACE_REALPATH_CACHE_MAX = 256;
+const WORKSPACE_REALPATH_TTL_MS = 30_000;
+const WORKSPACE_FTS_CACHE_MAX = 8;
+const DEFAULT_WORKSPACE_RUNNING_STALE_MS = 10 * 60 * 1000;
+const DEFAULT_WORKSPACE_SQLITE_OPTS = Object.freeze({ busyTimeoutMs: 150, maxAttempts: 1 });
+
+const workspaceRealpathCache = new Map();
+const workspaceFtsMemoByDb = new Map();
+
+/**
+ * 将本地工作区路径或 `file://` URI 规范化为可跨平台对比的标准键：
+ * - 拒绝远程 URI（`vscode-remote://`、`ssh-remote+` 等）和 `.code-workspace` 描述文件；
+ * - 在 macOS / Linux 下带 TTL 缓存调用 `realpathSync` 消解软链差异，并统一剔除 macOS `/private/tmp|var|etc` 前缀。
+ *
+ * @param {unknown} rawInput
+ * @param {{ platform?: string, nowMs?: number, realpathSyncFn?: (p: string) => string }} [options]
+ * @returns {string}
+ */
+export function canonicalizePathForWorkspaceMatch(
+  rawInput,
+  { platform = process.platform, nowMs = Date.now(), realpathSyncFn = realpathSync } = {}
+) {
+  if (!isLocalWorkspaceUriOrPath(rawInput)) return '';
+  const decoded = decodeWorkspaceFileUriToPath(rawInput).replace(/^\/+(?=[A-Za-z]:)/, '');
+  if (!decoded) return '';
+  if (platform === 'win32') {
+    return normalizePathForWorkspaceMatch(decoded, platform);
+  }
+  const useCache = realpathSyncFn === realpathSync;
+  const cacheKey = useCache ? `${platform}\0${decoded}` : '';
+  if (useCache) {
+    const cached = workspaceRealpathCache.get(cacheKey);
+    if (cached && nowMs - cached.ts < WORKSPACE_REALPATH_TTL_MS) {
+      workspaceRealpathCache.delete(cacheKey);
+      workspaceRealpathCache.set(cacheKey, cached);
+      return cached.val;
+    }
+  }
+  let resolved = decoded;
+  try {
+    const rp = realpathSyncFn(decoded);
+    if (typeof rp === 'string' && rp.trim()) {
+      resolved = rp;
+    }
+  } catch {
+    // 路径不存在或无权限时降级保留原始解码路径
+  }
+  const normalized = normalizePathForWorkspaceMatch(resolved, platform);
+  if (useCache) {
+    if (!workspaceRealpathCache.has(cacheKey) && workspaceRealpathCache.size >= WORKSPACE_REALPATH_CACHE_MAX) {
+      workspaceRealpathCache.delete(workspaceRealpathCache.keys().next().value);
+    }
+    workspaceRealpathCache.delete(cacheKey);
+    workspaceRealpathCache.set(cacheKey, { ts: nowMs, val: normalized });
+  }
+  return normalized;
+}
+
+function parseWorkspaceFtsTimestampMs(rawVal) {
+  const s = String(rawVal ?? '').trim();
+  if (!s) return 0;
+  if (/^\d+$/.test(s)) {
+    try {
+      const n = BigInt(s);
+      if (s.length >= 18) return Number(n / 1_000_000n); // nanoseconds -> ms
+      if (s.length >= 15) return Number(n / 1_000n); // microseconds -> ms
+      if (s.length >= 12) return Number(n); // milliseconds
+      return Number(n * 1000n); // seconds -> ms
+    } catch {
+      return 0;
+    }
+  }
+  return parseIsoMs(normalizeSqliteIsoTime(s));
+}
+
+function readWorkspaceFtsRowsCached(summariesDbPath, walSig, sqliteOpts) {
+  if (!summariesDbPath || !walSig) return [];
+  const cached = workspaceFtsMemoByDb.get(summariesDbPath);
+  if (cached && cached.sig === walSig) {
+    workspaceFtsMemoByDb.delete(summariesDbPath);
+    workspaceFtsMemoByDb.set(summariesDbPath, cached);
+    return cached.rows;
+  }
+  let rows = [];
+  try {
+    rows =
+      withReadOnlySqliteDb(
+        summariesDbPath,
+        (db) => {
+          const rawRows = db
+            .prepare(
+              `SELECT conversation_id, workspace, CAST(last_modified_time AS TEXT) AS last_modified_time_text
+                 FROM conversations_fts
+                WHERE chunk_index = -1
+                ORDER BY last_modified_time DESC
+                LIMIT 40`
+            )
+            .all();
+          const out = [];
+          for (const row of rawRows || []) {
+            const cid = String(row?.conversation_id || '').trim().toLowerCase();
+            const workspace = String(row?.workspace || '').trim();
+            if (!cid || !workspace) continue;
+            const lastModifiedMs = parseWorkspaceFtsTimestampMs(row?.last_modified_time_text);
+            out.push({ cid, workspace, lastModifiedMs });
+          }
+          return out;
+        },
+        sqliteOpts
+      ) || [];
+  } catch {
+    return [];
+  }
+  if (!workspaceFtsMemoByDb.has(summariesDbPath) && workspaceFtsMemoByDb.size >= WORKSPACE_FTS_CACHE_MAX) {
+    workspaceFtsMemoByDb.delete(workspaceFtsMemoByDb.keys().next().value);
+  }
+  workspaceFtsMemoByDb.delete(summariesDbPath);
+  workspaceFtsMemoByDb.set(summariesDbPath, { sig: walSig, rows });
+  return rows;
+}
+
+/**
+ * 在指定产品数据根目录（如 `~/.gemini/antigravity-cli`）中按工作区匹配最合适的根会话 ID：
+ * 1. 先查 WAL 缓存的 `readLocalSummarySnapshot`（排除子代理与 sideQuestion），
+ *    优先返回同工作区近 10 分钟内 `CASCADE_RUN_STATUS_RUNNING` 的根会话，其次返回最近修改的根会话；
+ * 2. 若摘要表未写入 `workspace_uris`，再回退查带 WAL 缓存的 `conversations_fts`。
+ *
+ * @param {string} dataRoot
+ * @param {unknown} rawWorkspaceInput
+ * @param {{
+ *   nowMs?: number,
+ *   runningStaleMs?: number,
+ *   sqliteOpts?: { busyTimeoutMs?: number, maxAttempts?: number },
+ *   requireConversationFile?: boolean,
+ *   platform?: string,
+ *   realpathSyncFn?: (p: string) => string,
+ * }} [options]
+ * @returns {string}
+ */
+export function findConversationIdByWorkspaceInRoot(
+  dataRoot,
+  rawWorkspaceInput,
+  {
+    nowMs = Date.now(),
+    runningStaleMs = DEFAULT_WORKSPACE_RUNNING_STALE_MS,
+    sqliteOpts = DEFAULT_WORKSPACE_SQLITE_OPTS,
+    requireConversationFile = true,
+    platform = process.platform,
+    realpathSyncFn = realpathSync,
+  } = {}
+) {
+  const rootDir = String(dataRoot || '').trim();
+  if (!rootDir || !existsSync(rootDir)) return '';
+  const normTarget = canonicalizePathForWorkspaceMatch(rawWorkspaceInput, {
+    platform,
+    nowMs,
+    realpathSyncFn,
+  });
+  if (!normTarget) return '';
+
+  const convDir = join(rootDir, 'conversations');
+  const hasConvFile = (cid) =>
+    !requireConversationFile ||
+    existsSync(join(convDir, `${cid}.db`)) ||
+    existsSync(join(convDir, `${cid}.pb`));
+
+  const snap = readLocalSummarySnapshot([rootDir], sqliteOpts);
+  const sideQuestionParents = snap.sideQuestionParents || {};
+  const isExcludedRoot = (cid, entry) =>
+    !UUID_FILE_RE.test(cid) ||
+    Boolean(entry?.parentConversationId) ||
+    Boolean(entry?.isSideQuestion) ||
+    Boolean(sideQuestionParents[cid]);
+
+  let bestRunningCid = '';
+  let bestRunningMs = -1;
+  let bestRecentCid = '';
+  let bestRecentMs = -1;
+
+  for (const [cid, entry] of snap.byId.entries()) {
+    if (isExcludedRoot(cid, entry)) continue;
+    const uriList =
+      Array.isArray(entry.workspaceUris) && entry.workspaceUris.length > 0
+        ? entry.workspaceUris
+        : entry.workspaceUri
+          ? [entry.workspaceUri]
+          : [];
+    if (uriList.length === 0) continue;
+    let matched = false;
+    for (const uri of uriList) {
+      if (
+        canonicalizePathForWorkspaceMatch(uri, { platform, nowMs, realpathSyncFn }) === normTarget
+      ) {
+        matched = true;
+        break;
+      }
+    }
+    if (!matched || !hasConvFile(cid)) continue;
+
+    const modMs = Number(entry.lastModifiedMs || 0);
+    const isFreshRunning =
+      entry.status === 'CASCADE_RUN_STATUS_RUNNING' &&
+      modMs > 0 &&
+      nowMs - modMs <= runningStaleMs;
+    if (isFreshRunning && modMs > bestRunningMs) {
+      bestRunningMs = modMs;
+      bestRunningCid = cid;
+    }
+    if (modMs > bestRecentMs) {
+      bestRecentMs = modMs;
+      bestRecentCid = cid;
+    }
+  }
+  if (bestRunningCid) return bestRunningCid;
+  if (bestRecentCid) return bestRecentCid;
+
+  const summariesDbPath = join(rootDir, 'conversation_summaries.db');
+  const walInfo = computeSqliteWalSig(summariesDbPath);
+  if (!walInfo.exists) return '';
+
+  const ftsRows = readWorkspaceFtsRowsCached(summariesDbPath, walInfo.sig, sqliteOpts);
+  for (const row of ftsRows) {
+    const cid = row.cid;
+    const summaryEntry = snap.byId.get(cid);
+    if (isExcludedRoot(cid, summaryEntry)) continue;
+    if (
+      canonicalizePathForWorkspaceMatch(row.workspace, { platform, nowMs, realpathSyncFn }) !==
+      normTarget
+    ) {
+      continue;
+    }
+    if (!hasConvFile(cid)) continue;
+
+    const modMs = Math.max(Number(summaryEntry?.lastModifiedMs || 0), Number(row.lastModifiedMs || 0));
+    const isFreshRunning =
+      summaryEntry?.status === 'CASCADE_RUN_STATUS_RUNNING' &&
+      modMs > 0 &&
+      nowMs - modMs <= runningStaleMs;
+    if (isFreshRunning && modMs > bestRunningMs) {
+      bestRunningMs = modMs;
+      bestRunningCid = cid;
+    }
+    if (!bestRecentCid || modMs > bestRecentMs) {
+      bestRecentMs = modMs;
+      bestRecentCid = cid;
+    }
+  }
+  return bestRunningCid || bestRecentCid || '';
+}

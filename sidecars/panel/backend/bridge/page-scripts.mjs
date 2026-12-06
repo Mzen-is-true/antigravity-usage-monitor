@@ -270,10 +270,30 @@ export function buildIdeClassifyExpression(hostThemeProbeExpr) {
         const appCfg = typeof window !== 'undefined' && window.__APP_CONFIG__ && typeof window.__APP_CONFIG__ === 'object'
           ? window.__APP_CONFIG__
           : null;
-        const rawFolderObj = vsCfg?.folderUri || vsCfg?.workspace?.configPath || vsCfg?.workspace || null;
-        const ideFolderUri = typeof rawFolderObj === 'string'
-          ? rawFolderObj.trim()
-          : String(rawFolderObj?.external || rawFolderObj?.path || '').trim();
+        const rawFolderObj =
+          vsCfg?.folderUri ||
+          vsCfg?.workspace?.uri ||
+          vsCfg?.workspace?.configPath ||
+          vsCfg?.workspace ||
+          null;
+        let ideFolderUri = '';
+        if (typeof rawFolderObj === 'string') {
+          ideFolderUri = rawFolderObj.trim();
+        } else if (rawFolderObj && typeof rawFolderObj === 'object') {
+          const directUri = String(rawFolderObj.external || rawFolderObj._formatted || '').trim();
+          if (directUri) {
+            ideFolderUri = directUri;
+          } else {
+            const scheme = String(rawFolderObj.scheme || '').trim();
+            const auth = String(rawFolderObj.authority || '').trim();
+            const uriPath = String(rawFolderObj.path || '').trim();
+            if (scheme && uriPath) {
+              ideFolderUri = scheme + '://' + auth + (uriPath.startsWith('/') ? uriPath : '/' + uriPath);
+            } else {
+              ideFolderUri = String(uriPath || rawFolderObj._fsPath || rawFolderObj.fsPath || '').trim();
+            }
+          }
+        }
         return {
           ideRemoteAuthority: String(vsCfg?.remoteAuthority || appCfg?.remoteAuthority || '').trim(),
           ideFolderUri,

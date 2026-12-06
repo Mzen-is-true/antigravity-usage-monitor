@@ -44419,6 +44419,39 @@ return true;
 function isValidTtftSec(val){
 return val != null && Number.isFinite(Number(val))&& Number(val)>= 0;
 }
+function isValidTokPerSec(val){
+return val != null && Number.isFinite(Number(val))&& Number(val)> 0;
+}
+function isEligibleCapsuleSpeedStep(st){
+return Boolean(
+st &&
+!st.isCompactionStep &&
+!st.isImageGenStep &&
+!st.isReverted &&
+!st.isFailedAttemptStep
+);
+}
+function findFallbackRecentStepTokPerSec(steps){
+if(!Array.isArray(steps)|| steps.length === 0)return null;
+const firstIdx = Number(steps[0]?.stepIndex ?? 0);
+const lastIdx = Number(steps[steps.length - 1]?.stepIndex ?? 0);
+if(firstIdx >= lastIdx){
+for(let i = 0;i < steps.length;i += 1){
+const st = steps[i];
+if(isEligibleCapsuleSpeedStep(st)&& isValidTokPerSec(st.tokPerSec)){
+return Number(st.tokPerSec);
+}
+}
+return null;
+}
+for(let i = steps.length - 1;i >= 0;i -= 1){
+const st = steps[i];
+if(isEligibleCapsuleSpeedStep(st)&& isValidTokPerSec(st.tokPerSec)){
+return Number(st.tokPerSec);
+}
+}
+return null;
+}
 function findFallbackRecentStepTtft(steps){
 if(!Array.isArray(steps)|| steps.length === 0)return null;
 const firstIdx = Number(steps[0]?.stepIndex ?? 0);
@@ -44461,6 +44494,16 @@ const convId = String(capActive.cascadeId || activeConv.cascadeId || '')
 const scopeId = String(scopedConv?.agentId || aggregated?.agentId || 'main');
 const conversationKey = convId ? `${convId}::${scopeId}` : '';
 const stepCount = Math.max(0,Number(capActive.stepCount ?? activeConv.stepCount ?? 0));
+const rawTps =
+scopedConv?.latestTokPerSec ?? aggregated?.latestTokPerSec ?? activeConv.latestTokPerSec ?? null;
+const fallbackTps = isValidTokPerSec(rawTps)
+? Number(rawTps)
+: scopedConv?.lastKnownTokPerSec ??
+findFallbackRecentStepTokPerSec(scopedConv?.recentSteps)??
+aggregated?.lastKnownTokPerSec ??
+activeConv.lastKnownTokPerSec ??
+findFallbackRecentStepTokPerSec(activeConv.recentSteps);
+const resolvedTps = isValidTokPerSec(fallbackTps)? Number(fallbackTps): null;
 const rawTtft =
 scopedConv?.latestTtftSec ?? aggregated?.latestTtftSec ?? activeConv.latestTtftSec ?? null;
 const fallbackTtft = isValidTtftSec(rawTtft)
@@ -44488,7 +44531,7 @@ stepCount,
 usedPct,
 dashOffset,
 isRunning,
-tps: scopedConv?.latestTokPerSec ?? aggregated?.latestTokPerSec ?? activeConv.latestTokPerSec ?? null,
+tps: resolvedTps,
 streamTps:
 scopedConv?.latestStreamTokPerSec ??
 aggregated?.latestStreamTokPerSec ??

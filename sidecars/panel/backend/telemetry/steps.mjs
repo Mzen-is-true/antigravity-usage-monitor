@@ -280,6 +280,7 @@ export function enrichActiveConversationSteps(
     }
   }
   const lastKnownTtftSec = findLastValidStepTtft(enrichedActiveSteps);
+  const lastKnownTokPerSec = findLastValidStepTokPerSec(enrichedActiveSteps);
   const sessionAvgTokPerSec = roundMetric(sessionSpeed.avgTokPerSec);
 
   return {
@@ -288,6 +289,7 @@ export function enrichActiveConversationSteps(
     latestMetricStep,
     realStepCount,
     lastKnownTtftSec,
+    lastKnownTokPerSec,
     sessionSpeed,
     sessionTtft,
     sessionAvgTokPerSec,
@@ -309,6 +311,31 @@ export function findLastValidStepTtft(steps) {
       Number(candidateTtft) >= 0
     ) {
       return Number(candidateTtft);
+    }
+  }
+  return null;
+}
+
+export function findLastValidStepTokPerSec(steps) {
+  if (!Array.isArray(steps)) return null;
+  for (let i = steps.length - 1; i >= 0; i -= 1) {
+    const st = steps[i];
+    if (
+      !st ||
+      st.isCompactionStep ||
+      st.isImageGenStep ||
+      st.isReverted ||
+      st.isFailedAttemptStep
+    ) {
+      continue;
+    }
+    const candidateTps = st.tokPerSec;
+    if (
+      candidateTps != null &&
+      Number.isFinite(Number(candidateTps)) &&
+      Number(candidateTps) > 0
+    ) {
+      return Number(candidateTps);
     }
   }
   return null;

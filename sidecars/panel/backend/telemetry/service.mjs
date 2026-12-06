@@ -808,6 +808,7 @@ export function buildCliStatusSnapshot(finalPayload, updatedAtMs = Date.now()) {
       stepCount: Number(capSource.stepCount ?? ac.stepCount ?? 0),
       usedPct: usedPctVal,
       latestTokPerSec: capSource.latestTokPerSec ?? ac.latestTokPerSec ?? null,
+      lastKnownTokPerSec: capSource.lastKnownTokPerSec ?? ac.lastKnownTokPerSec ?? null,
       latestStreamTokPerSec: capSource.latestStreamTokPerSec ?? ac.latestStreamTokPerSec ?? null,
       avgTokPerSec: capSource.avgTokPerSec ?? ac.avgTokPerSec ?? null,
       latestTtftSec: capSource.latestTtftSec ?? ac.latestTtftSec ?? null,

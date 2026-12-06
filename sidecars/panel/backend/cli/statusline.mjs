@@ -358,19 +358,22 @@ export function buildMergedCliCapsuleContext({
   }
   const hasWaiting = stdinIsWaiting || localTargetWaiting || localOtherWaiting || snapHasWaiting;
 
+  const isFreshEmptySession = Boolean(localMetrics?.isFreshEmptySession);
   const stdinUsedPct = stdinData?.context_window?.used_percentage;
   // 优先采用本地轨迹里语言服务器官方上报的有效压缩上限（如 512k 压缩线），
   // 避免 agy stdin 按模型物理上限（如 1M）算出的占比和桌面端监控面板脱节
-  const usedPct =
-    localMetrics?.hasReportedLimit && localMetrics?.usedPct != null
+  const usedPct = isFreshEmptySession
+    ? 0
+    : localMetrics?.hasReportedLimit && localMetrics?.usedPct != null
       ? localMetrics.usedPct
       : stdinUsedPct != null && Number.isFinite(Number(stdinUsedPct))
         ? Math.max(0, Math.min(100, Number(stdinUsedPct)))
         : localMetrics?.usedPct ?? (snapLiveFresh ? snapshot?.activeConversation?.usedPct ?? null : null);
 
   const stdinTotalUsd = stdinData?.cost?.total_usd;
-  const sessionCost =
-    localMetrics?.sessionCost != null
+  const sessionCost = isFreshEmptySession
+    ? null
+    : localMetrics?.sessionCost != null
       ? localMetrics.sessionCost
       : stdinTotalUsd != null && Number.isFinite(Number(stdinTotalUsd))
         ? Number(stdinTotalUsd)
@@ -384,6 +387,7 @@ export function buildMergedCliCapsuleContext({
       : null;
 
   const snapActive =
+    !isFreshEmptySession &&
     snapLiveFresh &&
     snapshot?.activeConversation &&
     (!localMetrics?.cascadeId || snapshot.activeConversation.cascadeId === localMetrics.cascadeId)
@@ -417,7 +421,7 @@ export function buildMergedCliCapsuleContext({
     runningCount,
     runningSubCount,
     usedPct,
-    tps: localMetrics?.tps ?? snapActive?.latestTokPerSec ?? null,
+    tps: localMetrics?.tps ?? snapActive?.latestTokPerSec ?? snapActive?.lastKnownTokPerSec ?? null,
     streamTps: localMetrics?.streamTps ?? snapActive?.latestStreamTokPerSec ?? null,
     avgTps: localMetrics?.avgTps ?? snapActive?.avgTokPerSec ?? null,
     ttft: localMetrics?.ttft ?? snapActive?.latestTtftSec ?? null,

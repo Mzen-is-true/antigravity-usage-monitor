@@ -55,15 +55,43 @@ export function decodeWorkspaceFileUriToPath(rawUri) {
   return decoded.replace(/\\/g, '/').replace(/\/+$/, '');
 }
 
+const NON_LOCAL_WORKSPACE_SCHEME_RE =
+  /^(?:vscode-remote:\/\/|vscode-vfs:\/\/|https?:\/\/|ssh-remote\+|wsl\+|dev-container\+|codespaces\+|tunnel\+)/i;
+const WORKSPACE_FILE_EXT_RE = /\.code-workspace$/i;
+
+/**
+ * Returns `true` when `rawInput` looks like a local `file://` URI or filesystem folder path
+ * (excluding remote URI schemes and `.code-workspace` descriptor files).
+ *
+ * @param {unknown} rawInput
+ * @returns {boolean}
+ */
+export function isLocalWorkspaceUriOrPath(rawInput) {
+  const raw = String(rawInput || '').trim();
+  if (!raw) return false;
+  if (NON_LOCAL_WORKSPACE_SCHEME_RE.test(raw)) return false;
+  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(raw) && !/^file:\/\//i.test(raw)) {
+    return false;
+  }
+  const decoded = decodeWorkspaceFileUriToPath(raw);
+  if (!decoded || WORKSPACE_FILE_EXT_RE.test(decoded)) return false;
+  return true;
+}
+
 /**
  * Normalizes a workspace URI or local path for cross-platform equality comparison.
+ * Strips macOS `/private` symlink prefixes (`/private/tmp`, `/private/var`, `/private/etc`)
+ * and lowercases paths on Windows.
  *
  * @param {unknown} rawPath
  * @param {string} [platform=process.platform]
  * @returns {string}
  */
 export function normalizePathForWorkspaceMatch(rawPath, platform = process.platform) {
-  const clean = decodeWorkspaceFileUriToPath(rawPath).replace(/^\/+(?=[A-Za-z]:)/, '');
+  let clean = decodeWorkspaceFileUriToPath(rawPath).replace(/^\/+(?=[A-Za-z]:)/, '');
+  if (platform === 'darwin') {
+    clean = clean.replace(/^\/private(?=\/(?:tmp|var|etc)(?:\/|$))/, '');
+  }
   return platform === 'win32' ? clean.toLowerCase() : clean;
 }
 

@@ -726,11 +726,26 @@ export function formatCliStatusLineCapsule(slotCtx = {}, options = {}) {
     useColor,
   });
 
+  const CLI_STATUS_HIGH_PRIORITY_THRESHOLD = 85;
+  const getLowestSlotPriority = (slotKeys) => {
+    let lowestPrio = Infinity;
+    for (let i = 0; i < slotKeys.length; i += 1) {
+      const prio = CLI_STATUS_SLOT_KEEP_PRIORITY[slotKeys[i]] ?? 50;
+      if (prio <= lowestPrio) lowestPrio = prio;
+    }
+    return lowestPrio;
+  };
+
   const tryCompose = (cap) =>
     cliComposeBalancedThreeColumn(fullLeft, cap.fullCapsule, fullRight, maxWidth) ||
     cliComposeBalancedThreeColumn(shortLeft, cap.fullCapsule, fullRight, maxWidth) ||
     cliComposeBalancedThreeColumn(shortLeft, cap.compactCapsule, compactRight, maxWidth) ||
     cliComposeBalancedThreeColumn('', cap.compactCapsule, compactRight, maxWidth);
+
+  const tryComposeWithoutRight = (cap) =>
+    cliComposeBalancedThreeColumn(shortLeft, cap.compactCapsule, '', maxWidth) ||
+    cliComposeBalancedThreeColumn('', cap.compactCapsule, '', maxWidth) ||
+    (cliDisplayWidth(cap.compactCapsule) <= maxWidth ? cap.compactCapsule : '');
 
   const fullPrimary = cliComposeBalancedThreeColumn(
     fullLeft,
@@ -750,7 +765,24 @@ export function formatCliStatusLineCapsule(slotCtx = {}, options = {}) {
   }
 
   let reducedSlots = [...activeSlots];
+  let triedDropRightForHighPrio = false;
   while (reducedSlots.length > 1) {
+    // 在丢弃高优先级指标（如 context=100、tps=90）前，先尝试去掉右侧附属文字以保住核心指标
+    if (
+      !triedDropRightForHighPrio &&
+      getLowestSlotPriority(reducedSlots) >= CLI_STATUS_HIGH_PRIORITY_THRESHOLD
+    ) {
+      triedDropRightForHighPrio = true;
+      const keepCap = buildCapsulesForSlots(reducedSlots, true, primaryGaugeStyle);
+      const keepNoRight = tryComposeWithoutRight(keepCap);
+      if (keepNoRight) return keepNoRight;
+      if (defaultUseGauge) {
+        const keepPlain = buildCapsulesForSlots(reducedSlots, true, 'compact');
+        const keepPlainNoRight = tryComposeWithoutRight(keepPlain);
+        if (keepPlainNoRight) return keepPlainNoRight;
+      }
+    }
+
     reducedSlots = cliStatusShedLowestPrioritySlot(reducedSlots);
     const reducedCap = buildCapsulesForSlots(reducedSlots, true, primaryGaugeStyle);
     const composed = tryCompose(reducedCap);
@@ -759,6 +791,15 @@ export function formatCliStatusLineCapsule(slotCtx = {}, options = {}) {
       const reducedPlain = buildCapsulesForSlots(reducedSlots, true, 'compact');
       const composedPlain = tryCompose(reducedPlain);
       if (composedPlain) return composedPlain;
+    }
+    if (triedDropRightForHighPrio) {
+      const reducedNoRight = tryComposeWithoutRight(reducedCap);
+      if (reducedNoRight) return reducedNoRight;
+      if (defaultUseGauge) {
+        const reducedPlain = buildCapsulesForSlots(reducedSlots, true, 'compact');
+        const reducedPlainNoRight = tryComposeWithoutRight(reducedPlain);
+        if (reducedPlainNoRight) return reducedPlainNoRight;
+      }
     }
   }
 

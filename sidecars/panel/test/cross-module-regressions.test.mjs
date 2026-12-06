@@ -1139,8 +1139,11 @@ test('P0 audit fixes: main/bridge-daemon import isolation, standalone lsAddr, du
   assert.match(structureTabSrc, /getStepColumnOptions\(/);
 
   const cliStatusSrc = fs.readFileSync(new URL('../backend/cli/local-session.mjs', import.meta.url), 'utf8');
-  assert.match(cliStatusSrc, /\bwithReadOnlySqliteDb\b/);
+  const nativeSummarySrc = fs.readFileSync(new URL('../backend/storage/sqlite/native-summary.mjs', import.meta.url), 'utf8');
+  assert.match(cliStatusSrc, /\bfindConversationIdByWorkspaceInRoot\b/);
   assert.doesNotMatch(cliStatusSrc, /\bnew\s+DatabaseSync\s*\(/);
+  assert.match(nativeSummarySrc, /\bwithReadOnlySqliteDb\b/);
+  assert.doesNotMatch(nativeSummarySrc, /\bnew\s+DatabaseSync\s*\(/);
 
   const headerSrc = fs.readFileSync(
     new URL('../src/components/layout/TopSessionHeader.js', import.meta.url),

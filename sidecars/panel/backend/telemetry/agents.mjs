@@ -5,6 +5,7 @@ import { buildScopedModelBreakdown } from '../usage/calculation.mjs';
 import {
   enrichActiveConversationSteps,
   extractActiveContextTelemetry,
+  findLastValidStepTokPerSec,
   findLastValidStepTtft,
   findTrajectoryCacheEntry,
   readTrajectoryModelFacts,
@@ -191,6 +192,7 @@ export function buildAgentUnitTelemetry({
       liveActivity: resolvedLiveActivity,
       stepCount: enrichedRes.realStepCount,
       latestTokPerSec: latestMetric?.tokPerSec ?? null,
+      lastKnownTokPerSec: enrichedRes.lastKnownTokPerSec ?? null,
       latestStreamTokPerSec: latestMetric?.streamTokPerSec ?? null,
       latestStreamSec: latestMetric?.nativeStreamSec ?? null,
       latestStreamSpeedReason: latestMetric?.streamSpeedReason ?? null,
@@ -730,6 +732,10 @@ export function buildActiveConversationAssembly({
       findLastValidStepTtft(allCombinedEnrichedSteps) ??
       latestMetricAgent.lastKnownTtftSec ??
       null;
+    const combinedLastKnownTokPerSec =
+      findLastValidStepTokPerSec(allCombinedEnrichedSteps) ??
+      latestMetricAgent.lastKnownTokPerSec ??
+      null;
 
     aggregatedTelemetry = {
       agentId: 'all',
@@ -753,6 +759,7 @@ export function buildActiveConversationAssembly({
       liveActivity: aggregatedLiveActivity,
       stepCount: allAgents.reduce((sum, a) => sum + Number(a.stepCount || 0), 0),
       latestTokPerSec: latestMetricAgent.latestTokPerSec,
+      lastKnownTokPerSec: combinedLastKnownTokPerSec,
       latestStreamTokPerSec: latestMetricAgent.latestStreamTokPerSec ?? null,
       latestStreamSec: latestMetricAgent.latestStreamSec ?? null,
       latestStreamSpeedReason: latestMetricAgent.latestStreamSpeedReason ?? null,
@@ -809,6 +816,8 @@ export function buildActiveConversationAssembly({
       ? aggregatedTelemetry.stepCount
       : mainAgentTelemetry.stepCount,
     latestTokPerSec: mainAgentTelemetry.latestTokPerSec,
+    lastKnownTokPerSec:
+      mainAgentTelemetry.lastKnownTokPerSec ?? findLastValidStepTokPerSec(enrichedActiveSteps),
     latestStreamTokPerSec: mainAgentTelemetry.latestStreamTokPerSec,
     latestStreamSec: mainAgentTelemetry.latestStreamSec,
     latestStreamSpeedReason: mainAgentTelemetry.latestStreamSpeedReason,

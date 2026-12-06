@@ -674,6 +674,10 @@ export function registerClassifiedEndpoints({
     for (const { target, wsUrl, cls, disabledSshRemote } of classifiedTargets) {
       target.forceTopbarMode = false;
       target.skipOverlayInjection = false;
+      target.isNonSshRemote = Boolean(cls.isNonSshRemote);
+      if (cls.ideFolderUri) {
+        target.ideFolderUri = cls.ideFolderUri;
+      }
       const chatList = Array.isArray(target.ideChatTargets) ? target.ideChatTargets : [];
       if (cls.isRemote && wsUrl) {
         let ep = null;
