@@ -488,6 +488,8 @@ export const StepsDetailView = defineComponent({
           slice.showUpstreamModel
         ),
         showUpstreamModel: Boolean(slice.showUpstreamModel),
+        metricStageRules: slice.metricStageRules,
+        stepColumnConfigs: slice.stepColumnConfigs,
       };
 
       const showAgentPrefix = isMergedMultiAgents;
@@ -597,7 +599,7 @@ export const StepsDetailView = defineComponent({
           stepQuickChip = '';
         }
       }
-      const chipCounts = computeStepQuickChipCounts(modelFilteredSteps);
+      const chipCounts = computeStepQuickChipCounts(modelFilteredSteps, displaySettings);
       const effectiveQuickChip = onlyAnomalies
         ? 'anomaly'
         : filterToolbarEnabled
@@ -772,6 +774,8 @@ export const StepsDetailView = defineComponent({
           st.telemetry?.settings?.stepTokenComboFormat
         ),
         stepTableColumns: st.telemetry?.settings?.stepTableColumns,
+        stepColumnConfigs: st.telemetry?.settings?.stepColumnConfigs,
+        metricStageRules: st.telemetry?.settings?.metricStageRules,
         fontScale: normalizeClientFontScale(st.telemetry?.settings?.fontScale),
         experimentalModernUi: resolveSettingsModernUi(st.telemetry?.settings),
       }),

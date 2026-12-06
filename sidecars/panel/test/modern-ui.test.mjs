@@ -3980,7 +3980,7 @@ test('Bento metric grid (Option A): 2-tier height, 4-col sm/wide/tall packing, e
   assert.match(builtStyles, /\.telemetry-matrix\s*>\s*\.matrix-cell\.is-third-card/);
   assert.match(builtStyles, /\.telemetry-matrix\s*>\s*\.matrix-cell\.is-narrow-card\s*\{/);
   assert.match(builtStyles, /\.telemetry-matrix\s*>\s*\.matrix-cell\.is-tall-card\s*\{/);
-  assert.match(builtStyles, /\.telemetry-matrix\[data-metric-text="title"\]\s*>\s*\.matrix-cell\.is-wide-card\s+\.cell-sparkline-wrap/);
+  assert.match(builtStyles, /\.telemetry-matrix\s*>\s*\.matrix-cell\[data-metric-text="title"\]\.is-wide-card\s+\.cell-sparkline-wrap/);
   assert.match(builtStyles, /\.matrix-cell-resize-handle\s*\{/);
   assert.match(builtStyles, /\.matrix-ghost-cell\s*\{/);
   assert.match(builtStyles, /\.matrix-ghost-cell\.is-add-slot\s*\{/);

@@ -20,6 +20,7 @@ import { createSvgIcon } from '../../icons/SvgIcon.js';
 import { getEffectiveLocale, t } from '../../i18n/index.js';
 import { extractHostRouteCascadeId } from '../../core/hostRoute.js';
 import { resolveScopedConversation } from '../../domain/telemetrySelectors.js';
+import { resolveEffectiveModuleConfigs } from '../../../shared/settings-normalization.mjs';
 
 import { CustomScrollbar } from '../ui/CustomScrollbar.js';
 
@@ -104,8 +105,11 @@ export function buildFallbackRunningConversations(
 export const LiveActivityWidget = defineComponent({
   name: 'LiveActivityWidget',
   setup({ props, onCleanup }) {
-    const interactive = props.interactive !== false;
+    const widgetMode = props.mode === 'hover' ? 'hover' : 'overview';
     const preview = Boolean(props.preview);
+    const previewEditable = Boolean(props.previewEditable);
+    const hoverInteractive = Boolean(props.hoverInteractive);
+    const interactive = props.interactive !== false || preview || hoverInteractive;
     const defaultExpandRunningSubs = Boolean(props.defaultExpandRunningSubs);
     const showSessionExtras = Boolean(props.showSessionExtras);
     const onSelectSession =
@@ -114,6 +118,10 @@ export const LiveActivityWidget = defineComponent({
       typeof props.onSwitchSession === 'function' ? props.onSwitchSession : null;
     const onLayoutChange =
       typeof props.onLayoutChange === 'function' ? props.onLayoutChange : null;
+    const onClickSubElement =
+      typeof props.onClickSubElement === 'function' ? props.onClickSubElement : null;
+    const onRestoreSubElement =
+      typeof props.onRestoreSubElement === 'function' ? props.onRestoreSubElement : null;
     const getCtxAgentId =
       typeof props.getCtxAgentId === 'function'
         ? props.getCtxAgentId
@@ -121,11 +129,31 @@ export const LiveActivityWidget = defineComponent({
     const isVisibleFn =
       typeof props.isVisibleFn === 'function' ? props.isVisibleFn : () => true;
 
-    const liveActivityBar = h('div', {
-      className: 'live-activity-list',
-      hidden: true,
-      'aria-live': 'polite',
-    });
+    const liveCardsHost = previewEditable ? h('div', { className: 'live-activity-cards' }) : null;
+    const restoreBarEl = previewEditable
+      ? h('div', { className: 'canvas-sub-restore-bar', hidden: true })
+      : null;
+    const liveActivityBar = h(
+      'div',
+      {
+        className: 'live-activity-list',
+        hidden: true,
+        'aria-live': 'polite',
+      },
+      previewEditable ? [liveCardsHost, restoreBarEl] : []
+    );
+    const cardsContainer = previewEditable ? liveCardsHost : liveActivityBar;
+
+    function bindSubEditable(el, partKey) {
+      if (!previewEditable || !onClickSubElement || !el) return;
+      patchClasses(el, { 'is-canvas-sub-editable': true });
+      patchAttr(el, 'data-sub-part', partKey);
+      el.addEventListener?.('pointerdown', (e) => e?.stopPropagation?.());
+      el.addEventListener?.('click', (e) => {
+        e?.stopPropagation?.();
+        onClickSubElement(partKey, el, {});
+      });
+    }
 
     const manualSubExpandMap = new Map();
     const manualStepsExpandMap = new Map();
@@ -267,12 +295,13 @@ export const LiveActivityWidget = defineComponent({
         text: '0s',
       });
 
+      const titleWrapEl = h('div', { className: 'live-task-title-wrap' }, [
+        dotWrap,
+        titleEl,
+        ...(hereTagEl ? [hereTagEl] : []),
+      ]);
       const headerEl = h('div', { className: 'live-task-header' }, [
-        h('div', { className: 'live-task-title-wrap' }, [
-          dotWrap,
-          titleEl,
-          ...(hereTagEl ? [hereTagEl] : []),
-        ]),
+        titleWrapEl,
         h(
           'div',
           { className: 'live-task-header-right' },
@@ -349,6 +378,10 @@ export const LiveActivityWidget = defineComponent({
         className: 'live-sub-scroll-host',
       });
       patchAttr(subScroll.el, 'hidden', true);
+      bindSubEditable(titleWrapEl, 'title');
+      bindSubEditable(elapsedEl, 'timer');
+      bindSubEditable(mainRowEl, 'mainAction');
+
       const cardEl = h('div', { className: 'live-task-card' }, [
         headerEl,
         mainRowEl,
@@ -361,6 +394,9 @@ export const LiveActivityWidget = defineComponent({
         el: cardEl,
         refs: {
           cardEl,
+          headerEl,
+          titleWrapEl,
+          mainRowEl,
           dotIcon,
           titleEl,
           hereTagEl,
@@ -461,7 +497,7 @@ export const LiveActivityWidget = defineComponent({
       patchAttr(liveActivityBar, 'hidden', !hasRunningTasks);
       if (!hasRunningTasks) {
         stopLiveTicker();
-        patchKeyedList(liveActivityBar, [], {
+        patchKeyedList(cardsContainer, [], {
           destroyRow: (refs) => {
             clearSubExpandAnim(refs);
             refs?.subScroll?.destroy?.();
@@ -475,6 +511,17 @@ export const LiveActivityWidget = defineComponent({
         return;
       }
 
+      const liveCfg = showSessionExtras
+        ? {
+            showTitle: true,
+            showTimer: true,
+            showMainAction: true,
+            showTaskSteps: true,
+            showSubagents: true,
+          }
+        : resolveEffectiveModuleConfigs(widgetMode, data?.settings).live_tasks;
+      const liveCfgSig = `${liveCfg.showTitle !== false}:${liveCfg.showTimer !== false}:${liveCfg.showMainAction !== false}:${liveCfg.showTaskSteps !== false}:${liveCfg.showSubagents !== false}`;
+
       const locale = getEffectiveLocale();
       const hostRouteLower = showSessionExtras
         ? String(hostRouteConversationId || extractHostRouteCascadeId() || '').toLowerCase()
@@ -485,7 +532,7 @@ export const LiveActivityWidget = defineComponent({
         activeTimerKeys.add(`main:${item.cascadeId}`);
         const subCount = Number(item.subagentCount || item.subagents?.length || 0);
         const isExp = resolveIsExpanded(item);
-        if (subCount > 0 && isExp) {
+        if (subCount > 0 && isExp && liveCfg.showSubagents !== false) {
           for (const sub of item.subagents || []) {
             if (sub?.isRunning) {
               activeTimerKeys.add(`sub:${sub.cascadeId}`);
@@ -494,7 +541,7 @@ export const LiveActivityWidget = defineComponent({
         }
       }
 
-      patchKeyedList(liveActivityBar, rawRunningList, {
+      patchKeyedList(cardsContainer, rawRunningList, {
         keyFn: (item) => item.cascadeId,
         sigFn: (item) => {
           const isExp = resolveIsExpanded(item);
@@ -513,7 +560,7 @@ export const LiveActivityWidget = defineComponent({
                 `${s.cascadeId}:${s.isRunning}:${s.swarmState || ''}:${s.stepCount}:${s.liveActivity?.signature || ''}:${s.liveActivity?.startedAtMs || 0}`
             )
             .join('|');
-          return `${locale}:${item.cascadeId}:${item.title}:${isHere}:${item.isMainRunning}:${item.subagentCount}:${item.swarmCount || 0}:${item.runningSubagentCount}:${isExp}:${isStepsExp}:${stepsSig}:${item.latestTokPerSec ?? ''}:${item.contextUsedPct ?? ''}:${item.mainActivity?.signature || ''}:${item.mainActivity?.startedAtMs || 0}:${subSig}`;
+          return `${locale}:${liveCfgSig}:${item.cascadeId}:${item.title}:${isHere}:${item.isMainRunning}:${item.subagentCount}:${item.swarmCount || 0}:${item.runningSubagentCount}:${isExp}:${isStepsExp}:${stepsSig}:${item.latestTokPerSec ?? ''}:${item.contextUsedPct ?? ''}:${item.mainActivity?.signature || ''}:${item.mainActivity?.startedAtMs || 0}:${subSig}`;
         },
         createRow: createLiveTaskCard,
         updateRow: (refs, item) => {
@@ -534,6 +581,16 @@ export const LiveActivityWidget = defineComponent({
             'is-compacting': isCompacting,
           });
           patchClasses(refs.dotIcon, { 'is-pulsing': true });
+
+          const showTitle = liveCfg.showTitle !== false;
+          const showTimer = liveCfg.showTimer !== false;
+          const showMainAction = liveCfg.showMainAction !== false;
+          const showTaskSteps = liveCfg.showTaskSteps !== false;
+          const showSubagents = liveCfg.showSubagents !== false;
+
+          patchAttr(refs.titleWrapEl, 'hidden', !showTitle);
+          patchAttr(refs.elapsedEl, 'hidden', !showTimer);
+          patchAttr(refs.mainRowEl, 'hidden', !showMainAction);
 
           const convTitle = item.title || item.cascadeId?.slice(0, 8) || t('live.currentSession');
           patchText(refs.titleEl, convTitle);
@@ -596,8 +653,10 @@ export const LiveActivityWidget = defineComponent({
           const isExpanded = resolveIsExpanded(item);
           patchText(refs.mainBadge, t('fmt.mainBadge'));
           patchAttr(refs.mainBadge, 'hidden', subCount === 0);
-          patchAttr(refs.subToggleBtn, 'hidden', subCount === 0);
-          if (subCount > 0) {
+          const showSubToggle = subCount > 0 && showSubagents;
+          patchAttr(refs.subToggleBtn, 'hidden', !showSubToggle);
+          patchAttr(refs.headerEl, 'hidden', !showTitle && !showTimer && !showSubToggle);
+          if (showSubToggle) {
             const toggleText =
               runSubCount > 0
                 ? t(isPureSwarm ? 'live.swarmToggleRunning' : 'live.subToggleRunning', {
@@ -746,7 +805,9 @@ export const LiveActivityWidget = defineComponent({
           patchText(refs.mainDetail, detailStr);
 
           const taskSteps =
-            act.taskSteps && Number(act.taskSteps.total) > 0 ? act.taskSteps : null;
+            showTaskSteps && act.taskSteps && Number(act.taskSteps.total) > 0
+              ? act.taskSteps
+              : null;
           patchAttr(refs.stepsBoxEl, 'hidden', !taskSteps);
           if (taskSteps) {
             const stepsDone = Math.max(0, Number(taskSteps.done || 0));
@@ -835,7 +896,7 @@ export const LiveActivityWidget = defineComponent({
             patchAttr(refs.cardEl, 'title', fullTooltip);
           }
 
-          const showSubs = subCount > 0 && isExpanded;
+          const showSubs = showSubagents && subCount > 0 && isExpanded;
           if (!refs.isCollapsingSubs) {
             patchAttr(refs.subScroll.el, 'hidden', !showSubs);
             patchAttr(refs.subListEl, 'hidden', !showSubs);
@@ -981,11 +1042,59 @@ export const LiveActivityWidget = defineComponent({
       }
       updateLiveElapsedDisplay();
       ensureLiveTicker();
+
+      if (restoreBarEl && onRestoreSubElement) {
+        const restoreItems = [];
+        if (liveCfg.showTitle === false) {
+          restoreItems.push({ key: 'showTitle', label: t('settings.str.liveShowTitle') });
+        }
+        if (liveCfg.showTimer === false) {
+          restoreItems.push({ key: 'showTimer', label: t('settings.str.liveShowTimer') });
+        }
+        if (liveCfg.showMainAction === false) {
+          restoreItems.push({ key: 'showMainAction', label: t('settings.str.liveShowMainAction') });
+        }
+        if (liveCfg.showTaskSteps === false) {
+          restoreItems.push({ key: 'showTaskSteps', label: t('settings.str.liveShowTaskSteps') });
+        }
+        if (liveCfg.showSubagents === false) {
+          restoreItems.push({ key: 'showSubagents', label: t('settings.str.liveShowSubagents') });
+        }
+        patchAttr(restoreBarEl, 'hidden', restoreItems.length === 0);
+        patchKeyedList(restoreBarEl, restoreItems, {
+          keyFn: (it) => it.key,
+          sigFn: (it) => `${it.key}:${it.label}`,
+          createRow: () => {
+            const txt = h('span');
+            const rowRefs = { btn: null, txt, item: null };
+            const btn = h(
+              'button',
+              {
+                type: 'button',
+                className: 'canvas-sub-restore-chip',
+                onClick: (e) => {
+                  e?.stopPropagation?.();
+                  if (rowRefs.item) {
+                    onRestoreSubElement(rowRefs.item.key, {});
+                  }
+                },
+              },
+              [createSvgIcon('plus', { size: 10 }), txt]
+            );
+            rowRefs.btn = btn;
+            return { el: btn, refs: rowRefs };
+          },
+          updateRow: (refs, it) => {
+            refs.item = it;
+            patchText(refs.txt, it.label);
+          },
+        });
+      }
     }
 
     onCleanup(() => {
       stopLiveTicker();
-      patchKeyedList(liveActivityBar, [], {
+      patchKeyedList(cardsContainer, [], {
         destroyRow: (refs) => {
           clearSubExpandAnim(refs);
           refs?.subScroll?.destroy?.();

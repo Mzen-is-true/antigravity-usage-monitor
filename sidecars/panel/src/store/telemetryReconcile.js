@@ -9,15 +9,19 @@ import {
   DEFAULT_STEP_TOKEN_COMBO_FORMAT,
   normalizeAccountQuotaRefreshMinutes,
   normalizeAutoConfigureLaunch,
+  normalizeCapsuleClickAction,
+  normalizeCapsuleHoverMode,
   normalizeContextAgentMode,
   normalizeEnableRemoteSshTelemetry,
   normalizeExperimentalQuotaReservation,
+  normalizeHoverInteractive,
   normalizeHoverMetricRows,
   normalizeHoverMetricStyle,
   normalizeHoverMetricTextMode,
   normalizeHoverSyncOverviewMetrics,
   normalizeMetricCardSizes,
   normalizeModelDisplayMode,
+  normalizeMultiSessionCapsuleStyle,
   normalizeOverviewMetricRows,
   normalizeOverviewMetricStyle,
   normalizeOverviewMetricTextMode,
@@ -325,6 +329,43 @@ export function isEquivalentTelemetry(prev, next) {
   }
   if (!sameArr(pSet?.overviewMetrics, nSet?.overviewMetrics)) return false;
   if (!sameArr(pSet?.stepTableColumns, nSet?.stepTableColumns)) return false;
+  if (
+    normalizeCapsuleHoverMode(pSet?.capsuleHoverMode) !==
+    normalizeCapsuleHoverMode(nSet?.capsuleHoverMode)
+  ) {
+    return false;
+  }
+  if (
+    normalizeHoverInteractive(pSet?.hoverInteractive) !==
+    normalizeHoverInteractive(nSet?.hoverInteractive)
+  ) {
+    return false;
+  }
+  if (
+    normalizeCapsuleClickAction(pSet?.capsuleClickAction) !==
+    normalizeCapsuleClickAction(nSet?.capsuleClickAction)
+  ) {
+    return false;
+  }
+  if (
+    normalizeMultiSessionCapsuleStyle(pSet?.multiSessionCapsuleStyle) !==
+    normalizeMultiSessionCapsuleStyle(nSet?.multiSessionCapsuleStyle)
+  ) {
+    return false;
+  }
+  const sameJsonField = (a, b) => a === b || JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+  if (
+    !sameJsonField(pSet?.metricStageRules, nSet?.metricStageRules) ||
+    !sameJsonField(pSet?.contextChannelColors, nSet?.contextChannelColors) ||
+    !sameJsonField(pSet?.capsuleSlotConfigs, nSet?.capsuleSlotConfigs) ||
+    !sameJsonField(pSet?.cliSlotConfigs, nSet?.cliSlotConfigs) ||
+    !sameJsonField(pSet?.overviewModuleConfigs, nSet?.overviewModuleConfigs) ||
+    !sameJsonField(pSet?.hoverModuleConfigs, nSet?.hoverModuleConfigs) ||
+    !sameJsonField(pSet?.stepColumnConfigs, nSet?.stepColumnConfigs) ||
+    !sameJsonField(pSet?.structurePresets, nSet?.structurePresets)
+  ) {
+    return false;
+  }
 
   // 2. 比对云端状态与桥接健康度
   const pWb = prev.windowBridge;

@@ -813,8 +813,8 @@ test('frontend:R17: old section saves cannot replace a newer saving state or cle
   const card = SettingsStructureTab();
   card.refs.renderSettings(data.settings);
   t.after(() => { card.destroy(); telemetryStore.setState(before, { sync: true }); restore(); });
-  const buttons = card.refs.multiSessionToggle.el.querySelectorAll('.seg-btn');
-  buttons[1].dispatchEvent({ type: 'click', stopPropagation() {} });
+  const buttons = card.refs.capsuleHoverModeToggle.el.querySelectorAll('.seg-btn');
+  buttons[0].dispatchEvent({ type: 'click', stopPropagation() {} });
   buttons[2].dispatchEvent({ type: 'click', stopPropagation() {} });
   await setImmediate();
   const status = card.refs.mountSection.el.querySelector('.collapsible-status');

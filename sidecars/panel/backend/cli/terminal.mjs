@@ -1,6 +1,6 @@
 /** @fileoverview CLI 终端宽度、ANSI 调色板、模型与 locale 解析及九语言文案。 */
 
-import { classifyCacheTier, classifySpeedTier, classifyStepCostTier, classifyTtftTier } from '../../shared/telemetry-display-rules.mjs';
+import { evaluateMetricStage } from '../../shared/telemetry-display-rules.mjs';
 import { resolveLocaleFromLanguageTag } from '../../shared/settings-normalization.mjs';
 
 export const SGR_RESET = '\x1b[0m';
@@ -35,6 +35,8 @@ const SGR_FG_MODE_AUTO = '\x1b[38;2;234;179;8m';
 
 const SGR_FG_MODE_VIOLET = '\x1b[38;2;192;132;252m';
 
+export const SGR_FG_ROSE = '\x1b[38;2;251;113;133m';
+
 // 底色胶囊专用 24-bit 背景和前景对比色（深灰暗轨 + 四档低刺眼饱和填充底色 + 亮白数字）
 
 export const SGR_BG_PILL_TRACK = '\x1b[48;2;36;40;50m';
@@ -46,6 +48,10 @@ export const SGR_BG_PILL_GREEN = '\x1b[48;2;24;96;68m';
 export const SGR_BG_PILL_WARN = '\x1b[48;2;116;84;22m';
 
 export const SGR_BG_PILL_DANGER = '\x1b[48;2;124;42;48m';
+
+export const SGR_BG_PILL_VIOLET = '\x1b[48;2;92;52;134m';
+
+export const SGR_BG_PILL_ROSE = '\x1b[48;2;132;44;76m';
 
 export const SGR_FG_PILL_LABEL_TRACK = '\x1b[38;2;176;186;202m';
 
@@ -61,37 +67,65 @@ export const SGR_FG_PILL_LABEL_DANGER = '\x1b[38;2;254;222;224m';
 
 export const SGR_FG_PILL_VAL_FILLED = `${SGR_BOLD}\x1b[38;2;248;250;252m`;
 
-export function cliStatusSpeedSgr(tokPerSec) {
-  const tier = classifySpeedTier(tokPerSec);
-  if (tier === 'good') return SGR_FG_GOOD;
-  if (tier === 'info') return SGR_FG_INFO;
-  if (tier === 'warn') return SGR_FG_WARN;
-  if (tier === 'danger') return SGR_FG_DANGER;
-  return SGR_FG_MUTED;
+function parseHexToRgb(hex) {
+  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(String(hex || '').trim());
+  if (!m) return null;
+  return [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)];
 }
 
-export function cliStatusCacheSgr(cacheHitPct, promptTokens = null) {
-  const tier = classifyCacheTier(cacheHitPct, promptTokens);
-  if (tier === 'good') return SGR_FG_GOOD;
-  if (tier === 'info') return SGR_FG_INFO;
-  if (tier === 'warn') return SGR_FG_WARN;
-  if (tier === 'danger') return SGR_FG_DANGER;
-  return SGR_FG_MUTED;
+export function stageToCliFgSgr(stage, fallbackSgr = SGR_FG_NORMAL) {
+  if (!stage) return fallbackSgr;
+  if (stage.customHex) {
+    const rgb = parseHexToRgb(stage.customHex);
+    if (rgb) return `\x1b[38;2;${rgb[0]};${rgb[1]};${rgb[2]}m`;
+  }
+  if (stage.tier === 'good') return SGR_FG_GOOD;
+  if (stage.tier === 'info') return SGR_FG_INFO;
+  if (stage.tier === 'warn') return SGR_FG_WARN;
+  if (stage.tier === 'danger') return SGR_FG_DANGER;
+  if (stage.tier === 'accent') return SGR_FG_ACCENT;
+  if (stage.tier === 'violet') return SGR_FG_MODE_VIOLET;
+  if (stage.tier === 'rose') return SGR_FG_ROSE;
+  if (stage.tier === 'muted') return SGR_FG_MUTED;
+  return fallbackSgr;
 }
 
-export function cliStatusCostSgr(costUsd) {
-  const tier = classifyStepCostTier(costUsd);
-  if (tier === 'danger') return SGR_FG_DANGER;
-  if (tier === 'warn') return SGR_FG_WARN;
-  return SGR_FG_NORMAL;
+export function stageToCliPillStyle(stage, defaultBg = SGR_BG_PILL_BLUE, defaultLabelFg = SGR_FG_PILL_LABEL_BLUE) {
+  if (stage?.customHex) {
+    const rgb = parseHexToRgb(stage.customHex);
+    if (rgb) {
+      const dr = Math.max(18, Math.round(rgb[0] * 0.48));
+      const dg = Math.max(18, Math.round(rgb[1] * 0.48));
+      const db = Math.max(18, Math.round(rgb[2] * 0.48));
+      return {
+        fillBg: `\x1b[48;2;${dr};${dg};${db}m`,
+        fillLabelFg: SGR_FG_PILL_VAL_FILLED,
+      };
+    }
+  }
+  if (stage?.tier === 'danger') return { fillBg: SGR_BG_PILL_DANGER, fillLabelFg: SGR_FG_PILL_LABEL_DANGER };
+  if (stage?.tier === 'warn') return { fillBg: SGR_BG_PILL_WARN, fillLabelFg: SGR_FG_PILL_LABEL_WARN };
+  if (stage?.tier === 'good') return { fillBg: SGR_BG_PILL_GREEN, fillLabelFg: SGR_FG_PILL_LABEL_GREEN };
+  if (stage?.tier === 'info' || stage?.tier === 'accent') return { fillBg: SGR_BG_PILL_BLUE, fillLabelFg: SGR_FG_PILL_LABEL_BLUE };
+  if (stage?.tier === 'violet') return { fillBg: SGR_BG_PILL_VIOLET, fillLabelFg: SGR_FG_PILL_VAL_FILLED };
+  if (stage?.tier === 'rose') return { fillBg: SGR_BG_PILL_ROSE, fillLabelFg: SGR_FG_PILL_VAL_FILLED };
+  return { fillBg: defaultBg, fillLabelFg: defaultLabelFg };
 }
 
-export function cliStatusTtftSgr(ttftSec) {
-  const tier = classifyTtftTier(ttftSec);
-  if (tier === 'muted') return SGR_FG_MUTED;
-  if (tier === 'danger') return SGR_FG_DANGER;
-  if (tier === 'warn') return SGR_FG_WARN;
-  return SGR_FG_NORMAL;
+export function cliStatusSpeedSgr(tokPerSec, settings = null) {
+  return stageToCliFgSgr(evaluateMetricStage('speed', tokPerSec, settings), SGR_FG_MUTED);
+}
+
+export function cliStatusCacheSgr(cacheHitPct, promptTokens = null, settings = null) {
+  return stageToCliFgSgr(evaluateMetricStage('cache', cacheHitPct, settings, { promptTokens }), SGR_FG_MUTED);
+}
+
+export function cliStatusCostSgr(costUsd, settings = null) {
+  return stageToCliFgSgr(evaluateMetricStage('cost', costUsd, settings), SGR_FG_NORMAL);
+}
+
+export function cliStatusTtftSgr(ttftSec, settings = null) {
+  return stageToCliFgSgr(evaluateMetricStage('ttft', ttftSec, settings), SGR_FG_NORMAL);
 }
 
 /**

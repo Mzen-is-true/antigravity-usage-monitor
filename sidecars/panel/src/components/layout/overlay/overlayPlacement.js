@@ -463,6 +463,13 @@ export function createOverlayPlacement({ capsuleHost, portalHost, capsuleBtn, mu
       }
       patchClasses(hoverTipEl, { 'is-above': openTipAbove });
       let left = Math.round(rightAnchorEdge - tipW);
+      if (panels.isSingleSlotHover?.()) {
+        const slotEl = panels.getHoverAnchorEl?.();
+        const sRect = slotEl?.getBoundingClientRect?.();
+        if (sRect && sRect.width > 0) {
+          left = Math.round(sRect.left + sRect.width / 2 - tipW / 2);
+        }
+      }
       left = Math.min(left, vw - tipW - 12);
       left = Math.max(minLeft, left);
       hoverTipEl.style.top = `${top}px`;

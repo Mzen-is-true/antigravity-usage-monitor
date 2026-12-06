@@ -67,6 +67,30 @@
   --text-muted: color-mix(in srgb, var(--text-secondary) 74%, var(--surface-panel) 26%);
   --text-inverse: var(--user-accent-contrast, var(--surface-panel));
   --text-swatch-mark: hsl(0 0% 100%);
+  --color-picker-rainbow: conic-gradient(
+    from 0deg,
+    #ff5f6d,
+    #ffc371,
+    #34d399,
+    #38bdf8,
+    #818cf8,
+    #f472b6,
+    #ff5f6d
+  );
+  --color-picker-hue-track: linear-gradient(
+    90deg,
+    #ff0000 0%,
+    #ffff00 17%,
+    #00ff00 33%,
+    #00ffff 50%,
+    #0000ff 67%,
+    #ff00ff 83%,
+    #ff0000 100%
+  );
+  --color-picker-sv-light: linear-gradient(90deg, hsl(0 0% 100%), transparent);
+  --color-picker-sv-shade: linear-gradient(0deg, hsl(0 0% 0%), transparent);
+  --color-picker-thumb-ring: hsl(0 0% 100%);
+  --color-picker-thumb-shadow: 0 0 0 1px rgb(0 0 0 / 0.45), 0 1px 3px rgb(0 0 0 / 0.42);
 
   /* Semantic Telemetry Accents */
   --accent-primary: var(
@@ -94,6 +118,12 @@
   --metric-danger: hsl(4 78% 55%);
   --metric-danger-soft: color-mix(in srgb, var(--metric-danger) 14%, transparent);
 
+  --metric-violet: hsl(266 74% 58%);
+  --metric-violet-soft: color-mix(in srgb, var(--metric-violet) 14%, transparent);
+
+  --metric-rose: hsl(340 78% 56%);
+  --metric-rose-soft: color-mix(in srgb, var(--metric-rose) 14%, transparent);
+
   --quota-reserved: hsl(262 76% 58%);
   --quota-reserved-soft: color-mix(in srgb, var(--quota-reserved) 13%, transparent);
   --quota-reserved-border: color-mix(in srgb, var(--quota-reserved) 34%, transparent);
@@ -110,6 +140,7 @@
   --ctx-skills: hsl(150 60% 41%);
   --ctx-system-prompt: hsl(214 26% 54%);
   --ctx-user-rules: hsl(352 78% 56%);
+  --ctx-free: color-mix(in srgb, var(--text-muted) 38%, var(--surface-panel));
 
   /* Legacy 4-Channel Palette (retained for compatibility) */
   --ctx-cached: hsl(217 82% 51%);
@@ -150,6 +181,8 @@
 :root[data-color-scheme="dark"],
 :host([data-color-scheme="dark"]),
 [data-color-scheme="dark"] {
+  --metric-violet: hsl(268 84% 72%);
+  --metric-rose: hsl(342 84% 68%);
   --quota-reserved: hsl(264 86% 72%);
   --ctx-assistant: hsl(216 30% 58%);
   --ctx-tool-results: hsl(168 72% 54%);
@@ -161,6 +194,7 @@
   --ctx-skills: hsl(150 64% 55%);
   --ctx-system-prompt: hsl(214 28% 68%);
   --ctx-user-rules: hsl(354 82% 66%);
+  --ctx-free: color-mix(in srgb, var(--text-muted) 34%, var(--surface-panel));
 }
 
 :root[data-font-scale="sm"],

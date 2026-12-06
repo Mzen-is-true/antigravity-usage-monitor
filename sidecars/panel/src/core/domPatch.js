@@ -107,6 +107,32 @@ export function patchStyleVar(el, varName, nextValue) {
 }
 
 /**
+ * 将自定义阶段色（`#RRGGBB`）以 CSS 变量形式安全挂到目标节点，不引入内联颜色属性。
+ *
+ * @param {HTMLElement|SVGElement|null|undefined} el
+ * @param {string|null|undefined} customHex
+ */
+export function applyStageColorVars(el, customHex) {
+  if (!el) return;
+  const hex = typeof customHex === 'string' && customHex.startsWith('#') ? customHex : '';
+  patchAttr(el, 'data-stage-custom', hex ? '1' : null);
+  patchStyleVar(el, '--stage-color', hex);
+}
+
+/**
+ * 将自定义上下文通道色（`#RRGGBB`）以 CSS 变量形式安全挂到目标节点。
+ *
+ * @param {HTMLElement|null|undefined} el
+ * @param {string|null|undefined} customHex
+ */
+export function applyContextChannelColorVar(el, customHex) {
+  if (!el) return;
+  const hex = typeof customHex === 'string' && customHex.startsWith('#') ? customHex : '';
+  patchAttr(el, 'data-ctx-custom', hex ? '1' : null);
+  patchStyleVar(el, '--ctx-custom-color', hex);
+}
+
+/**
  * 判断事件是否发生在目标节点内部（兼容 Shadow DOM 的 `composedPath()` 穿透）。
  *
  * @param {Event|null|undefined} event

@@ -20,24 +20,42 @@ import {
   DEFAULT_HOVER_METRIC_SIZES as DEFAULT_CLIENT_HOVER_METRIC_SIZES,
   DEFAULT_HOVER_METRIC_TEXT_MODE as DEFAULT_CLIENT_HOVER_METRIC_TEXT_MODE,
   DEFAULT_HOVER_MODULES as DEFAULT_CLIENT_HOVER_MODULES,
+  DEFAULT_HOVER_MODULE_CONFIGS as DEFAULT_CLIENT_HOVER_MODULE_CONFIGS,
   DEFAULT_HOVER_SYNC_OVERVIEW_METRICS as DEFAULT_CLIENT_HOVER_SYNC_OVERVIEW_METRICS,
   MAX_OVERVIEW_METRICS as MAX_CLIENT_OVERVIEW_METRICS,
+  cloneDefaultHoverModuleConfigs,
   deriveMetricCardStyleFromLayout as deriveClientMetricCardStyle,
   normalizeHoverMetricRows as normalizeClientHoverMetricRows,
   normalizeHoverMetricSizes as normalizeClientHoverMetricSizes,
   normalizeHoverMetricTextMode as normalizeClientHoverMetricTextMode,
   normalizeHoverMetrics as normalizeClientHoverMetrics,
   normalizeHoverModules as normalizeClientHoverModules,
+  normalizeHoverModuleConfigs,
   normalizeHoverSyncOverviewMetrics as normalizeClientHoverSyncOverviewMetrics,
+  normalizeModuleConfigs,
   packMetricBentoLayout as packClientMetricBentoLayout,
+  resolveEffectiveModuleConfigs,
+  resolveMetricStageFamilyForKey,
 } from '../../../shared/settings-normalization.mjs';
 import { resolveOverlayCtxInspectorAgentId } from '../../domain/telemetrySelectors.js';
 import { applyCanvasSlotSelection } from '../../components/settings/CanvasSlotMenu.js';
 import { CollapsibleSection } from '../../components/settings/CollapsibleSection.js';
+import { StageRuleEditor } from '../../components/settings/StageRuleEditor.js';
 import { SegmentedControl } from '../../components/ui/SegmentedControl.js';
 import { ToggleSwitch } from '../../components/ui/ToggleSwitch.js';
+import { createModuleSubEditor } from './moduleSubEditor.js';
 
-export function HoverSettingsSection({ canvasMenu, closeCanvasMenu, buildDraftTelemetry, isStructureVisible, persistStructurePatch, onLayoutChange, overviewSettings, getContextAgentMode }) {
+export function HoverSettingsSection({
+  canvasMenu,
+  closeCanvasMenu,
+  buildDraftTelemetry,
+  isStructureVisible,
+  persistStructurePatch,
+  onLayoutChange,
+  overviewSettings,
+  getContextAgentMode,
+  sharedStyleBus = null,
+}) {
   let visible = false;
   let draftHoverModules = [...DEFAULT_CLIENT_HOVER_MODULES];
   let draftHoverSyncOverview = DEFAULT_CLIENT_HOVER_SYNC_OVERVIEW_METRICS;
@@ -45,6 +63,7 @@ export function HoverSettingsSection({ canvasMenu, closeCanvasMenu, buildDraftTe
   let draftHoverMetricSizes = { ...DEFAULT_CLIENT_HOVER_METRIC_SIZES };
   let draftHoverMetricTextMode = DEFAULT_CLIENT_HOVER_METRIC_TEXT_MODE;
   let draftHoverMetrics = [...DEFAULT_CLIENT_HOVER_METRICS];
+  let draftHoverModuleConfigs = cloneDefaultHoverModuleConfigs();
   // --- Pane 2: 鼠标悬浮窗 (`hover`) ---
   const hoverWidgetsContainerEl = h('div', { className: 'wm-hover-widgets' });
   const hoverPreviewTipEl = h('div', { className: 'wm-hover-tip is-preview' }, [
@@ -141,22 +160,141 @@ export function HoverSettingsSection({ canvasMenu, closeCanvasMenu, buildDraftTe
 
   function commitHoverModules(nextModules) {
     draftHoverModules = normalizeClientHoverModules(nextModules);
+    sharedStyleBus?.markCustomMutated?.();
     syncHoverSectionMeta();
     onLayoutChange?.();
     void persistStructurePatch(hoverSection, { hoverModules: draftHoverModules });
   }
 
+  function commitHoverModuleConfigs(nextConfigs) {
+    const normalized = normalizeModuleConfigs(nextConfigs);
+    sharedStyleBus?.markCustomMutated?.();
+    if (draftHoverSyncOverview) {
+      overviewSettings.applyModuleConfigsDraft(normalized);
+      syncHoverSectionMeta();
+      onLayoutChange?.();
+      void persistStructurePatch(hoverSection, { overviewModuleConfigs: normalized });
+    } else {
+      draftHoverModuleConfigs = normalized;
+      syncHoverSectionMeta();
+      onLayoutChange?.();
+      void persistStructurePatch(hoverSection, { hoverModuleConfigs: draftHoverModuleConfigs });
+    }
+  }
+
+  function commitHoverMetricCardOverride(metricKey, partial) {
+    const eff = resolveEffectiveModuleConfigs('hover', {
+      hoverSyncOverviewMetrics: draftHoverSyncOverview,
+      overviewModuleConfigs: overviewSettings.getModuleConfigsDraft(),
+      hoverModuleConfigs: draftHoverModuleConfigs,
+    });
+    const prevCard = eff.metrics?.cardOverrides?.[metricKey] || {};
+    const nextCard = { ...prevCard, ...partial };
+    if (!nextCard.textMode || nextCard.textMode === 'default') delete nextCard.textMode;
+    if (nextCard.unitMode !== 'compact') delete nextCard.unitMode;
+    const nextOverrides = { ...(eff.metrics?.cardOverrides || {}) };
+    if (Object.keys(nextCard).length === 0) delete nextOverrides[metricKey];
+    else nextOverrides[metricKey] = nextCard;
+    commitHoverModuleConfigs({
+      ...eff,
+      metrics: { cardOverrides: nextOverrides },
+    });
+  }
+
+  const subEditor = createModuleSubEditor({
+    mode: 'hover',
+    getDraft: () => ({
+      hoverSyncOverviewMetrics: draftHoverSyncOverview,
+      overviewModuleConfigs: overviewSettings.getModuleConfigsDraft(),
+      hoverModuleConfigs: draftHoverModuleConfigs,
+      metricStageRules: sharedStyleBus?.getMetricStageRules?.() || {},
+      contextChannelColors: sharedStyleBus?.getContextChannelColors?.() || {},
+    }),
+    commitModuleConfigs: commitHoverModuleConfigs,
+    commitStageRule: (rules) => sharedStyleBus?.commitMetricStageRules?.(hoverSection, rules),
+    commitChannelColor: (colors) =>
+      sharedStyleBus?.commitContextChannelColors?.(hoverSection, colors),
+    slotMenu: canvasMenu,
+  });
+
   function openHoverMetricMenu(metricKey, anchorEl) {
     const metrics = getEffectiveHoverMetrics();
     const fullIdx = metrics.indexOf(metricKey);
     if (fullIdx < 0) return;
+    const disposers = [];
+    const afterContent = [];
+    const eff = resolveEffectiveModuleConfigs('hover', {
+      hoverSyncOverviewMetrics: draftHoverSyncOverview,
+      overviewModuleConfigs: overviewSettings.getModuleConfigsDraft(),
+      hoverModuleConfigs: draftHoverModuleConfigs,
+    });
+    const cardCfg = eff.metrics?.cardOverrides?.[metricKey] || {};
+
+    const cardTextSeg = SegmentedControl({
+      ariaLabel: t('settings.str.metricTextModeLabel'),
+      modelValue: cardCfg.textMode || 'default',
+      options: [
+        { value: 'default', label: t('settings.str.cardTextFollow') },
+        ...getMetricTextModeOptions(),
+      ],
+      onUpdateModelValue: (val) => commitHoverMetricCardOverride(metricKey, { textMode: val }),
+    });
+    const cardUnitSeg = SegmentedControl({
+      ariaLabel: t('settings.str.cardUnitModeLabel'),
+      modelValue: cardCfg.unitMode === 'compact' ? 'compact' : 'full',
+      options: [
+        { value: 'full', label: t('settings.str.densityFull') },
+        { value: 'compact', label: t('settings.str.densityCompact') },
+      ],
+      onUpdateModelValue: (val) => commitHoverMetricCardOverride(metricKey, { unitMode: val }),
+    });
+    disposers.push(() => cardTextSeg.destroy(), () => cardUnitSeg.destroy());
+
+    afterContent.push(
+      h('div', { className: 'canvas-menu-section' }, [
+        h('div', { className: 'canvas-menu-section-row' }, [
+          h('span', {
+            className: 'canvas-menu-section-label',
+            text: t('settings.str.metricTextModeLabel'),
+          }),
+          cardTextSeg.el,
+        ]),
+        h('div', { className: 'canvas-menu-section-row' }, [
+          h('span', {
+            className: 'canvas-menu-section-label',
+            text: t('settings.str.cardUnitModeLabel'),
+          }),
+          cardUnitSeg.el,
+        ]),
+      ])
+    );
+
+    const stageFamily = resolveMetricStageFamilyForKey(metricKey);
+    if (stageFamily && sharedStyleBus) {
+      const stageEd = StageRuleEditor({
+        family: stageFamily,
+        metricStageRules: sharedStyleBus.getMetricStageRules(),
+        onChange: (nextRule) => {
+          const nextMap = { ...(sharedStyleBus.getMetricStageRules() || {}) };
+          if (!nextRule) delete nextMap[stageFamily];
+          else nextMap[stageFamily] = nextRule;
+          sharedStyleBus.commitMetricStageRules(hoverSection, nextMap);
+        },
+        onResize: () => canvasMenu.refreshLayout?.(),
+      });
+      disposers.push(() => stageEd.destroy());
+      afterContent.push(stageEd.el);
+    }
+
     canvasMenu.open({
       anchorEl,
       mode: 'replace',
+      wide: true,
       title: t('settings.str.canvasSwitchMetricTitle'),
       currentValue: metricKey,
       items: metrics,
       options: getOverviewMetricOptions(),
+      afterContent,
       canRemove: metrics.length > 1,
       minRemoveHint: t('settings.slot.minReached', { min: 1 }),
       onSelect: (nextVal) => {
@@ -166,6 +304,9 @@ export function HoverSettingsSection({ canvasMenu, closeCanvasMenu, buildDraftTe
       onRemove: () => {
         if (metrics.length <= 1) return;
         commitHoverMetricsOrder(metrics.filter((_, idx) => idx !== fullIdx));
+      },
+      onCloseCleanup: () => {
+        for (const fn of disposers) fn();
       },
     });
   }
@@ -188,20 +329,17 @@ export function HoverSettingsSection({ canvasMenu, closeCanvasMenu, buildDraftTe
   }
 
   function openHoverModuleMenu(moduleIdx, moduleKey, anchorEl) {
-    canvasMenu.open({
+    subEditor.openModuleMenu({
+      moduleKey,
       anchorEl,
-      mode: 'replace',
-      align: 'right',
-      title: t('settings.str.canvasSwitchModuleTitle'),
-      currentValue: moduleKey,
-      items: draftHoverModules,
-      options: getOverviewModuleOptions(),
-      canRemove: true,
-      onSelect: (nextVal) => {
+      modules: draftHoverModules,
+      minModules: 0,
+      allModuleOptions: getOverviewModuleOptions(),
+      onSelectModule: (nextVal) => {
         const next = applyCanvasSlotSelection(draftHoverModules, moduleIdx, nextVal);
         if (next) commitHoverModules(next);
       },
-      onRemove: () => {
+      onRemoveModule: () => {
         commitHoverModules(draftHoverModules.filter((_, idx) => idx !== moduleIdx));
       },
     });
@@ -211,6 +349,8 @@ export function HoverSettingsSection({ canvasMenu, closeCanvasMenu, buildDraftTe
     containerEl: hoverWidgetsContainerEl,
     mode: 'hover',
     preview: true,
+    previewEditable: true,
+    hoverInteractive: true,
     isVisibleFn: () => isStructureVisible() && visible,
     initialModuleKeys: [],
     getCtxAgentId: () =>
@@ -220,6 +360,10 @@ export function HoverSettingsSection({ canvasMenu, closeCanvasMenu, buildDraftTe
       ),
     onDragStart: closeCanvasMenu,
     onClickModule: openHoverModuleMenu,
+    onClickSubElement: (modKey, partKey, el, extra) =>
+      subEditor.openSubElementMenu(modKey, partKey, el, extra),
+    onRestoreSubElement: (modKey, restoreKey, extra) =>
+      subEditor.restoreSubElement(modKey, restoreKey, extra),
     onClickMetric: (_, metricKey, cellEl) => openHoverMetricMenu(metricKey, cellEl),
     onClickAddMetric: openHoverAddMetricMenu,
     onPreviewModules: (previewModules) => {
@@ -374,6 +518,7 @@ export function HoverSettingsSection({ canvasMenu, closeCanvasMenu, buildDraftTe
         draftHoverMetricSizes = { ...overviewSettings.getMetricDraft().overviewMetricSizes };
         draftHoverMetricTextMode = overviewSettings.getMetricDraft().overviewMetricTextMode;
         draftHoverMetrics = [...overviewSettings.getMetricDraft().overviewMetrics];
+        draftHoverModuleConfigs = normalizeModuleConfigs(overviewSettings.getModuleConfigsDraft());
         draftHoverSyncOverview = false;
         syncHoverSectionMeta();
         onLayoutChange?.();
@@ -388,6 +533,7 @@ export function HoverSettingsSection({ canvasMenu, closeCanvasMenu, buildDraftTe
             draftHoverMetricSizes
           ),
           hoverMetrics: draftHoverMetrics,
+          hoverModuleConfigs: draftHoverModuleConfigs,
         });
       } else {
         draftHoverSyncOverview = true;
@@ -413,6 +559,7 @@ export function HoverSettingsSection({ canvasMenu, closeCanvasMenu, buildDraftTe
       draftHoverMetricSizes = { ...DEFAULT_CLIENT_HOVER_METRIC_SIZES };
       draftHoverMetricTextMode = DEFAULT_CLIENT_HOVER_METRIC_TEXT_MODE;
       draftHoverMetrics = [...DEFAULT_CLIENT_HOVER_METRICS];
+      draftHoverModuleConfigs = cloneDefaultHoverModuleConfigs();
       syncHoverSectionMeta();
       onLayoutChange?.();
       void persistStructurePatch(
@@ -429,6 +576,7 @@ export function HoverSettingsSection({ canvasMenu, closeCanvasMenu, buildDraftTe
             DEFAULT_CLIENT_HOVER_METRIC_SIZES
           ),
           hoverMetrics: [...DEFAULT_CLIENT_HOVER_METRICS],
+          hoverModuleConfigs: cloneDefaultHoverModuleConfigs(),
         },
         'settings.resetDone'
       );
@@ -518,7 +666,8 @@ export function HoverSettingsSection({ canvasMenu, closeCanvasMenu, buildDraftTe
       draftHoverMetricRows === DEFAULT_CLIENT_HOVER_METRIC_ROWS &&
       isSameSizeMap(draftHoverMetricSizes, DEFAULT_CLIENT_HOVER_METRIC_SIZES) &&
       draftHoverMetricTextMode === DEFAULT_CLIENT_HOVER_METRIC_TEXT_MODE &&
-      isSameList(draftHoverMetrics, DEFAULT_CLIENT_HOVER_METRICS);
+      isSameList(draftHoverMetrics, DEFAULT_CLIENT_HOVER_METRICS) &&
+      JSON.stringify(draftHoverModuleConfigs) === JSON.stringify(DEFAULT_CLIENT_HOVER_MODULE_CONFIGS);
     hoverSection.refs.setResetDisabled(isDefault);
     refreshHoverPreview();
   }
@@ -527,6 +676,7 @@ export function HoverSettingsSection({ canvasMenu, closeCanvasMenu, buildDraftTe
     return { hoverModules: draftHoverModules, hoverSyncOverviewMetrics: draftHoverSyncOverview,
       hoverMetricRows: draftHoverMetricRows, hoverMetricSizes: { ...draftHoverMetricSizes },
       hoverMetricTextMode: draftHoverMetricTextMode, hoverMetrics: draftHoverMetrics,
+      hoverModuleConfigs: draftHoverModuleConfigs,
       hoverMetricStyle: deriveClientMetricCardStyle(draftHoverMetricRows, draftHoverMetrics, draftHoverMetricSizes) };
   }
 
@@ -548,6 +698,7 @@ export function HoverSettingsSection({ canvasMenu, closeCanvasMenu, buildDraftTe
       hasHoverBento ? undefined : settings.hoverMetricStyle
     );
     draftHoverMetricTextMode = normalizeClientHoverMetricTextMode(settings.hoverMetricTextMode);
+    draftHoverModuleConfigs = normalizeHoverModuleConfigs(settings.hoverModuleConfigs);
   }
 
   function refreshLabels() {

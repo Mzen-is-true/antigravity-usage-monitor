@@ -1399,6 +1399,46 @@
   font-size: var(--fs-base-sm);
 }
 
+.steps-data-table .step-cell-metric.tone-good,
+.steps-data-table .step-cost-value.tone-good {
+  color: var(--metric-ok);
+}
+
+.steps-data-table .step-cell-metric.tone-info,
+.steps-data-table .step-cost-value.tone-info {
+  color: var(--metric-info);
+}
+
+.steps-data-table .step-cell-metric.tone-warn,
+.steps-data-table .step-cost-value.tone-warn {
+  color: var(--metric-warn);
+}
+
+.steps-data-table .step-cell-metric.tone-danger,
+.steps-data-table .step-cost-value.tone-danger {
+  color: var(--metric-danger);
+}
+
+.steps-data-table .step-cell-metric.tone-accent,
+.steps-data-table .step-cost-value.tone-accent {
+  color: var(--accent-primary);
+}
+
+.steps-data-table .step-cell-metric.tone-violet,
+.steps-data-table .step-cost-value.tone-violet {
+  color: var(--metric-violet);
+}
+
+.steps-data-table .step-cell-metric.tone-rose,
+.steps-data-table .step-cost-value.tone-rose {
+  color: var(--metric-rose);
+}
+
+.steps-data-table .step-cell-metric[data-stage-custom="1"],
+.steps-data-table .step-cost-value[data-stage-custom="1"] {
+  color: var(--stage-color);
+}
+
 .step-cost-value {
   font-weight: 600;
 }

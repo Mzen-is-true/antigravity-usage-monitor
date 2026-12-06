@@ -164,4 +164,29 @@ export const SVG_ICON_DEFS = Object.freeze({
     { tag: 'path', attrs: { d: 'M3 4v8c0 1 2.24 1.8 5 1.8s5-.8 5-1.8V4' } },
     { tag: 'path', attrs: { d: 'M3 8c0 1 2.24 1.8 5 1.8s5-.8 5-1.8' } },
   ],
+  palette: [
+    {
+      tag: 'path',
+      attrs: {
+        d: 'M8 2.2a5.8 5.8 0 1 0 0 11.6h1a1.5 1.5 0 0 0 1.4-2.1 1.4 1.4 0 0 1 1.3-1.9h.7A1.6 1.6 0 0 0 14 8.2 5.9 5.9 0 0 0 8 2.2z',
+      },
+    },
+    { tag: 'circle', attrs: { cx: '5.5', cy: '6.3', r: '0.8', fill: 'currentColor', stroke: 'none' } },
+    { tag: 'circle', attrs: { cx: '8.3', cy: '5.1', r: '0.8', fill: 'currentColor', stroke: 'none' } },
+    { tag: 'circle', attrs: { cx: '10.8', cy: '6.8', r: '0.8', fill: 'currentColor', stroke: 'none' } },
+    { tag: 'circle', attrs: { cx: '5.3', cy: '9.4', r: '0.8', fill: 'currentColor', stroke: 'none' } },
+  ],
+  'eye-off': [
+    { tag: 'path', attrs: { d: 'M2.2 2.2l11.6 11.6' } },
+    { tag: 'path', attrs: { d: 'M6.7 6.7a2.1 2.1 0 0 0 2.6 2.6' } },
+    { tag: 'path', attrs: { d: 'M4.4 4.7A6.5 6.5 0 0 0 1.8 8c1.1 2.3 3.4 4 6.2 4 1.1 0 2.2-.3 3.1-.8' } },
+    { tag: 'path', attrs: { d: 'M6.8 4.1c.4-.1.8-.1 1.2-.1 2.8 0 5.1 1.7 6.2 4-.4.8-1 1.6-1.7 2.2' } },
+  ],
+  bookmark: [
+    { tag: 'path', attrs: { d: 'M4 2.5h8a1 1 0 0 1 1 1V14l-5-3-5 3V3.5a1 1 0 0 1 1-1z' } },
+  ],
+  sparkles: [
+    { tag: 'path', attrs: { d: 'M8 2l1.3 3.7L13 7l-3.7 1.3L8 12l-1.3-3.7L3 7l3.7-1.3L8 2z' } },
+    { tag: 'path', attrs: { d: 'M12.8 10.6l.5 1.4 1.4.5-1.4.5-.5 1.4-.5-1.4-1.4-.5 1.4-.5.5-1.4z' } },
+  ],
 });

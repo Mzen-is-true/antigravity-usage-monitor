@@ -743,8 +743,10 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
     contextAgentMode: 'main',
     enableCliStatusLine: true,
     topbarCapsuleSlots: ['tps', 'ttft', 'context'],
+    capsuleHoverMode: 'overview',
     hoverModules: ['metrics', 'context', 'quotas'],
     hoverSyncOverviewMetrics: true,
+    hoverModuleConfigs: {},
     hoverMetricRows: 1,
     hoverMetricSizes: {},
     hoverMetricStyle: 'medium',
@@ -754,7 +756,7 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
     overviewMetricSizes: {},
     overviewMetricStyle: 'medium',
     overviewMetrics: ['tps', 'ttft', 'avg_tps', 'step_cost'],
-    stepTableColumns: ['step', 'model', 'tps', 'ttft', 'tokens_combo', 'cache', 'cost'],
+    stepTableColumns: ['step', 'model', 'tps', 'ttft', 'tokens_combo', 'cache', 'cost', 'time'],
     showStepTurnRail: false,
     showStepAgentBadge: true,
     showStepSpeedColor: false,
@@ -1802,9 +1804,14 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
     assert.equal(mockSettings.enableWindowOverlay, true, 'enableWindowOverlay persisted back to true');
     assert.equal(previewCapsuleBar.getAttribute('data-mount-mode'), 'dual');
 
-    // Toggle popover width mode (auto -> custom 640px -> step +10px -> auto), topbar multi-session 3-way mode (hide -> running_only -> show), capsule/hover context agent mode (main -> auto -> main), and separate CLI bottom capsule switch
-    const topbarSegBtns = sec0.querySelectorAll('.seg-btn');
-    assert.equal(topbarSegBtns.length, 7, 'App mount card renders 7 segmented buttons (Popover width [2] + Running sessions mode [3] + Capsule/Hover context mode [2])');
+    // Toggle popover width mode (auto -> custom 640px -> step +10px -> auto), topbar multi-session 3-way mode via canvas preview badge menu (hide -> running_only -> show), capsule/hover context agent mode (main -> auto -> main), and separate CLI bottom capsule switch
+    const allMountSegBtns = sec0.querySelectorAll('.seg-btn');
+    assert.equal(
+      allMountSegBtns.length,
+      12,
+      'App mount card renders 12 segmented buttons (Hover mode [3] + Hover interactive [2] + Click action [3] + Popover width [2] + Capsule/Hover context mode [2])'
+    );
+    const topbarSegBtns = allMountSegBtns.slice(-4);
     const cliSegBtns = cliSec.querySelectorAll('.seg-btn');
     assert.equal(cliSegBtns.length, 2, 'Separate CLI section card renders 2 segmented buttons for CLI bottom capsule toggle');
     const popWidthInput = sec0.querySelector('.num-field');
@@ -1827,30 +1834,34 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
     await new Promise((r) => setTimeout(r, 30));
     assert.equal(mockSettings.popoverWidthMode, 'auto', 'Popover width mode restored to auto');
 
-    topbarSegBtns[4].dispatchEvent({ type: 'click', stopPropagation() {} });
+    // Running-sessions 3-way mode now lives directly on the topbar preview multi badge menu
+    previewMultiBtn.dispatchEvent({ type: 'click', stopPropagation() {} });
+    const multiMenuSegBtns = popoverEl.querySelector('.canvas-slot-menu').querySelectorAll('.seg-btn');
+    multiMenuSegBtns[2].dispatchEvent({ type: 'click', stopPropagation() {} });
     await new Promise((r) => setTimeout(r, 30));
     assert.equal(mockSettings.topbarMultiSessionMode, 'hide');
     assert.equal(mockSettings.showTopbarMultiSession, false);
     assert.equal(multiBtn.hasAttribute('hidden'), true, 'Topbar multi-session button hidden immediately');
     assert.equal(previewMultiBtn.hasAttribute('hidden'), true, 'Preview multi-session button hidden immediately');
     assert.equal(capsuleHost.getAttribute('data-multi'), 'off');
-    topbarSegBtns[3].dispatchEvent({ type: 'click', stopPropagation() {} });
+    multiMenuSegBtns[1].dispatchEvent({ type: 'click', stopPropagation() {} });
     await new Promise((r) => setTimeout(r, 30));
     assert.equal(mockSettings.topbarMultiSessionMode, 'running_only');
     assert.equal(mockSettings.showTopbarMultiSession, true);
     assert.equal(multiBtn.hasAttribute('hidden'), false, 'Running sessions button stays visible in running_only when sessions are active');
     assert.equal(previewMultiBtn.hasAttribute('hidden'), false, 'Preview button stays visible in running_only because mock preview has an active session');
-    topbarSegBtns[2].dispatchEvent({ type: 'click', stopPropagation() {} });
+    multiMenuSegBtns[0].dispatchEvent({ type: 'click', stopPropagation() {} });
     await new Promise((r) => setTimeout(r, 30));
     assert.equal(mockSettings.topbarMultiSessionMode, 'show');
     assert.equal(mockSettings.showTopbarMultiSession, true);
     assert.equal(multiBtn.hasAttribute('hidden'), false, 'Topbar multi-session button restored immediately');
     assert.equal(previewMultiBtn.hasAttribute('hidden'), false, 'Preview multi-session button restored immediately');
+    previewMultiBtn.dispatchEvent({ type: 'click', stopPropagation() {} });
 
-    topbarSegBtns[6].dispatchEvent({ type: 'click', stopPropagation() {} });
+    topbarSegBtns[3].dispatchEvent({ type: 'click', stopPropagation() {} });
     await new Promise((r) => setTimeout(r, 30));
     assert.equal(mockSettings.contextAgentMode, 'auto', 'Capsule/Hover context mode switches to follow active (auto)');
-    topbarSegBtns[5].dispatchEvent({ type: 'click', stopPropagation() {} });
+    topbarSegBtns[2].dispatchEvent({ type: 'click', stopPropagation() {} });
     await new Promise((r) => setTimeout(r, 30));
     assert.equal(mockSettings.contextAgentMode, 'main', 'Capsule/Hover context mode switches back to lock main agent');
 
@@ -2084,6 +2095,10 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
     assert.equal(hoverTextModeBtns.length, 4, 'Hover metric card text mode switch has 4 options (both/title/sub/none)');
     assert.equal(hoverSyncBtns.length, 2, 'Hover sync toggle has On and Off options');
 
+    // Enable sync with overview before asserting synced card text mode & Bento resizing
+    hoverSyncBtns[0].dispatchEvent({ type: 'click', stopPropagation() {} });
+    await new Promise((r) => setTimeout(r, 25));
+
     // Switch card text mode while synced -> defaults to 'title', updates overviewMetricTextMode & toggles header/subtext in preview
     assert.equal(hoverPreviewWidgets.children[0].getAttribute('data-metric-text'), 'title');
     assert.equal(hoverPreviewWidgets.children[0].querySelector('.cell-label').hasAttribute('hidden'), false);
@@ -2172,12 +2187,15 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
     assert.deepEqual(mockSettings.overviewMetricSizes, { tps: 'tall' }, 'Detached hover resize does not alter overviewMetricSizes');
     assert.equal(hoverOverflowStrip.hasAttribute('hidden'), true, 'Overflow strip stays hidden when fitting in 2-row grid');
 
-    // Reset hover pane restores sync=true and hover defaults (hoverMetricRows=1, hoverMetricSizes={})
+    // Reset hover pane restores sync=false and hover defaults (hoverMetricRows=1, hoverMetricSizes={}, default vertical context)
     sec1.querySelector('.btn-ghost-sm').dispatchEvent({ type: 'click', stopPropagation() {} });
     await new Promise((r) => setTimeout(r, 40));
-    assert.equal(mockSettings.hoverSyncOverviewMetrics, true);
+    assert.equal(mockSettings.hoverSyncOverviewMetrics, false);
     assert.equal(mockSettings.hoverMetricRows, 1);
     assert.deepEqual(mockSettings.hoverMetricSizes, {});
+    assert.deepEqual(mockSettings.hoverModuleConfigs, {
+      context: { legendMode: 'detailed_list', showFreeChannel: true },
+    });
 
     // Pane 2 (3rd-level tab 'overview'): Live Overview Layout + real overview UI preview
     const sec2 = accordionSections[3];
@@ -2279,7 +2297,7 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
     const previewStepTable = sec3.querySelector('.steps-data-table');
     assert.ok(previewStepTable, 'Real StepTableWidget mounted in Steps structure preview');
     assert.equal(previewStepTable.classList.contains('has-turn-rail'), false, 'Preview step table hides turn rail by default');
-    assert.equal(previewStepTable.children[0].children[0].children.length, 7, 'Preview step table renders 7 default columns');
+    assert.equal(previewStepTable.children[0].children[0].children.length, 8, 'Preview step table renders 8 default columns');
     assert.equal(previewStepTable.children[1].children.length, 4, 'Preview step table renders 4 simulated steps');
 
     // Direct horizontal column drag on Steps preview table header: drag col 1 ('model') left of col 0 ('step'), then drag back
@@ -2318,11 +2336,11 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
     const sec3SettingLabels = sec3.querySelectorAll('.form-label').map((el) => el.textContent);
     assert.ok(sec3SettingLabels.includes('对话轮次导轨'), 'Turn rail switch rendered in 调用明细字段');
     assert.ok(sec3SettingLabels.includes('主/子代理标识'), 'Main/Sub agent badge switch rendered in 调用明细字段');
-    assert.ok(sec3SettingLabels.includes('输出速度多色分级'), 'Speed multi-color switch rendered in 调用明细字段');
+    assert.equal(sec3SettingLabels.includes('输出速度多色分级'), false, 'Duplicate speed multi-color switch removed from 调用明细字段');
     assert.ok(sec3SettingLabels.includes('搜索及诊断筛选栏'), 'Search & filter toolbar switch rendered in 调用明细字段');
     assert.ok(sec3SettingLabels.includes('步序安全审查标记'), 'Safety review marker switch rendered in 调用明细字段');
     const sec3SegControls = sec3.querySelectorAll('.segmented');
-    assert.equal(sec3SegControls.length, 5, 'Five independent switches rendered in 调用明细字段');
+    assert.equal(sec3SegControls.length, 4, 'Four independent switches rendered in 调用明细字段');
     const getRowSpeedClasses = (tableEl) =>
       Array.from(tableEl.children[1].children).map(
         (tr) => (tr.children[2].querySelector('.cell-value')?.getAttribute('class') || '').replace(' step-cell-metric', '')
@@ -2332,7 +2350,7 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
       true,
       'Preview step table renders monochrome speed cells by default'
     );
-    // Toggle ON 对话轮次导轨 & 输出速度多色分级, and toggle OFF 主/子代理标识
+    // Toggle ON 对话轮次导轨, toggle OFF 主/子代理标识, and enable per-column stage color on 速度 column header menu
     sec3SegControls[0].querySelectorAll('.seg-btn')[0].dispatchEvent({ type: 'click', stopPropagation() {} });
     await new Promise((r) => setTimeout(r, 25));
     assert.equal(mockSettings.showStepTurnRail, true, 'Turn rail switch updates showStepTurnRail to true');
@@ -2352,18 +2370,24 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
       true,
       'Preview step table hides Main/Sub agent badge immediately'
     );
-    sec3SegControls[2].querySelectorAll('.seg-btn')[0].dispatchEvent({ type: 'click', stopPropagation() {} });
+    // Open speed column header menu and turn ON per-column stage color
+    prevTheadRow.children[2].dispatchEvent({ type: 'click', stopPropagation() {} });
+    const tpsColorSeg = strCanvasMenuEl.querySelector('.canvas-menu-after .segmented');
+    assert.ok(tpsColorSeg, 'Per-column stage color toggle present in speed column header menu');
+    tpsColorSeg.querySelectorAll('.seg-btn')[0].dispatchEvent({ type: 'click', stopPropagation() {} });
     await new Promise((r) => setTimeout(r, 25));
-    assert.equal(mockSettings.showStepSpeedColor, true, 'Speed multi-color switch updates showStepSpeedColor to true');
+    assert.equal(mockSettings.stepColumnConfigs?.tps?.color, true, 'Speed column header toggle enables per-column stage color');
     assert.equal(
       getRowSpeedClasses(previewStepTable).some((cls) => /tone-(good|info|warn|danger)/.test(cls)),
       true,
-      'Preview step table enables multi-color speed tones immediately when showStepSpeedColor is true'
+      'Preview step table enables multi-color speed tones immediately when tps column color is enabled'
     );
-    sec3SegControls[3].querySelectorAll('.seg-btn')[0].dispatchEvent({ type: 'click', stopPropagation() {} });
+    prevTheadRow.children[2].dispatchEvent({ type: 'click', stopPropagation() {} });
+
+    sec3SegControls[2].querySelectorAll('.seg-btn')[0].dispatchEvent({ type: 'click', stopPropagation() {} });
     await new Promise((r) => setTimeout(r, 25));
     assert.equal(mockSettings.showStepFilterToolbar, true, 'Filter toolbar switch updates showStepFilterToolbar to true');
-    sec3SegControls[4].querySelectorAll('.seg-btn')[0].dispatchEvent({ type: 'click', stopPropagation() {} });
+    sec3SegControls[3].querySelectorAll('.seg-btn')[0].dispatchEvent({ type: 'click', stopPropagation() {} });
     await new Promise((r) => setTimeout(r, 25));
     assert.equal(mockSettings.showStepSafetyReview, true, 'Safety review marker switch updates showStepSafetyReview to true');
     assert.equal(
@@ -2381,13 +2405,13 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
     const stepColAddSlot = sec3.querySelector('[data-canvas-add="step-column"]');
     assert.ok(stepColAddSlot, 'Dashed + add slot rendered under step table preview');
     stepColAddSlot.dispatchEvent({ type: 'click', stopPropagation() {} });
-    clickCanvasMenuOption('time');
-    await new Promise((r) => setTimeout(r, 25));
-    stepColAddSlot.dispatchEvent({ type: 'click', stopPropagation() {} });
     clickCanvasMenuOption('duration');
     await new Promise((r) => setTimeout(r, 25));
-    assert.equal(mockSettings.stepTableColumns.length, 9, 'Added time and duration columns (7 -> 9)');
-    assert.equal(previewStepTable.children[0].children[0].children.length, 9, 'Preview step table expands to 9 columns live');
+    stepColAddSlot.dispatchEvent({ type: 'click', stopPropagation() {} });
+    clickCanvasMenuOption('stream_tps');
+    await new Promise((r) => setTimeout(r, 25));
+    assert.equal(mockSettings.stepTableColumns.length, 10, 'Added duration and stream_tps columns (8 -> 10)');
+    assert.equal(previewStepTable.children[0].children[0].children.length, 10, 'Preview step table expands to 10 columns live');
     pillTabs[2].dispatchEvent({ type: 'click', stopPropagation() {} });
     await new Promise((r) => setTimeout(r, 15));
     assert.equal(
@@ -2408,15 +2432,16 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
         )
       ),
       true,
-      'StepsDetailView applies multi-color speed classes when showStepSpeedColor is true'
+      'StepsDetailView applies multi-color speed classes when tps column stage color is true'
     );
     const stepHeaderThs = stepTableWhileCustomOn.children[0].children[0].children;
-    assert.equal(stepHeaderThs.length, 9, 'StepsDetailView thead dynamically renders 9 columns');
+    assert.equal(stepHeaderThs.length, 10, 'StepsDetailView thead dynamically renders 10 columns');
     pillTabs[3].dispatchEvent({ type: 'click', stopPropagation() {} });
     await new Promise((r) => setTimeout(r, 15));
     sec3.querySelector('.btn-ghost-sm').dispatchEvent({ type: 'click', stopPropagation() {} });
     await new Promise((r) => setTimeout(r, 40));
-    assert.equal(mockSettings.stepTableColumns.length, 7);
+    assert.equal(mockSettings.stepTableColumns.length, 8);
+    assert.deepEqual(mockSettings.stepColumnConfigs, {}, 'Section reset clears per-column color overrides');
     assert.equal(mockSettings.showStepTurnRail, false, 'Section reset restores showStepTurnRail to false');
     assert.equal(mockSettings.showStepAgentBadge, true, 'Section reset restores showStepAgentBadge to true');
     assert.equal(mockSettings.showStepSpeedColor, false, 'Section reset restores showStepSpeedColor to false');
@@ -7198,6 +7223,7 @@ test('Issue #35: topbar capsule and hover HUD lock to main agent by default, tog
     showTopbarMultiSession: true,
     contextAgentMode: 'main',
     topbarCapsuleSlots: ['tps', 'ttft', 'context'],
+    capsuleHoverMode: 'overview',
     hoverModules: ['metrics', 'context'],
     overviewModules: ['metrics', 'context'],
     overviewMetrics: ['tps', 'ttft', 'avg_tps', 'step_cost'],
@@ -7474,6 +7500,7 @@ test('Hover HUD (.wm-hover-tip) auto-dismiss regression: outside mousedown, Esca
     showTopbarMultiSession: true,
     contextAgentMode: 'main',
     topbarCapsuleSlots: ['tps', 'ttft', 'context'],
+    capsuleHoverMode: 'overview',
     hoverModules: ['metrics', 'context'],
     overviewModules: ['metrics', 'context'],
     overviewMetrics: ['tps', 'ttft', 'avg_tps', 'step_cost'],

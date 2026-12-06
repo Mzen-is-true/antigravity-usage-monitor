@@ -28,6 +28,7 @@ import {
   DEFAULT_QUOTA_RESET_TIME_FORMAT as DEFAULT_CLIENT_QUOTA_RESET_TIME_FORMAT,
   MAX_OVERVIEW_METRICS as MAX_CLIENT_OVERVIEW_METRICS,
   deriveMetricCardStyleFromLayout as deriveClientMetricCardStyle,
+  normalizeModuleConfigs,
   normalizeOverviewMetricRows as normalizeClientOverviewMetricRows,
   normalizeOverviewMetricSizes as normalizeClientOverviewMetricSizes,
   normalizeOverviewMetricTextMode as normalizeClientOverviewMetricTextMode,
@@ -37,19 +38,35 @@ import {
   normalizeQuotaPaceMarker as normalizeClientQuotaPaceMarker,
   normalizeQuotaResetTimeFormat as normalizeClientQuotaResetTimeFormat,
   packMetricBentoLayout as packClientMetricBentoLayout,
+  resolveEffectiveModuleConfigs,
+  resolveMetricStageFamilyForKey,
 } from '../../../shared/settings-normalization.mjs';
 import { applyCanvasSlotSelection } from '../../components/settings/CanvasSlotMenu.js';
 import { CollapsibleSection } from '../../components/settings/CollapsibleSection.js';
+import { StageRuleEditor } from '../../components/settings/StageRuleEditor.js';
 import { SegmentedControl } from '../../components/ui/SegmentedControl.js';
+import { createModuleSubEditor } from './moduleSubEditor.js';
 
-export function OverviewSettingsSection({ canvasMenu, closeCanvasMenu, buildDraftTelemetry, isStructureVisible, persistStructurePatch, onLayoutChange,
-  isHoverFollowing, syncHoverSectionMeta, syncHoverOverflowStrip, refreshHoverPreview }) {
+export function OverviewSettingsSection({
+  canvasMenu,
+  closeCanvasMenu,
+  buildDraftTelemetry,
+  isStructureVisible,
+  persistStructurePatch,
+  onLayoutChange,
+  isHoverFollowing,
+  syncHoverSectionMeta,
+  syncHoverOverflowStrip,
+  refreshHoverPreview,
+  sharedStyleBus = null,
+}) {
   let visible = false;
   let draftOverviewModules = [...DEFAULT_CLIENT_OVERVIEW_MODULES];
   let draftOverviewMetricRows = DEFAULT_CLIENT_OVERVIEW_METRIC_ROWS;
   let draftOverviewMetricSizes = { ...DEFAULT_CLIENT_OVERVIEW_METRIC_SIZES };
   let draftOverviewMetricTextMode = DEFAULT_CLIENT_OVERVIEW_METRIC_TEXT_MODE;
   let draftOverviewMetrics = [...DEFAULT_CLIENT_OVERVIEW_METRICS];
+  let draftOverviewModuleConfigs = {};
   let draftQuotaDisplayMode = DEFAULT_CLIENT_QUOTA_DISPLAY_MODE;
   let draftQuotaResetTimeFormat = DEFAULT_CLIENT_QUOTA_RESET_TIME_FORMAT;
   let draftQuotaPaceMarker = DEFAULT_CLIENT_QUOTA_PACE_MARKER;
@@ -99,21 +116,129 @@ export function OverviewSettingsSection({ canvasMenu, closeCanvasMenu, buildDraf
 
   function commitOverviewModules(nextModules) {
     draftOverviewModules = normalizeClientOverviewModules(nextModules);
+    sharedStyleBus?.markCustomMutated?.();
     syncOverviewSectionMeta();
     onLayoutChange?.();
     void persistStructurePatch(overviewSection, { overviewModules: draftOverviewModules });
   }
 
+  function commitOverviewModuleConfigs(nextConfigs) {
+    draftOverviewModuleConfigs = normalizeModuleConfigs(nextConfigs);
+    sharedStyleBus?.markCustomMutated?.();
+    syncOverviewSectionMeta();
+    if (isHoverFollowing()) syncHoverSectionMeta();
+    onLayoutChange?.();
+    void persistStructurePatch(overviewSection, {
+      overviewModuleConfigs: draftOverviewModuleConfigs,
+    });
+  }
+
+  function commitOverviewMetricCardOverride(metricKey, partial) {
+    const eff = resolveEffectiveModuleConfigs('overview', {
+      overviewModuleConfigs: draftOverviewModuleConfigs,
+    });
+    const prevCard = eff.metrics?.cardOverrides?.[metricKey] || {};
+    const nextCard = { ...prevCard, ...partial };
+    if (!nextCard.textMode || nextCard.textMode === 'default') delete nextCard.textMode;
+    if (nextCard.unitMode !== 'compact') delete nextCard.unitMode;
+    const nextOverrides = { ...(eff.metrics?.cardOverrides || {}) };
+    if (Object.keys(nextCard).length === 0) delete nextOverrides[metricKey];
+    else nextOverrides[metricKey] = nextCard;
+    commitOverviewModuleConfigs({
+      ...eff,
+      metrics: { cardOverrides: nextOverrides },
+    });
+  }
+
+  const subEditor = createModuleSubEditor({
+    mode: 'overview',
+    getDraft: () => ({
+      overviewModuleConfigs: draftOverviewModuleConfigs,
+      metricStageRules: sharedStyleBus?.getMetricStageRules?.() || {},
+      contextChannelColors: sharedStyleBus?.getContextChannelColors?.() || {},
+    }),
+    commitModuleConfigs: commitOverviewModuleConfigs,
+    commitStageRule: (rules) => sharedStyleBus?.commitMetricStageRules?.(overviewSection, rules),
+    commitChannelColor: (colors) =>
+      sharedStyleBus?.commitContextChannelColors?.(overviewSection, colors),
+    slotMenu: canvasMenu,
+  });
+
   function openOverviewMetricMenu(metricKey, anchorEl) {
     const fullIdx = draftOverviewMetrics.indexOf(metricKey);
     if (fullIdx < 0) return;
+    const disposers = [];
+    const afterContent = [];
+    const eff = resolveEffectiveModuleConfigs('overview', {
+      overviewModuleConfigs: draftOverviewModuleConfigs,
+    });
+    const cardCfg = eff.metrics?.cardOverrides?.[metricKey] || {};
+
+    const cardTextSeg = SegmentedControl({
+      ariaLabel: t('settings.str.metricTextModeLabel'),
+      modelValue: cardCfg.textMode || 'default',
+      options: [
+        { value: 'default', label: t('settings.str.cardTextFollow') },
+        ...getMetricTextModeOptions(),
+      ],
+      onUpdateModelValue: (val) => commitOverviewMetricCardOverride(metricKey, { textMode: val }),
+    });
+    const cardUnitSeg = SegmentedControl({
+      ariaLabel: t('settings.str.cardUnitModeLabel'),
+      modelValue: cardCfg.unitMode === 'compact' ? 'compact' : 'full',
+      options: [
+        { value: 'full', label: t('settings.str.densityFull') },
+        { value: 'compact', label: t('settings.str.densityCompact') },
+      ],
+      onUpdateModelValue: (val) => commitOverviewMetricCardOverride(metricKey, { unitMode: val }),
+    });
+    disposers.push(() => cardTextSeg.destroy(), () => cardUnitSeg.destroy());
+
+    afterContent.push(
+      h('div', { className: 'canvas-menu-section' }, [
+        h('div', { className: 'canvas-menu-section-row' }, [
+          h('span', {
+            className: 'canvas-menu-section-label',
+            text: t('settings.str.metricTextModeLabel'),
+          }),
+          cardTextSeg.el,
+        ]),
+        h('div', { className: 'canvas-menu-section-row' }, [
+          h('span', {
+            className: 'canvas-menu-section-label',
+            text: t('settings.str.cardUnitModeLabel'),
+          }),
+          cardUnitSeg.el,
+        ]),
+      ])
+    );
+
+    const stageFamily = resolveMetricStageFamilyForKey(metricKey);
+    if (stageFamily && sharedStyleBus) {
+      const stageEd = StageRuleEditor({
+        family: stageFamily,
+        metricStageRules: sharedStyleBus.getMetricStageRules(),
+        onChange: (nextRule) => {
+          const nextMap = { ...(sharedStyleBus.getMetricStageRules() || {}) };
+          if (!nextRule) delete nextMap[stageFamily];
+          else nextMap[stageFamily] = nextRule;
+          sharedStyleBus.commitMetricStageRules(overviewSection, nextMap);
+        },
+        onResize: () => canvasMenu.refreshLayout?.(),
+      });
+      disposers.push(() => stageEd.destroy());
+      afterContent.push(stageEd.el);
+    }
+
     canvasMenu.open({
       anchorEl,
       mode: 'replace',
+      wide: true,
       title: t('settings.str.canvasSwitchMetricTitle'),
       currentValue: metricKey,
       items: draftOverviewMetrics,
       options: getOverviewMetricOptions(),
+      afterContent,
       canRemove: draftOverviewMetrics.length > 1,
       minRemoveHint: t('settings.slot.minReached', { min: 1 }),
       onSelect: (nextVal) => {
@@ -123,6 +248,9 @@ export function OverviewSettingsSection({ canvasMenu, closeCanvasMenu, buildDraf
       onRemove: () => {
         if (draftOverviewMetrics.length <= 1) return;
         commitOverviewMetricsOrder(draftOverviewMetrics.filter((_, idx) => idx !== fullIdx));
+      },
+      onCloseCleanup: () => {
+        for (const fn of disposers) fn();
       },
     });
   }
@@ -149,21 +277,17 @@ export function OverviewSettingsSection({ canvasMenu, closeCanvasMenu, buildDraf
   }
 
   function openOverviewModuleMenu(moduleIdx, moduleKey, anchorEl) {
-    canvasMenu.open({
+    subEditor.openModuleMenu({
+      moduleKey,
       anchorEl,
-      mode: 'replace',
-      align: 'right',
-      title: t('settings.str.canvasSwitchModuleTitle'),
-      currentValue: moduleKey,
-      items: draftOverviewModules,
-      options: getOverviewModuleOptions(),
-      canRemove: draftOverviewModules.length > 1,
-      minRemoveHint: t('settings.slot.minReached', { min: 1 }),
-      onSelect: (nextVal) => {
+      modules: draftOverviewModules,
+      minModules: 1,
+      allModuleOptions: getOverviewModuleOptions(),
+      onSelectModule: (nextVal) => {
         const next = applyCanvasSlotSelection(draftOverviewModules, moduleIdx, nextVal);
         if (next) commitOverviewModules(next);
       },
-      onRemove: () => {
+      onRemoveModule: () => {
         if (draftOverviewModules.length <= 1) return;
         commitOverviewModules(draftOverviewModules.filter((_, idx) => idx !== moduleIdx));
       },
@@ -174,10 +298,15 @@ export function OverviewSettingsSection({ canvasMenu, closeCanvasMenu, buildDraf
     containerEl: overviewPreviewContainerEl,
     mode: 'overview',
     preview: true,
+    previewEditable: true,
     isVisibleFn: () => isStructureVisible() && visible,
     initialModuleKeys: [],
     onDragStart: closeCanvasMenu,
     onClickModule: openOverviewModuleMenu,
+    onClickSubElement: (modKey, partKey, el, extra) =>
+      subEditor.openSubElementMenu(modKey, partKey, el, extra),
+    onRestoreSubElement: (modKey, restoreKey, extra) =>
+      subEditor.restoreSubElement(modKey, restoreKey, extra),
     onClickMetric: (_, metricKey, cellEl) => openOverviewMetricMenu(metricKey, cellEl),
     onClickAddMetric: openOverviewAddMetricMenu,
     onPreviewModules: (previewModules) => {
@@ -376,6 +505,7 @@ export function OverviewSettingsSection({ canvasMenu, closeCanvasMenu, buildDraf
       draftOverviewMetricSizes = { ...DEFAULT_CLIENT_OVERVIEW_METRIC_SIZES };
       draftOverviewMetricTextMode = DEFAULT_CLIENT_OVERVIEW_METRIC_TEXT_MODE;
       draftOverviewMetrics = [...DEFAULT_CLIENT_OVERVIEW_METRICS];
+      draftOverviewModuleConfigs = {};
       draftQuotaDisplayMode = DEFAULT_CLIENT_QUOTA_DISPLAY_MODE;
       draftQuotaResetTimeFormat = DEFAULT_CLIENT_QUOTA_RESET_TIME_FORMAT;
       draftQuotaPaceMarker = DEFAULT_CLIENT_QUOTA_PACE_MARKER;
@@ -399,6 +529,7 @@ export function OverviewSettingsSection({ canvasMenu, closeCanvasMenu, buildDraf
             DEFAULT_CLIENT_OVERVIEW_METRIC_SIZES
           ),
           overviewMetrics: [...DEFAULT_CLIENT_OVERVIEW_METRICS],
+          overviewModuleConfigs: {},
           quotaDisplayMode: DEFAULT_CLIENT_QUOTA_DISPLAY_MODE,
           quotaResetTimeFormat: DEFAULT_CLIENT_QUOTA_RESET_TIME_FORMAT,
           quotaPaceMarker: DEFAULT_CLIENT_QUOTA_PACE_MARKER,
@@ -504,6 +635,7 @@ export function OverviewSettingsSection({ canvasMenu, closeCanvasMenu, buildDraf
       isSameSizeMap(draftOverviewMetricSizes, DEFAULT_CLIENT_OVERVIEW_METRIC_SIZES) &&
       draftOverviewMetricTextMode === DEFAULT_CLIENT_OVERVIEW_METRIC_TEXT_MODE &&
       isSameList(draftOverviewMetrics, DEFAULT_CLIENT_OVERVIEW_METRICS) &&
+      Object.keys(draftOverviewModuleConfigs).length === 0 &&
       draftQuotaDisplayMode === DEFAULT_CLIENT_QUOTA_DISPLAY_MODE &&
       draftQuotaResetTimeFormat === DEFAULT_CLIENT_QUOTA_RESET_TIME_FORMAT &&
       draftQuotaPaceMarker === DEFAULT_CLIENT_QUOTA_PACE_MARKER;
@@ -516,10 +648,20 @@ export function OverviewSettingsSection({ canvasMenu, closeCanvasMenu, buildDraf
       overviewMetricTextMode: draftOverviewMetricTextMode, overviewMetrics: draftOverviewMetrics };
   }
 
+  function getModuleConfigsDraft() {
+    return draftOverviewModuleConfigs;
+  }
+
+  function applyModuleConfigsDraft(nextConfigs) {
+    draftOverviewModuleConfigs = normalizeModuleConfigs(nextConfigs);
+    syncOverviewSectionMeta();
+  }
+
   function getDraftSettings() {
     return { overviewModules: draftOverviewModules, overviewMetricRows: draftOverviewMetricRows,
       overviewMetricSizes: { ...draftOverviewMetricSizes }, overviewMetricTextMode: draftOverviewMetricTextMode,
-      overviewMetrics: draftOverviewMetrics, quotaDisplayMode: draftQuotaDisplayMode,
+      overviewMetrics: draftOverviewMetrics, overviewModuleConfigs: draftOverviewModuleConfigs,
+      quotaDisplayMode: draftQuotaDisplayMode,
       quotaResetTimeFormat: draftQuotaResetTimeFormat,
       quotaPaceMarker: draftQuotaPaceMarker,
       overviewMetricStyle: deriveClientMetricCardStyle(draftOverviewMetricRows, draftOverviewMetrics, draftOverviewMetricSizes) };
@@ -542,6 +684,7 @@ export function OverviewSettingsSection({ canvasMenu, closeCanvasMenu, buildDraf
     draftOverviewMetricTextMode = normalizeClientOverviewMetricTextMode(
       settings.overviewMetricTextMode
     );
+    draftOverviewModuleConfigs = normalizeModuleConfigs(settings.overviewModuleConfigs);
     draftQuotaDisplayMode = normalizeClientQuotaDisplayMode(settings.quotaDisplayMode);
     draftQuotaResetTimeFormat = normalizeClientQuotaResetTimeFormat(settings.quotaResetTimeFormat);
     draftQuotaPaceMarker = normalizeClientQuotaPaceMarker(settings.quotaPaceMarker);
@@ -593,6 +736,8 @@ export function OverviewSettingsSection({ canvasMenu, closeCanvasMenu, buildDraf
     section: overviewSection,
     getDraftSettings,
     getMetricDraft,
+    getModuleConfigsDraft,
+    applyModuleConfigsDraft,
     renderSettings,
     refreshLabels,
     setVisible,

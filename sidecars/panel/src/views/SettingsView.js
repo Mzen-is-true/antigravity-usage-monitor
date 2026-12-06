@@ -307,7 +307,7 @@ export const SettingsView = defineComponent({
         viewScrollbar,
         // Convenience aliases for external callers / tests
         windowMountSelect: structureTab.refs.windowMountSelect,
-        multiSessionToggle: structureTab.refs.multiSessionToggle,
+        capsuleHoverModeToggle: structureTab.refs.capsuleHoverModeToggle,
         canvasMenu: structureTab.refs.canvasMenu,
         sessionMigrationCard: sessionsTab.refs.sessionMigrationCard,
         stepModelSelect: otherTab.refs.stepModelSelect,

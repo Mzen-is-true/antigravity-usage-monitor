@@ -672,7 +672,7 @@
   margin-left: 0.25em;
 }
 
-.telemetry-matrix[data-metric-text="both"] > .matrix-cell:not(.is-trend-card) .cell-value-unit {
+.telemetry-matrix > .matrix-cell[data-metric-text="both"]:not(.is-trend-card) .cell-value-unit {
   font-size: var(--fs-lg);
   font-weight: inherit;
   line-height: inherit;
@@ -704,6 +704,28 @@
 .cell-value.tone-danger,
 .tone-danger {
   color: var(--metric-danger);
+}
+
+.cell-value.tone-accent,
+.tone-accent {
+  color: var(--accent-primary);
+}
+
+.cell-value.tone-violet,
+.tone-violet {
+  color: var(--metric-violet);
+}
+
+.cell-value.tone-rose,
+.tone-rose {
+  color: var(--metric-rose);
+}
+
+.cell-value[data-stage-custom="1"],
+.cell-trend-num[data-stage-custom="1"],
+.cell-sparkline-wrap[data-stage-custom="1"],
+[data-stage-custom="1"].tone-custom {
+  color: var(--stage-color);
 }
 
 .cell-value.tone-muted,
@@ -794,127 +816,127 @@
 }
 
 /* 仅标题（默认）：顶部「左标题 + 右数值」，下方全宽平滑折线 */
-.telemetry-matrix[data-metric-text="title"] > .matrix-cell.is-wide-card .cell-label,
-.telemetry-matrix[data-metric-text="title"] > .matrix-cell.is-third-card .cell-label,
-.telemetry-matrix.is-large-trend[data-metric-text="title"] > .matrix-cell.is-trend-card .cell-label {
+.telemetry-matrix > .matrix-cell[data-metric-text="title"].is-wide-card .cell-label,
+.telemetry-matrix > .matrix-cell[data-metric-text="title"].is-third-card .cell-label,
+.telemetry-matrix.is-large-trend > .matrix-cell[data-metric-text="title"].is-trend-card .cell-label {
   grid-column: 1;
   grid-row: 1;
   align-self: baseline;
 }
 
-.telemetry-matrix[data-metric-text="title"] > .matrix-cell.is-wide-card .cell-trend-metric,
-.telemetry-matrix[data-metric-text="title"] > .matrix-cell.is-third-card .cell-trend-metric,
-.telemetry-matrix.is-large-trend[data-metric-text="title"] > .matrix-cell.is-trend-card .cell-trend-metric {
+.telemetry-matrix > .matrix-cell[data-metric-text="title"].is-wide-card .cell-trend-metric,
+.telemetry-matrix > .matrix-cell[data-metric-text="title"].is-third-card .cell-trend-metric,
+.telemetry-matrix.is-large-trend > .matrix-cell[data-metric-text="title"].is-trend-card .cell-trend-metric {
   grid-column: 2;
   grid-row: 1;
   align-self: baseline;
   justify-self: end;
 }
 
-.telemetry-matrix[data-metric-text="title"] > .matrix-cell.is-wide-card .cell-sparkline-wrap,
-.telemetry-matrix[data-metric-text="title"] > .matrix-cell.is-third-card .cell-sparkline-wrap,
-.telemetry-matrix.is-large-trend[data-metric-text="title"] > .matrix-cell.is-trend-card .cell-sparkline-wrap {
+.telemetry-matrix > .matrix-cell[data-metric-text="title"].is-wide-card .cell-sparkline-wrap,
+.telemetry-matrix > .matrix-cell[data-metric-text="title"].is-third-card .cell-sparkline-wrap,
+.telemetry-matrix.is-large-trend > .matrix-cell[data-metric-text="title"].is-trend-card .cell-sparkline-wrap {
   grid-column: 1 / -1;
   grid-row: 2;
 }
 
 /* 仅副标：顶部「左数值 + 右副标」，下方全宽平滑折线 */
-.telemetry-matrix[data-metric-text="sub"] > .matrix-cell.is-wide-card,
-.telemetry-matrix[data-metric-text="sub"] > .matrix-cell.is-third-card,
-.telemetry-matrix.is-large-trend[data-metric-text="sub"] > .matrix-cell.is-trend-card {
+.telemetry-matrix > .matrix-cell[data-metric-text="sub"].is-wide-card,
+.telemetry-matrix > .matrix-cell[data-metric-text="sub"].is-third-card,
+.telemetry-matrix.is-large-trend > .matrix-cell[data-metric-text="sub"].is-trend-card {
   grid-template-columns: auto minmax(0, 1fr);
 }
 
-.telemetry-matrix[data-metric-text="sub"] > .matrix-cell.is-wide-card .cell-trend-metric,
-.telemetry-matrix[data-metric-text="sub"] > .matrix-cell.is-third-card .cell-trend-metric,
-.telemetry-matrix.is-large-trend[data-metric-text="sub"] > .matrix-cell.is-trend-card .cell-trend-metric {
+.telemetry-matrix > .matrix-cell[data-metric-text="sub"].is-wide-card .cell-trend-metric,
+.telemetry-matrix > .matrix-cell[data-metric-text="sub"].is-third-card .cell-trend-metric,
+.telemetry-matrix.is-large-trend > .matrix-cell[data-metric-text="sub"].is-trend-card .cell-trend-metric {
   grid-column: 1;
   grid-row: 1;
   align-self: baseline;
 }
 
-.telemetry-matrix[data-metric-text="sub"] > .matrix-cell.is-wide-card .cell-trend-sub,
-.telemetry-matrix[data-metric-text="sub"] > .matrix-cell.is-third-card .cell-trend-sub,
-.telemetry-matrix.is-large-trend[data-metric-text="sub"] > .matrix-cell.is-trend-card .cell-trend-sub {
+.telemetry-matrix > .matrix-cell[data-metric-text="sub"].is-wide-card .cell-trend-sub,
+.telemetry-matrix > .matrix-cell[data-metric-text="sub"].is-third-card .cell-trend-sub,
+.telemetry-matrix.is-large-trend > .matrix-cell[data-metric-text="sub"].is-trend-card .cell-trend-sub {
   grid-column: 2;
   grid-row: 1;
   align-self: baseline;
   text-align: right;
 }
 
-.telemetry-matrix[data-metric-text="sub"] > .matrix-cell.is-wide-card .cell-sparkline-wrap,
-.telemetry-matrix[data-metric-text="sub"] > .matrix-cell.is-third-card .cell-sparkline-wrap,
-.telemetry-matrix.is-large-trend[data-metric-text="sub"] > .matrix-cell.is-trend-card .cell-sparkline-wrap {
+.telemetry-matrix > .matrix-cell[data-metric-text="sub"].is-wide-card .cell-sparkline-wrap,
+.telemetry-matrix > .matrix-cell[data-metric-text="sub"].is-third-card .cell-sparkline-wrap,
+.telemetry-matrix.is-large-trend > .matrix-cell[data-metric-text="sub"].is-trend-card .cell-sparkline-wrap {
   grid-column: 1 / -1;
   grid-row: 2;
 }
 
 /* 仅数值：顶部清爽主值，下方全宽平滑折线 */
-.telemetry-matrix[data-metric-text="none"] > .matrix-cell.is-wide-card,
-.telemetry-matrix[data-metric-text="none"] > .matrix-cell.is-third-card,
-.telemetry-matrix.is-large-trend[data-metric-text="none"] > .matrix-cell.is-trend-card {
+.telemetry-matrix > .matrix-cell[data-metric-text="none"].is-wide-card,
+.telemetry-matrix > .matrix-cell[data-metric-text="none"].is-third-card,
+.telemetry-matrix.is-large-trend > .matrix-cell[data-metric-text="none"].is-trend-card {
   grid-template-columns: minmax(0, 1fr);
   row-gap: 3px;
 }
 
-.telemetry-matrix[data-metric-text="none"] > .matrix-cell.is-wide-card .cell-trend-metric,
-.telemetry-matrix[data-metric-text="none"] > .matrix-cell.is-third-card .cell-trend-metric,
-.telemetry-matrix.is-large-trend[data-metric-text="none"] > .matrix-cell.is-trend-card .cell-trend-metric {
+.telemetry-matrix > .matrix-cell[data-metric-text="none"].is-wide-card .cell-trend-metric,
+.telemetry-matrix > .matrix-cell[data-metric-text="none"].is-third-card .cell-trend-metric,
+.telemetry-matrix.is-large-trend > .matrix-cell[data-metric-text="none"].is-trend-card .cell-trend-metric {
   grid-column: 1;
   grid-row: 1;
   align-self: start;
 }
 
-.telemetry-matrix[data-metric-text="none"] > .matrix-cell.is-wide-card .cell-trend-num,
-.telemetry-matrix[data-metric-text="none"] > .matrix-cell.is-third-card .cell-trend-num,
-.telemetry-matrix.is-large-trend[data-metric-text="none"] > .matrix-cell.is-trend-card .cell-trend-num {
+.telemetry-matrix > .matrix-cell[data-metric-text="none"].is-wide-card .cell-trend-num,
+.telemetry-matrix > .matrix-cell[data-metric-text="none"].is-third-card .cell-trend-num,
+.telemetry-matrix.is-large-trend > .matrix-cell[data-metric-text="none"].is-trend-card .cell-trend-num {
   font-size: var(--fs-hero);
 }
 
-.telemetry-matrix[data-metric-text="none"] > .matrix-cell.is-wide-card .cell-sparkline-wrap,
-.telemetry-matrix[data-metric-text="none"] > .matrix-cell.is-third-card .cell-sparkline-wrap,
-.telemetry-matrix.is-large-trend[data-metric-text="none"] > .matrix-cell.is-trend-card .cell-sparkline-wrap {
+.telemetry-matrix > .matrix-cell[data-metric-text="none"].is-wide-card .cell-sparkline-wrap,
+.telemetry-matrix > .matrix-cell[data-metric-text="none"].is-third-card .cell-sparkline-wrap,
+.telemetry-matrix.is-large-trend > .matrix-cell[data-metric-text="none"].is-trend-card .cell-sparkline-wrap {
   grid-column: 1;
   grid-row: 2;
 }
 
 /* 都有：第 1 行「左标题 + 右副标」，第 2 行「左主值 + 右舒缓折线」 */
-.telemetry-matrix[data-metric-text="both"] > .matrix-cell.is-wide-card,
-.telemetry-matrix[data-metric-text="both"] > .matrix-cell.is-third-card,
-.telemetry-matrix.is-large-trend[data-metric-text="both"] > .matrix-cell.is-trend-card {
+.telemetry-matrix > .matrix-cell[data-metric-text="both"].is-wide-card,
+.telemetry-matrix > .matrix-cell[data-metric-text="both"].is-third-card,
+.telemetry-matrix.is-large-trend > .matrix-cell[data-metric-text="both"].is-trend-card {
   grid-template-columns: auto minmax(0, 1fr);
   row-gap: 4px;
   padding: 7px 11px;
 }
 
-.telemetry-matrix[data-metric-text="both"] > .matrix-cell.is-wide-card .cell-label,
-.telemetry-matrix[data-metric-text="both"] > .matrix-cell.is-third-card .cell-label,
-.telemetry-matrix.is-large-trend[data-metric-text="both"] > .matrix-cell.is-trend-card .cell-label {
+.telemetry-matrix > .matrix-cell[data-metric-text="both"].is-wide-card .cell-label,
+.telemetry-matrix > .matrix-cell[data-metric-text="both"].is-third-card .cell-label,
+.telemetry-matrix.is-large-trend > .matrix-cell[data-metric-text="both"].is-trend-card .cell-label {
   grid-column: 1;
   grid-row: 1;
   align-self: center;
 }
 
-.telemetry-matrix[data-metric-text="both"] > .matrix-cell.is-wide-card .cell-trend-sub,
-.telemetry-matrix[data-metric-text="both"] > .matrix-cell.is-third-card .cell-trend-sub,
-.telemetry-matrix.is-large-trend[data-metric-text="both"] > .matrix-cell.is-trend-card .cell-trend-sub {
+.telemetry-matrix > .matrix-cell[data-metric-text="both"].is-wide-card .cell-trend-sub,
+.telemetry-matrix > .matrix-cell[data-metric-text="both"].is-third-card .cell-trend-sub,
+.telemetry-matrix.is-large-trend > .matrix-cell[data-metric-text="both"].is-trend-card .cell-trend-sub {
   grid-column: 2;
   grid-row: 1;
   align-self: center;
   text-align: right;
 }
 
-.telemetry-matrix[data-metric-text="both"] > .matrix-cell.is-wide-card .cell-trend-metric,
-.telemetry-matrix[data-metric-text="both"] > .matrix-cell.is-third-card .cell-trend-metric,
-.telemetry-matrix.is-large-trend[data-metric-text="both"] > .matrix-cell.is-trend-card .cell-trend-metric {
+.telemetry-matrix > .matrix-cell[data-metric-text="both"].is-wide-card .cell-trend-metric,
+.telemetry-matrix > .matrix-cell[data-metric-text="both"].is-third-card .cell-trend-metric,
+.telemetry-matrix.is-large-trend > .matrix-cell[data-metric-text="both"].is-trend-card .cell-trend-metric {
   grid-column: 1;
   grid-row: 2;
   align-self: end;
 }
 
-.telemetry-matrix[data-metric-text="both"] > .matrix-cell.is-wide-card .cell-sparkline-wrap,
-.telemetry-matrix[data-metric-text="both"] > .matrix-cell.is-third-card .cell-sparkline-wrap,
-.telemetry-matrix.is-large-trend[data-metric-text="both"] > .matrix-cell.is-trend-card .cell-sparkline-wrap {
+.telemetry-matrix > .matrix-cell[data-metric-text="both"].is-wide-card .cell-sparkline-wrap,
+.telemetry-matrix > .matrix-cell[data-metric-text="both"].is-third-card .cell-sparkline-wrap,
+.telemetry-matrix.is-large-trend > .matrix-cell[data-metric-text="both"].is-trend-card .cell-sparkline-wrap {
   grid-column: 2;
   grid-row: 2;
   align-self: end;
@@ -923,7 +945,7 @@
 }
 
 .telemetry-matrix > .matrix-cell.is-third-card,
-.telemetry-matrix[data-metric-text="both"] > .matrix-cell.is-third-card,
+.telemetry-matrix > .matrix-cell[data-metric-text="both"].is-third-card,
 .telemetry-matrix.is-large-trend[data-cols="3"] > .matrix-cell.is-trend-card {
   column-gap: 6px;
   padding: 7px 10px;
@@ -965,12 +987,12 @@
   margin-top: 4px;
 }
 
-.telemetry-matrix[data-metric-text="title"] > .matrix-cell.is-narrow-card .cell-trend-num,
-.telemetry-matrix[data-metric-text="sub"] > .matrix-cell.is-narrow-card .cell-trend-num {
+.telemetry-matrix > .matrix-cell[data-metric-text="title"].is-narrow-card .cell-trend-num,
+.telemetry-matrix > .matrix-cell[data-metric-text="sub"].is-narrow-card .cell-trend-num {
   font-size: var(--fs-xl);
 }
 
-.telemetry-matrix[data-metric-text="none"] > .matrix-cell.is-narrow-card .cell-trend-num {
+.telemetry-matrix > .matrix-cell[data-metric-text="none"].is-narrow-card .cell-trend-num {
   font-size: var(--fs-2xl);
 }
 
@@ -1005,82 +1027,82 @@
   margin-top: 2px;
 }
 
-.telemetry-matrix[data-metric-text="title"] > .matrix-cell.is-tall-card .cell-trend-num,
-.telemetry-matrix[data-metric-text="sub"] > .matrix-cell.is-tall-card .cell-trend-num {
+.telemetry-matrix > .matrix-cell[data-metric-text="title"].is-tall-card .cell-trend-num,
+.telemetry-matrix > .matrix-cell[data-metric-text="sub"].is-tall-card .cell-trend-num {
   font-size: var(--fs-2xl);
 }
 
-.telemetry-matrix[data-metric-text="none"] > .matrix-cell.is-tall-card .cell-trend-num {
+.telemetry-matrix > .matrix-cell[data-metric-text="none"].is-tall-card .cell-trend-num {
   font-size: var(--fs-3xl);
 }
 
 /* 小卡 (1×1) 四档信息模式：紧凑居中消除中间空档，并与恒定行高对齐 */
-.telemetry-matrix[data-metric-text="title"] > .matrix-cell:not(.is-trend-card) {
+.telemetry-matrix > .matrix-cell[data-metric-text="title"]:not(.is-trend-card) {
   padding-top: 8px;
   padding-bottom: 8px;
   justify-content: center;
   gap: 4px;
 }
 
-.telemetry-matrix[data-metric-text="sub"] > .matrix-cell:not(.is-trend-card) {
+.telemetry-matrix > .matrix-cell[data-metric-text="sub"]:not(.is-trend-card) {
   padding-top: 8px;
   padding-bottom: 8px;
   justify-content: center;
   gap: 2px;
 }
 
-.telemetry-matrix[data-metric-text="title"] > .matrix-cell:not(.is-trend-card) .cell-label {
+.telemetry-matrix > .matrix-cell[data-metric-text="title"]:not(.is-trend-card) .cell-label {
   font-size: var(--fs-base-sm);
 }
 
-.telemetry-matrix[data-metric-text="sub"] > .matrix-cell:not(.is-trend-card) .cell-sub {
+.telemetry-matrix > .matrix-cell[data-metric-text="sub"]:not(.is-trend-card) .cell-sub {
   font-size: var(--fs-md);
 }
 
-.telemetry-matrix[data-metric-text="title"] > .matrix-cell:not(.is-trend-card) .cell-value,
-.telemetry-matrix[data-metric-text="sub"] > .matrix-cell:not(.is-trend-card) .cell-value {
+.telemetry-matrix > .matrix-cell[data-metric-text="title"]:not(.is-trend-card) .cell-value,
+.telemetry-matrix > .matrix-cell[data-metric-text="sub"]:not(.is-trend-card) .cell-value {
   font-size: var(--fs-xl);
   line-height: 1.05;
 }
 
-.telemetry-matrix[data-metric-text="title"] > .matrix-cell:not(.is-trend-card) .cell-value-unit,
-.telemetry-matrix[data-metric-text="sub"] > .matrix-cell:not(.is-trend-card) .cell-value-unit {
+.telemetry-matrix > .matrix-cell[data-metric-text="title"]:not(.is-trend-card) .cell-value-unit,
+.telemetry-matrix > .matrix-cell[data-metric-text="sub"]:not(.is-trend-card) .cell-value-unit {
   font-size: var(--fs-sm);
 }
 
-.telemetry-matrix[data-metric-text="none"] > .matrix-cell:not(.is-trend-card) {
+.telemetry-matrix > .matrix-cell[data-metric-text="none"]:not(.is-trend-card) {
   justify-content: center;
   align-items: center;
   text-align: center;
 }
 
-.telemetry-matrix[data-metric-text="none"] > .matrix-cell:not(.is-trend-card) .cell-value {
+.telemetry-matrix > .matrix-cell[data-metric-text="none"]:not(.is-trend-card) .cell-value {
   font-size: var(--fs-2xl);
   line-height: 1.05;
   justify-content: center;
 }
 
-.telemetry-matrix[data-metric-text="none"] > .matrix-cell:not(.is-trend-card) .cell-value-unit {
+.telemetry-matrix > .matrix-cell[data-metric-text="none"]:not(.is-trend-card) .cell-value-unit {
   font-size: var(--fs-md);
 }
 
-/* 仅编辑态渲染：卡片右下角离散占格拖拽手柄（小 / 宽 / 大） */
+/* 仅编辑态渲染：四周边框直接拖拽缩放 + 键盘可访问角标手柄 */
 .matrix-cell-resize-handle {
   position: absolute;
-  right: 2px;
-  bottom: 2px;
+  right: 0;
+  bottom: 0;
   z-index: 4;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 18px;
-  height: 18px;
+  width: 10px;
+  height: 10px;
   padding: 0;
   border: none;
   border-radius: var(--radius-xs);
   background: transparent;
   color: var(--text-muted);
-  opacity: 0.3;
+  opacity: 0;
   cursor: nwse-resize;
   touch-action: none;
   user-select: none;
@@ -1095,17 +1117,66 @@
   cursor: ew-resize;
 }
 
-.matrix-cell:hover .matrix-cell-resize-handle,
 .matrix-cell-resize-handle:focus-visible {
-  opacity: 0.92;
-}
-
-.matrix-cell-resize-handle:hover,
-.matrix-cell-resize-handle:focus-visible,
-.matrix-cell.is-cell-resizing .matrix-cell-resize-handle {
+  width: 18px;
+  height: 18px;
+  right: 2px;
+  bottom: 2px;
   opacity: 1;
   color: var(--accent-primary);
   background: var(--accent-primary-soft);
+}
+
+.telemetry-matrix.is-metrics-resizable > .matrix-cell[data-resize-edge="e"],
+.telemetry-matrix.is-metrics-resizable > .matrix-cell[data-resize-edge="w"] {
+  cursor: ew-resize;
+}
+
+.telemetry-matrix.is-metrics-resizable > .matrix-cell[data-resize-edge="n"],
+.telemetry-matrix.is-metrics-resizable > .matrix-cell[data-resize-edge="s"] {
+  cursor: ns-resize;
+}
+
+.telemetry-matrix.is-metrics-resizable > .matrix-cell[data-resize-edge="nw"],
+.telemetry-matrix.is-metrics-resizable > .matrix-cell[data-resize-edge="se"] {
+  cursor: nwse-resize;
+}
+
+.telemetry-matrix.is-metrics-resizable > .matrix-cell[data-resize-edge="ne"],
+.telemetry-matrix.is-metrics-resizable > .matrix-cell[data-resize-edge="sw"] {
+  cursor: nesw-resize;
+}
+
+.telemetry-matrix.is-metrics-resizable:not(.is-dragging-matrix):not(.is-resizing-metric) > .matrix-cell[data-resize-edge="e"]:hover {
+  box-shadow: inset -2px 0 0 var(--accent-primary);
+}
+
+.telemetry-matrix.is-metrics-resizable:not(.is-dragging-matrix):not(.is-resizing-metric) > .matrix-cell[data-resize-edge="w"]:hover {
+  box-shadow: inset 2px 0 0 var(--accent-primary);
+}
+
+.telemetry-matrix.is-metrics-resizable:not(.is-dragging-matrix):not(.is-resizing-metric) > .matrix-cell[data-resize-edge="n"]:hover {
+  box-shadow: inset 0 2px 0 var(--accent-primary);
+}
+
+.telemetry-matrix.is-metrics-resizable:not(.is-dragging-matrix):not(.is-resizing-metric) > .matrix-cell[data-resize-edge="s"]:hover {
+  box-shadow: inset 0 -2px 0 var(--accent-primary);
+}
+
+.telemetry-matrix.is-metrics-resizable:not(.is-dragging-matrix):not(.is-resizing-metric) > .matrix-cell[data-resize-edge="se"]:hover {
+  box-shadow: inset -2px -2px 0 var(--accent-primary);
+}
+
+.telemetry-matrix.is-metrics-resizable:not(.is-dragging-matrix):not(.is-resizing-metric) > .matrix-cell[data-resize-edge="sw"]:hover {
+  box-shadow: inset 2px -2px 0 var(--accent-primary);
+}
+
+.telemetry-matrix.is-metrics-resizable:not(.is-dragging-matrix):not(.is-resizing-metric) > .matrix-cell[data-resize-edge="ne"]:hover {
+  box-shadow: inset -2px 2px 0 var(--accent-primary);
+}
+
+.telemetry-matrix.is-metrics-resizable:not(.is-dragging-matrix):not(.is-resizing-metric) > .matrix-cell[data-resize-edge="nw"]:hover {
+  box-shadow: inset 2px 2px 0 var(--accent-primary);
 }
 
 .matrix-cell-size-badge {
@@ -1134,9 +1205,25 @@
   background: color-mix(in srgb, var(--accent-primary) 9%, var(--surface-panel));
 }
 
+.telemetry-matrix.is-resizing-metric {
+  --resize-cursor: nwse-resize;
+}
+
+.telemetry-matrix.is-resizing-metric[data-resize-axis="ew"] {
+  --resize-cursor: ew-resize;
+}
+
+.telemetry-matrix.is-resizing-metric[data-resize-axis="ns"] {
+  --resize-cursor: ns-resize;
+}
+
+.telemetry-matrix.is-resizing-metric[data-resize-axis="nesw"] {
+  --resize-cursor: nesw-resize;
+}
+
 .telemetry-matrix.is-resizing-metric,
 .telemetry-matrix.is-resizing-metric * {
-  cursor: nwse-resize !important;
+  cursor: var(--resize-cursor, nwse-resize) !important;
   user-select: none !important;
 }
 
@@ -1390,6 +1477,12 @@
 .progress-seg.seg-user-rules {
   background-color: var(--ctx-user-rules);
 }
+.progress-seg.seg-free {
+  background-color: var(--ctx-free);
+}
+.progress-seg[data-ctx-custom="1"] {
+  background-color: var(--ctx-custom-color);
+}
 .progress-seg.seg-cached {
   background-color: var(--ctx-cached);
 }
@@ -1411,12 +1504,36 @@
   order: 1;
 }
 
+.progress-fill.tone-good {
+  background: var(--metric-ok);
+}
+
+.progress-fill.tone-info {
+  background: var(--metric-info);
+}
+
 .progress-fill.tone-warn {
   background: var(--metric-warn);
 }
 
 .progress-fill.tone-danger {
   background: var(--metric-danger);
+}
+
+.progress-fill.tone-accent {
+  background: var(--accent-primary);
+}
+
+.progress-fill.tone-violet {
+  background: var(--metric-violet);
+}
+
+.progress-fill.tone-rose {
+  background: var(--metric-rose);
+}
+
+.progress-fill[data-stage-custom="1"] {
+  background: var(--stage-color);
 }
 
 .progress-fill-safety {
@@ -1434,12 +1551,32 @@
   order: 2;
 }
 
+.progress-fill.tone-good ~ .progress-fill-safety {
+  --quota-safety: var(--metric-ok);
+}
+
+.progress-fill.tone-info ~ .progress-fill-safety {
+  --quota-safety: var(--metric-info);
+}
+
 .progress-fill.tone-warn ~ .progress-fill-safety {
   --quota-safety: var(--metric-warn);
 }
 
 .progress-fill.tone-danger ~ .progress-fill-safety {
   --quota-safety: var(--metric-danger);
+}
+
+.progress-fill.tone-violet ~ .progress-fill-safety {
+  --quota-safety: var(--metric-violet);
+}
+
+.progress-fill.tone-rose ~ .progress-fill-safety {
+  --quota-safety: var(--metric-rose);
+}
+
+.progress-fill[data-stage-custom="1"] ~ .progress-fill-safety {
+  --quota-safety: var(--stage-color);
 }
 
 .progress-fill-safety.is-active {
@@ -2110,6 +2247,8 @@
 .swatch.seg-skills { background: var(--ctx-skills); }
 .swatch.seg-system-prompt { background: var(--ctx-system-prompt); }
 .swatch.seg-user-rules { background: var(--ctx-user-rules); }
+.swatch.seg-free { background: var(--ctx-free); }
+.swatch[data-ctx-custom="1"] { background: var(--ctx-custom-color); }
 
 /* --- 5. 双栏网格与窄视口响应式折叠 (Dual Grid & Responsive Breakpoints) --- */
 .dual-grid {
@@ -2278,4 +2417,164 @@
   display: flex;
   flex-direction: column;
   gap: 0;
+}
+
+/* --- 7. 可定制模块化布局变体（无标题栏、上下文单列清单、配额圆环列表、单指标焦点卡） --- */
+.panel-header[hidden],
+.panel-title[hidden],
+.panel-meta[hidden],
+.ctx-header-cap[hidden],
+.ctx-header-pct[hidden],
+.ctx-inspector-bar[hidden],
+.ctx-legend-grid[hidden],
+.legend-item[hidden],
+.progress-track[hidden],
+.quota-rate-help-btn[hidden],
+.quota-win-usage[hidden],
+.quota-win-reset[hidden],
+.quota-win-pct[hidden],
+.quota-win-sep[hidden],
+.quota-pool-row[hidden],
+.quota-window-row[hidden],
+.quota-pool-group-title[hidden],
+.live-task-header[hidden],
+.live-task-title-wrap[hidden],
+.live-task-main-row[hidden],
+.live-activity-elapsed[hidden],
+.live-sub-scroll-host[hidden],
+.live-sub-toggle[hidden] {
+  display: none !important;
+}
+
+.ctx-header-sep[hidden] {
+  display: none !important;
+}
+
+.live-activity-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ctx-legend-grid.is-vertical-list {
+  grid-template-columns: 1fr;
+  gap: 5px;
+}
+
+.quota-pool-row.is-ring-style {
+  gap: 7px;
+}
+
+.quota-pool-group-title {
+  font-size: var(--fs-base-sm);
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.3;
+}
+
+.quota-ring-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+  padding: 1px 0;
+}
+
+.quota-ring-left {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  flex: 1;
+}
+
+.quota-ring-title-row {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  min-width: 0;
+}
+
+.quota-ring-title {
+  font-size: var(--fs-base-sm);
+  font-weight: 500;
+  color: var(--text-primary);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.quota-ring-sub {
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.quota-ring-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.quota-ring-pct {
+  font-size: var(--fs-base-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.quota-ring-pct.tone-good { color: var(--metric-ok); }
+.quota-ring-pct.tone-info { color: var(--metric-info); }
+.quota-ring-pct.tone-warn { color: var(--metric-warn); }
+.quota-ring-pct.tone-danger { color: var(--metric-danger); }
+.quota-ring-pct.tone-accent { color: var(--accent-primary); }
+.quota-ring-pct.tone-violet { color: var(--metric-violet); }
+.quota-ring-pct.tone-rose { color: var(--metric-rose); }
+.quota-ring-pct[data-stage-custom="1"] { color: var(--stage-color); }
+
+.quota-ring-svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  transform: rotate(-90deg);
+}
+
+.quota-ring-track {
+  fill: none;
+  stroke: color-mix(in srgb, var(--text-secondary) 24%, transparent);
+  stroke-width: 2.1;
+}
+
+.quota-ring-fill {
+  fill: none;
+  stroke: var(--accent-primary);
+  stroke-width: 2.1;
+  stroke-linecap: round;
+  transition:
+    stroke-dashoffset var(--dur-normal) var(--ease-fast),
+    stroke var(--dur-fast) var(--ease-fast);
+}
+
+.quota-ring-fill.tone-good { stroke: var(--metric-ok); }
+.quota-ring-fill.tone-info { stroke: var(--metric-info); }
+.quota-ring-fill.tone-warn { stroke: var(--metric-warn); }
+.quota-ring-fill.tone-danger { stroke: var(--metric-danger); }
+.quota-ring-fill.tone-accent { stroke: var(--accent-primary); }
+.quota-ring-fill.tone-violet { stroke: var(--metric-violet); }
+.quota-ring-fill.tone-rose { stroke: var(--metric-rose); }
+.quota-ring-fill[data-stage-custom="1"] { stroke: var(--stage-color); }
+
+.telemetry-matrix.is-single-focus {
+  grid-template-columns: 1fr;
+  grid-template-rows: auto;
+}
+
+.telemetry-matrix.is-single-focus > .matrix-cell {
+  min-height: 82px;
+  padding: 9px 11px;
 }

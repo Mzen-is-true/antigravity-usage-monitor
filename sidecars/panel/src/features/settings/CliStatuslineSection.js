@@ -11,6 +11,7 @@ import {
   startLinearDragReorder,
 } from '../../core/drag.js';
 import {
+  applyStageColorVars,
   h,
   patchAttr,
   patchClasses,
@@ -20,21 +21,38 @@ import {
 import { t } from '../../i18n/index.js';
 import { getCapsuleMetricOptions } from '../../registries/metricRegistry.js';
 import {
+  CAPSULE_PCT_SLOT_KEYS,
   isTopbarMultiSessionVisible as isClientTopbarMultiSessionVisible,
+  normalizeCliSlotConfigs,
   normalizeCliStatusLineSlots as normalizeClientCliStatusLineSlots,
+  resolveCliSlotConfig,
   resolveEffectiveCliStatusLineSlots as resolveEffectiveClientCliStatusLineSlots,
+  resolveMetricStageFamilyForKey,
 } from '../../../shared/settings-normalization.mjs';
 import { resolveOverlayCtxInspectorAgentId, resolveScopedConversation } from '../../domain/telemetrySelectors.js';
 import { triggerCliStatusLineAction } from '../../store/maintenanceActions.js';
 import { applyCanvasSlotSelection } from '../../components/settings/CanvasSlotMenu.js';
 import { CollapsibleSection } from '../../components/settings/CollapsibleSection.js';
+import { StageRuleEditor } from '../../components/settings/StageRuleEditor.js';
+import { SegmentedControl } from '../../components/ui/SegmentedControl.js';
 import { ToggleSwitch } from '../../components/ui/ToggleSwitch.js';
 import { buildCapsuleSlotContext } from '../../components/widgets/CapsuleBarWidget.js';
 
-export function CliStatuslineSection({ canvasMenu, closeCanvasMenu, buildDraftTelemetry, persistStructurePatch, onLayoutChange, getTopbarDraft, isMountSelected, onStatusResult }) {
+export function CliStatuslineSection({
+  canvasMenu,
+  closeCanvasMenu,
+  buildDraftTelemetry,
+  persistStructurePatch,
+  onLayoutChange,
+  getTopbarDraft,
+  isMountSelected,
+  onStatusResult,
+  sharedStyleBus = null,
+}) {
   let disposed = false;
   let draftEnableCliStatusLine = true;
   let draftCliStatusLineSlots = null;
+  let draftCliSlotConfigs = {};
   let latestSettings = null;
   let latestCliStatusLine = null;
   let latestQuotas = null;
@@ -105,19 +123,93 @@ export function CliStatuslineSection({ canvasMenu, closeCanvasMenu, buildDraftTe
     });
   }
 
+  function commitCliSlotConfig(slotKey, partial) {
+    const cur = resolveCliSlotConfig(slotKey, { cliSlotConfigs: draftCliSlotConfigs });
+    draftCliSlotConfigs = normalizeCliSlotConfigs({
+      ...draftCliSlotConfigs,
+      [slotKey]: { ...cur, ...partial },
+    });
+    sharedStyleBus?.markCustomMutated?.();
+    syncCliSectionMeta();
+    onLayoutChange?.();
+    void persistStructurePatch(cliSection, { cliSlotConfigs: draftCliSlotConfigs });
+  }
+
   function openCliSlotMenu(slotIdx, slotKey, anchorEl) {
     const effectiveSlots = getEffectiveDraftCliSlots();
     const options = getCapsuleMetricOptions({
       quotas: latestQuotas,
       selectedSlots: effectiveSlots,
     });
+    const disposers = [];
+    const afterContent = [];
+    const slotCfg = resolveCliSlotConfig(slotKey, { cliSlotConfigs: draftCliSlotConfigs });
+    const densitySeg = SegmentedControl({
+      ariaLabel: t('settings.str.slotDensityLabel'),
+      modelValue: slotCfg.density,
+      options: [
+        { value: 'full', label: t('settings.str.densityFull') },
+        { value: 'compact', label: t('settings.str.densityCompact') },
+      ],
+      onUpdateModelValue: (val) => commitCliSlotConfig(slotKey, { density: val }),
+    });
+    disposers.push(() => densitySeg.destroy());
+
+    const styleRows = [
+      h('div', { className: 'canvas-menu-section-row' }, [
+        h('span', { className: 'canvas-menu-section-label', text: t('settings.str.slotDensityLabel') }),
+        densitySeg.el,
+      ]),
+    ];
+
+    if (CAPSULE_PCT_SLOT_KEYS.includes(slotKey)) {
+      const graphicSeg = SegmentedControl({
+        ariaLabel: t('settings.str.slotGraphicLabel'),
+        modelValue: slotCfg.graphic,
+        options: [
+          { value: 'pill', label: t('settings.str.graphicPill') },
+          { value: 'bar', label: t('settings.str.graphicBar') },
+          { value: 'text', label: t('settings.str.graphicText') },
+        ],
+        onUpdateModelValue: (val) => commitCliSlotConfig(slotKey, { graphic: val }),
+      });
+      disposers.push(() => graphicSeg.destroy());
+      styleRows.push(
+        h('div', { className: 'canvas-menu-section-row' }, [
+          h('span', { className: 'canvas-menu-section-label', text: t('settings.str.slotGraphicLabel') }),
+          graphicSeg.el,
+        ])
+      );
+    }
+
+    afterContent.push(h('div', { className: 'canvas-menu-section' }, styleRows));
+
+    const stageFamily = resolveMetricStageFamilyForKey(slotKey);
+    if (stageFamily && sharedStyleBus) {
+      const stageEd = StageRuleEditor({
+        family: stageFamily,
+        metricStageRules: sharedStyleBus.getMetricStageRules(),
+        onChange: (nextRule) => {
+          const nextMap = { ...(sharedStyleBus.getMetricStageRules() || {}) };
+          if (!nextRule) delete nextMap[stageFamily];
+          else nextMap[stageFamily] = nextRule;
+          sharedStyleBus.commitMetricStageRules(cliSection, nextMap);
+        },
+        onResize: () => canvasMenu.refreshLayout?.(),
+      });
+      disposers.push(() => stageEd.destroy());
+      afterContent.push(stageEd.el);
+    }
+
     canvasMenu.open({
       anchorEl,
       mode: 'replace',
+      wide: true,
       title: t('settings.str.canvasSwitchMetricTitle'),
       currentValue: slotKey,
       items: effectiveSlots,
       options,
+      afterContent,
       canRemove: effectiveSlots.length > 1,
       minRemoveHint: t('settings.slot.minReached', { min: 1 }),
       onSelect: (nextVal) => {
@@ -127,6 +219,9 @@ export function CliStatuslineSection({ canvasMenu, closeCanvasMenu, buildDraftTe
       onRemove: () => {
         if (effectiveSlots.length <= 1) return;
         commitCliSlots(effectiveSlots.filter((_, idx) => idx !== slotIdx));
+      },
+      onCloseCleanup: () => {
+        for (const fn of disposers) fn();
       },
     });
   }
@@ -329,6 +424,7 @@ export function CliStatuslineSection({ canvasMenu, closeCanvasMenu, buildDraftTe
       closeCanvasMenu();
       draftEnableCliStatusLine = true;
       draftCliStatusLineSlots = null;
+      draftCliSlotConfigs = {};
       syncCliSectionMeta();
       onLayoutChange?.();
       void persistStructurePatch(
@@ -336,6 +432,7 @@ export function CliStatuslineSection({ canvasMenu, closeCanvasMenu, buildDraftTe
         {
           enableCliStatusLine: true,
           cliStatusLineSlots: null,
+          cliSlotConfigs: {},
         },
         'settings.resetDone'
       );
@@ -395,9 +492,14 @@ export function CliStatuslineSection({ canvasMenu, closeCanvasMenu, buildDraftTe
           'is-pill': isPill,
           'tone-good': item.tone === 'good',
           'tone-info': item.tone === 'info',
+          'tone-warn': item.tone === 'warn',
+          'tone-danger': item.tone === 'danger',
           'tone-accent': item.tone === 'accent',
+          'tone-violet': item.tone === 'violet',
+          'tone-rose': item.tone === 'rose',
           'tone-muted': item.tone === 'muted',
         });
+        applyStageColorVars(parts.slotEl, item.customHex);
       }
     }
   }
@@ -432,7 +534,9 @@ export function CliStatuslineSection({ canvasMenu, closeCanvasMenu, buildDraftTe
         : t('settings.str.cliBadgeOff')
     );
     cliSection.refs.setResetDisabled(
-      draftEnableCliStatusLine === true && draftCliStatusLineSlots === null
+      draftEnableCliStatusLine === true &&
+        draftCliStatusLineSlots === null &&
+        Object.keys(draftCliSlotConfigs).length === 0
     );
     const cliConfigError = String(latestCliStatusLine?.error || '').trim();
     const preservedCustom = Boolean(latestCliStatusLine?.preservedCustom);
@@ -482,6 +586,7 @@ export function CliStatuslineSection({ canvasMenu, closeCanvasMenu, buildDraftTe
     latestQuotas = quotas;
     draftEnableCliStatusLine = settings.enableCliStatusLine !== false;
     draftCliStatusLineSlots = normalizeClientCliStatusLineSlots(settings.cliStatusLineSlots);
+    draftCliSlotConfigs = normalizeCliSlotConfigs(settings.cliSlotConfigs);
   }
 
   function refreshLabels() {
@@ -502,6 +607,10 @@ export function CliStatuslineSection({ canvasMenu, closeCanvasMenu, buildDraftTe
   return { el: cliSection.el, section: cliSection, renderSettings, refreshLabels, destroy,
     sync: syncCliSectionMeta, syncVisibility: syncCliSectionVisibility, refreshPreview: refreshCliPreview,
     getEffectiveSlots: getEffectiveDraftCliSlots,
-    getDraftSettings: () => ({ enableCliStatusLine: draftEnableCliStatusLine, cliStatusLineSlots: draftCliStatusLineSlots }),
+    getDraftSettings: () => ({
+      enableCliStatusLine: draftEnableCliStatusLine,
+      cliStatusLineSlots: draftCliStatusLineSlots,
+      cliSlotConfigs: draftCliSlotConfigs,
+    }),
     refs: { cliCapsuleToggle, cliStatusGroupEl, cliStatusDetailEl, cliPreviewEl, cliAddSlot, cliStatusFooterEl, cliStatusHintEl, cliStatusActionBtn } };
 }

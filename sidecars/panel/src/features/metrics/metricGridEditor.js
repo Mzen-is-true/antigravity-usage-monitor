@@ -14,6 +14,37 @@ import {
   packMetricBentoLayout as packClientMetricBentoLayout,
 } from '../../../shared/settings-normalization.mjs';
 
+const EDGE_HIT_PX = 7;
+
+function detectCellResizeEdge(cellEl, clientX, clientY, layoutRows) {
+  if (!cellEl || !Number.isFinite(Number(clientX)) || !Number.isFinite(Number(clientY))) {
+    return null;
+  }
+  const rect = cellEl.getBoundingClientRect?.();
+  if (!rect || !(rect.width > 0 && rect.height > 0)) return null;
+  const x = Number(clientX);
+  const y = Number(clientY);
+  if (x < rect.left - 2 || x > rect.right + 2 || y < rect.top - 2 || y > rect.bottom + 2) {
+    return null;
+  }
+  const hitX = Math.min(EDGE_HIT_PX, Math.max(4, Math.floor((rect.width - 16) / 2)));
+  const hitY = Math.min(EDGE_HIT_PX, Math.max(4, Math.floor((rect.height - 16) / 2)));
+  const nearLeft = x - rect.left <= hitX;
+  const nearRight = rect.right - x <= hitX;
+  const nearTop = layoutRows === 2 && y - rect.top <= hitY;
+  const nearBottom = layoutRows === 2 && rect.bottom - y <= hitY;
+  const vert = nearTop ? 'n' : nearBottom ? 's' : '';
+  const horiz = nearLeft ? 'w' : nearRight ? 'e' : '';
+  return vert || horiz ? `${vert}${horiz}` : null;
+}
+
+function resizeDirToCursorAxis(dir) {
+  if (dir === 'e' || dir === 'w') return 'ew';
+  if (dir === 'n' || dir === 's') return 'ns';
+  if (dir === 'ne' || dir === 'sw') return 'nesw';
+  return 'nwse';
+}
+
 function sameSizeMap(a, b) {
   const keysA = Object.keys(a || {});
   const keysB = Object.keys(b || {});
@@ -264,6 +295,32 @@ export function createMetricGridEditor({ props, widgetMode, matrixEl, getPayload
     }
   }
 
+  function clearAllCellEdgeHover() {
+    for (const cellEl of getMetricCellEls()) {
+      patchAttr(cellEl, 'data-resize-edge', null);
+    }
+  }
+
+  function detectEdgeResizeDir(cellEl, e) {
+    if (!hasMetricResize || activeDrag || activeResize) return null;
+    return detectCellResizeEdge(cellEl, e?.clientX, e?.clientY, currentLayoutRows);
+  }
+
+  function updateCellEdgeHover(cellEl, e) {
+    if (!cellEl) return;
+    if (!hasMetricResize || activeDrag || activeResize) {
+      patchAttr(cellEl, 'data-resize-edge', null);
+      return;
+    }
+    const dir = detectCellResizeEdge(cellEl, e?.clientX, e?.clientY, currentLayoutRows);
+    patchAttr(cellEl, 'data-resize-edge', dir);
+  }
+
+  function clearCellEdgeHover(cellEl) {
+    if (!cellEl) return;
+    patchAttr(cellEl, 'data-resize-edge', null);
+  }
+
   function teardownActiveResize({ revert = false } = {}) {
     if (!activeResize) return;
     const { startSizes, getWorkingSizes, session } = activeResize;
@@ -274,6 +331,8 @@ export function createMetricGridEditor({ props, widgetMode, matrixEl, getPayload
     clearResizePullVisual();
     session.cancel(true);
     patchClasses(matrixEl, { 'is-resizing-metric': false });
+    patchAttr(matrixEl, 'data-resize-axis', null);
+    clearAllCellEdgeHover();
     if (revert && moved && !sameSizeMap(startSizes, getWorkingSizes())) {
       props?.onPreviewMetricSizes?.({ ...startSizes });
     }
@@ -293,7 +352,7 @@ export function createMetricGridEditor({ props, widgetMode, matrixEl, getPayload
     scheduleAdaptiveSparklineRepaint();
   }
 
-  function startMetricCardResize(e, cellKey) {
+  function startMetricCardResize(e, cellKey, { dir = 'se', fromEdge = false } = {}) {
     if (!hasMetricResize || activeDrag || !cellKey) return;
     if (e && e.button != null && e.button !== 0) return;
     const placement = currentPlacementsByKey.get(cellKey);
@@ -306,6 +365,21 @@ export function createMetricGridEditor({ props, widgetMode, matrixEl, getPayload
     const startEffSize = placement.size;
     const rowsAtStart = currentLayoutRows;
     const effectiveRowsAtStart = Math.max(1, currentEffectiveRows);
+    const rawDir = String(dir || 'se');
+    const effectiveDir =
+      rowsAtStart === 2 ? rawDir : rawDir.replace(/[ns]/g, '') || 'e';
+    const xSign = effectiveDir.includes('e') ? 1 : effectiveDir.includes('w') ? -1 : 0;
+    const ySign =
+      rowsAtStart === 2
+        ? effectiveDir.includes('s')
+          ? 1
+          : effectiveDir.includes('n')
+            ? -1
+            : 0
+        : 0;
+    const cursorAxis = resizeDirToCursorAxis(effectiveDir);
+    const originX = xSign === -1 ? '100%' : xSign === 1 ? '0%' : '50%';
+    const originY = ySign === -1 ? '100%' : ySign === 1 ? '0%' : '50%';
     const startLogicalCols =
       startEffSize === 'wide' || startEffSize === 'tall'
         ? 6
@@ -329,8 +403,12 @@ export function createMetricGridEditor({ props, widgetMode, matrixEl, getPayload
     let workingSizes = { ...startSizes };
 
     function resolveSnappedSize(clientX, clientY, startX, startY) {
-      const spanCols = startLogicalCols + (Number(clientX) - Number(startX)) / Math.max(8, unitW);
-      const spanRows = startLogicalRows + (Number(clientY) - Number(startY)) / Math.max(24, unitH);
+      const deltaCols =
+        xSign === 0 ? 0 : (xSign * (Number(clientX) - Number(startX))) / Math.max(8, unitW);
+      const deltaRows =
+        ySign === 0 ? 0 : (ySign * (Number(clientY) - Number(startY))) / Math.max(24, unitH);
+      const spanCols = startLogicalCols + deltaCols;
+      const spanRows = startLogicalRows + deltaRows;
       const curIsTall = workingSize === 'narrow' || workingSize === 'tall';
       const nextIsTall =
         rowsAtStart === 2 ? (curIsTall ? spanRows > 1.28 : spanRows >= 1.45) : false;
@@ -360,7 +438,9 @@ export function createMetricGridEditor({ props, widgetMode, matrixEl, getPayload
         onDragStart?.();
         resizingKey = cellKey;
         draggingSizesOverride = { ...startSizes };
+        clearAllCellEdgeHover();
         patchClasses(matrixEl, { 'is-resizing-metric': true });
+        patchAttr(matrixEl, 'data-resize-axis', cursorAxis);
         if (getPayload()) {
           applyUpdatePayload(getPayload());
         }
@@ -386,37 +466,54 @@ export function createMetricGridEditor({ props, widgetMode, matrixEl, getPayload
                   : 3;
             const targetLogicalRows = workingSize === 'narrow' || workingSize === 'tall' ? 2 : 1;
             const remCols =
-              (startLogicalCols -
-                targetLogicalCols +
-                (Number(clientX) - Number(startX)) / Math.max(8, unitW)) /
-              3;
+              xSign === 0
+                ? 0
+                : (startLogicalCols -
+                    targetLogicalCols +
+                    (xSign * (Number(clientX) - Number(startX))) / Math.max(8, unitW)) /
+                  3;
             const remRows =
-              startLogicalRows -
-              targetLogicalRows +
-              (Number(clientY) - Number(startY)) / Math.max(24, unitH);
-            const pullX = Math.max(-0.045, Math.min(0.055, remCols * 0.06));
+              ySign === 0
+                ? 0
+                : startLogicalRows -
+                  targetLogicalRows +
+                  (ySign * (Number(clientY) - Number(startY))) / Math.max(24, unitH);
+            const pullX =
+              xSign === 0 ? 0 : Math.max(-0.045, Math.min(0.055, remCols * 0.06));
             const pullY =
-              rowsAtStart === 2
-                ? Math.max(-0.045, Math.min(0.055, remRows * 0.06))
-                : 0;
+              ySign === 0 ? 0 : Math.max(-0.045, Math.min(0.055, remRows * 0.06));
             resizePullEl = targetCell;
-            targetCell.style.transformOrigin = '0 0';
+            targetCell.style.transformOrigin = `${originX} ${originY}`;
             targetCell.style.transform = `scale(${(1 + pullX).toFixed(4)}, ${(1 + pullY).toFixed(4)})`;
           }
         }
       },
       onEnd: ({ moved, cancelled }) => {
-        armResizeClickSuppression();
+        if (fromEdge) {
+          clickSuppressor.arm();
+        } else {
+          armResizeClickSuppression();
+        }
         if (cancelled) {
           teardownActiveResize({ revert: true });
           return;
         }
         if (!moved) {
           teardownActiveResize({ revert: false });
-          commitMetricCardSizeImmediate(
-            cellKey,
-            cycleMetricCardSize(startEffSize, rowsAtStart)
-          );
+          if (fromEdge) {
+            if (hasMetricClick) {
+              const targetCell = getMetricCellByKey(cellKey);
+              const idx = currentVisibleKeys.indexOf(cellKey);
+              if (targetCell && idx >= 0) {
+                props?.onClickMetric?.(idx, cellKey, targetCell);
+              }
+            }
+          } else {
+            commitMetricCardSizeImmediate(
+              cellKey,
+              cycleMetricCardSize(startEffSize, rowsAtStart)
+            );
+          }
           return;
         }
         const finalSizes = { ...workingSizes };
@@ -679,6 +776,7 @@ export function createMetricGridEditor({ props, widgetMode, matrixEl, getPayload
           candidates = [activeCandidate];
         }
 
+        clearAllCellEdgeHover();
         patchClasses(matrixEl, { 'is-dragging-matrix': true });
         onDragStart?.();
         for (let k = 0; k < count; k += 1) {
@@ -910,5 +1008,5 @@ export function createMetricGridEditor({ props, widgetMode, matrixEl, getPayload
     hideDropPreview();
   }
 
-  return { hasMetricReorder, hasMetricResize, hasMetricClick, canParentDragModule, syncLayout, createResizeHandle, getMetricCellEls, startMetricCellDrag, captureFlipRects, playFlipFrom, shouldAnimateLayout, queueWhileDragging, hideIdleDropPreview, destroy, isDragging: () => Boolean(activeDrag), getSizeOverride: () => draggingSizesOverride, getResizingKey: () => resizingKey, consumeClick: () => clickSuppressor.consume() };
+  return { hasMetricReorder, hasMetricResize, hasMetricClick, canParentDragModule, syncLayout, createResizeHandle, getMetricCellEls, startMetricCellDrag, startMetricCardResize, detectEdgeResizeDir, updateCellEdgeHover, clearCellEdgeHover, captureFlipRects, playFlipFrom, shouldAnimateLayout, queueWhileDragging, hideIdleDropPreview, destroy, isDragging: () => Boolean(activeDrag), getSizeOverride: () => draggingSizesOverride, getResizingKey: () => resizingKey, consumeClick: () => clickSuppressor.consume() };
 }

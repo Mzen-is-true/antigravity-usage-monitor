@@ -7,19 +7,26 @@
 import { defineComponent } from '../../core/component.js';
 import { isModernUiActiveForElement } from '../../core/appearance.js';
 import {
+  applyContextChannelColorVar,
+  applyStageColorVars,
   h,
   patchAttr,
   patchClasses,
   patchKeyedList,
   patchText,
 } from '../../core/domPatch.js';
-import { formatPctNumber, formatTokens } from '../../core/formatters.js';
+import {
+  formatPctNumber,
+  formatTokens,
+  resolveMetricStageStyle,
+} from '../../core/formatters.js';
 import { createHoverPopover } from '../ui/HoverPopover.js';
 import { resolveModelDisplayInfo } from '../../domain/modelPresentation.js';
 import { createSvgIcon } from '../../icons/SvgIcon.js';
 import { getEffectiveLocale, t } from '../../i18n/index.js';
 import { formatAgentBadgeText, formatAgentLabel, getAgentBadgeClass } from '../../domain/agentPresentation.js';
 import { resolveScopedConversation } from '../../domain/telemetrySelectors.js';
+import { resolveEffectiveModuleConfigs } from '../../../shared/settings-normalization.mjs';
 import { ContextSegmentMeter } from './ContextSegmentMeter.js';
 
 const CTX_PILL_BASE_PAD_PX = 14;
@@ -289,7 +296,18 @@ function buildCtxLegendHoverContent({ ch, val, pct, details }) {
 export const ContextWindowWidget = defineComponent({
   name: 'ContextWindowWidget',
   setup({ props, onCleanup }) {
+    const widgetMode = props.mode === 'hover' ? 'hover' : 'overview';
+    const preview = Boolean(props.preview);
+    const previewEditable = Boolean(props.previewEditable);
+    const hoverInteractive = Boolean(props.hoverInteractive);
     const interactiveInspector = props.interactiveInspector !== false;
+    const enableRichHover = interactiveInspector || preview || hoverInteractive;
+    const onClickSubElement =
+      typeof props.onClickSubElement === 'function' ? props.onClickSubElement : null;
+    const onRestoreSubElement =
+      typeof props.onRestoreSubElement === 'function' ? props.onRestoreSubElement : null;
+    const onLayoutChange =
+      typeof props.onLayoutChange === 'function' ? props.onLayoutChange : null;
     let localCtxAgentId = 'main';
     const getCtxAgentId =
       typeof props.getCtxAgentId === 'function'
@@ -302,16 +320,50 @@ export const ContextWindowWidget = defineComponent({
             localCtxAgentId = nextId;
             if (latestData) update({ data: latestData });
           };
-    const isVisibleFn =
-      typeof props.isVisibleFn === 'function' ? props.isVisibleFn : () => true;
 
+    function bindSubEditable(el, subKey, extraFn = null) {
+      if (!previewEditable || !onClickSubElement || !el) return;
+      patchClasses(el, { 'is-canvas-sub-editable': true });
+      patchAttr(el, 'data-sub-part', subKey);
+      el.addEventListener?.('pointerdown', (e) => {
+        e?.stopPropagation?.();
+      });
+      el.addEventListener?.('click', (e) => {
+        e?.stopPropagation?.();
+        const extra = typeof extraFn === 'function' ? extraFn() : extraFn || {};
+        onClickSubElement(subKey, el, extra);
+      });
+    }
+
+    const titleIconEl = createSvgIcon('layers', { size: 13 });
     const titleTextEl = h('span', { text: t('module.context') });
+    bindSubEditable(titleTextEl, 'title');
+
     const ctxAgentBadge = h('span', {
       className: 'agent-badge badge-main',
       hidden: true,
       text: t('fmt.mainAgent'),
     });
-    const ctxSummaryText = h('span', { className: 'text-mono', text: '0 / 256.0k (0%)' });
+    bindSubEditable(ctxAgentBadge, 'agentBadge');
+
+    const ctxCapSpan = h('span', { className: 'ctx-header-cap', text: '0 / 256.0k' });
+    const ctxSummarySep = h('span', { className: 'ctx-header-sep', text: ' ' });
+    const ctxPctSpan = h('span', { className: 'ctx-header-pct', text: '(0%)' });
+    bindSubEditable(ctxCapSpan, 'capacity');
+    bindSubEditable(ctxPctSpan, 'pct');
+    const ctxSummaryText = h('span', { className: 'text-mono' }, [
+      ctxCapSpan,
+      ctxSummarySep,
+      ctxPctSpan,
+    ]);
+    const panelTitleEl = h('span', { className: 'panel-title' }, [
+      titleIconEl,
+      titleTextEl,
+      ctxAgentBadge,
+    ]);
+    const panelMetaEl = h('span', { className: 'panel-meta' }, [ctxSummaryText]);
+    const panelHeaderEl = h('div', { className: 'panel-header' }, [panelTitleEl, panelMetaEl]);
+
     const channelDefByKey = new Map(CTX_CHANNEL_DEFS.map((ch) => [ch.key, ch]));
     let latestCtxSnapshot = {};
     let latestLimitTokens = 256000;
@@ -340,7 +392,7 @@ export const ContextWindowWidget = defineComponent({
       activePopoverSig = '';
     };
 
-    const hoverPopover = interactiveInspector
+    const hoverPopover = enableRichHover
       ? createHoverPopover({
           getHostEl: () => ctxPanel,
           className: 'ctx-hover-popover',
@@ -479,6 +531,7 @@ export const ContextWindowWidget = defineComponent({
           }
         : {}),
     });
+    bindSubEditable(ctxSegmentBar.el, 'bar');
 
     const ctxPillGroup = h('div', { className: 'ctx-pill-group' });
     const ctxInspectorBar = h(
@@ -496,6 +549,7 @@ export const ContextWindowWidget = defineComponent({
         valEl,
       ]);
       const entry = { ch, defaultOrder: idx, swatchEl, labelEl, valEl, itemEl };
+      bindSubEditable(itemEl, 'legendItem', () => ({ channelKey: ch.key, label: ch.label }));
       if (hoverPopover) {
         // 严格仅在文字标签本身触发，避免经过整行空白区域误弹出遮挡界面
         labelEl.addEventListener?.('mouseenter', () => {
@@ -511,6 +565,26 @@ export const ContextWindowWidget = defineComponent({
       return entry;
     });
 
+    // Optional Free channel row in detailed mode
+    const freeDetailedCh = {
+      key: 'free',
+      labelKey: 'ctx.ch.free',
+      get label() {
+        return t('ctx.ch.free');
+      },
+      segClass: 'seg-free',
+      getValue: (c, lim) => Math.max(0, Number(lim || 0) - Number(c?.totalTokens || 0)),
+    };
+    const freeSwatchEl = h('span', { className: 'swatch seg-free' });
+    const freeLabelEl = h('span', { className: 'legend-label', text: t('ctx.ch.free') });
+    const freeValEl = h('strong', { className: 'text-mono', text: '0' });
+    const freeItemEl = h(
+      'div',
+      { className: 'legend-item is-free-item', 'data-ch-key': 'free', hidden: true },
+      [h('span', { className: 'legend-left' }, [freeSwatchEl, freeLabelEl]), freeValEl]
+    );
+    bindSubEditable(freeItemEl, 'legendItem', () => ({ channelKey: 'free', label: t('ctx.ch.free') }));
+
     const ctxLegendGrid = h(
       'div',
       { className: 'ctx-legend-grid' },
@@ -519,20 +593,18 @@ export const ContextWindowWidget = defineComponent({
     let lastLegendOrderSig = ctxChannels.map((entry) => entry.ch.key).join(',');
     let lastLocale = getEffectiveLocale();
 
-    const children = [
-      h('div', { className: 'panel-header' }, [
-        h('span', { className: 'panel-title' }, [
-          createSvgIcon('layers', { size: 13 }),
-          titleTextEl,
-          ctxAgentBadge,
-        ]),
-        h('span', { className: 'panel-meta' }, [ctxSummaryText]),
-      ]),
-    ];
-    if (interactiveInspector) {
+    const restoreBarEl = previewEditable
+      ? h('div', { className: 'canvas-sub-restore-bar', hidden: true })
+      : null;
+
+    const children = [panelHeaderEl];
+    if (interactiveInspector || hoverInteractive || preview) {
       children.push(ctxInspectorBar);
     }
     children.push(ctxSegmentBar.el, ctxLegendGrid);
+    if (restoreBarEl) {
+      children.push(restoreBarEl);
+    }
     if (hoverPopover) {
       children.push(hoverPopover.el);
     }
@@ -582,7 +654,7 @@ export const ContextWindowWidget = defineComponent({
       }
 
       let availRowWidth = CTX_DEFAULT_BAR_WIDTH_PX;
-      if (interactiveInspector) {
+      if (interactiveInspector || hoverInteractive) {
         const measuredWidth =
           ctxInspectorBar.clientWidth || (ctxPanel.clientWidth ? ctxPanel.clientWidth - 24 : 0);
         if (measuredWidth > 160) {
@@ -612,10 +684,28 @@ export const ContextWindowWidget = defineComponent({
       const active = scopedConv || data.activeConversation || {};
       const ctx = ctxAgent?.context || active.context || {};
 
-      patchAttr(ctxAgentBadge, 'hidden', !(hasSubagents && ctxAgent));
-      if (hasSubagents && ctxAgent) {
+      const cfg = resolveEffectiveModuleConfigs(widgetMode, data.settings).context;
+      const channelColors = data.settings?.contextChannelColors || {};
+      const showHeader = cfg.showHeader !== false;
+      const showTitle = showHeader && cfg.showTitle !== false;
+      const showAgentBadge = showHeader && cfg.showAgentBadge !== false && hasSubagents && Boolean(ctxAgent);
+      const showCapacity = cfg.showCapacity !== false;
+      const showPct = cfg.showPct !== false;
+      const showBar = cfg.showBar !== false;
+      const showAgentPills = (interactiveInspector || hoverInteractive || preview) && cfg.showAgentPills !== false;
+      const legendMode = cfg.legendMode || 'detailed';
+      const hiddenChannelSet = new Set(Array.isArray(cfg.hiddenChannels) ? cfg.hiddenChannels : []);
+
+      patchAttr(titleIconEl, 'hidden', !showTitle);
+      patchAttr(titleTextEl, 'hidden', !showTitle);
+      patchAttr(ctxAgentBadge, 'hidden', !showAgentBadge);
+      if (showAgentBadge) {
         const badgeCls = getAgentBadgeClass(ctxAgent.index || 0, Boolean(ctxAgent.isMain));
-        patchAttr(ctxAgentBadge, 'class', `agent-badge ${badgeCls}`);
+        patchAttr(
+          ctxAgentBadge,
+          'class',
+          previewEditable ? `agent-badge ${badgeCls} is-canvas-sub-editable` : `agent-badge ${badgeCls}`
+        );
         const badgeFullText = formatAgentLabel(ctxAgent);
         patchText(ctxAgentBadge, badgeFullText);
         if (interactiveInspector) {
@@ -623,12 +713,21 @@ export const ContextWindowWidget = defineComponent({
         }
       }
 
-      if (interactiveInspector) {
-        patchAttr(ctxInspectorBar, 'hidden', !hasSubagents);
-        if (!hasSubagents && isCollapsingCtxPills) {
+      const showInlineMeta = showHeader && (showCapacity || showPct);
+      patchAttr(panelMetaEl, 'hidden', !showInlineMeta);
+      patchAttr(panelTitleEl, 'hidden', !showTitle && !showAgentBadge);
+      patchAttr(panelHeaderEl, 'hidden', !showHeader || (!showTitle && !showAgentBadge && !showInlineMeta));
+      patchClasses(ctxPanel, {
+        'is-headerless': !showHeader,
+      });
+
+      if (interactiveInspector || hoverInteractive || preview) {
+        const shouldShowBarPills = showAgentPills && hasSubagents;
+        patchAttr(ctxInspectorBar, 'hidden', !shouldShowBarPills);
+        if (!shouldShowBarPills && isCollapsingCtxPills) {
           clearCtxExpandAnim();
         }
-        if (hasSubagents && ctxAgent && !isCollapsingCtxPills) {
+        if (shouldShowBarPills && ctxAgent && !isCollapsingCtxPills) {
           const activeBadgeText = formatAgentBadgeText({
             agentKind:
               aggregated?.activeAgentKind ||
@@ -760,6 +859,7 @@ export const ContextWindowWidget = defineComponent({
                   if (!modern || !(startH > 0)) {
                     ctxPillsExpanded = !ctxPillsExpanded;
                     if (latestData) update({ data: latestData });
+                    onLayoutChange?.();
                     return;
                   }
 
@@ -769,6 +869,7 @@ export const ContextWindowWidget = defineComponent({
                     );
                     ctxPillsExpanded = true;
                     if (latestData) update({ data: latestData });
+                    onLayoutChange?.();
                     const endH = Number(ctxPillGroup.offsetHeight || 0);
                     for (const child of ctxPillGroup.children) {
                       const k = child.getAttribute?.('data-pill-key') || '';
@@ -787,7 +888,10 @@ export const ContextWindowWidget = defineComponent({
                       ctxInspectorBar.style.transition =
                         'height 220ms cubic-bezier(0.16, 1, 0.3, 1)';
                       ctxInspectorBar.style.height = `${endH}px`;
-                      const finishExpand = () => clearCtxExpandAnim();
+                      const finishExpand = () => {
+                        clearCtxExpandAnim();
+                        onLayoutChange?.();
+                      };
                       ctxInspectorBar.ontransitionend = (ev) => {
                         if (
                           ev?.target === ctxInspectorBar &&
@@ -827,6 +931,7 @@ export const ContextWindowWidget = defineComponent({
                     const finishCollapse = () => {
                       clearCtxExpandAnim();
                       if (latestData) update({ data: latestData });
+                      onLayoutChange?.();
                     };
                     ctxInspectorBar.ontransitionend = (ev) => {
                       if (
@@ -853,39 +958,82 @@ export const ContextWindowWidget = defineComponent({
         limitTokens > 0 ? Math.min(100, +((totalTokens / limitTokens) * 100).toFixed(1)) : 0;
       latestCtxSnapshot = ctx;
       latestLimitTokens = limitTokens;
-      const ctxToneCls =
-        usedPct >= 88 ? 'tone-danger' : usedPct >= 70 ? 'tone-warn' : '';
-      patchAttr(ctxSummaryText, 'class', ctxToneCls ? `text-mono ${ctxToneCls}` : 'text-mono');
-      patchText(
-        ctxSummaryText,
-        `${formatTokens(totalTokens)} / ${formatTokens(limitTokens)} (${usedPct}%)`
-      );
-      ctxSegmentBar.setProps({ context: { ...ctx, limitTokens, usedPct } });
+      const ctxStage = resolveMetricStageStyle('context', usedPct, data.settings);
+      const ctxToneCls = ctxStage.toneClass || '';
 
-      if (interactiveInspector) {
+      patchAttr(ctxSummaryText, 'class', ctxToneCls ? `text-mono ${ctxToneCls}` : 'text-mono');
+      applyStageColorVars(ctxSummaryText, ctxStage.customHex);
+      patchAttr(ctxCapSpan, 'hidden', !showCapacity);
+      patchAttr(ctxSummarySep, 'hidden', !(showCapacity && showPct));
+      patchAttr(ctxPctSpan, 'hidden', !showPct);
+      patchText(ctxCapSpan, `${formatTokens(totalTokens)} / ${formatTokens(limitTokens)}`);
+      patchText(ctxPctSpan, showCapacity ? `(${usedPct}%)` : `${usedPct}%`);
+
+      patchAttr(ctxSegmentBar.el, 'hidden', !showBar);
+      ctxSegmentBar.setProps({
+        context: { ...ctx, limitTokens, usedPct },
+        channelColors,
+      });
+
+      const hideLegend = legendMode === 'hidden';
+      const isVerticalList = legendMode === 'detailed_list' || legendMode === 'grouped';
+      patchAttr(ctxLegendGrid, 'hidden', hideLegend);
+      patchClasses(ctxLegendGrid, {
+        'is-vertical-list': isVerticalList,
+      });
+
+      if (!hideLegend) {
         const localeChanged = curLocale !== lastLocale;
         lastLocale = curLocale;
         const scored = ctxChannels.map((entry) => {
           const val = entry.ch.getValue(ctx);
           const hasDetails =
+            enableRichHover &&
             val > 0 &&
             Array.isArray(ctx.channelDetails?.[entry.ch.key]) &&
             ctx.channelDetails[entry.ch.key].length > 0;
+          const isChHidden =
+            hiddenChannelSet.has(entry.ch.key) || (Boolean(cfg.hideZeroChannels) && val <= 0);
           if (localeChanged) {
             patchText(entry.labelEl, entry.ch.label);
           }
+          patchAttr(entry.itemEl, 'hidden', isChHidden);
           patchClasses(entry.labelEl, { 'has-detail': hasDetails });
           patchText(entry.valEl, formatTokens(val));
+          applyContextChannelColorVar(entry.swatchEl, channelColors[entry.ch.key] || '');
           return { entry, val };
         });
         scored.sort((a, b) => b.val - a.val || a.entry.defaultOrder - b.entry.defaultOrder);
         const nextLegendOrderSig = scored.map((x) => x.entry.ch.key).join(',');
+        const showFreeRow =
+          isVerticalList && Boolean(cfg.showFreeChannel) && !hiddenChannelSet.has('free');
         if (nextLegendOrderSig !== lastLegendOrderSig) {
           lastLegendOrderSig = nextLegendOrderSig;
           for (const { entry } of scored) {
             ctxLegendGrid.appendChild(entry.itemEl);
           }
         }
+        if (showFreeRow) {
+          patchAttr(freeItemEl, 'hidden', false);
+          if (freeItemEl.parentNode !== ctxLegendGrid) {
+            ctxLegendGrid.appendChild(freeItemEl);
+          } else if (ctxLegendGrid.lastChild !== freeItemEl) {
+            ctxLegendGrid.appendChild(freeItemEl);
+          }
+          patchText(freeLabelEl, freeDetailedCh.label);
+          patchText(freeValEl, formatTokens(freeDetailedCh.getValue(ctx, limitTokens)));
+          applyContextChannelColorVar(freeSwatchEl, channelColors.free || '');
+        } else {
+          patchAttr(freeItemEl, 'hidden', true);
+          if (freeItemEl.parentNode === ctxLegendGrid) {
+            ctxLegendGrid.removeChild(freeItemEl);
+          }
+        }
+      } else {
+        lastLocale = curLocale;
+      }
+
+      if (enableRichHover) {
         if (hoverPopover?.isOpen() && activePopoverKind === 'legend' && activeLegendEntry) {
           showLegendHover(activeLegendEntry);
         } else if (hoverPopover?.isOpen() && activePopoverKind === 'segment' && activePopoverKey) {
@@ -901,22 +1049,77 @@ export const ContextWindowWidget = defineComponent({
             }
           }
         }
-      } else {
-        lastLocale = curLocale;
-        const scoredChannels = CTX_CHANNEL_DEFS.map((ch, defaultOrder) => ({
-          ch,
-          defaultOrder,
-          val: ch.getValue(ctx),
-        }));
-        scoredChannels.sort((a, b) => b.val - a.val || a.defaultOrder - b.defaultOrder);
-        for (let i = 0; i < ctxChannels.length; i += 1) {
-          const slot = ctxChannels[i];
-          const item = scoredChannels[i];
-          if (!slot || !item) continue;
-          patchAttr(slot.swatchEl, 'class', `swatch ${item.ch.segClass}`);
-          patchText(slot.labelEl, item.ch.label);
-          patchText(slot.valEl, formatTokens(item.val));
+      }
+
+      if (restoreBarEl && onRestoreSubElement) {
+        const restoreItems = [];
+        if (cfg.showHeader === false) {
+          restoreItems.push({ key: 'showHeader', label: t('settings.str.subHeaderBar') });
+        } else {
+          if (cfg.showTitle === false) {
+            restoreItems.push({ key: 'showTitle', label: t('settings.str.subTitle') });
+          }
+          if (hasSubagents && cfg.showAgentBadge === false) {
+            restoreItems.push({ key: 'showAgentBadge', label: t('settings.str.ctxAgentBadge') });
+          }
         }
+        if (cfg.showCapacity === false) {
+          restoreItems.push({ key: 'showCapacity', label: t('settings.str.ctxCapacity') });
+        }
+        if (cfg.showPct === false) {
+          restoreItems.push({ key: 'showPct', label: t('settings.str.ctxPct') });
+        }
+        if (cfg.showBar === false) {
+          restoreItems.push({ key: 'showBar', label: t('settings.str.ctxBar') });
+        }
+        if (hasSubagents && cfg.showAgentPills === false) {
+          restoreItems.push({ key: 'showAgentPills', label: t('settings.str.ctxAgentPills') });
+        }
+        if (legendMode === 'hidden') {
+          restoreItems.push({ key: 'legendMode', label: t('settings.str.ctxLegendMode') });
+        }
+        for (const chKey of hiddenChannelSet) {
+          if (chKey === 'free' && !isVerticalList) continue;
+          const def = channelDefByKey.get(chKey);
+          restoreItems.push({
+            key: `ch:${chKey}`,
+            restoreKey: 'channel',
+            extra: { channelKey: chKey },
+            label: def ? def.label : t('ctx.ch.free'),
+          });
+        }
+        patchAttr(restoreBarEl, 'hidden', restoreItems.length === 0);
+        patchKeyedList(restoreBarEl, restoreItems, {
+          keyFn: (it) => it.key,
+          sigFn: (it) => `${it.key}:${it.label}`,
+          createRow: () => {
+            const txt = h('span');
+            const rowRefs = { btn: null, txt, item: null };
+            const btn = h(
+              'button',
+              {
+                type: 'button',
+                className: 'canvas-sub-restore-chip',
+                onClick: (e) => {
+                  e?.stopPropagation?.();
+                  if (rowRefs.item) {
+                    onRestoreSubElement(
+                      rowRefs.item.restoreKey || rowRefs.item.key,
+                      rowRefs.item.extra || {}
+                    );
+                  }
+                },
+              },
+              [createSvgIcon('plus', { size: 10 }), txt]
+            );
+            rowRefs.btn = btn;
+            return { el: btn, refs: rowRefs };
+          },
+          updateRow: (refs, it) => {
+            refs.item = it;
+            patchText(refs.txt, it.label);
+          },
+        });
       }
     }
 

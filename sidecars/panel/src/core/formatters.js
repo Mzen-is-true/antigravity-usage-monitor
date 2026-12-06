@@ -19,6 +19,7 @@ import {
   classifySpeedTier,
   classifyStepCostTier,
   classifyTtftTier,
+  evaluateMetricStage,
   formatCompactTokens,
 } from '../../shared/telemetry-display-rules.mjs';
 
@@ -135,22 +136,29 @@ export function formatPctNumber(value, { withSymbol = false } = {}) {
   return withSymbol ? `${str}%` : str;
 }
 
-export function getSpeedToneClass(tokPerSec) {
-  return `tone-${classifySpeedTier(tokPerSec)}`;
+export function resolveMetricStageStyle(family, rawValue, settings = null, options = {}) {
+  return evaluateMetricStage(family, rawValue, settings, options);
 }
 
-export function getCacheToneClass(cacheHitPct, promptTokens = null) {
-  return `tone-${classifyCacheTier(cacheHitPct, promptTokens)}`;
+export function getSpeedToneClass(tokPerSec, settings = null) {
+  const stage = evaluateMetricStage('speed', tokPerSec, settings);
+  return stage.toneClass || (stage.stageIndex < 0 ? 'tone-muted' : '');
 }
 
-export function getStepCostToneClass(costUsd) {
-  const tier = classifyStepCostTier(costUsd);
-  return tier ? `tone-${tier}` : '';
+export function getCacheToneClass(cacheHitPct, promptTokens = null, settings = null) {
+  const stage = evaluateMetricStage('cache', cacheHitPct, settings, { promptTokens });
+  return stage.toneClass || (stage.stageIndex < 0 ? 'tone-muted' : '');
 }
 
-export function getTtftToneClass(ttftSec) {
-  const tier = classifyTtftTier(ttftSec);
-  return tier === 'warn' || tier === 'danger' ? `tone-${tier}` : '';
+export function getStepCostToneClass(costUsd, settings = null) {
+  const stage = evaluateMetricStage('cost', costUsd, settings);
+  return stage.stageIndex < 0 ? '' : stage.toneClass;
+}
+
+export function getTtftToneClass(ttftSec, settings = null) {
+  const stage = evaluateMetricStage('ttft', ttftSec, settings);
+  if (stage.stageIndex < 0 || stage.tier === 'muted') return '';
+  return stage.toneClass;
 }
 
 export const formatTokens = formatCompactTokens;

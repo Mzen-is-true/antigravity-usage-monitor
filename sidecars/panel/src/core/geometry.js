@@ -400,11 +400,13 @@ export function positionFloatingPopup(
     targetLeft = clampedX - popupW / 2;
   } else {
     targetLeft =
-      align === 'right'
-        ? anchorRect.right - popupW
-        : align === 'center'
-          ? anchorRect.left + (anchorRect.width - popupW) / 2
-          : anchorRect.left;
+      align === 'host-left'
+        ? safeLeft
+        : align === 'right'
+          ? anchorRect.right - popupW
+          : align === 'center'
+            ? anchorRect.left + (anchorRect.width - popupW) / 2
+            : anchorRect.left;
   }
 
   if (targetLeft + popupW > safeRight) {

@@ -341,18 +341,18 @@ html[data-standalone="true"][data-modern-ui="true"] .app-shell {
   padding: 8px 10px;
 }
 
-[data-modern-ui="true"] .telemetry-matrix[data-metric-text="title"] > .matrix-cell:not(.is-trend-card),
-[data-modern-ui="true"] .telemetry-matrix[data-metric-text="sub"] > .matrix-cell:not(.is-trend-card) {
+[data-modern-ui="true"] .telemetry-matrix > .matrix-cell[data-metric-text="title"]:not(.is-trend-card),
+[data-modern-ui="true"] .telemetry-matrix > .matrix-cell[data-metric-text="sub"]:not(.is-trend-card) {
   padding-top: 8px;
   padding-bottom: 8px;
 }
 
-[data-modern-ui="true"] .telemetry-matrix[data-metric-text="both"] > .matrix-cell.is-wide-card,
-[data-modern-ui="true"] .telemetry-matrix.is-large-trend[data-metric-text="both"] > .matrix-cell.is-trend-card {
+[data-modern-ui="true"] .telemetry-matrix > .matrix-cell[data-metric-text="both"].is-wide-card,
+[data-modern-ui="true"] .telemetry-matrix.is-large-trend > .matrix-cell[data-metric-text="both"].is-trend-card {
   padding: 8px 11px;
 }
 
-[data-modern-ui="true"] .telemetry-matrix[data-metric-text="both"] > .matrix-cell.is-third-card {
+[data-modern-ui="true"] .telemetry-matrix > .matrix-cell[data-metric-text="both"].is-third-card {
   padding: 8px 10px;
 }
 
@@ -1284,4 +1284,33 @@ html[data-standalone="true"][data-modern-ui="true"] .app-shell {
   [data-modern-ui="true"] .wm-multi-dot {
     transition: none !important;
   }
+}
+
+[data-modern-ui="true"] .structure-preset-bar {
+  border: none;
+  border-radius: var(--radius-sm);
+  background: var(--modern-surface-card);
+}
+
+[data-modern-ui="true"] .structure-preset-chip {
+  border: none;
+  background: var(--modern-surface-subtle);
+}
+
+[data-modern-ui="true"] .structure-preset-chip.is-active {
+  background: var(--accent-primary-soft);
+  color: var(--modern-active-accent);
+}
+
+[data-modern-ui="true"] .canvas-sub-restore-chip,
+[data-modern-ui="true"] .preview-multi-restore-chip {
+  border-color: color-mix(in srgb, var(--border-strong) 55%, transparent);
+  background: color-mix(in srgb, var(--modern-surface-subtle) 55%, transparent);
+}
+
+[data-modern-ui="true"] .mount-live-hover-card {
+  border: none;
+  border-radius: 10px;
+  background: var(--modern-surface-card);
+  box-shadow: var(--shadow-overlay);
 }

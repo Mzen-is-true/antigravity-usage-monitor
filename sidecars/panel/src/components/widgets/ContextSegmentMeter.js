@@ -5,7 +5,13 @@
  */
 
 import { defineComponent } from '../../core/component.js';
-import { h, patchAttr, patchClasses, patchStyleVar } from '../../core/domPatch.js';
+import {
+  applyContextChannelColorVar,
+  h,
+  patchAttr,
+  patchClasses,
+  patchStyleVar,
+} from '../../core/domPatch.js';
 
 const SEGMENT_DEFS = [
   { key: 'assistant', labelKey: 'ctx.ch.assistant', cls: 'seg-assistant', getVal: (c) => Number(c.assistantTokens || 0) },
@@ -70,8 +76,11 @@ export const ContextSegmentMeter = defineComponent({
     let lastOrderSig = '';
 
     function syncMeter() {
-      const ctx = getProps().context || {};
+      const props = getProps();
+      const ctx = props.context || {};
+      const channelColors = props.channelColors || {};
       const limit = Math.max(1, Number(ctx.compactionLimitTokens || ctx.limitTokens || 256000));
+
       const scored = SEGMENT_DEFS.map((def, defaultOrder) => {
         const val = def.getVal(ctx);
         const pct = Math.min(100, (val / limit) * 100);
@@ -103,6 +112,7 @@ export const ContextSegmentMeter = defineComponent({
         patchAttr(slotEl, 'data-seg-key', item.def.key);
         patchAttr(slotEl, 'title', null);
         patchStyleVar(slotEl, '--seg-w', isActive ? `${item.pct.toFixed(2)}%` : '0%');
+        applyContextChannelColorVar(slotEl, channelColors[item.def.key] || '');
         slotMeta[i] = {
           key: item.def.key,
           labelKey: item.def.labelKey,

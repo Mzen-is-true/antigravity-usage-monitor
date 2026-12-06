@@ -146,7 +146,7 @@ export const METRIC_CARD_STYLES = Object.freeze(['medium', 'hybrid', 'large']);
 export const HOVER_METRIC_STYLES = METRIC_CARD_STYLES;
 export const DEFAULT_OVERVIEW_METRIC_STYLE = 'medium';
 export const DEFAULT_HOVER_METRIC_STYLE = 'medium';
-export const DEFAULT_HOVER_SYNC_OVERVIEW_METRICS = true;
+export const DEFAULT_HOVER_SYNC_OVERVIEW_METRICS = false;
 export const MAX_LARGE_METRIC_SLOTS = 3;
 export const METRIC_GRID_COLS = 12;
 export const METRIC_GRID_ROWS = Object.freeze([1, 2]);
@@ -209,6 +209,7 @@ export const DEFAULT_STEP_TABLE_COLUMNS = Object.freeze([
   'tokens_combo',
   'cache',
   'cost',
+  'time',
 ]);
 
 export const DEFAULT_STEP_TOKEN_COMBO_FORMAT = 'context:in:cache';
@@ -1077,7 +1078,7 @@ export function packMetricBentoLayout({
  * @returns {boolean}
  */
 export function normalizeHoverSyncOverviewMetrics(raw) {
-  return raw !== false;
+  return raw === true;
 }
 
 /**
@@ -1465,3 +1466,802 @@ export function isAccountSwitchFeatureActive(settings) {
     isRiskyFeaturesGateOpen(settings) && settings.accountSwitchRiskAccepted === true
   );
 }
+
+// ---------------------------------------------------------------------------
+// 全结构自定义、胶囊简/繁、全局阶段色阶与布局预设归一化规则
+// ---------------------------------------------------------------------------
+
+export const STAGE_COLOR_TOKENS = Object.freeze([
+  'none',
+  'accent',
+  'ok',
+  'info',
+  'warn',
+  'danger',
+  'violet',
+  'rose',
+]);
+
+export const METRIC_STAGE_FAMILY_KEYS = Object.freeze([
+  'speed',
+  'ttft',
+  'cost',
+  'cache',
+  'context',
+  'quota',
+]);
+
+export const METRIC_STAGE_FAMILY_DEFS = Object.freeze({
+  speed: Object.freeze({
+    key: 'speed',
+    direction: 'asc',
+    unit: 'tok/s',
+    min: 0,
+    max: 500,
+    step: 5,
+    precision: 0,
+    defaultStages: 4,
+    defaultThresholds4: Object.freeze([60, 35, 20]),
+    defaultColors4: Object.freeze(['ok', 'info', 'warn', 'danger']),
+    defaultThresholds3: Object.freeze([50, 20]),
+    defaultColors3: Object.freeze(['ok', 'warn', 'danger']),
+  }),
+  ttft: Object.freeze({
+    key: 'ttft',
+    direction: 'desc',
+    unit: 's',
+    min: 0,
+    max: 120,
+    step: 0.5,
+    precision: 1,
+    defaultStages: 3,
+    defaultThresholds3: Object.freeze([18, 30]),
+    defaultColors3: Object.freeze(['none', 'warn', 'danger']),
+    defaultThresholds4: Object.freeze([1.5, 5, 18]),
+    defaultColors4: Object.freeze(['ok', 'info', 'warn', 'danger']),
+  }),
+  cost: Object.freeze({
+    key: 'cost',
+    direction: 'desc',
+    unit: '$',
+    min: 0,
+    max: 50,
+    step: 0.05,
+    precision: 2,
+    defaultStages: 3,
+    defaultThresholds3: Object.freeze([0.15, 0.3]),
+    defaultColors3: Object.freeze(['none', 'warn', 'danger']),
+    defaultThresholds4: Object.freeze([0.05, 0.15, 0.3]),
+    defaultColors4: Object.freeze(['ok', 'info', 'warn', 'danger']),
+  }),
+  cache: Object.freeze({
+    key: 'cache',
+    direction: 'asc',
+    unit: '%',
+    min: 0,
+    max: 100,
+    step: 5,
+    precision: 0,
+    defaultStages: 4,
+    defaultThresholds4: Object.freeze([85, 65, 30]),
+    defaultColors4: Object.freeze(['ok', 'info', 'warn', 'danger']),
+    defaultThresholds3: Object.freeze([75, 35]),
+    defaultColors3: Object.freeze(['ok', 'warn', 'danger']),
+  }),
+  context: Object.freeze({
+    key: 'context',
+    direction: 'desc',
+    unit: '%',
+    min: 0,
+    max: 100,
+    step: 5,
+    precision: 0,
+    defaultStages: 3,
+    defaultThresholds3: Object.freeze([70, 88]),
+    defaultColors3: Object.freeze(['none', 'warn', 'danger']),
+    defaultThresholds4: Object.freeze([50, 70, 88]),
+    defaultColors4: Object.freeze(['ok', 'info', 'warn', 'danger']),
+  }),
+  quota: Object.freeze({
+    key: 'quota',
+    direction: 'desc',
+    unit: '%',
+    min: 0,
+    max: 100,
+    step: 5,
+    precision: 0,
+    defaultStages: 3,
+    defaultThresholds3: Object.freeze([70, 85]),
+    defaultColors3: Object.freeze(['none', 'warn', 'danger']),
+    defaultThresholds4: Object.freeze([40, 70, 85]),
+    defaultColors4: Object.freeze(['ok', 'info', 'warn', 'danger']),
+  }),
+});
+
+export const CONTEXT_UI_CHANNEL_KEYS = Object.freeze([
+  'assistant',
+  'toolResults',
+  'userInput',
+  'subagent',
+  'checkpoint',
+  'systemPrompt',
+  'systemTools',
+  'mcpTools',
+  'skills',
+  'userRules',
+  'free',
+]);
+
+export const QUOTA_LEGEND_ITEM_KEYS = Object.freeze([
+  'actual',
+  'safety',
+  'external',
+  'reserved',
+]);
+
+export const CAPSULE_HOVER_MODES = Object.freeze(['overview', 'slot', 'off']);
+export const DEFAULT_CAPSULE_HOVER_MODE = 'slot';
+export const DEFAULT_HOVER_INTERACTIVE = true;
+export const CAPSULE_CLICK_ACTIONS = Object.freeze(['toggle_panel', 'slot_target', 'none']);
+export const DEFAULT_CAPSULE_CLICK_ACTION = 'toggle_panel';
+export const MULTI_SESSION_CAPSULE_STYLES = Object.freeze(['full', 'compact_count', 'dot_only']);
+export const DEFAULT_MULTI_SESSION_CAPSULE_STYLE = 'full';
+export const CAPSULE_PCT_SLOT_KEYS = Object.freeze([
+  'context',
+  'cache_hit',
+  'quota_auto',
+  'gemini_5h',
+  'gemini_weekly',
+  'argon_weekly',
+  'claude_5h',
+  'claude_weekly',
+]);
+export const CAPSULE_GRAPHIC_MODES = Object.freeze(['ring', 'bar', 'text']);
+export const CLI_GRAPHIC_MODES = Object.freeze(['pill', 'bar', 'text']);
+export const SLOT_DENSITY_MODES = Object.freeze(['full', 'compact']);
+
+export const STEP_COLORABLE_COLUMN_KEYS = Object.freeze([
+  'tps',
+  'stream_tps',
+  'ttft',
+  'cache',
+  'cost',
+]);
+
+export const STEP_UNIT_COLUMN_KEYS = Object.freeze([
+  'tps',
+  'stream_tps',
+  'ttft',
+  'duration',
+  'cache',
+  'cost',
+]);
+
+export const MAX_CUSTOM_STRUCTURE_PRESETS = 8;
+
+export const DEFAULT_MODULE_CONFIGS = Object.freeze({
+  metrics: Object.freeze({
+    cardOverrides: Object.freeze({}),
+  }),
+  context: Object.freeze({
+    showHeader: true,
+    showTitle: true,
+    showAgentBadge: true,
+    showCapacity: true,
+    showPct: true,
+    showBar: true,
+    showAgentPills: true,
+    legendMode: 'detailed',
+    hideZeroChannels: false,
+    showFreeChannel: false,
+    hiddenChannels: Object.freeze([]),
+  }),
+  quotas: Object.freeze({
+    showHeader: true,
+    showTitle: true,
+    showRateHelp: true,
+    showTierBadge: true,
+    rowStyle: 'bar',
+    showUsage: true,
+    showResetTime: true,
+    showPct: true,
+    showLegend: true,
+    showReservedBar: true,
+    hiddenLegendItems: Object.freeze([]),
+    hiddenWindows: Object.freeze([]),
+  }),
+  live_tasks: Object.freeze({
+    showTitle: true,
+    showTimer: true,
+    showMainAction: true,
+    showTaskSteps: true,
+    showSubagents: true,
+  }),
+});
+
+export const DEFAULT_HOVER_MODULE_CONFIGS = Object.freeze({
+  context: Object.freeze({
+    legendMode: 'detailed_list',
+    showFreeChannel: true,
+  }),
+});
+
+export function cloneDefaultHoverModuleConfigs() {
+  return {
+    context: {
+      legendMode: 'detailed_list',
+      showFreeChannel: true,
+    },
+  };
+}
+
+export function normalizeStageColorValue(raw, fallback = 'none') {
+  const val = String(raw ?? '').trim().toLowerCase();
+  if (val === 'good') return 'ok';
+  if (STAGE_COLOR_TOKENS.includes(val)) return val;
+  if (/^#[0-9a-f]{6}$/.test(val)) return val;
+  if (/^#[0-9a-f]{3}$/.test(val)) {
+    return `#${val[1]}${val[1]}${val[2]}${val[2]}${val[3]}${val[3]}`;
+  }
+  return fallback;
+}
+
+export function getDefaultMetricStageRule(family, stagesOverride = null) {
+  const def = METRIC_STAGE_FAMILY_DEFS[family];
+  if (!def) return null;
+  const stagesCount =
+    stagesOverride === 3 || stagesOverride === 4 ? stagesOverride : def.defaultStages;
+  const thresholds =
+    stagesCount === 4 ? [...def.defaultThresholds4] : [...def.defaultThresholds3];
+  const colors = stagesCount === 4 ? [...def.defaultColors4] : [...def.defaultColors3];
+  return { stagesCount, thresholds, colors };
+}
+
+export function normalizeSingleMetricStageRule(family, rawRule) {
+  const def = METRIC_STAGE_FAMILY_DEFS[family];
+  if (!def) return null;
+  const baseDefault = getDefaultMetricStageRule(family);
+  if (!rawRule || typeof rawRule !== 'object' || Array.isArray(rawRule)) {
+    return baseDefault;
+  }
+  const rawCount = Number(rawRule.stagesCount);
+  const inferredCount =
+    rawCount === 3 || rawCount === 4
+      ? rawCount
+      : Array.isArray(rawRule.colors) && rawRule.colors.length === 4
+        ? 4
+        : Array.isArray(rawRule.colors) && rawRule.colors.length === 3
+          ? 3
+          : def.defaultStages;
+  const template = getDefaultMetricStageRule(family, inferredCount);
+  const rawThresholds = Array.isArray(rawRule.thresholds) ? rawRule.thresholds : [];
+  const thrCount = inferredCount - 1;
+  const thresholds = [];
+  const scale = Math.pow(10, def.precision);
+  for (let i = 0; i < thrCount; i += 1) {
+    const num = Number(rawThresholds[i]);
+    const clamped = Number.isFinite(num)
+      ? Math.max(def.min, Math.min(def.max, Math.round(num * scale) / scale))
+      : template.thresholds[i];
+    thresholds.push(clamped);
+  }
+  if (def.direction === 'asc') {
+    thresholds.sort((a, b) => b - a);
+  } else {
+    thresholds.sort((a, b) => a - b);
+  }
+
+  const rawColors = Array.isArray(rawRule.colors) ? rawRule.colors : [];
+  const colors = [];
+  for (let i = 0; i < inferredCount; i += 1) {
+    colors.push(normalizeStageColorValue(rawColors[i], template.colors[i]));
+  }
+  return { stagesCount: inferredCount, thresholds, colors };
+}
+
+export function isDefaultMetricStageRule(family, rule) {
+  const def = getDefaultMetricStageRule(family);
+  if (!def || !rule) return true;
+  if (rule.stagesCount !== def.stagesCount) return false;
+  if (rule.thresholds.length !== def.thresholds.length) return false;
+  if (rule.colors.length !== def.colors.length) return false;
+  for (let i = 0; i < def.thresholds.length; i += 1) {
+    if (Math.abs(Number(rule.thresholds[i]) - Number(def.thresholds[i])) > 1e-6) return false;
+  }
+  for (let i = 0; i < def.colors.length; i += 1) {
+    if (rule.colors[i] !== def.colors[i]) return false;
+  }
+  return true;
+}
+
+export function normalizeMetricStageRules(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const out = {};
+  for (const family of METRIC_STAGE_FAMILY_KEYS) {
+    if (!Object.prototype.hasOwnProperty.call(raw, family)) continue;
+    const norm = normalizeSingleMetricStageRule(family, raw[family]);
+    if (norm && !isDefaultMetricStageRule(family, norm)) {
+      out[family] = norm;
+    }
+  }
+  return out;
+}
+
+export function resolveMetricStageRule(family, settings = null) {
+  const rules = settings?.metricStageRules;
+  if (rules && typeof rules === 'object' && rules[family]) {
+    return normalizeSingleMetricStageRule(family, rules[family]);
+  }
+  return getDefaultMetricStageRule(family);
+}
+
+export function resolveMetricStageFamilyForKey(key) {
+  const k = String(key || '').trim();
+  if (k === 'tps' || k === 'stream_tps' || k === 'avg_tps') return 'speed';
+  if (k === 'ttft') return 'ttft';
+  if (k === 'cost' || k === 'step_cost' || k === 'session_cost') return 'cost';
+  if (k === 'cache_hit' || k === 'cache') return 'cache';
+  if (k === 'context' || k === 'context_usage') return 'context';
+  if (
+    k === 'quota_auto' ||
+    k === 'quota_tightest' ||
+    k === 'gemini_5h' ||
+    k === 'gemini_weekly' ||
+    k === 'argon_weekly' ||
+    k === 'claude_5h' ||
+    k === 'claude_weekly' ||
+    k === 'quotas'
+  ) {
+    return 'quota';
+  }
+  return '';
+}
+
+export function normalizeContextChannelColors(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const out = {};
+  for (const chKey of CONTEXT_UI_CHANNEL_KEYS) {
+    if (!Object.prototype.hasOwnProperty.call(raw, chKey)) continue;
+    const norm = normalizeStageColorValue(raw[chKey], '');
+    if (norm && norm !== 'none') {
+      out[chKey] = norm;
+    }
+  }
+  return out;
+}
+
+export function normalizeCapsuleHoverMode(raw) {
+  const val = String(raw ?? '').trim().toLowerCase();
+  if (val === 'overview' || val === 'full' || val === 'all') return 'overview';
+  if (val === 'slot' || val === 'single' || val === 'item') return 'slot';
+  if (val === 'off' || val === 'none' || val === 'disabled') return 'off';
+  return DEFAULT_CAPSULE_HOVER_MODE;
+}
+
+export function normalizeHoverInteractive(raw) {
+  if (raw === undefined || raw === null || raw === '') return DEFAULT_HOVER_INTERACTIVE;
+  if (typeof raw === 'string') {
+    const lower = raw.trim().toLowerCase();
+    if (lower === 'false' || lower === '0' || lower === 'off') return false;
+    return true;
+  }
+  return Boolean(raw);
+}
+
+export function normalizeCapsuleClickAction(raw) {
+  const val = String(raw ?? '').trim().toLowerCase();
+  if (val === 'slot_target' || val === 'target' || val === 'smart') return 'slot_target';
+  if (val === 'none' || val === 'off' || val === 'disabled') return 'none';
+  return DEFAULT_CAPSULE_CLICK_ACTION;
+}
+
+export function normalizeMultiSessionCapsuleStyle(raw) {
+  const val = String(raw ?? '').trim().toLowerCase();
+  if (val === 'dot_only' || val === 'dot') return 'dot_only';
+  if (val === 'compact_count' || val === 'compact' || val === 'count') return 'compact_count';
+  return DEFAULT_MULTI_SESSION_CAPSULE_STYLE;
+}
+
+export function getDefaultCapsuleSlotConfig(slotKey) {
+  const hasRingDefault =
+    slotKey === 'context' ||
+    slotKey === 'quota_auto' ||
+    slotKey === 'gemini_5h' ||
+    slotKey === 'gemini_weekly' ||
+    slotKey === 'argon_weekly' ||
+    slotKey === 'claude_5h' ||
+    slotKey === 'claude_weekly';
+  return {
+    density: 'full',
+    graphic: hasRingDefault ? 'ring' : 'text',
+  };
+}
+
+export function resolveCapsuleSlotConfig(slotKey, settings = null) {
+  const def = getDefaultCapsuleSlotConfig(slotKey);
+  const raw = settings?.capsuleSlotConfigs?.[slotKey];
+  if (!raw || typeof raw !== 'object') return def;
+  const density = raw.density === 'compact' ? 'compact' : 'full';
+  const canGraphic = CAPSULE_PCT_SLOT_KEYS.includes(slotKey);
+  const graphic =
+    canGraphic && CAPSULE_GRAPHIC_MODES.includes(raw.graphic) ? raw.graphic : def.graphic;
+  return { density, graphic };
+}
+
+export function normalizeCapsuleSlotConfigs(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const out = {};
+  for (const [key, val] of Object.entries(raw)) {
+    if (!TOPBAR_SLOT_KEYS.includes(key) || !val || typeof val !== 'object' || Array.isArray(val)) {
+      continue;
+    }
+    const def = getDefaultCapsuleSlotConfig(key);
+    const density = val.density === 'compact' ? 'compact' : 'full';
+    const canGraphic = CAPSULE_PCT_SLOT_KEYS.includes(key);
+    const graphic =
+      canGraphic && CAPSULE_GRAPHIC_MODES.includes(val.graphic) ? val.graphic : def.graphic;
+    if (density !== def.density || graphic !== def.graphic) {
+      out[key] = { density, graphic };
+    }
+  }
+  return out;
+}
+
+export function getDefaultCliSlotConfig(slotKey) {
+  const hasGaugeDefault =
+    slotKey === 'context' ||
+    slotKey === 'quota_auto' ||
+    slotKey === 'gemini_5h' ||
+    slotKey === 'gemini_weekly' ||
+    slotKey === 'argon_weekly' ||
+    slotKey === 'claude_5h' ||
+    slotKey === 'claude_weekly';
+  return {
+    density: 'full',
+    graphic: hasGaugeDefault ? 'pill' : 'text',
+  };
+}
+
+export function resolveCliSlotConfig(slotKey, settings = null) {
+  const def = getDefaultCliSlotConfig(slotKey);
+  const raw = settings?.cliSlotConfigs?.[slotKey];
+  if (!raw || typeof raw !== 'object') return def;
+  const density = raw.density === 'compact' ? 'compact' : 'full';
+  const canGraphic = CAPSULE_PCT_SLOT_KEYS.includes(slotKey);
+  const graphic =
+    canGraphic && CLI_GRAPHIC_MODES.includes(raw.graphic) ? raw.graphic : def.graphic;
+  return { density, graphic };
+}
+
+export function normalizeCliSlotConfigs(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const out = {};
+  for (const [key, val] of Object.entries(raw)) {
+    if (!TOPBAR_SLOT_KEYS.includes(key) || !val || typeof val !== 'object' || Array.isArray(val)) {
+      continue;
+    }
+    const def = getDefaultCliSlotConfig(key);
+    const density = val.density === 'compact' ? 'compact' : 'full';
+    const canGraphic = CAPSULE_PCT_SLOT_KEYS.includes(key);
+    const graphic =
+      canGraphic && CLI_GRAPHIC_MODES.includes(val.graphic) ? val.graphic : def.graphic;
+    if (density !== def.density || graphic !== def.graphic) {
+      out[key] = { density, graphic };
+    }
+  }
+  return out;
+}
+
+function normalizeStringListSubset(raw, allowedSet = null, maxLen = 24) {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set();
+  const out = [];
+  for (const item of raw) {
+    const val = String(item ?? '').trim();
+    if (!val || seen.has(val)) continue;
+    if (allowedSet && !allowedSet.has(val)) continue;
+    seen.add(val);
+    out.push(val);
+    if (out.length >= maxLen) break;
+  }
+  return out;
+}
+
+const ALL_CTX_HIDEABLE_SET = new Set(CONTEXT_UI_CHANNEL_KEYS);
+const QUOTA_LEGEND_SET = new Set(QUOTA_LEGEND_ITEM_KEYS);
+
+export function normalizeModuleConfigs(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const out = {};
+
+  if (raw.metrics && typeof raw.metrics === 'object' && !Array.isArray(raw.metrics)) {
+    const rawOverrides = raw.metrics.cardOverrides;
+    if (rawOverrides && typeof rawOverrides === 'object' && !Array.isArray(rawOverrides)) {
+      const cardOverrides = {};
+      for (const [mKey, cfg] of Object.entries(rawOverrides)) {
+        const mapped = mKey === 'cost' ? 'step_cost' : mKey;
+        if (!OVERVIEW_METRIC_KEYS.includes(mapped) || !cfg || typeof cfg !== 'object') continue;
+        const entry = {};
+        if (cfg.textMode !== undefined && cfg.textMode !== 'default' && cfg.textMode !== '') {
+          entry.textMode = normalizeMetricTextMode(cfg.textMode);
+        }
+        if (cfg.unitMode === 'compact') {
+          entry.unitMode = 'compact';
+        }
+        if (Object.keys(entry).length > 0) {
+          cardOverrides[mapped] = entry;
+        }
+      }
+      if (Object.keys(cardOverrides).length > 0) {
+        out.metrics = { cardOverrides };
+      }
+    }
+  }
+
+  if (raw.context && typeof raw.context === 'object' && !Array.isArray(raw.context)) {
+    const src = raw.context;
+    const def = DEFAULT_MODULE_CONFIGS.context;
+    const ctx = {};
+    const resolvedCap =
+      typeof src.showCapacity === 'boolean'
+        ? src.showCapacity
+        : typeof src.showUsageTokens === 'boolean'
+          ? src.showUsageTokens
+          : undefined;
+    const resolvedPct =
+      typeof src.showPct === 'boolean'
+        ? src.showPct
+        : typeof src.showUsagePct === 'boolean'
+          ? src.showUsagePct
+          : undefined;
+    if (resolvedCap !== undefined && resolvedCap !== def.showCapacity) {
+      ctx.showCapacity = resolvedCap;
+    }
+    if (resolvedPct !== undefined && resolvedPct !== def.showPct) {
+      ctx.showPct = resolvedPct;
+    }
+    for (const boolKey of [
+      'showHeader',
+      'showTitle',
+      'showAgentBadge',
+      'showBar',
+      'showAgentPills',
+      'hideZeroChannels',
+      'showFreeChannel',
+    ]) {
+      if (typeof src[boolKey] === 'boolean' && src[boolKey] !== def[boolKey]) {
+        ctx[boolKey] = src[boolKey];
+      }
+    }
+    if (src.legendMode === 'detailed_list' || src.legendMode === 'grouped') {
+      ctx.legendMode = 'detailed_list';
+    } else if (src.legendMode === 'hidden') {
+      ctx.legendMode = 'hidden';
+    }
+    const hiddenChannels = normalizeStringListSubset(src.hiddenChannels, ALL_CTX_HIDEABLE_SET, 16);
+    if (hiddenChannels.length > 0) ctx.hiddenChannels = hiddenChannels;
+    if (Object.keys(ctx).length > 0) out.context = ctx;
+  }
+
+  if (raw.quotas && typeof raw.quotas === 'object' && !Array.isArray(raw.quotas)) {
+    const src = raw.quotas;
+    const def = DEFAULT_MODULE_CONFIGS.quotas;
+    const q = {};
+    const resolvedUsage =
+      typeof src.showUsage === 'boolean'
+        ? src.showUsage
+        : typeof src.showCycleUsage === 'boolean'
+          ? src.showCycleUsage
+          : undefined;
+    const resolvedPct =
+      typeof src.showPct === 'boolean'
+        ? src.showPct
+        : typeof src.showPctText === 'boolean'
+          ? src.showPctText
+          : undefined;
+    if (resolvedUsage !== undefined && resolvedUsage !== def.showUsage) {
+      q.showUsage = resolvedUsage;
+    }
+    if (resolvedPct !== undefined && resolvedPct !== def.showPct) {
+      q.showPct = resolvedPct;
+    }
+    for (const boolKey of [
+      'showHeader',
+      'showTitle',
+      'showRateHelp',
+      'showTierBadge',
+      'showResetTime',
+      'showLegend',
+      'showReservedBar',
+    ]) {
+      if (typeof src[boolKey] === 'boolean' && src[boolKey] !== def[boolKey]) {
+        q[boolKey] = src[boolKey];
+      }
+    }
+    if (src.rowStyle === 'ring') q.rowStyle = 'ring';
+    const hiddenLegendItems = normalizeStringListSubset(src.hiddenLegendItems, QUOTA_LEGEND_SET, 4);
+    if (hiddenLegendItems.length > 0) q.hiddenLegendItems = hiddenLegendItems;
+    const hiddenWindows = normalizeStringListSubset(src.hiddenWindows, null, 24);
+    if (hiddenWindows.length > 0) q.hiddenWindows = hiddenWindows;
+    if (Object.keys(q).length > 0) out.quotas = q;
+  }
+
+  if (raw.live_tasks && typeof raw.live_tasks === 'object' && !Array.isArray(raw.live_tasks)) {
+    const src = raw.live_tasks;
+    const def = DEFAULT_MODULE_CONFIGS.live_tasks;
+    const lt = {};
+    for (const boolKey of [
+      'showTitle',
+      'showTimer',
+      'showMainAction',
+      'showTaskSteps',
+      'showSubagents',
+    ]) {
+      if (typeof src[boolKey] === 'boolean' && src[boolKey] !== def[boolKey]) {
+        lt[boolKey] = src[boolKey];
+      }
+    }
+    if (Object.keys(lt).length > 0) out.live_tasks = lt;
+  }
+
+  return out;
+}
+
+export function normalizeHoverModuleConfigs(raw) {
+  if (raw === undefined || raw === null) {
+    return cloneDefaultHoverModuleConfigs();
+  }
+  return normalizeModuleConfigs(raw);
+}
+
+export function resolveEffectiveModuleConfigs(mode = 'overview', settings = {}) {
+  const s = settings && typeof settings === 'object' ? settings : {};
+  const isHover = mode === 'hover';
+  const syncOverview = !isHover || normalizeHoverSyncOverviewMetrics(s.hoverSyncOverviewMetrics);
+  const rawSparse = syncOverview
+    ? normalizeModuleConfigs(s.overviewModuleConfigs)
+    : normalizeHoverModuleConfigs(s.hoverModuleConfigs);
+  return {
+    metrics: {
+      cardOverrides: { ...(rawSparse.metrics?.cardOverrides || {}) },
+    },
+    context: {
+      ...DEFAULT_MODULE_CONFIGS.context,
+      ...(rawSparse.context || {}),
+      hiddenChannels: [...(rawSparse.context?.hiddenChannels || [])],
+    },
+    quotas: {
+      ...DEFAULT_MODULE_CONFIGS.quotas,
+      ...(rawSparse.quotas || {}),
+      hiddenLegendItems: [...(rawSparse.quotas?.hiddenLegendItems || [])],
+      hiddenWindows: [...(rawSparse.quotas?.hiddenWindows || [])],
+    },
+    live_tasks: {
+      ...DEFAULT_MODULE_CONFIGS.live_tasks,
+      ...(rawSparse.live_tasks || {}),
+    },
+  };
+}
+
+export function normalizeStepColumnConfigs(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const out = {};
+  for (const [colKey, cfg] of Object.entries(raw)) {
+    if (!STEP_TABLE_COLUMN_KEYS.includes(colKey) || !cfg || typeof cfg !== 'object') continue;
+    const entry = {};
+    if (STEP_COLORABLE_COLUMN_KEYS.includes(colKey) && typeof cfg.color === 'boolean') {
+      entry.color = cfg.color;
+    }
+    if (STEP_UNIT_COLUMN_KEYS.includes(colKey) && cfg.density === 'compact') {
+      entry.density = 'compact';
+    }
+    if (Object.keys(entry).length > 0) {
+      out[colKey] = entry;
+    }
+  }
+  return out;
+}
+
+export function normalizeStructurePresetSnapshot(raw) {
+  const s = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+  const hoverMetrics = normalizeHoverMetrics(s.hoverMetrics);
+  const hoverMetricRows = normalizeHoverMetricRows(s.hoverMetricRows);
+  const hoverMetricSizes = normalizeHoverMetricSizes(s.hoverMetricSizes, hoverMetrics);
+  const overviewMetrics = normalizeOverviewMetrics(s.overviewMetrics);
+  const overviewMetricRows = normalizeOverviewMetricRows(s.overviewMetricRows);
+  const overviewMetricSizes = normalizeOverviewMetricSizes(s.overviewMetricSizes, overviewMetrics);
+  return {
+    topbarMultiSessionMode: normalizeTopbarMultiSessionMode(
+      s.topbarMultiSessionMode,
+      s.showTopbarMultiSession
+    ),
+    multiSessionCapsuleStyle: normalizeMultiSessionCapsuleStyle(s.multiSessionCapsuleStyle),
+    topbarCapsuleSlots: normalizeTopbarCapsuleSlots(s.topbarCapsuleSlots),
+    capsuleSlotConfigs: normalizeCapsuleSlotConfigs(s.capsuleSlotConfigs),
+    capsuleHoverMode: normalizeCapsuleHoverMode(s.capsuleHoverMode),
+    hoverInteractive: normalizeHoverInteractive(s.hoverInteractive),
+    capsuleClickAction: normalizeCapsuleClickAction(s.capsuleClickAction),
+    cliStatusLineSlots: normalizeCliStatusLineSlots(s.cliStatusLineSlots),
+    cliSlotConfigs: normalizeCliSlotConfigs(s.cliSlotConfigs),
+    hoverModules: normalizeHoverModules(s.hoverModules),
+    hoverSyncOverviewMetrics: normalizeHoverSyncOverviewMetrics(s.hoverSyncOverviewMetrics),
+    hoverMetrics,
+    hoverMetricRows,
+    hoverMetricSizes,
+    hoverMetricTextMode: normalizeHoverMetricTextMode(s.hoverMetricTextMode),
+    hoverModuleConfigs: normalizeHoverModuleConfigs(s.hoverModuleConfigs),
+    overviewModules: normalizeOverviewModules(s.overviewModules),
+    overviewMetrics,
+    overviewMetricRows,
+    overviewMetricSizes,
+    overviewMetricTextMode: normalizeOverviewMetricTextMode(s.overviewMetricTextMode),
+    overviewModuleConfigs: normalizeModuleConfigs(s.overviewModuleConfigs),
+    quotaDisplayMode: normalizeQuotaDisplayMode(s.quotaDisplayMode),
+    quotaResetTimeFormat: normalizeQuotaResetTimeFormat(s.quotaResetTimeFormat),
+    quotaPaceMarker: normalizeQuotaPaceMarker(s.quotaPaceMarker),
+    stepTableColumns: normalizeStepTableColumns(s.stepTableColumns),
+    stepColumnConfigs: normalizeStepColumnConfigs(s.stepColumnConfigs),
+    metricStageRules: normalizeMetricStageRules(s.metricStageRules),
+    contextChannelColors: normalizeContextChannelColors(s.contextChannelColors),
+  };
+}
+
+export function normalizeStructurePresets(raw) {
+  if (!Array.isArray(raw)) return [];
+  const out = [];
+  const seenIds = new Set();
+  for (const item of raw) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+    const id = String(item.id || '').trim().slice(0, 48);
+    const name = String(item.name || '').trim().slice(0, 32);
+    if (!id || !name || seenIds.has(id) || id === 'default_full' || id === 'compact_focus') {
+      continue;
+    }
+    seenIds.add(id);
+    out.push({
+      id,
+      name,
+      snapshot: normalizeStructurePresetSnapshot(item.snapshot),
+    });
+    if (out.length >= MAX_CUSTOM_STRUCTURE_PRESETS) break;
+  }
+  return out;
+}
+
+export const BUILT_IN_STRUCTURE_PRESETS = Object.freeze({
+  default_full: Object.freeze(normalizeStructurePresetSnapshot({})),
+  compact_focus: Object.freeze(
+    normalizeStructurePresetSnapshot({
+      topbarMultiSessionMode: 'running_only',
+      multiSessionCapsuleStyle: 'dot_only',
+      topbarCapsuleSlots: ['tps', 'quota_auto', 'context'],
+      capsuleSlotConfigs: {
+        tps: { density: 'compact', graphic: 'text' },
+        quota_auto: { density: 'compact', graphic: 'ring' },
+        context: { density: 'compact', graphic: 'ring' },
+      },
+      capsuleHoverMode: 'slot',
+      hoverInteractive: true,
+      capsuleClickAction: 'toggle_panel',
+      hoverModules: ['context', 'quotas'],
+      hoverSyncOverviewMetrics: false,
+      hoverModuleConfigs: {
+        context: {
+          showAgentBadge: false,
+          showAgentPills: false,
+          legendMode: 'detailed_list',
+          showFreeChannel: true,
+        },
+        quotas: {
+          showRateHelp: false,
+          showTierBadge: false,
+          rowStyle: 'ring',
+          showUsage: false,
+          showLegend: false,
+          showReservedBar: false,
+        },
+      },
+      quotaDisplayMode: 'remaining',
+    })
+  ),
+});

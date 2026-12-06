@@ -6,7 +6,14 @@
  */
 
 import { formatAgentBadgeText } from '../domain/agentPresentation.js';
-import { formatCachePct, formatMetric, formatQuotaPoolLabel, formatTokens, formatUsd, getCacheToneClass, getSpeedToneClass, getStepCostToneClass, getTtftToneClass } from '../core/formatters.js';
+import {
+  formatCachePct,
+  formatMetric,
+  formatQuotaPoolLabel,
+  formatTokens,
+  formatUsd,
+  resolveMetricStageStyle,
+} from '../core/formatters.js';
 import { resolveModelDisplayInfo } from '../domain/modelPresentation.js';
 import {
   formatStreamSpeedHoverTip,
@@ -18,6 +25,7 @@ import { t } from '../i18n/index.js';
 import {
   OVERVIEW_METRIC_KEYS,
   TOPBAR_SLOT_KEYS,
+  resolveCapsuleSlotConfig,
 } from '../../shared/settings-normalization.mjs';
 import {
   formatCompactCapsuleCost,
@@ -26,6 +34,7 @@ import {
   hasArgonWeeklyQuotaPool,
   hasClaudeQuotaPool,
   resolveCapsuleQuotaSlotPct,
+  stripMetricUnitText,
 } from '../../shared/telemetry-display-rules.mjs';
 
 export {
@@ -433,13 +442,27 @@ export function resolveSpecificQuotaSlotSummary(quotas, slotKey) {
 }
 
 /**
- * 解析顶栏/输入框精简胶囊单槽位展示结构。
+ * 解析顶栏/输入框精简胶囊单槽位展示结构（支持每槽位 `简/繁`、`圆环/进度条/文字` 及全局 3-4 档色阶）。
  *
  * @param {string} metricKey
  * @param {object} slotCtx
  * @param {number} ringCircumference
+ * @param {{ settings?: object|null, slotConfig?: object|null }} [options]
  */
-export function resolveCapsuleMetricPresentation(metricKey, slotCtx, ringCircumference) {
+export function resolveCapsuleMetricPresentation(
+  metricKey,
+  slotCtx,
+  ringCircumference,
+  options = {}
+) {
+  const effSettings = options?.settings || slotCtx?.settings || null;
+  const slotCfg = resolveCapsuleSlotConfig(
+    metricKey,
+    options?.slotConfig ? { capsuleSlotConfigs: { [metricKey]: options.slotConfig } } : effSettings
+  );
+  const isCompact = slotCfg.density === 'compact';
+  const graphic = slotCfg.graphic || 'text';
+
   if (!metricKey || metricKey === 'none') {
     return {
       hidden: true,
@@ -447,9 +470,15 @@ export function resolveCapsuleMetricPresentation(metricKey, slotCtx, ringCircumf
       segClass: 'wm-cap-slot',
       textClass: 'wm-slot-text',
       showRing: false,
+      showBar: false,
+      barPct: 0,
+      hideText: false,
+      isCompact: false,
+      graphic: 'text',
       dashOffset: ringCircumference,
       text: '',
       toneClass: '',
+      customHex: '',
       running: false,
       warn: false,
       danger: false,
@@ -457,193 +486,304 @@ export function resolveCapsuleMetricPresentation(metricKey, slotCtx, ringCircumf
   }
 
   if (metricKey === 'context') {
+    const showRing = graphic === 'ring';
+    const showBar = graphic === 'bar';
+    const hideText = isCompact && (showRing || showBar);
+    const extraSegCls = `${showRing ? ' is-ring-slot' : showBar ? ' is-bar-slot' : ' is-text-only-slot'}${hideText ? ' is-graphic-only' : ''}${isCompact ? ' is-slot-compact' : ''}`;
     if (!slotCtx.hasTelemetry) {
       return {
         hidden: false,
         metric: 'context',
-        segClass: 'wm-cap-slot wm-ctx-seg',
+        segClass: `wm-cap-slot wm-ctx-seg${extraSegCls}`,
         textClass: 'wm-slot-text wm-ctx-pct',
-        showRing: true,
+        showRing,
+        showBar,
+        barPct: 0,
+        hideText,
+        isCompact,
+        graphic,
         dashOffset: ringCircumference,
-        text: '--%',
+        text: isCompact ? '--' : '--%',
         toneClass: '',
+        customHex: '',
         running: false,
         warn: false,
         danger: false,
       };
     }
-    const isDanger = slotCtx.usedPct >= 88;
-    const isWarn = !isDanger && slotCtx.usedPct >= 70;
-    const toneClass = isDanger ? 'tone-danger' : isWarn ? 'tone-warn' : '';
+    const clampedPct = Math.max(0, Math.min(100, Number(slotCtx.usedPct || 0)));
+    const stage = resolveMetricStageStyle('context', clampedPct, effSettings);
+    const toneClass = stage.toneClass || '';
     return {
       hidden: false,
       metric: 'context',
-      segClass: 'wm-cap-slot wm-ctx-seg',
+      segClass: `wm-cap-slot wm-ctx-seg${extraSegCls}`,
       textClass: 'wm-slot-text wm-ctx-pct',
-      showRing: true,
+      showRing,
+      showBar,
+      barPct: clampedPct,
+      hideText,
+      isCompact,
+      graphic,
       dashOffset: slotCtx.dashOffset,
-      text: `${Math.round(slotCtx.usedPct)}%`,
+      text: isCompact ? String(Math.round(clampedPct)) : `${Math.round(clampedPct)}%`,
       toneClass,
+      customHex: stage.customHex || '',
       running: false,
-      warn: isWarn,
-      danger: isDanger,
+      warn: stage.tier === 'warn',
+      danger: stage.tier === 'danger',
     };
   }
 
   if (metricKey === 'tps') {
+    const extraSegCls = isCompact ? ' is-slot-compact' : '';
     if (!slotCtx.hasTelemetry) {
       return {
         hidden: false,
         metric: 'tps',
-        segClass: 'wm-cap-slot wm-seg-speed',
+        segClass: `wm-cap-slot wm-seg-speed${extraSegCls}`,
         textClass: 'wm-slot-text wm-speed-text',
         showRing: false,
+        showBar: false,
+        barPct: 0,
+        hideText: false,
+        isCompact,
+        graphic: 'text',
         dashOffset: ringCircumference,
-        text: '-- t/s',
+        text: isCompact ? '--' : '-- t/s',
         toneClass: '',
+        customHex: '',
         running: false,
         warn: false,
         danger: false,
       };
     }
     const hasValidTps = Number.isFinite(slotCtx.tps) && slotCtx.tps > 0;
-    const toneClass = hasValidTps ? getSpeedToneClass(slotCtx.tps) : '';
+    const stage = hasValidTps ? resolveMetricStageStyle('speed', slotCtx.tps, effSettings) : null;
+    const toneClass = stage ? stage.toneClass : '';
+    const numStr = hasValidTps
+      ? slotCtx.tps >= 100
+        ? String(Math.round(slotCtx.tps))
+        : slotCtx.tps.toFixed(1)
+      : '';
     const tpsText = hasValidTps
-      ? `${slotCtx.tps >= 100 ? Math.round(slotCtx.tps) : slotCtx.tps.toFixed(1)} t/s`
+      ? isCompact
+        ? numStr
+        : `${numStr} t/s`
       : slotCtx.isRunning
         ? t('capsule.tpsRunning')
         : t('capsule.tpsIdle');
     return {
       hidden: false,
       metric: 'tps',
-      segClass: 'wm-cap-slot wm-seg-speed',
+      segClass: `wm-cap-slot wm-seg-speed${extraSegCls}`,
       textClass: 'wm-slot-text wm-speed-text',
       showRing: false,
+      showBar: false,
+      barPct: 0,
+      hideText: false,
+      isCompact,
+      graphic: 'text',
       dashOffset: ringCircumference,
       text: tpsText,
       toneClass,
+      customHex: stage?.customHex || '',
       running: Boolean(slotCtx.isRunning),
-      warn: toneClass === 'tone-warn',
-      danger: toneClass === 'tone-danger',
+      warn: stage?.tier === 'warn',
+      danger: stage?.tier === 'danger',
     };
   }
 
   if (metricKey === 'stream_tps') {
+    const extraSegCls = isCompact ? ' is-slot-compact' : '';
     const streamVal = slotCtx.hasTelemetry ? slotCtx.streamTps : null;
     const valid = Number.isFinite(streamVal) && streamVal > 0;
-    const toneClass = valid ? getSpeedToneClass(streamVal) : '';
+    const stage = valid ? resolveMetricStageStyle('speed', streamVal, effSettings) : null;
+    const toneClass = stage ? stage.toneClass : '';
+    const numStr = valid
+      ? streamVal >= 100
+        ? String(Math.round(streamVal))
+        : streamVal.toFixed(1)
+      : '';
     return {
       hidden: false,
       metric: 'stream_tps',
-      segClass: 'wm-cap-slot wm-seg-speed',
+      segClass: `wm-cap-slot wm-seg-speed${extraSegCls}`,
       textClass: 'wm-slot-text wm-speed-text',
       showRing: false,
+      showBar: false,
+      barPct: 0,
+      hideText: false,
+      isCompact,
+      graphic: 'text',
       dashOffset: ringCircumference,
-      prefix: t('fmt.capsuleStreamPrefix'),
-      text: valid ? `${streamVal >= 100 ? Math.round(streamVal) : streamVal.toFixed(1)} t/s` : '-- t/s',
+      prefix: isCompact ? '' : t('fmt.capsuleStreamPrefix'),
+      text: valid ? (isCompact ? numStr : `${numStr} t/s`) : isCompact ? '--' : '-- t/s',
       toneClass,
+      customHex: stage?.customHex || '',
       running: false,
-      warn: toneClass === 'tone-warn',
-      danger: toneClass === 'tone-danger',
+      warn: stage?.tier === 'warn',
+      danger: stage?.tier === 'danger',
     };
   }
 
   if (metricKey === 'avg_tps') {
+    const extraSegCls = isCompact ? ' is-slot-compact' : '';
     const avgVal = slotCtx.hasTelemetry ? slotCtx.avgTps : null;
     const valid = Number.isFinite(avgVal) && avgVal > 0;
-    const toneClass = valid ? getSpeedToneClass(avgVal) : '';
+    const stage = valid ? resolveMetricStageStyle('speed', avgVal, effSettings) : null;
+    const toneClass = stage ? stage.toneClass : '';
+    const numStr = valid
+      ? avgVal >= 100
+        ? String(Math.round(avgVal))
+        : avgVal.toFixed(1)
+      : '';
     return {
       hidden: false,
       metric: 'avg_tps',
-      segClass: 'wm-cap-slot wm-seg-speed',
+      segClass: `wm-cap-slot wm-seg-speed${extraSegCls}`,
       textClass: 'wm-slot-text wm-speed-text',
       showRing: false,
+      showBar: false,
+      barPct: 0,
+      hideText: false,
+      isCompact,
+      graphic: 'text',
       dashOffset: ringCircumference,
-      text: valid ? `${avgVal >= 100 ? Math.round(avgVal) : avgVal.toFixed(1)} t/s` : '-- t/s',
+      text: valid ? (isCompact ? numStr : `${numStr} t/s`) : isCompact ? '--' : '-- t/s',
       toneClass,
+      customHex: stage?.customHex || '',
       running: false,
-      warn: toneClass === 'tone-warn',
-      danger: toneClass === 'tone-danger',
+      warn: stage?.tier === 'warn',
+      danger: stage?.tier === 'danger',
     };
   }
 
   if (metricKey === 'ttft') {
+    const extraSegCls = isCompact ? ' is-slot-compact' : '';
     const val = slotCtx.hasTelemetry ? slotCtx.ttft : null;
     const valid = val != null && Number.isFinite(Number(val)) && Number(val) >= 0;
     const numVal = valid ? Number(val) : 0;
-    const toneClass = valid ? getTtftToneClass(numVal) : '';
+    const stage = valid ? resolveMetricStageStyle('ttft', numVal, effSettings) : null;
+    const toneClass = stage && stage.stageIndex >= 0 && stage.tier !== 'muted' ? stage.toneClass : '';
     return {
       hidden: false,
       metric: 'ttft',
-      segClass: 'wm-cap-slot wm-seg-ttft',
+      segClass: `wm-cap-slot wm-seg-ttft${extraSegCls}`,
       textClass: 'wm-slot-text wm-ttft-text',
       showRing: false,
+      showBar: false,
+      barPct: 0,
+      hideText: false,
+      isCompact,
+      graphic: 'text',
       dashOffset: ringCircumference,
-      text: valid ? formatCompactCapsuleTtft(numVal) : '--s',
+      text: valid
+        ? formatCompactCapsuleTtft(numVal, { stripUnit: isCompact })
+        : isCompact
+          ? '--'
+          : '--s',
       toneClass,
+      customHex: stage?.customHex || '',
       running: false,
-      warn: toneClass === 'tone-warn',
-      danger: toneClass === 'tone-danger',
+      warn: stage?.tier === 'warn',
+      danger: stage?.tier === 'danger',
     };
   }
 
   if (metricKey === 'cost' || metricKey === 'session_cost') {
+    const extraSegCls = isCompact ? ' is-slot-compact' : '';
     const costVal = !slotCtx.hasTelemetry
       ? null
       : metricKey === 'session_cost'
         ? slotCtx.sessionCost
         : slotCtx.stepCost;
-    const toneClass =
+    const stage =
       metricKey === 'cost' && slotCtx.hasTelemetry && costVal != null
-        ? getStepCostToneClass(costVal)
-        : '';
+        ? resolveMetricStageStyle('cost', costVal, effSettings)
+        : null;
+    const toneClass = stage && stage.stageIndex >= 0 ? stage.toneClass : '';
     return {
       hidden: false,
       metric: metricKey,
-      segClass: 'wm-cap-slot wm-seg-cost',
+      segClass: `wm-cap-slot wm-seg-cost${extraSegCls}`,
       textClass: 'wm-slot-text wm-cost-text',
       showRing: false,
+      showBar: false,
+      barPct: 0,
+      hideText: false,
+      isCompact,
+      graphic: 'text',
       dashOffset: ringCircumference,
-      text: slotCtx.hasTelemetry ? formatCompactCapsuleCost(costVal) : '--',
+      text: slotCtx.hasTelemetry
+        ? formatCompactCapsuleCost(costVal, { stripCurrency: isCompact })
+        : '--',
       toneClass,
+      customHex: stage?.customHex || '',
       running: false,
-      warn: toneClass === 'tone-warn',
-      danger: toneClass === 'tone-danger',
+      warn: stage?.tier === 'warn',
+      danger: stage?.tier === 'danger',
     };
   }
 
   if (metricKey === 'cache_hit') {
+    const showRing = graphic === 'ring';
+    const showBar = graphic === 'bar';
+    const hideText = isCompact && (showRing || showBar);
+    const extraSegCls = `${showRing ? ' is-ring-slot' : showBar ? ' is-bar-slot' : ''}${hideText ? ' is-graphic-only' : ''}${isCompact ? ' is-slot-compact' : ''}`;
     const cachePct = slotCtx.hasTelemetry ? slotCtx.cacheHitPct : null;
     const valid = cachePct != null && Number.isFinite(Number(cachePct));
-    const numVal = valid ? Number(cachePct) : 0;
-    const toneClass = valid ? getCacheToneClass(numVal, slotCtx.latestPromptTokens) : '';
+    const numVal = valid ? Math.max(0, Math.min(100, Number(cachePct))) : 0;
+    const stage = valid
+      ? resolveMetricStageStyle('cache', numVal, effSettings, {
+          promptTokens: slotCtx.latestPromptTokens,
+        })
+      : null;
+    const toneClass = stage ? stage.toneClass : '';
+    const cacheDashOffset = valid
+      ? +(ringCircumference * (1 - numVal / 100)).toFixed(2)
+      : ringCircumference;
     return {
       hidden: false,
       metric: 'cache_hit',
-      segClass: 'wm-cap-slot wm-seg-cache',
+      segClass: `wm-cap-slot wm-seg-cache${extraSegCls}`,
       textClass: 'wm-slot-text wm-cache-text',
-      showRing: false,
-      dashOffset: ringCircumference,
-      text: valid ? `${Math.round(numVal)}%` : '--%',
+      showRing,
+      showBar,
+      barPct: valid ? numVal : 0,
+      ringEmpty: !valid,
+      hideText,
+      isCompact,
+      graphic,
+      dashOffset: cacheDashOffset,
+      text: valid ? (isCompact ? String(Math.round(numVal)) : `${Math.round(numVal)}%`) : isCompact ? '--' : '--%',
       toneClass,
+      customHex: stage?.customHex || '',
       running: false,
-      warn: toneClass === 'tone-warn',
-      danger: toneClass === 'tone-danger',
+      warn: stage?.tier === 'warn',
+      danger: stage?.tier === 'danger',
     };
   }
 
   if (metricKey === 'session_tokens') {
+    const extraSegCls = isCompact ? ' is-slot-compact' : '';
     const tokVal = slotCtx.hasTelemetry ? slotCtx.sessionTokens : null;
     const valid = tokVal != null && Number.isFinite(Number(tokVal)) && Number(tokVal) >= 0;
     return {
       hidden: false,
       metric: 'session_tokens',
-      segClass: 'wm-cap-slot wm-seg-tokens',
+      segClass: `wm-cap-slot wm-seg-tokens${extraSegCls}`,
       textClass: 'wm-slot-text wm-tokens-text',
       showRing: false,
+      showBar: false,
+      barPct: 0,
+      hideText: false,
+      isCompact,
+      graphic: 'text',
       dashOffset: ringCircumference,
       text: valid ? formatTokens(Number(tokVal)) : '--',
       toneClass: '',
+      customHex: '',
       running: false,
       warn: false,
       danger: false,
@@ -663,15 +803,25 @@ export function resolveCapsuleMetricPresentation(metricKey, slotCtx, ringCircumf
       segClass: 'wm-cap-slot',
       textClass: 'wm-slot-text',
       showRing: false,
+      showBar: false,
+      barPct: 0,
+      hideText: false,
+      isCompact: false,
+      graphic: 'ring',
       dashOffset: ringCircumference,
       text: '',
       toneClass: '',
+      customHex: '',
       running: false,
       warn: false,
       danger: false,
     };
   }
 
+  const showRing = graphic === 'ring';
+  const showBar = graphic === 'bar';
+  const hideText = isCompact && (showRing || showBar);
+  const extraSegCls = `${showRing ? ' is-ring-slot' : showBar ? ' is-bar-slot' : ' is-text-only-slot'}${hideText ? ' is-graphic-only' : ''}${isCompact ? ' is-slot-compact' : ''}`;
   const quotaSum = !slotCtx.hasTelemetry
     ? null
     : metricKey === 'quota_auto'
@@ -682,24 +832,31 @@ export function resolveCapsuleMetricPresentation(metricKey, slotCtx, ringCircumf
   const quotaDashOffset = hasQuotaPct
     ? +(ringCircumference * (1 - clampedPct / 100)).toFixed(2)
     : ringCircumference;
-  const isDanger = Boolean(hasQuotaPct && clampedPct <= 15);
-  const isWarn = Boolean(hasQuotaPct && !isDanger && clampedPct <= 30);
-  const toneClass = isDanger ? 'tone-danger' : isWarn ? 'tone-warn' : '';
+  const stage = hasQuotaPct
+    ? resolveMetricStageStyle('quota', clampedPct, effSettings, { isRemainingPct: true })
+    : null;
+  const toneClass = stage ? stage.toneClass : '';
   return {
     hidden: false,
     metric: metricKey,
-    segClass: 'wm-cap-slot wm-seg-quota',
+    segClass: `wm-cap-slot wm-seg-quota${extraSegCls}`,
     textClass: 'wm-slot-text wm-quota-text',
-    showRing: true,
+    showRing,
+    showBar,
+    barPct: hasQuotaPct ? clampedPct : 0,
     ringKind: 'quota',
     ringEmpty: !hasQuotaPct,
+    hideText,
+    isCompact,
+    graphic,
     dashOffset: quotaDashOffset,
-    prefix: resolveQuotaCapsulePrefix(metricKey, quotaSum),
-    text: hasQuotaPct ? `${clampedPct}%` : '--%',
+    prefix: isCompact ? '' : resolveQuotaCapsulePrefix(metricKey, quotaSum),
+    text: hasQuotaPct ? (isCompact ? String(clampedPct) : `${clampedPct}%`) : isCompact ? '--' : '--%',
     toneClass,
+    customHex: stage?.customHex || '',
     running: false,
-    warn: isWarn,
-    danger: isDanger,
+    warn: stage?.tier === 'warn',
+    danger: stage?.tier === 'danger',
   };
 }
 
@@ -728,6 +885,8 @@ export function resolveOverviewMetricCell(metricKey, cellCtx = {}) {
   const settings = cellCtx.settings || {};
   const hasSubagents = Boolean(cellCtx.hasSubagents);
   const hasAnySteps = Number(active.stepCount || 0) > 0;
+  const isCompactUnit = cellCtx.unitMode === 'compact';
+  const maybeCompact = (text) => (isCompactUnit ? stripMetricUnitText(text) || '—' : text);
 
   if (metricKey === 'tps') {
     const activeModelDisplay = resolveModelDisplayInfo(active, settings, {
@@ -738,15 +897,18 @@ export function resolveOverviewMetricCell(metricKey, cellCtx = {}) {
     const modelAndAgent =
       hasSubagents && badgeStr ? `[${badgeStr}] ${activeModelDisplay}` : activeModelDisplay;
     const hasSpeed = Number.isFinite(active.latestTokPerSec) && Number(active.latestTokPerSec) > 0;
-    const speedTone = hasAnySteps && hasSpeed ? getSpeedToneClass(active.latestTokPerSec) : '';
+    const stage =
+      hasAnySteps && hasSpeed ? resolveMetricStageStyle('speed', active.latestTokPerSec, settings) : null;
+    const speedTone = stage?.toneClass || '';
     return {
       key: 'tps',
       label: t('ovMetric.tps'),
       icon: 'dot',
       iconSize: 10,
       isPulsing: Boolean(active.isRunning),
-      valueText: formatMetric(active.latestTokPerSec, ' tok/s'),
+      valueText: maybeCompact(formatMetric(active.latestTokPerSec, ' tok/s')),
       valueClass: speedTone ? `cell-value ${speedTone}` : 'cell-value',
+      customHex: stage?.customHex || '',
       subText: reason
         ? !hasSpeed
           ? `${reason} · ${modelAndAgent}`
@@ -757,15 +919,21 @@ export function resolveOverviewMetricCell(metricKey, cellCtx = {}) {
   }
 
   if (metricKey === 'ttft') {
-    const ttftTone = hasAnySteps ? getTtftToneClass(active.latestTtftSec) : '';
+    const stage =
+      hasAnySteps && active.latestTtftSec != null && Number.isFinite(Number(active.latestTtftSec))
+        ? resolveMetricStageStyle('ttft', active.latestTtftSec, settings)
+        : null;
+    const ttftTone =
+      stage && stage.stageIndex >= 0 && stage.tier !== 'muted' ? stage.toneClass : '';
     return {
       key: 'ttft',
       label: t('ovMetric.ttft'),
       icon: 'clock',
       iconSize: 11,
       isPulsing: false,
-      valueText: formatMetric(active.latestTtftSec, 's'),
+      valueText: maybeCompact(formatMetric(active.latestTtftSec, 's')),
       valueClass: ttftTone ? `cell-value ${ttftTone}` : 'cell-value',
+      customHex: stage?.customHex || '',
       subText: t('ovMetric.subAvgTtft', {
         val: formatMetric(active.ttftSummary?.avgSec, 's'),
       }),
@@ -782,7 +950,9 @@ export function resolveOverviewMetricCell(metricKey, cellCtx = {}) {
       hasSubagents && badgeStr ? `[${badgeStr}] ${activeModelDisplay}` : activeModelDisplay;
     const streamVal = active.latestStreamTokPerSec;
     const hasSpeed = Number.isFinite(streamVal) && Number(streamVal) > 0;
-    const speedTone = hasAnySteps && hasSpeed ? getSpeedToneClass(streamVal) : '';
+    const stage =
+      hasAnySteps && hasSpeed ? resolveMetricStageStyle('speed', streamVal, settings) : null;
+    const speedTone = stage?.toneClass || '';
     const streamSec = active.latestStreamSec;
     const outTok = active.latestOutputTokens;
     const thinkTok = active.latestThinkingTokens;
@@ -806,8 +976,9 @@ export function resolveOverviewMetricCell(metricKey, cellCtx = {}) {
       icon: 'dot',
       iconSize: 10,
       isPulsing: Boolean(active.isRunning),
-      valueText: formatMetric(streamVal, ' tok/s'),
+      valueText: maybeCompact(formatMetric(streamVal, ' tok/s')),
       valueClass: speedTone ? `cell-value ${speedTone}` : 'cell-value',
+      customHex: stage?.customHex || '',
       subText,
       subClass: 'cell-sub',
       tooltip,
@@ -816,15 +987,18 @@ export function resolveOverviewMetricCell(metricKey, cellCtx = {}) {
 
   if (metricKey === 'avg_tps') {
     const hasAvgSpeed = Number.isFinite(active.avgTokPerSec) && Number(active.avgTokPerSec) > 0;
-    const avgSpeedTone = hasAnySteps && hasAvgSpeed ? getSpeedToneClass(active.avgTokPerSec) : '';
+    const stage =
+      hasAnySteps && hasAvgSpeed ? resolveMetricStageStyle('speed', active.avgTokPerSec, settings) : null;
+    const avgSpeedTone = stage?.toneClass || '';
     return {
       key: 'avg_tps',
       label: t('ovMetric.avg_tps'),
       icon: 'pulse',
       iconSize: 11,
       isPulsing: false,
-      valueText: formatMetric(active.avgTokPerSec, ' tok/s'),
+      valueText: maybeCompact(formatMetric(active.avgTokPerSec, ' tok/s')),
       valueClass: avgSpeedTone ? `cell-value ${avgSpeedTone}` : 'cell-value',
+      customHex: stage?.customHex || '',
       subText: t('ovMetric.subValidSamples', {
         samples: sampleSummary(active.speedSummary),
       }),
@@ -848,15 +1022,18 @@ export function resolveOverviewMetricCell(metricKey, cellCtx = {}) {
           });
 
     if (metricKey === 'step_cost') {
-      const costTone = hasAnySteps ? getStepCostToneClass(stepCost) : '';
+      const stage =
+        hasAnySteps && stepCost != null ? resolveMetricStageStyle('cost', stepCost, settings) : null;
+      const costTone = stage && stage.stageIndex >= 0 ? stage.toneClass : '';
       return {
         key: 'step_cost',
         label: t('ovMetric.step_cost'),
         icon: 'bolt',
         iconSize: 11,
         isPulsing: false,
-        valueText: stepCostText,
+        valueText: maybeCompact(stepCostText),
         valueClass: costTone ? `cell-value ${costTone}` : 'cell-value',
+        customHex: stage?.customHex || '',
         subText: t('ovMetric.subTotalCost', { cost: totalCostText }),
         subClass: 'cell-sub',
       };
@@ -868,8 +1045,9 @@ export function resolveOverviewMetricCell(metricKey, cellCtx = {}) {
       icon: 'bolt',
       iconSize: 11,
       isPulsing: false,
-      valueText: totalCostText,
+      valueText: maybeCompact(totalCostText),
       valueClass: 'cell-value',
+      customHex: '',
       subText: t('ovMetric.subStepCost', { cost: stepCostText }),
       subClass: 'cell-sub',
     };
@@ -880,15 +1058,21 @@ export function resolveOverviewMetricCell(metricKey, cellCtx = {}) {
     const avgCache = active.sessionCacheHitPct ?? active.latestCacheHitPct;
     const hasLatest = hasAnySteps && latestCache != null && Number.isFinite(Number(latestCache));
     const hasAvg = hasAnySteps && avgCache != null && Number.isFinite(Number(avgCache));
-    const cacheTone = hasLatest ? getCacheToneClass(latestCache, active.latestPromptTokens) : '';
+    const stage = hasLatest
+      ? resolveMetricStageStyle('cache', latestCache, settings, {
+          promptTokens: active.latestPromptTokens,
+        })
+      : null;
+    const cacheTone = stage?.toneClass || '';
     return {
       key: 'cache_hit',
       label: t('ovMetric.cache_hit'),
       icon: 'layers',
       iconSize: 11,
       isPulsing: false,
-      valueText: hasLatest ? formatCachePct(latestCache) : '—',
+      valueText: hasLatest ? maybeCompact(formatCachePct(latestCache)) : '—',
       valueClass: cacheTone ? `cell-value ${cacheTone}` : 'cell-value',
+      customHex: stage?.customHex || '',
       subText: t('ovMetric.subAvgCache', {
         val: hasAvg ? formatCachePct(avgCache) : '—',
       }),
@@ -909,6 +1093,7 @@ export function resolveOverviewMetricCell(metricKey, cellCtx = {}) {
       isPulsing: false,
       valueText: !hasAnySteps && !totalTok ? '—' : formatTokens(totalTok),
       valueClass: 'cell-value',
+      customHex: '',
       subText: t('ovMetric.subInOutTokens', {
         inTok: formatTokens(inTok + cacheTok),
         outTok: formatTokens(outTok),
@@ -922,20 +1107,17 @@ export function resolveOverviewMetricCell(metricKey, cellCtx = {}) {
     const totalTokens = Number(ctx.totalTokens || 0);
     const usedPct =
       limitTokens > 0 ? Math.min(100, +((totalTokens / limitTokens) * 100).toFixed(1)) : 0;
-    const toneCls =
-      usedPct >= 88
-        ? 'cell-value tone-danger'
-        : usedPct >= 70
-          ? 'cell-value tone-warn'
-          : 'cell-value';
+    const stage = resolveMetricStageStyle('context', usedPct, settings);
+    const toneCls = stage.toneClass ? `cell-value ${stage.toneClass}` : 'cell-value';
     return {
       key: 'context_usage',
       label: t('ovMetric.context_usage'),
       icon: 'layers',
       iconSize: 11,
       isPulsing: false,
-      valueText: `${usedPct}%`,
+      valueText: isCompactUnit ? String(usedPct) : `${usedPct}%`,
       valueClass: toneCls,
+      customHex: stage.customHex || '',
       subText: t('ovMetric.subCtxRatio', {
         used: formatTokens(totalTokens),
         limit: formatTokens(limitTokens),
@@ -945,20 +1127,23 @@ export function resolveOverviewMetricCell(metricKey, cellCtx = {}) {
   }
 
   const quotaSum = resolveQuotaCapsuleSummary(quotas);
-  const quotaToneCls =
-    quotaSum && quotaSum.roundedPct <= 15
-      ? 'cell-value tone-danger'
-      : quotaSum && quotaSum.roundedPct <= 30
-        ? 'cell-value tone-warn'
-        : 'cell-value';
+  const quotaStage = quotaSum
+    ? resolveMetricStageStyle('quota', quotaSum.roundedPct, settings, { isRemainingPct: true })
+    : null;
+  const quotaToneCls = quotaStage?.toneClass ? `cell-value ${quotaStage.toneClass}` : 'cell-value';
   return {
     key: 'quota_tightest',
     label: t('ovMetric.quota_tightest'),
     icon: 'pulse',
     iconSize: 11,
     isPulsing: false,
-    valueText: quotaSum ? quotaSum.shortText : '—',
+    valueText: quotaSum
+      ? isCompactUnit
+        ? String(quotaSum.roundedPct)
+        : quotaSum.shortText
+      : '—',
     valueClass: quotaToneCls,
+    customHex: quotaStage?.customHex || '',
     subText: quotaSum
       ? t('ovMetric.subQuotaPool', { label: quotaSum.subLabelText })
       : t('ovMetric.subQuotaPending'),

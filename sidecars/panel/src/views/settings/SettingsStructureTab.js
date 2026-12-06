@@ -28,7 +28,15 @@ import { hasArgonWeeklyQuotaPool } from '../../registries/metricRegistry.js';
 import { saveSettingsPatch } from '../../store/settingsActions.js';
 import { getVisibleMonitorView, uiStore } from '../../store/uiStore.js';
 import { CanvasSlotMenu } from '../../components/settings/CanvasSlotMenu.js';
+import { StructurePresetBar } from '../../components/settings/StructurePresetBar.js';
 import { buildStructurePreviewTelemetry } from '../../components/settings/structurePreviewMock.js';
+import {
+  deriveMetricCardStyleFromLayout,
+  normalizeContextChannelColors,
+  normalizeMetricStageRules,
+  normalizeStructurePresetSnapshot,
+  normalizeStructurePresets,
+} from '../../../shared/settings-normalization.mjs';
 
 const STRUCTURE_THIRD_TABS = Object.freeze([
   { key: 'mount', icon: 'dock', labelKey: 'settings.str.tabMount' },
@@ -52,6 +60,10 @@ export const SettingsStructureTab = defineComponent({
     let latestCliStatusLine = null;
     let latestHostPlatform = 'win32';
     let latestQuotas = null;
+    let draftMetricStageRules = {};
+    let draftContextChannelColors = {};
+    let draftStructurePresets = [];
+    let activePresetId = '';
 
     let rootEl = null;
     const canvasMenu = CanvasSlotMenu({
@@ -66,15 +78,18 @@ export const SettingsStructureTab = defineComponent({
 
     function buildDraftTelemetry() {
       const mountDraft = mountSettings.getDraftSettings();
+      const cliDraft = cliSettings.getDraftSettings();
       const effectiveCliSlots = cliSettings.getEffectiveSlots();
       const includeArgonPool = hasArgonWeeklyQuotaPool(latestQuotas) ||
         mountDraft.topbarCapsuleSlots.includes('argon_weekly') || effectiveCliSlots.includes('argon_weekly');
       return buildStructurePreviewTelemetry(latestSettings, {
         ...mountDraft,
-        enableCliStatusLine: cliSettings.getDraftSettings().enableCliStatusLine,
+        ...cliDraft,
         ...hoverSettings.getDraftSettings(),
         ...overviewSettings.getDraftSettings(),
         ...stepColumns.getDraftSettings(),
+        metricStageRules: draftMetricStageRules,
+        contextChannelColors: draftContextChannelColors,
       }, { includeArgonPool });
     }
 
@@ -164,13 +179,115 @@ export const SettingsStructureTab = defineComponent({
       )
     );
 
+    function syncAllStructureSections() {
+      syncMountSectionMeta();
+      syncCliSectionMeta();
+      syncHoverSectionMeta();
+      syncOverviewSectionMeta();
+      syncStepsSectionMeta();
+    }
+
+    function getActiveFeedbackSection() {
+      if (activeThirdTab === 'hover') return hoverSection;
+      if (activeThirdTab === 'overview') return overviewSection;
+      if (activeThirdTab === 'steps') return stepsSection;
+      return mountSection;
+    }
+
+    const presetBar = StructurePresetBar({
+      activePresetId,
+      customPresets: draftStructurePresets,
+      onApplyPreset: (preset) => {
+        closeCanvasMenu();
+        const snap = normalizeStructurePresetSnapshot(preset?.snapshot || {});
+        const patch = {
+          ...snap,
+          showTopbarMultiSession: snap.topbarMultiSessionMode !== 'hide',
+          overviewMetricStyle: deriveMetricCardStyleFromLayout(
+            snap.overviewMetricRows,
+            snap.overviewMetrics,
+            snap.overviewMetricSizes
+          ),
+          hoverMetricStyle: deriveMetricCardStyleFromLayout(
+            snap.hoverMetricRows,
+            snap.hoverMetrics,
+            snap.hoverMetricSizes
+          ),
+        };
+        activePresetId = String(preset?.id || '');
+        renderSettings({ ...(latestSettings || {}), ...patch });
+        presetBar.setProps({ activePresetId, customPresets: draftStructurePresets });
+        props.onLayoutChange?.();
+        void persistStructurePatch(getActiveFeedbackSection(), patch);
+      },
+      onSavePreset: (name) => {
+        const snapshot = normalizeStructurePresetSnapshot({
+          ...mountSettings.getDraftSettings(),
+          ...cliSettings.getDraftSettings(),
+          ...hoverSettings.getDraftSettings(),
+          ...overviewSettings.getDraftSettings(),
+          ...stepColumns.getDraftSettings(),
+          metricStageRules: draftMetricStageRules,
+          contextChannelColors: draftContextChannelColors,
+        });
+        const id = `custom_${Date.now().toString(36)}`;
+        draftStructurePresets = normalizeStructurePresets([
+          ...draftStructurePresets,
+          { id, name, snapshot },
+        ]);
+        activePresetId = id;
+        presetBar.setProps({ activePresetId, customPresets: draftStructurePresets });
+        void persistStructurePatch(getActiveFeedbackSection(), {
+          structurePresets: draftStructurePresets,
+        });
+      },
+      onDeletePreset: (id) => {
+        draftStructurePresets = draftStructurePresets.filter((p) => p.id !== id);
+        if (activePresetId === id) activePresetId = '';
+        presetBar.setProps({ activePresetId, customPresets: draftStructurePresets });
+        void persistStructurePatch(getActiveFeedbackSection(), {
+          structurePresets: draftStructurePresets,
+        });
+      },
+    });
+
+    const sharedStyleBus = {
+      getMetricStageRules: () => draftMetricStageRules,
+      getContextChannelColors: () => draftContextChannelColors,
+      markCustomMutated: () => {
+        if (activePresetId) {
+          activePresetId = '';
+          presetBar.setProps({ activePresetId });
+        }
+      },
+      commitMetricStageRules: (sectionComp, nextRules) => {
+        draftMetricStageRules = normalizeMetricStageRules(nextRules);
+        activePresetId = '';
+        presetBar.setProps({ activePresetId });
+        syncAllStructureSections();
+        props.onLayoutChange?.();
+        void persistStructurePatch(sectionComp, { metricStageRules: draftMetricStageRules });
+      },
+      commitContextChannelColors: (sectionComp, nextColors) => {
+        draftContextChannelColors = normalizeContextChannelColors(nextColors);
+        activePresetId = '';
+        presetBar.setProps({ activePresetId });
+        syncAllStructureSections();
+        props.onLayoutChange?.();
+        void persistStructurePatch(sectionComp, {
+          contextChannelColors: draftContextChannelColors,
+        });
+      },
+    };
+
     const mountSettings = MountSettingsSection({
       canvasMenu, closeCanvasMenu, buildDraftTelemetry, isStructureVisible, persistStructurePatch,
       onLayoutChange: props.onLayoutChange,
       refreshCliPreview: (data) => cliSettings.refreshPreview(data),
+      sharedStyleBus,
     });
     const mountSection = mountSettings.section;
-    const { capsulePreviewWidget, mountAddSlot, mountBridgeNotice, windowMountSelect, multiSessionToggle, contextAgentModeToggle } = mountSettings.refs;
+    const { capsulePreviewWidget, mountAddSlot, mountBridgeNotice, windowMountSelect, capsuleHoverModeToggle, contextAgentModeToggle } = mountSettings.refs;
     const refreshMountPreview = mountSettings.refreshPreview;
     const syncMountSectionMeta = mountSettings.sync;
 
@@ -183,6 +300,7 @@ export const SettingsStructureTab = defineComponent({
         if (result?.cliStatusLine) latestCliStatusLine = result.cliStatusLine;
         if (result?.settings) latestSettings = { ...latestSettings, ...result.settings };
       },
+      sharedStyleBus,
     });
     const cliSection = cliSettings.section;
     const { cliCapsuleToggle, cliStatusGroupEl, cliStatusDetailEl, cliPreviewEl, cliAddSlot, cliStatusFooterEl, cliStatusHintEl, cliStatusActionBtn } = cliSettings.refs;
@@ -197,6 +315,7 @@ export const SettingsStructureTab = defineComponent({
       syncHoverSectionMeta: () => hoverSettings.sync(),
       syncHoverOverflowStrip: () => hoverSettings.syncOverflow(),
       refreshHoverPreview: () => hoverSettings.refreshPreview(),
+      sharedStyleBus,
     });
     const overviewSection = overviewSettings.section;
     const {
@@ -216,6 +335,7 @@ export const SettingsStructureTab = defineComponent({
       canvasMenu, closeCanvasMenu, buildDraftTelemetry, isStructureVisible, persistStructurePatch,
       onLayoutChange: props.onLayoutChange, overviewSettings,
       getContextAgentMode: () => mountSettings.getDraftSettings().contextAgentMode,
+      sharedStyleBus,
     });
     const hoverSection = hoverSettings.section;
     const { hoverPreviewHost, hoverMetricOverflowStrip, hoverModuleAddSlot, hoverMetricRowsSwitch, hoverMetricTextModeSwitch, hoverSyncOverviewToggle } = hoverSettings.refs;
@@ -225,9 +345,10 @@ export const SettingsStructureTab = defineComponent({
     const stepColumns = StepColumnsSection({
       canvasMenu, closeCanvasMenu, buildDraftTelemetry, isStructureVisible, persistStructurePatch,
       onLayoutChange: props.onLayoutChange,
+      sharedStyleBus,
     });
     const stepsSection = stepColumns.section;
-    const { stepTablePreview, stepColAddSlot, stepTurnRailToggle, stepAgentBadgeToggle, stepSpeedColorToggle, stepFilterToolbarToggle, stepSafetyReviewToggle } = stepColumns.refs;
+    const { stepTablePreview, stepColAddSlot, stepTurnRailToggle, stepAgentBadgeToggle, stepFilterToolbarToggle, stepSafetyReviewToggle } = stepColumns.refs;
     const refreshStepsPreview = stepColumns.refreshPreview;
     const syncStepsSectionMeta = stepColumns.sync;
 
@@ -273,6 +394,7 @@ export const SettingsStructureTab = defineComponent({
     }
 
     rootEl = h('div', { className: 'settings-tab-stack settings-structure-stack' }, [
+      presetBar.el,
       mountSection.el,
       cliSection.el,
       hoverSection.el,
@@ -294,6 +416,10 @@ export const SettingsStructureTab = defineComponent({
       if (hostPlatform) latestHostPlatform = hostPlatform;
       if (cliStatusLine !== undefined) latestCliStatusLine = cliStatusLine;
       if (quotas !== undefined) latestQuotas = quotas;
+      draftMetricStageRules = normalizeMetricStageRules(settings.metricStageRules);
+      draftContextChannelColors = normalizeContextChannelColors(settings.contextChannelColors);
+      draftStructurePresets = normalizeStructurePresets(settings.structurePresets);
+      presetBar.setProps({ activePresetId, customPresets: draftStructurePresets });
       // Apply every region draft before refreshing previews that read one another.
       mountSettings.renderSettings(settings, { windowBridge: latestWindowBridge, hostPlatform: latestHostPlatform, quotas: latestQuotas });
       cliSettings.renderSettings(settings, { cliStatusLine: latestCliStatusLine, quotas: latestQuotas });
@@ -301,11 +427,7 @@ export const SettingsStructureTab = defineComponent({
       hoverSettings.renderSettings(settings);
       stepColumns.renderSettings(settings);
 
-      syncMountSectionMeta();
-      syncCliSectionMeta();
-      syncHoverSectionMeta();
-      syncOverviewSectionMeta();
-      syncStepsSectionMeta();
+      syncAllStructureSections();
     }
 
     function refreshLabels() {
@@ -365,6 +487,7 @@ export const SettingsStructureTab = defineComponent({
     onCleanup(() => {
       disposed = true;
       unsubUi();
+      presetBar.destroy();
       canvasMenu.destroy();
       stepColumns.destroy();
       overviewSettings.destroy();
@@ -377,6 +500,7 @@ export const SettingsStructureTab = defineComponent({
       el: rootEl,
       refs: {
         thirdNavBar,
+        presetBar,
         canvasMenu,
         capsulePreviewWidget,
         mountAddSlot,
@@ -390,7 +514,7 @@ export const SettingsStructureTab = defineComponent({
         stepTablePreview,
         stepColAddSlot,
         windowMountSelect,
-        multiSessionToggle,
+        capsuleHoverModeToggle,
         contextAgentModeToggle,
         cliCapsuleToggle,
         cliSection,
@@ -411,7 +535,6 @@ export const SettingsStructureTab = defineComponent({
         quotaPaceMarkerToggle,
         stepTurnRailToggle,
         stepAgentBadgeToggle,
-        stepSpeedColorToggle,
         stepFilterToolbarToggle,
         stepSafetyReviewToggle,
         mountSection,

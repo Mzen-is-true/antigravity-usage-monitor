@@ -14,6 +14,7 @@ import { extractToneClass, formatMetricSizeBadge } from '../../features/metrics/
 import { defineComponent } from '../../core/component.js';
 
 import {
+  applyStageColorVars,
   h,
   patchAttr,
   patchClasses,
@@ -30,7 +31,12 @@ import {
   resolveOverviewMetricCell,
   splitMetricValueAndUnit,
 } from '../../registries/metricRegistry.js';
-import { METRIC_GRID_COLS as CLIENT_METRIC_GRID_COLS, MAX_OVERVIEW_METRICS as MAX_CLIENT_OVERVIEW_METRICS, resolveEffectiveMetricMatrixConfig as resolveEffectiveClientMetricMatrixConfig } from '../../../shared/settings-normalization.mjs';
+import {
+  METRIC_GRID_COLS as CLIENT_METRIC_GRID_COLS,
+  MAX_OVERVIEW_METRICS as MAX_CLIENT_OVERVIEW_METRICS,
+  resolveEffectiveMetricMatrixConfig as resolveEffectiveClientMetricMatrixConfig,
+  resolveEffectiveModuleConfigs,
+} from '../../../shared/settings-normalization.mjs';
 import { resolveScopedConversation } from '../../domain/telemetrySelectors.js';
 
 let sparklineGradSeq = 0;
@@ -99,6 +105,7 @@ export const MetricMatrixWidget = defineComponent({
   name: 'MetricMatrixWidget',
   setup({ props, onCleanup }) {
     const widgetMode = props?.mode === 'hover' ? 'hover' : 'overview';
+    let singleMetricKey = props?.singleMetricKey ? String(props.singleMetricKey) : '';
     const hasMetricAdd = typeof props?.onClickAddMetric === 'function';
     const getCtxAgentId =
       typeof props?.getCtxAgentId === 'function'
@@ -379,10 +386,26 @@ export const MetricMatrixWidget = defineComponent({
         'div',
         {
           className: 'matrix-cell',
-          ...(hasMetricReorder
+          ...(hasMetricResize
+            ? {
+                onPointermove: (e) => {
+                  editor.updateCellEdgeHover(el, e);
+                },
+                onPointerleave: () => {
+                  editor.clearCellEdgeHover(el);
+                },
+              }
+            : {}),
+          ...(hasMetricReorder || hasMetricResize
             ? {
                 onPointerdown: (e) => {
                   if (resizeHandleEl && isNodeWithin(e?.target, resizeHandleEl)) return;
+                  const edgeDir = hasMetricResize ? editor.detectEdgeResizeDir(el, e) : null;
+                  if (edgeDir && boundMetricKey) {
+                    editor.startMetricCardResize(e, boundMetricKey, { dir: edgeDir, fromEdge: true });
+                    return;
+                  }
+                  if (!hasMetricReorder) return;
                   const idx = getMetricCellEls().indexOf(el);
                   if (idx >= 0) editor.startMetricCellDrag(e, idx);
                 },
@@ -446,7 +469,10 @@ export const MetricMatrixWidget = defineComponent({
             }
           : baseSettings;
 
-      const {
+      const effectiveModCfg = resolveEffectiveModuleConfigs(widgetMode, effectiveSettings);
+      const cardOverrides = effectiveModCfg?.metrics?.cardOverrides || {};
+
+      let {
         rows: configuredRows,
         sizes: resolvedSizes,
         textMode,
@@ -455,18 +481,50 @@ export const MetricMatrixWidget = defineComponent({
         allMetrics,
         layout,
       } = resolveEffectiveClientMetricMatrixConfig(widgetMode, effectiveSettings, {
-        includeGhostCells: hasMetricResize,
+        includeGhostCells: hasMetricResize && !singleMetricKey,
       });
+
+      const isSingleFocus = Boolean(singleMetricKey);
+      if (isSingleFocus) {
+        configuredRows = 1;
+        textMode = 'both';
+        showTitle = true;
+        showSub = true;
+        layout = {
+          effectiveRows: 1,
+          gridCols: 1,
+          displayCols: 1,
+          isThreeUpTrend: true,
+          overflowKeys: [],
+          ghostCells: [],
+          placements: [
+            {
+              key: singleMetricKey,
+              size: 'wide',
+              isTrend: true,
+              isWide: true,
+              isThird: false,
+              isTall: false,
+              isNarrow: false,
+              colStart: 1,
+              colSpan: 1,
+              rowStart: 1,
+              rowSpan: 1,
+            },
+          ],
+        };
+      }
 
       const placements = layout.placements;
       const metricKeys = placements.map((p) => p.key);
       const canAddMoreMetrics =
+        !isSingleFocus &&
         hasMetricAdd &&
         Array.isArray(allMetrics) &&
         allMetrics.length < MAX_CLIENT_OVERVIEW_METRICS;
       editor.syncLayout({ visibleKeys: metricKeys, overflowKeys: layout.overflowKeys, rows: configuredRows, effectiveRows: layout.effectiveRows, gridCols: layout.gridCols, sizes: resolvedSizes, placements });
 
-      const canDragCells = hasMetricReorder && metricKeys.length > 1;
+      const canDragCells = !isSingleFocus && hasMetricReorder && metricKeys.length > 1;
       const dragHint = canDragCells
         ? hasMetricClick
           ? canParentDragModule()
@@ -481,10 +539,16 @@ export const MetricMatrixWidget = defineComponent({
       const trendPlacements = placements.filter((p) => p.isTrend);
       const trendKeys = trendPlacements.map((p) => p.key);
       const needsSparkline = trendKeys.length > 0;
-      const geomSig = `${layout.effectiveRows}:${layout.gridCols}:${layout.isThreeUpTrend ? '3up' : 'bento'}:${placements
+      const geomSig = `${isSingleFocus ? '1F:' : ''}${layout.effectiveRows}:${layout.gridCols}:${layout.isThreeUpTrend ? '3up' : 'bento'}:${placements
         .map((p) => `${p.key}=${p.size}:${p.isTrend ? 'T' : 'C'}@${p.colStart},${p.colSpan},${p.rowStart},${p.rowSpan}`)
         .join('|')}`;
-      const sparkGeomSig = `${geomSig}:${textMode}`;
+      const cellTextSig = placements
+        .map((p) => {
+          const cardOv = !isSingleFocus ? cardOverrides[p.key] || null : null;
+          return cardOv?.textMode || textMode;
+        })
+        .join(',');
+      const sparkGeomSig = `${geomSig}:${textMode}:${cellTextSig}`;
       const shouldFlip = editor.shouldAnimateLayout(lastLayoutGeomSig, geomSig);
       const beforeFlipRects = shouldFlip ? editor.captureFlipRects() : null;
       readLiveSparklineSizes(sparkGeomSig, trendKeys);
@@ -492,12 +556,13 @@ export const MetricMatrixWidget = defineComponent({
       lastSparkGeomSig = sparkGeomSig;
 
       patchClasses(matrixEl, {
-        'is-bento': true,
+        'is-bento': !isSingleFocus,
+        'is-single-focus': isSingleFocus,
         'is-large-trend': layout.isThreeUpTrend,
         'is-two-row': layout.effectiveRows === 2,
         'is-metrics-reorderable': canDragCells,
-        'is-metrics-clickable': hasMetricClick,
-        'is-metrics-resizable': hasMetricResize,
+        'is-metrics-clickable': hasMetricClick && !isSingleFocus,
+        'is-metrics-resizable': hasMetricResize && !isSingleFocus,
       });
       patchAttr(matrixEl, 'data-cols', String(layout.displayCols || 4));
       patchAttr(matrixEl, 'data-rows', String(layout.effectiveRows));
@@ -527,25 +592,32 @@ export const MetricMatrixWidget = defineComponent({
       const resizeHandleHint = hasMetricResize ? t('settings.str.metricResizeHandleHint') : '';
 
       const cells = placements.map((p) => {
+        const cardOv = !isSingleFocus ? cardOverrides[p.key] || null : null;
+        const cardTextMode = cardOv?.textMode || textMode;
+        const cardShowTitle = cardTextMode === 'both' || cardTextMode === 'title';
+        const cardShowSub = cardTextMode === 'both' || cardTextMode === 'sub';
+        const cardUnitMode = cardOv?.unitMode === 'compact' ? 'compact' : 'full';
         const base = resolveOverviewMetricCell(p.key, {
           active,
           ctx,
           quotas,
           settings: effectiveSettings,
           hasSubagents,
+          unitMode: cardUnitMode,
         });
         const split = splitMetricValueAndUnit(base.valueText);
-        const isResizingThis = hasMetricResize && editor.getResizingKey() === p.key;
-        const sizeBadgeText = hasMetricResize ? formatMetricSizeBadge(p.size) : '';
+        const isResizingThis = !isSingleFocus && hasMetricResize && editor.getResizingKey() === p.key;
+        const sizeBadgeText = !isSingleFocus && hasMetricResize ? formatMetricSizeBadge(p.size) : '';
         if (!p.isTrend) {
           return {
             ...base,
             placement: p,
-            textMode,
-            showTitle,
-            showSub,
+            textMode: cardTextMode,
+            showTitle: cardShowTitle,
+            showSub: cardShowSub,
+            unitMode: cardUnitMode,
             valueMain: split.main,
-            valueUnit: split.unit,
+            valueUnit: cardUnitMode === 'compact' ? '' : split.unit,
             isTrend: false,
             isTall: false,
             isNarrow: false,
@@ -565,16 +637,16 @@ export const MetricMatrixWidget = defineComponent({
         const widthFrac = p.colSpan / Math.max(1, layout.gridCols);
         const fallbackSparkCols = widthFrac >= 0.75 ? 1 : widthFrac >= 0.45 ? 2 : 3;
         const fallbackSparkHeight = isTall
-          ? textMode === 'none'
+          ? cardTextMode === 'none'
             ? 76
-            : textMode === 'both'
+            : cardTextMode === 'both'
               ? 54
               : 64
           : isNarrow
-            ? textMode === 'both'
+            ? cardTextMode === 'both'
               ? 34
               : 42
-            : textMode === 'both'
+            : cardTextMode === 'both'
               ? 24
               : 26;
         const measuredSize = measuredWrapSizeByKey.get(p.key);
@@ -593,11 +665,12 @@ export const MetricMatrixWidget = defineComponent({
         return {
           ...base,
           placement: p,
-          textMode,
-          showTitle,
-          showSub,
+          textMode: cardTextMode,
+          showTitle: cardShowTitle,
+          showSub: cardShowSub,
+          unitMode: cardUnitMode,
           valueMain: split.main,
-          valueUnit: split.unit,
+          valueUnit: cardUnitMode === 'compact' ? '' : split.unit,
           isTrend: true,
           isTall,
           isNarrow,
@@ -609,7 +682,7 @@ export const MetricMatrixWidget = defineComponent({
           resizeHandleHint,
           tone,
           trendMain: split.main,
-          trendUnit: split.unit,
+          trendUnit: cardUnitMode === 'compact' ? '' : split.unit,
           sparkWidth: spec.width,
           sparkHeight: spec.height,
           sparkStrokeWidth: spec.strokeWidth,
@@ -623,13 +696,14 @@ export const MetricMatrixWidget = defineComponent({
         keyFn: (cell) => cell.key,
         sigFn: (cell) => {
           const p = cell.placement;
-          return `${locale}:${cell.textMode}:${p.size}:${p.isTrend ? 'T' : 'C'}:${p.isTall ? 'H' : p.isNarrow ? 'V' : p.isThird ? 'M' : ''}:${p.colStart}:${p.colSpan}:${p.rowStart}:${p.rowSpan}:${cell.isResizingThis ? 'R' : ''}:${cell.sizeBadgeText}:${cell.key}:${cell.label}:${cell.valueClass}:${cell.valueText}:${cell.subClass}:${cell.subText}:${cell.tooltip || ''}:${cell.sparkSig}:${dragHint || ''}`;
+          return `${locale}:${cell.textMode}:${cell.unitMode}:${cell.customHex || ''}:${p.size}:${p.isTrend ? 'T' : 'C'}:${p.isTall ? 'H' : p.isNarrow ? 'V' : p.isThird ? 'M' : ''}:${p.colStart}:${p.colSpan}:${p.rowStart}:${p.rowSpan}:${cell.isResizingThis ? 'R' : ''}:${cell.sizeBadgeText}:${cell.key}:${cell.label}:${cell.valueClass}:${cell.valueText}:${cell.subClass}:${cell.subText}:${cell.tooltip || ''}:${cell.sparkSig}:${dragHint || ''}`;
         },
         createRow: createMetricCellNode,
         updateRow: (refs, cell) => {
           const p = cell.placement;
           refs.setBoundKey(cell.key);
           patchAttr(refs.el, 'data-metric-key', cell.key);
+          patchAttr(refs.el, 'data-metric-text', cell.textMode);
           patchAttr(refs.el, 'data-card-size', p.size);
           patchAttr(refs.el, 'data-col-span', String(p.colSpan));
           patchAttr(refs.el, 'data-row-span', String(p.rowSpan));
@@ -668,6 +742,7 @@ export const MetricMatrixWidget = defineComponent({
           if (!cell.isTrend) {
             const isWordUnit = cell.valueUnit === 'tok/s' || cell.valueUnit === 't/s';
             patchAttr(refs.valueEl, 'class', cell.valueClass);
+            applyStageColorVars(refs.valueEl, cell.customHex);
             patchText(refs.valueMainEl, cell.valueMain);
             patchText(refs.valueUnitEl, cell.valueUnit);
             patchAttr(refs.valueUnitEl, 'hidden', !cell.valueUnit);
@@ -682,6 +757,7 @@ export const MetricMatrixWidget = defineComponent({
             'class',
             cell.tone ? `cell-trend-num ${cell.tone}` : 'cell-trend-num'
           );
+          applyStageColorVars(refs.trendNumEl, cell.customHex);
           patchText(refs.trendNumEl, cell.trendMain);
           patchText(refs.trendUnitEl, cell.trendUnit);
           patchAttr(refs.trendUnitEl, 'hidden', !cell.trendUnit);
@@ -692,6 +768,7 @@ export const MetricMatrixWidget = defineComponent({
             'class',
             cell.tone ? `cell-sparkline-wrap ${cell.tone}` : 'cell-sparkline-wrap'
           );
+          applyStageColorVars(refs.sparkWrapEl, cell.customHex);
           if (sparkResizeObserver) {
             if (!observedWrapToKey.has(refs.sparkWrapEl)) {
               sparkResizeObserver.observe(refs.sparkWrapEl);
@@ -744,6 +821,13 @@ export const MetricMatrixWidget = defineComponent({
       syncObservedSparklineWraps(trendKeys);
     }
 
+    function setSingleMetricKey(nextKey) {
+      singleMetricKey = nextKey ? String(nextKey) : '';
+      if (lastUpdatePayload) {
+        applyUpdatePayload(lastUpdatePayload);
+      }
+    }
+
     function update(payload = {}) {
       if (editor.queueWhileDragging(payload)) return;
       applyUpdatePayload(payload);
@@ -767,7 +851,7 @@ export const MetricMatrixWidget = defineComponent({
 
     return {
       el: matrixEl,
-      refs: { update },
+      refs: { update, setSingleMetricKey },
     };
   },
 });

@@ -545,6 +545,7 @@ export async function runCliStatusLineMain(argv = process.argv.slice(2)) {
     modelDisplayName,
     modelEffort: typeof stdinData?.model?.effort === 'string' ? stdinData.model.effort : '',
     vimMode: typeof stdinData?.vim?.mode === 'string' ? stdinData.vim.mode : '',
+    settings,
   });
 
   if (line) {

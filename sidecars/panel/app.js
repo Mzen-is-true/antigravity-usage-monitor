@@ -2,7 +2,7 @@
 'use strict';
 
 // --- shared/settings-normalization.mjs ---
-const { SUPPORTED_LOCALE_ENTRIES, SUPPORTED_LOCALES, SUPPORTED_LANGUAGES, THEME_ACCENT_KEYS, FONT_SCALE_KEYS, TOPBAR_SLOT_KEYS, DEFAULT_TOPBAR_SLOTS, MIN_TOPBAR_SLOTS, MAX_TOPBAR_SLOTS, DEFAULT_CLI_STATUSLINE_SLOTS, MIN_CLI_STATUSLINE_SLOTS, MAX_CLI_STATUSLINE_SLOTS, CLI_STATUSLINE_PRESETS, OVERVIEW_MODULE_KEYS, DEFAULT_OVERVIEW_MODULES, DEFAULT_HOVER_MODULES, METRIC_CARD_STYLES, HOVER_METRIC_STYLES, DEFAULT_OVERVIEW_METRIC_STYLE, DEFAULT_HOVER_METRIC_STYLE, DEFAULT_HOVER_SYNC_OVERVIEW_METRICS, MAX_LARGE_METRIC_SLOTS, METRIC_GRID_COLS, METRIC_GRID_ROWS, DEFAULT_METRIC_ROWS, DEFAULT_OVERVIEW_METRIC_ROWS, DEFAULT_HOVER_METRIC_ROWS, METRIC_CARD_SIZES, DEFAULT_OVERVIEW_METRIC_SIZES, DEFAULT_HOVER_METRIC_SIZES, METRIC_TEXT_MODES, DEFAULT_METRIC_TEXT_MODE, DEFAULT_OVERVIEW_METRIC_TEXT_MODE, DEFAULT_HOVER_METRIC_TEXT_MODE, MAX_OVERVIEW_METRICS, OVERVIEW_METRIC_KEYS, DEFAULT_OVERVIEW_METRICS, DEFAULT_HOVER_METRICS, STEP_TABLE_COLUMN_KEYS, DEFAULT_STEP_TABLE_COLUMNS, DEFAULT_STEP_TOKEN_COMBO_FORMAT, STEP_TOKEN_SEGMENT_ALIASES, POPOVER_WIDTH_MODES, MIN_POPOVER_WIDTH, MAX_POPOVER_WIDTH, DEFAULT_POPOVER_WIDTH, resolveLocaleFromLanguageTag, normalizeLanguageSetting, normalizeThemeAccent, normalizeFontScale, normalizeModelDisplayMode, normalizePopoverWidthMode, normalizePopoverWidth, parseStepTokenComboSegments, normalizeStepTokenComboFormat, normalizePluginUpdateMode, normalizeWindowMountMode, VSCODE_MOUNT_MODES, DEFAULT_VSCODE_MOUNT_MODE, normalizeVsCodeMountMode, normalizeWeeklyLimitMode, normalizeTopbarCapsuleSlots, normalizeCliStatusLineSlots, resolveEffectiveCliStatusLineSlots, normalizeOverviewMetrics, normalizeOverviewModules, normalizeHoverModules, normalizeMetricCardStyle, normalizeOverviewMetricStyle, normalizeHoverMetricStyle, normalizeMetricGridRows, normalizeOverviewMetricRows, normalizeHoverMetricRows, normalizeMetricCardSize, normalizeMetricCardSizes, normalizeOverviewMetricSizes, normalizeHoverMetricSizes, normalizeMetricTextMode, normalizeOverviewMetricTextMode, normalizeHoverMetricTextMode, deriveMetricCardStyleFromLayout, packMetricBentoLayout, normalizeHoverSyncOverviewMetrics, normalizeHoverMetrics, resolveEffectiveMetricMatrixConfig, normalizeStepTableColumns, normalizeStandalonePort, normalizeModernUi, CONTEXT_AGENT_MODES, DEFAULT_CONTEXT_AGENT_MODE, TOPBAR_MULTI_SESSION_MODES, DEFAULT_TOPBAR_MULTI_SESSION_MODE, normalizeTopbarMultiSessionMode, isTopbarMultiSessionVisible, QUOTA_DISPLAY_MODES, DEFAULT_QUOTA_DISPLAY_MODE, normalizeQuotaDisplayMode, QUOTA_RESET_TIME_FORMATS, DEFAULT_QUOTA_RESET_TIME_FORMAT, normalizeQuotaResetTimeFormat, QUOTA_PACE_MARKER_MODES, DEFAULT_QUOTA_PACE_MARKER, normalizeQuotaPaceMarker, ACCOUNT_QUOTA_REFRESH_MINUTES, DEFAULT_ACCOUNT_QUOTA_REFRESH_MINUTES, normalizeAccountQuotaRefreshMinutes, normalizeContextAgentMode, normalizeExperimentalQuotaReservation, normalizeExperimentalModernUi, normalizeAutoConfigureLaunch, normalizeEnableRemoteSshTelemetry, normalizeDeveloperModeEnabled, normalizeRiskyFeaturesEnabled, isRiskyFeaturesGateOpen, isContextWindowFeatureActive, isAccountSwitchFeatureActive } = (() => {
+const { SUPPORTED_LOCALE_ENTRIES, SUPPORTED_LOCALES, SUPPORTED_LANGUAGES, THEME_ACCENT_KEYS, FONT_SCALE_KEYS, TOPBAR_SLOT_KEYS, DEFAULT_TOPBAR_SLOTS, MIN_TOPBAR_SLOTS, MAX_TOPBAR_SLOTS, DEFAULT_CLI_STATUSLINE_SLOTS, MIN_CLI_STATUSLINE_SLOTS, MAX_CLI_STATUSLINE_SLOTS, CLI_STATUSLINE_PRESETS, OVERVIEW_MODULE_KEYS, DEFAULT_OVERVIEW_MODULES, DEFAULT_HOVER_MODULES, METRIC_CARD_STYLES, HOVER_METRIC_STYLES, DEFAULT_OVERVIEW_METRIC_STYLE, DEFAULT_HOVER_METRIC_STYLE, DEFAULT_HOVER_SYNC_OVERVIEW_METRICS, MAX_LARGE_METRIC_SLOTS, METRIC_GRID_COLS, METRIC_GRID_ROWS, DEFAULT_METRIC_ROWS, DEFAULT_OVERVIEW_METRIC_ROWS, DEFAULT_HOVER_METRIC_ROWS, METRIC_CARD_SIZES, DEFAULT_OVERVIEW_METRIC_SIZES, DEFAULT_HOVER_METRIC_SIZES, METRIC_TEXT_MODES, DEFAULT_METRIC_TEXT_MODE, DEFAULT_OVERVIEW_METRIC_TEXT_MODE, DEFAULT_HOVER_METRIC_TEXT_MODE, MAX_OVERVIEW_METRICS, OVERVIEW_METRIC_KEYS, DEFAULT_OVERVIEW_METRICS, DEFAULT_HOVER_METRICS, STEP_TABLE_COLUMN_KEYS, DEFAULT_STEP_TABLE_COLUMNS, DEFAULT_STEP_TOKEN_COMBO_FORMAT, STEP_TOKEN_SEGMENT_ALIASES, POPOVER_WIDTH_MODES, MIN_POPOVER_WIDTH, MAX_POPOVER_WIDTH, DEFAULT_POPOVER_WIDTH, resolveLocaleFromLanguageTag, normalizeLanguageSetting, normalizeThemeAccent, normalizeFontScale, normalizeModelDisplayMode, normalizePopoverWidthMode, normalizePopoverWidth, parseStepTokenComboSegments, normalizeStepTokenComboFormat, normalizePluginUpdateMode, normalizeWindowMountMode, VSCODE_MOUNT_MODES, DEFAULT_VSCODE_MOUNT_MODE, normalizeVsCodeMountMode, normalizeWeeklyLimitMode, normalizeTopbarCapsuleSlots, normalizeCliStatusLineSlots, resolveEffectiveCliStatusLineSlots, normalizeOverviewMetrics, normalizeOverviewModules, normalizeHoverModules, normalizeMetricCardStyle, normalizeOverviewMetricStyle, normalizeHoverMetricStyle, normalizeMetricGridRows, normalizeOverviewMetricRows, normalizeHoverMetricRows, normalizeMetricCardSize, normalizeMetricCardSizes, normalizeOverviewMetricSizes, normalizeHoverMetricSizes, normalizeMetricTextMode, normalizeOverviewMetricTextMode, normalizeHoverMetricTextMode, deriveMetricCardStyleFromLayout, packMetricBentoLayout, normalizeHoverSyncOverviewMetrics, normalizeHoverMetrics, resolveEffectiveMetricMatrixConfig, normalizeStepTableColumns, normalizeStandalonePort, normalizeModernUi, CONTEXT_AGENT_MODES, DEFAULT_CONTEXT_AGENT_MODE, TOPBAR_MULTI_SESSION_MODES, DEFAULT_TOPBAR_MULTI_SESSION_MODE, normalizeTopbarMultiSessionMode, isTopbarMultiSessionVisible, QUOTA_DISPLAY_MODES, DEFAULT_QUOTA_DISPLAY_MODE, normalizeQuotaDisplayMode, QUOTA_RESET_TIME_FORMATS, DEFAULT_QUOTA_RESET_TIME_FORMAT, normalizeQuotaResetTimeFormat, QUOTA_PACE_MARKER_MODES, DEFAULT_QUOTA_PACE_MARKER, normalizeQuotaPaceMarker, ACCOUNT_QUOTA_REFRESH_MINUTES, DEFAULT_ACCOUNT_QUOTA_REFRESH_MINUTES, normalizeAccountQuotaRefreshMinutes, normalizeContextAgentMode, normalizeExperimentalQuotaReservation, normalizeExperimentalModernUi, normalizeAutoConfigureLaunch, normalizeEnableRemoteSshTelemetry, normalizeDeveloperModeEnabled, normalizeRiskyFeaturesEnabled, isRiskyFeaturesGateOpen, isContextWindowFeatureActive, isAccountSwitchFeatureActive, STAGE_COLOR_TOKENS, METRIC_STAGE_FAMILY_KEYS, METRIC_STAGE_FAMILY_DEFS, CONTEXT_UI_CHANNEL_KEYS, QUOTA_LEGEND_ITEM_KEYS, CAPSULE_HOVER_MODES, DEFAULT_CAPSULE_HOVER_MODE, DEFAULT_HOVER_INTERACTIVE, CAPSULE_CLICK_ACTIONS, DEFAULT_CAPSULE_CLICK_ACTION, MULTI_SESSION_CAPSULE_STYLES, DEFAULT_MULTI_SESSION_CAPSULE_STYLE, CAPSULE_PCT_SLOT_KEYS, CAPSULE_GRAPHIC_MODES, CLI_GRAPHIC_MODES, SLOT_DENSITY_MODES, STEP_COLORABLE_COLUMN_KEYS, STEP_UNIT_COLUMN_KEYS, MAX_CUSTOM_STRUCTURE_PRESETS, DEFAULT_MODULE_CONFIGS, DEFAULT_HOVER_MODULE_CONFIGS, cloneDefaultHoverModuleConfigs, normalizeStageColorValue, getDefaultMetricStageRule, normalizeSingleMetricStageRule, isDefaultMetricStageRule, normalizeMetricStageRules, resolveMetricStageRule, resolveMetricStageFamilyForKey, normalizeContextChannelColors, normalizeCapsuleHoverMode, normalizeHoverInteractive, normalizeCapsuleClickAction, normalizeMultiSessionCapsuleStyle, getDefaultCapsuleSlotConfig, resolveCapsuleSlotConfig, normalizeCapsuleSlotConfigs, getDefaultCliSlotConfig, resolveCliSlotConfig, normalizeCliSlotConfigs, normalizeModuleConfigs, normalizeHoverModuleConfigs, resolveEffectiveModuleConfigs, normalizeStepColumnConfigs, normalizeStructurePresetSnapshot, normalizeStructurePresets, BUILT_IN_STRUCTURE_PRESETS } = (() => {
 const SUPPORTED_LOCALE_ENTRIES = Object.freeze([
 Object.freeze({
 locale: 'zh-CN',
@@ -136,7 +136,7 @@ const METRIC_CARD_STYLES = Object.freeze(['medium','hybrid','large']);
 const HOVER_METRIC_STYLES = METRIC_CARD_STYLES;
 const DEFAULT_OVERVIEW_METRIC_STYLE = 'medium';
 const DEFAULT_HOVER_METRIC_STYLE = 'medium';
-const DEFAULT_HOVER_SYNC_OVERVIEW_METRICS = true;
+const DEFAULT_HOVER_SYNC_OVERVIEW_METRICS = false;
 const MAX_LARGE_METRIC_SLOTS = 3;
 const METRIC_GRID_COLS = 12;
 const METRIC_GRID_ROWS = Object.freeze([1,2]);
@@ -195,6 +195,7 @@ const DEFAULT_STEP_TABLE_COLUMNS = Object.freeze([
 'tokens_combo',
 'cache',
 'cost',
+'time',
 ]);
 const DEFAULT_STEP_TOKEN_COMBO_FORMAT = 'context:in:cache';
 const STEP_TOKEN_SEGMENT_ALIASES = Object.freeze({
@@ -852,7 +853,7 @@ ghostCells,
 }
 
 function normalizeHoverSyncOverviewMetrics(raw){
-return raw !== false;
+return raw === true;
 }
 
 function normalizeHoverMetrics(raw){
@@ -1095,7 +1096,758 @@ return Boolean(
 isRiskyFeaturesGateOpen(settings)&& settings.accountSwitchRiskAccepted === true
 );
 }
-return { SUPPORTED_LOCALE_ENTRIES, SUPPORTED_LOCALES, SUPPORTED_LANGUAGES, THEME_ACCENT_KEYS, FONT_SCALE_KEYS, TOPBAR_SLOT_KEYS, DEFAULT_TOPBAR_SLOTS, MIN_TOPBAR_SLOTS, MAX_TOPBAR_SLOTS, DEFAULT_CLI_STATUSLINE_SLOTS, MIN_CLI_STATUSLINE_SLOTS, MAX_CLI_STATUSLINE_SLOTS, CLI_STATUSLINE_PRESETS, OVERVIEW_MODULE_KEYS, DEFAULT_OVERVIEW_MODULES, DEFAULT_HOVER_MODULES, METRIC_CARD_STYLES, HOVER_METRIC_STYLES, DEFAULT_OVERVIEW_METRIC_STYLE, DEFAULT_HOVER_METRIC_STYLE, DEFAULT_HOVER_SYNC_OVERVIEW_METRICS, MAX_LARGE_METRIC_SLOTS, METRIC_GRID_COLS, METRIC_GRID_ROWS, DEFAULT_METRIC_ROWS, DEFAULT_OVERVIEW_METRIC_ROWS, DEFAULT_HOVER_METRIC_ROWS, METRIC_CARD_SIZES, DEFAULT_OVERVIEW_METRIC_SIZES, DEFAULT_HOVER_METRIC_SIZES, METRIC_TEXT_MODES, DEFAULT_METRIC_TEXT_MODE, DEFAULT_OVERVIEW_METRIC_TEXT_MODE, DEFAULT_HOVER_METRIC_TEXT_MODE, MAX_OVERVIEW_METRICS, OVERVIEW_METRIC_KEYS, DEFAULT_OVERVIEW_METRICS, DEFAULT_HOVER_METRICS, STEP_TABLE_COLUMN_KEYS, DEFAULT_STEP_TABLE_COLUMNS, DEFAULT_STEP_TOKEN_COMBO_FORMAT, STEP_TOKEN_SEGMENT_ALIASES, POPOVER_WIDTH_MODES, MIN_POPOVER_WIDTH, MAX_POPOVER_WIDTH, DEFAULT_POPOVER_WIDTH, resolveLocaleFromLanguageTag, normalizeLanguageSetting, normalizeThemeAccent, normalizeFontScale, normalizeModelDisplayMode, normalizePopoverWidthMode, normalizePopoverWidth, parseStepTokenComboSegments, normalizeStepTokenComboFormat, normalizePluginUpdateMode, normalizeWindowMountMode, VSCODE_MOUNT_MODES, DEFAULT_VSCODE_MOUNT_MODE, normalizeVsCodeMountMode, normalizeWeeklyLimitMode, normalizeTopbarCapsuleSlots, normalizeCliStatusLineSlots, resolveEffectiveCliStatusLineSlots, normalizeOverviewMetrics, normalizeOverviewModules, normalizeHoverModules, normalizeMetricCardStyle, normalizeOverviewMetricStyle, normalizeHoverMetricStyle, normalizeMetricGridRows, normalizeOverviewMetricRows, normalizeHoverMetricRows, normalizeMetricCardSize, normalizeMetricCardSizes, normalizeOverviewMetricSizes, normalizeHoverMetricSizes, normalizeMetricTextMode, normalizeOverviewMetricTextMode, normalizeHoverMetricTextMode, deriveMetricCardStyleFromLayout, packMetricBentoLayout, normalizeHoverSyncOverviewMetrics, normalizeHoverMetrics, resolveEffectiveMetricMatrixConfig, normalizeStepTableColumns, normalizeStandalonePort, normalizeModernUi, CONTEXT_AGENT_MODES, DEFAULT_CONTEXT_AGENT_MODE, TOPBAR_MULTI_SESSION_MODES, DEFAULT_TOPBAR_MULTI_SESSION_MODE, normalizeTopbarMultiSessionMode, isTopbarMultiSessionVisible, QUOTA_DISPLAY_MODES, DEFAULT_QUOTA_DISPLAY_MODE, normalizeQuotaDisplayMode, QUOTA_RESET_TIME_FORMATS, DEFAULT_QUOTA_RESET_TIME_FORMAT, normalizeQuotaResetTimeFormat, QUOTA_PACE_MARKER_MODES, DEFAULT_QUOTA_PACE_MARKER, normalizeQuotaPaceMarker, ACCOUNT_QUOTA_REFRESH_MINUTES, DEFAULT_ACCOUNT_QUOTA_REFRESH_MINUTES, normalizeAccountQuotaRefreshMinutes, normalizeContextAgentMode, normalizeExperimentalQuotaReservation, normalizeExperimentalModernUi, normalizeAutoConfigureLaunch, normalizeEnableRemoteSshTelemetry, normalizeDeveloperModeEnabled, normalizeRiskyFeaturesEnabled, isRiskyFeaturesGateOpen, isContextWindowFeatureActive, isAccountSwitchFeatureActive };
+
+const STAGE_COLOR_TOKENS = Object.freeze([
+'none',
+'accent',
+'ok',
+'info',
+'warn',
+'danger',
+'violet',
+'rose',
+]);
+const METRIC_STAGE_FAMILY_KEYS = Object.freeze([
+'speed',
+'ttft',
+'cost',
+'cache',
+'context',
+'quota',
+]);
+const METRIC_STAGE_FAMILY_DEFS = Object.freeze({
+speed: Object.freeze({
+key: 'speed',
+direction: 'asc',
+unit: 'tok/s',
+min: 0,
+max: 500,
+step: 5,
+precision: 0,
+defaultStages: 4,
+defaultThresholds4: Object.freeze([60,35,20]),
+defaultColors4: Object.freeze(['ok','info','warn','danger']),
+defaultThresholds3: Object.freeze([50,20]),
+defaultColors3: Object.freeze(['ok','warn','danger']),
+}),
+ttft: Object.freeze({
+key: 'ttft',
+direction: 'desc',
+unit: 's',
+min: 0,
+max: 120,
+step: 0.5,
+precision: 1,
+defaultStages: 3,
+defaultThresholds3: Object.freeze([18,30]),
+defaultColors3: Object.freeze(['none','warn','danger']),
+defaultThresholds4: Object.freeze([1.5,5,18]),
+defaultColors4: Object.freeze(['ok','info','warn','danger']),
+}),
+cost: Object.freeze({
+key: 'cost',
+direction: 'desc',
+unit: '$',
+min: 0,
+max: 50,
+step: 0.05,
+precision: 2,
+defaultStages: 3,
+defaultThresholds3: Object.freeze([0.15,0.3]),
+defaultColors3: Object.freeze(['none','warn','danger']),
+defaultThresholds4: Object.freeze([0.05,0.15,0.3]),
+defaultColors4: Object.freeze(['ok','info','warn','danger']),
+}),
+cache: Object.freeze({
+key: 'cache',
+direction: 'asc',
+unit: '%',
+min: 0,
+max: 100,
+step: 5,
+precision: 0,
+defaultStages: 4,
+defaultThresholds4: Object.freeze([85,65,30]),
+defaultColors4: Object.freeze(['ok','info','warn','danger']),
+defaultThresholds3: Object.freeze([75,35]),
+defaultColors3: Object.freeze(['ok','warn','danger']),
+}),
+context: Object.freeze({
+key: 'context',
+direction: 'desc',
+unit: '%',
+min: 0,
+max: 100,
+step: 5,
+precision: 0,
+defaultStages: 3,
+defaultThresholds3: Object.freeze([70,88]),
+defaultColors3: Object.freeze(['none','warn','danger']),
+defaultThresholds4: Object.freeze([50,70,88]),
+defaultColors4: Object.freeze(['ok','info','warn','danger']),
+}),
+quota: Object.freeze({
+key: 'quota',
+direction: 'desc',
+unit: '%',
+min: 0,
+max: 100,
+step: 5,
+precision: 0,
+defaultStages: 3,
+defaultThresholds3: Object.freeze([70,85]),
+defaultColors3: Object.freeze(['none','warn','danger']),
+defaultThresholds4: Object.freeze([40,70,85]),
+defaultColors4: Object.freeze(['ok','info','warn','danger']),
+}),
+});
+const CONTEXT_UI_CHANNEL_KEYS = Object.freeze([
+'assistant',
+'toolResults',
+'userInput',
+'subagent',
+'checkpoint',
+'systemPrompt',
+'systemTools',
+'mcpTools',
+'skills',
+'userRules',
+'free',
+]);
+const QUOTA_LEGEND_ITEM_KEYS = Object.freeze([
+'actual',
+'safety',
+'external',
+'reserved',
+]);
+const CAPSULE_HOVER_MODES = Object.freeze(['overview','slot','off']);
+const DEFAULT_CAPSULE_HOVER_MODE = 'slot';
+const DEFAULT_HOVER_INTERACTIVE = true;
+const CAPSULE_CLICK_ACTIONS = Object.freeze(['toggle_panel','slot_target','none']);
+const DEFAULT_CAPSULE_CLICK_ACTION = 'toggle_panel';
+const MULTI_SESSION_CAPSULE_STYLES = Object.freeze(['full','compact_count','dot_only']);
+const DEFAULT_MULTI_SESSION_CAPSULE_STYLE = 'full';
+const CAPSULE_PCT_SLOT_KEYS = Object.freeze([
+'context',
+'cache_hit',
+'quota_auto',
+'gemini_5h',
+'gemini_weekly',
+'argon_weekly',
+'claude_5h',
+'claude_weekly',
+]);
+const CAPSULE_GRAPHIC_MODES = Object.freeze(['ring','bar','text']);
+const CLI_GRAPHIC_MODES = Object.freeze(['pill','bar','text']);
+const SLOT_DENSITY_MODES = Object.freeze(['full','compact']);
+const STEP_COLORABLE_COLUMN_KEYS = Object.freeze([
+'tps',
+'stream_tps',
+'ttft',
+'cache',
+'cost',
+]);
+const STEP_UNIT_COLUMN_KEYS = Object.freeze([
+'tps',
+'stream_tps',
+'ttft',
+'duration',
+'cache',
+'cost',
+]);
+const MAX_CUSTOM_STRUCTURE_PRESETS = 8;
+const DEFAULT_MODULE_CONFIGS = Object.freeze({
+metrics: Object.freeze({
+cardOverrides: Object.freeze({}),
+}),
+context: Object.freeze({
+showHeader: true,
+showTitle: true,
+showAgentBadge: true,
+showCapacity: true,
+showPct: true,
+showBar: true,
+showAgentPills: true,
+legendMode: 'detailed',
+hideZeroChannels: false,
+showFreeChannel: false,
+hiddenChannels: Object.freeze([]),
+}),
+quotas: Object.freeze({
+showHeader: true,
+showTitle: true,
+showRateHelp: true,
+showTierBadge: true,
+rowStyle: 'bar',
+showUsage: true,
+showResetTime: true,
+showPct: true,
+showLegend: true,
+showReservedBar: true,
+hiddenLegendItems: Object.freeze([]),
+hiddenWindows: Object.freeze([]),
+}),
+live_tasks: Object.freeze({
+showTitle: true,
+showTimer: true,
+showMainAction: true,
+showTaskSteps: true,
+showSubagents: true,
+}),
+});
+const DEFAULT_HOVER_MODULE_CONFIGS = Object.freeze({
+context: Object.freeze({
+legendMode: 'detailed_list',
+showFreeChannel: true,
+}),
+});
+function cloneDefaultHoverModuleConfigs(){
+return{
+context:{
+legendMode: 'detailed_list',
+showFreeChannel: true,
+},
+};
+}
+function normalizeStageColorValue(raw,fallback = 'none'){
+const val = String(raw ?? '').trim().toLowerCase();
+if(val === 'good')return 'ok';
+if(STAGE_COLOR_TOKENS.includes(val))return val;
+if(/^#[0-9a-f]{6}$/.test(val))return val;
+if(/^#[0-9a-f]{3}$/.test(val)){
+return `#${val[1]}${val[1]}${val[2]}${val[2]}${val[3]}${val[3]}`;
+}
+return fallback;
+}
+function getDefaultMetricStageRule(family,stagesOverride = null){
+const def = METRIC_STAGE_FAMILY_DEFS[family];
+if(!def)return null;
+const stagesCount =
+stagesOverride === 3 || stagesOverride === 4 ? stagesOverride : def.defaultStages;
+const thresholds =
+stagesCount === 4 ?[...def.defaultThresholds4]:[...def.defaultThresholds3];
+const colors = stagesCount === 4 ?[...def.defaultColors4]:[...def.defaultColors3];
+return{stagesCount,thresholds,colors};
+}
+function normalizeSingleMetricStageRule(family,rawRule){
+const def = METRIC_STAGE_FAMILY_DEFS[family];
+if(!def)return null;
+const baseDefault = getDefaultMetricStageRule(family);
+if(!rawRule || typeof rawRule !== 'object' || Array.isArray(rawRule)){
+return baseDefault;
+}
+const rawCount = Number(rawRule.stagesCount);
+const inferredCount =
+rawCount === 3 || rawCount === 4
+? rawCount
+: Array.isArray(rawRule.colors)&& rawRule.colors.length === 4
+? 4
+: Array.isArray(rawRule.colors)&& rawRule.colors.length === 3
+? 3
+: def.defaultStages;
+const template = getDefaultMetricStageRule(family,inferredCount);
+const rawThresholds = Array.isArray(rawRule.thresholds)? rawRule.thresholds :[];
+const thrCount = inferredCount - 1;
+const thresholds =[];
+const scale = Math.pow(10,def.precision);
+for(let i = 0;i < thrCount;i += 1){
+const num = Number(rawThresholds[i]);
+const clamped = Number.isFinite(num)
+? Math.max(def.min,Math.min(def.max,Math.round(num * scale)/ scale))
+: template.thresholds[i];
+thresholds.push(clamped);
+}
+if(def.direction === 'asc'){
+thresholds.sort((a,b)=> b - a);
+} else{
+thresholds.sort((a,b)=> a - b);
+}
+const rawColors = Array.isArray(rawRule.colors)? rawRule.colors :[];
+const colors =[];
+for(let i = 0;i < inferredCount;i += 1){
+colors.push(normalizeStageColorValue(rawColors[i],template.colors[i]));
+}
+return{stagesCount: inferredCount,thresholds,colors};
+}
+function isDefaultMetricStageRule(family,rule){
+const def = getDefaultMetricStageRule(family);
+if(!def || !rule)return true;
+if(rule.stagesCount !== def.stagesCount)return false;
+if(rule.thresholds.length !== def.thresholds.length)return false;
+if(rule.colors.length !== def.colors.length)return false;
+for(let i = 0;i < def.thresholds.length;i += 1){
+if(Math.abs(Number(rule.thresholds[i])- Number(def.thresholds[i]))> 1e-6)return false;
+}
+for(let i = 0;i < def.colors.length;i += 1){
+if(rule.colors[i]!== def.colors[i])return false;
+}
+return true;
+}
+function normalizeMetricStageRules(raw){
+if(!raw || typeof raw !== 'object' || Array.isArray(raw))return{};
+const out ={};
+for(const family of METRIC_STAGE_FAMILY_KEYS){
+if(!Object.prototype.hasOwnProperty.call(raw,family))continue;
+const norm = normalizeSingleMetricStageRule(family,raw[family]);
+if(norm && !isDefaultMetricStageRule(family,norm)){
+out[family]= norm;
+}
+}
+return out;
+}
+function resolveMetricStageRule(family,settings = null){
+const rules = settings?.metricStageRules;
+if(rules && typeof rules === 'object' && rules[family]){
+return normalizeSingleMetricStageRule(family,rules[family]);
+}
+return getDefaultMetricStageRule(family);
+}
+function resolveMetricStageFamilyForKey(key){
+const k = String(key || '').trim();
+if(k === 'tps' || k === 'stream_tps' || k === 'avg_tps')return 'speed';
+if(k === 'ttft')return 'ttft';
+if(k === 'cost' || k === 'step_cost' || k === 'session_cost')return 'cost';
+if(k === 'cache_hit' || k === 'cache')return 'cache';
+if(k === 'context' || k === 'context_usage')return 'context';
+if(
+k === 'quota_auto' ||
+k === 'quota_tightest' ||
+k === 'gemini_5h' ||
+k === 'gemini_weekly' ||
+k === 'argon_weekly' ||
+k === 'claude_5h' ||
+k === 'claude_weekly' ||
+k === 'quotas'
+){
+return 'quota';
+}
+return '';
+}
+function normalizeContextChannelColors(raw){
+if(!raw || typeof raw !== 'object' || Array.isArray(raw))return{};
+const out ={};
+for(const chKey of CONTEXT_UI_CHANNEL_KEYS){
+if(!Object.prototype.hasOwnProperty.call(raw,chKey))continue;
+const norm = normalizeStageColorValue(raw[chKey],'');
+if(norm && norm !== 'none'){
+out[chKey]= norm;
+}
+}
+return out;
+}
+function normalizeCapsuleHoverMode(raw){
+const val = String(raw ?? '').trim().toLowerCase();
+if(val === 'overview' || val === 'full' || val === 'all')return 'overview';
+if(val === 'slot' || val === 'single' || val === 'item')return 'slot';
+if(val === 'off' || val === 'none' || val === 'disabled')return 'off';
+return DEFAULT_CAPSULE_HOVER_MODE;
+}
+function normalizeHoverInteractive(raw){
+if(raw === undefined || raw === null || raw === '')return DEFAULT_HOVER_INTERACTIVE;
+if(typeof raw === 'string'){
+const lower = raw.trim().toLowerCase();
+if(lower === 'false' || lower === '0' || lower === 'off')return false;
+return true;
+}
+return Boolean(raw);
+}
+function normalizeCapsuleClickAction(raw){
+const val = String(raw ?? '').trim().toLowerCase();
+if(val === 'slot_target' || val === 'target' || val === 'smart')return 'slot_target';
+if(val === 'none' || val === 'off' || val === 'disabled')return 'none';
+return DEFAULT_CAPSULE_CLICK_ACTION;
+}
+function normalizeMultiSessionCapsuleStyle(raw){
+const val = String(raw ?? '').trim().toLowerCase();
+if(val === 'dot_only' || val === 'dot')return 'dot_only';
+if(val === 'compact_count' || val === 'compact' || val === 'count')return 'compact_count';
+return DEFAULT_MULTI_SESSION_CAPSULE_STYLE;
+}
+function getDefaultCapsuleSlotConfig(slotKey){
+const hasRingDefault =
+slotKey === 'context' ||
+slotKey === 'quota_auto' ||
+slotKey === 'gemini_5h' ||
+slotKey === 'gemini_weekly' ||
+slotKey === 'argon_weekly' ||
+slotKey === 'claude_5h' ||
+slotKey === 'claude_weekly';
+return{
+density: 'full',
+graphic: hasRingDefault ? 'ring' : 'text',
+};
+}
+function resolveCapsuleSlotConfig(slotKey,settings = null){
+const def = getDefaultCapsuleSlotConfig(slotKey);
+const raw = settings?.capsuleSlotConfigs?.[slotKey];
+if(!raw || typeof raw !== 'object')return def;
+const density = raw.density === 'compact' ? 'compact' : 'full';
+const canGraphic = CAPSULE_PCT_SLOT_KEYS.includes(slotKey);
+const graphic =
+canGraphic && CAPSULE_GRAPHIC_MODES.includes(raw.graphic)? raw.graphic : def.graphic;
+return{density,graphic};
+}
+function normalizeCapsuleSlotConfigs(raw){
+if(!raw || typeof raw !== 'object' || Array.isArray(raw))return{};
+const out ={};
+for(const[key,val]of Object.entries(raw)){
+if(!TOPBAR_SLOT_KEYS.includes(key)|| !val || typeof val !== 'object' || Array.isArray(val)){
+continue;
+}
+const def = getDefaultCapsuleSlotConfig(key);
+const density = val.density === 'compact' ? 'compact' : 'full';
+const canGraphic = CAPSULE_PCT_SLOT_KEYS.includes(key);
+const graphic =
+canGraphic && CAPSULE_GRAPHIC_MODES.includes(val.graphic)? val.graphic : def.graphic;
+if(density !== def.density || graphic !== def.graphic){
+out[key]={density,graphic};
+}
+}
+return out;
+}
+function getDefaultCliSlotConfig(slotKey){
+const hasGaugeDefault =
+slotKey === 'context' ||
+slotKey === 'quota_auto' ||
+slotKey === 'gemini_5h' ||
+slotKey === 'gemini_weekly' ||
+slotKey === 'argon_weekly' ||
+slotKey === 'claude_5h' ||
+slotKey === 'claude_weekly';
+return{
+density: 'full',
+graphic: hasGaugeDefault ? 'pill' : 'text',
+};
+}
+function resolveCliSlotConfig(slotKey,settings = null){
+const def = getDefaultCliSlotConfig(slotKey);
+const raw = settings?.cliSlotConfigs?.[slotKey];
+if(!raw || typeof raw !== 'object')return def;
+const density = raw.density === 'compact' ? 'compact' : 'full';
+const canGraphic = CAPSULE_PCT_SLOT_KEYS.includes(slotKey);
+const graphic =
+canGraphic && CLI_GRAPHIC_MODES.includes(raw.graphic)? raw.graphic : def.graphic;
+return{density,graphic};
+}
+function normalizeCliSlotConfigs(raw){
+if(!raw || typeof raw !== 'object' || Array.isArray(raw))return{};
+const out ={};
+for(const[key,val]of Object.entries(raw)){
+if(!TOPBAR_SLOT_KEYS.includes(key)|| !val || typeof val !== 'object' || Array.isArray(val)){
+continue;
+}
+const def = getDefaultCliSlotConfig(key);
+const density = val.density === 'compact' ? 'compact' : 'full';
+const canGraphic = CAPSULE_PCT_SLOT_KEYS.includes(key);
+const graphic =
+canGraphic && CLI_GRAPHIC_MODES.includes(val.graphic)? val.graphic : def.graphic;
+if(density !== def.density || graphic !== def.graphic){
+out[key]={density,graphic};
+}
+}
+return out;
+}
+function normalizeStringListSubset(raw,allowedSet = null,maxLen = 24){
+if(!Array.isArray(raw))return[];
+const seen = new Set();
+const out =[];
+for(const item of raw){
+const val = String(item ?? '').trim();
+if(!val || seen.has(val))continue;
+if(allowedSet && !allowedSet.has(val))continue;
+seen.add(val);
+out.push(val);
+if(out.length >= maxLen)break;
+}
+return out;
+}
+const ALL_CTX_HIDEABLE_SET = new Set(CONTEXT_UI_CHANNEL_KEYS);
+const QUOTA_LEGEND_SET = new Set(QUOTA_LEGEND_ITEM_KEYS);
+function normalizeModuleConfigs(raw){
+if(!raw || typeof raw !== 'object' || Array.isArray(raw))return{};
+const out ={};
+if(raw.metrics && typeof raw.metrics === 'object' && !Array.isArray(raw.metrics)){
+const rawOverrides = raw.metrics.cardOverrides;
+if(rawOverrides && typeof rawOverrides === 'object' && !Array.isArray(rawOverrides)){
+const cardOverrides ={};
+for(const[mKey,cfg]of Object.entries(rawOverrides)){
+const mapped = mKey === 'cost' ? 'step_cost' : mKey;
+if(!OVERVIEW_METRIC_KEYS.includes(mapped)|| !cfg || typeof cfg !== 'object')continue;
+const entry ={};
+if(cfg.textMode !== undefined && cfg.textMode !== 'default' && cfg.textMode !== ''){
+entry.textMode = normalizeMetricTextMode(cfg.textMode);
+}
+if(cfg.unitMode === 'compact'){
+entry.unitMode = 'compact';
+}
+if(Object.keys(entry).length > 0){
+cardOverrides[mapped]= entry;
+}
+}
+if(Object.keys(cardOverrides).length > 0){
+out.metrics ={cardOverrides};
+}
+}
+}
+if(raw.context && typeof raw.context === 'object' && !Array.isArray(raw.context)){
+const src = raw.context;
+const def = DEFAULT_MODULE_CONFIGS.context;
+const ctx ={};
+const resolvedCap =
+typeof src.showCapacity === 'boolean'
+? src.showCapacity
+: typeof src.showUsageTokens === 'boolean'
+? src.showUsageTokens
+: undefined;
+const resolvedPct =
+typeof src.showPct === 'boolean'
+? src.showPct
+: typeof src.showUsagePct === 'boolean'
+? src.showUsagePct
+: undefined;
+if(resolvedCap !== undefined && resolvedCap !== def.showCapacity){
+ctx.showCapacity = resolvedCap;
+}
+if(resolvedPct !== undefined && resolvedPct !== def.showPct){
+ctx.showPct = resolvedPct;
+}
+for(const boolKey of[
+'showHeader',
+'showTitle',
+'showAgentBadge',
+'showBar',
+'showAgentPills',
+'hideZeroChannels',
+'showFreeChannel',
+]){
+if(typeof src[boolKey]=== 'boolean' && src[boolKey]!== def[boolKey]){
+ctx[boolKey]= src[boolKey];
+}
+}
+if(src.legendMode === 'detailed_list' || src.legendMode === 'grouped'){
+ctx.legendMode = 'detailed_list';
+} else if(src.legendMode === 'hidden'){
+ctx.legendMode = 'hidden';
+}
+const hiddenChannels = normalizeStringListSubset(src.hiddenChannels,ALL_CTX_HIDEABLE_SET,16);
+if(hiddenChannels.length > 0)ctx.hiddenChannels = hiddenChannels;
+if(Object.keys(ctx).length > 0)out.context = ctx;
+}
+if(raw.quotas && typeof raw.quotas === 'object' && !Array.isArray(raw.quotas)){
+const src = raw.quotas;
+const def = DEFAULT_MODULE_CONFIGS.quotas;
+const q ={};
+const resolvedUsage =
+typeof src.showUsage === 'boolean'
+? src.showUsage
+: typeof src.showCycleUsage === 'boolean'
+? src.showCycleUsage
+: undefined;
+const resolvedPct =
+typeof src.showPct === 'boolean'
+? src.showPct
+: typeof src.showPctText === 'boolean'
+? src.showPctText
+: undefined;
+if(resolvedUsage !== undefined && resolvedUsage !== def.showUsage){
+q.showUsage = resolvedUsage;
+}
+if(resolvedPct !== undefined && resolvedPct !== def.showPct){
+q.showPct = resolvedPct;
+}
+for(const boolKey of[
+'showHeader',
+'showTitle',
+'showRateHelp',
+'showTierBadge',
+'showResetTime',
+'showLegend',
+'showReservedBar',
+]){
+if(typeof src[boolKey]=== 'boolean' && src[boolKey]!== def[boolKey]){
+q[boolKey]= src[boolKey];
+}
+}
+if(src.rowStyle === 'ring')q.rowStyle = 'ring';
+const hiddenLegendItems = normalizeStringListSubset(src.hiddenLegendItems,QUOTA_LEGEND_SET,4);
+if(hiddenLegendItems.length > 0)q.hiddenLegendItems = hiddenLegendItems;
+const hiddenWindows = normalizeStringListSubset(src.hiddenWindows,null,24);
+if(hiddenWindows.length > 0)q.hiddenWindows = hiddenWindows;
+if(Object.keys(q).length > 0)out.quotas = q;
+}
+if(raw.live_tasks && typeof raw.live_tasks === 'object' && !Array.isArray(raw.live_tasks)){
+const src = raw.live_tasks;
+const def = DEFAULT_MODULE_CONFIGS.live_tasks;
+const lt ={};
+for(const boolKey of[
+'showTitle',
+'showTimer',
+'showMainAction',
+'showTaskSteps',
+'showSubagents',
+]){
+if(typeof src[boolKey]=== 'boolean' && src[boolKey]!== def[boolKey]){
+lt[boolKey]= src[boolKey];
+}
+}
+if(Object.keys(lt).length > 0)out.live_tasks = lt;
+}
+return out;
+}
+function normalizeHoverModuleConfigs(raw){
+if(raw === undefined || raw === null){
+return cloneDefaultHoverModuleConfigs();
+}
+return normalizeModuleConfigs(raw);
+}
+function resolveEffectiveModuleConfigs(mode = 'overview',settings ={}){
+const s = settings && typeof settings === 'object' ? settings :{};
+const isHover = mode === 'hover';
+const syncOverview = !isHover || normalizeHoverSyncOverviewMetrics(s.hoverSyncOverviewMetrics);
+const rawSparse = syncOverview
+? normalizeModuleConfigs(s.overviewModuleConfigs)
+: normalizeHoverModuleConfigs(s.hoverModuleConfigs);
+return{
+metrics:{
+cardOverrides:{...(rawSparse.metrics?.cardOverrides ||{})},
+},
+context:{
+...DEFAULT_MODULE_CONFIGS.context,
+...(rawSparse.context ||{}),
+hiddenChannels:[...(rawSparse.context?.hiddenChannels ||[])],
+},
+quotas:{
+...DEFAULT_MODULE_CONFIGS.quotas,
+...(rawSparse.quotas ||{}),
+hiddenLegendItems:[...(rawSparse.quotas?.hiddenLegendItems ||[])],
+hiddenWindows:[...(rawSparse.quotas?.hiddenWindows ||[])],
+},
+live_tasks:{
+...DEFAULT_MODULE_CONFIGS.live_tasks,
+...(rawSparse.live_tasks ||{}),
+},
+};
+}
+function normalizeStepColumnConfigs(raw){
+if(!raw || typeof raw !== 'object' || Array.isArray(raw))return{};
+const out ={};
+for(const[colKey,cfg]of Object.entries(raw)){
+if(!STEP_TABLE_COLUMN_KEYS.includes(colKey)|| !cfg || typeof cfg !== 'object')continue;
+const entry ={};
+if(STEP_COLORABLE_COLUMN_KEYS.includes(colKey)&& typeof cfg.color === 'boolean'){
+entry.color = cfg.color;
+}
+if(STEP_UNIT_COLUMN_KEYS.includes(colKey)&& cfg.density === 'compact'){
+entry.density = 'compact';
+}
+if(Object.keys(entry).length > 0){
+out[colKey]= entry;
+}
+}
+return out;
+}
+function normalizeStructurePresetSnapshot(raw){
+const s = raw && typeof raw === 'object' && !Array.isArray(raw)? raw :{};
+const hoverMetrics = normalizeHoverMetrics(s.hoverMetrics);
+const hoverMetricRows = normalizeHoverMetricRows(s.hoverMetricRows);
+const hoverMetricSizes = normalizeHoverMetricSizes(s.hoverMetricSizes,hoverMetrics);
+const overviewMetrics = normalizeOverviewMetrics(s.overviewMetrics);
+const overviewMetricRows = normalizeOverviewMetricRows(s.overviewMetricRows);
+const overviewMetricSizes = normalizeOverviewMetricSizes(s.overviewMetricSizes,overviewMetrics);
+return{
+topbarMultiSessionMode: normalizeTopbarMultiSessionMode(
+s.topbarMultiSessionMode,
+s.showTopbarMultiSession
+),
+multiSessionCapsuleStyle: normalizeMultiSessionCapsuleStyle(s.multiSessionCapsuleStyle),
+topbarCapsuleSlots: normalizeTopbarCapsuleSlots(s.topbarCapsuleSlots),
+capsuleSlotConfigs: normalizeCapsuleSlotConfigs(s.capsuleSlotConfigs),
+capsuleHoverMode: normalizeCapsuleHoverMode(s.capsuleHoverMode),
+hoverInteractive: normalizeHoverInteractive(s.hoverInteractive),
+capsuleClickAction: normalizeCapsuleClickAction(s.capsuleClickAction),
+cliStatusLineSlots: normalizeCliStatusLineSlots(s.cliStatusLineSlots),
+cliSlotConfigs: normalizeCliSlotConfigs(s.cliSlotConfigs),
+hoverModules: normalizeHoverModules(s.hoverModules),
+hoverSyncOverviewMetrics: normalizeHoverSyncOverviewMetrics(s.hoverSyncOverviewMetrics),
+hoverMetrics,
+hoverMetricRows,
+hoverMetricSizes,
+hoverMetricTextMode: normalizeHoverMetricTextMode(s.hoverMetricTextMode),
+hoverModuleConfigs: normalizeHoverModuleConfigs(s.hoverModuleConfigs),
+overviewModules: normalizeOverviewModules(s.overviewModules),
+overviewMetrics,
+overviewMetricRows,
+overviewMetricSizes,
+overviewMetricTextMode: normalizeOverviewMetricTextMode(s.overviewMetricTextMode),
+overviewModuleConfigs: normalizeModuleConfigs(s.overviewModuleConfigs),
+quotaDisplayMode: normalizeQuotaDisplayMode(s.quotaDisplayMode),
+quotaResetTimeFormat: normalizeQuotaResetTimeFormat(s.quotaResetTimeFormat),
+quotaPaceMarker: normalizeQuotaPaceMarker(s.quotaPaceMarker),
+stepTableColumns: normalizeStepTableColumns(s.stepTableColumns),
+stepColumnConfigs: normalizeStepColumnConfigs(s.stepColumnConfigs),
+metricStageRules: normalizeMetricStageRules(s.metricStageRules),
+contextChannelColors: normalizeContextChannelColors(s.contextChannelColors),
+};
+}
+function normalizeStructurePresets(raw){
+if(!Array.isArray(raw))return[];
+const out =[];
+const seenIds = new Set();
+for(const item of raw){
+if(!item || typeof item !== 'object' || Array.isArray(item))continue;
+const id = String(item.id || '').trim().slice(0,48);
+const name = String(item.name || '').trim().slice(0,32);
+if(!id || !name || seenIds.has(id)|| id === 'default_full' || id === 'compact_focus'){
+continue;
+}
+seenIds.add(id);
+out.push({
+id,
+name,
+snapshot: normalizeStructurePresetSnapshot(item.snapshot),
+});
+if(out.length >= MAX_CUSTOM_STRUCTURE_PRESETS)break;
+}
+return out;
+}
+const BUILT_IN_STRUCTURE_PRESETS = Object.freeze({
+default_full: Object.freeze(normalizeStructurePresetSnapshot({})),
+compact_focus: Object.freeze(
+normalizeStructurePresetSnapshot({
+topbarMultiSessionMode: 'running_only',
+multiSessionCapsuleStyle: 'dot_only',
+topbarCapsuleSlots:['tps','quota_auto','context'],
+capsuleSlotConfigs:{
+tps:{density: 'compact',graphic: 'text'},
+quota_auto:{density: 'compact',graphic: 'ring'},
+context:{density: 'compact',graphic: 'ring'},
+},
+capsuleHoverMode: 'slot',
+hoverInteractive: true,
+capsuleClickAction: 'toggle_panel',
+hoverModules:['context','quotas'],
+hoverSyncOverviewMetrics: false,
+hoverModuleConfigs:{
+context:{
+showAgentBadge: false,
+showAgentPills: false,
+legendMode: 'detailed_list',
+showFreeChannel: true,
+},
+quotas:{
+showRateHelp: false,
+showTierBadge: false,
+rowStyle: 'ring',
+showUsage: false,
+showLegend: false,
+showReservedBar: false,
+},
+},
+quotaDisplayMode: 'remaining',
+})
+),
+});
+return { SUPPORTED_LOCALE_ENTRIES, SUPPORTED_LOCALES, SUPPORTED_LANGUAGES, THEME_ACCENT_KEYS, FONT_SCALE_KEYS, TOPBAR_SLOT_KEYS, DEFAULT_TOPBAR_SLOTS, MIN_TOPBAR_SLOTS, MAX_TOPBAR_SLOTS, DEFAULT_CLI_STATUSLINE_SLOTS, MIN_CLI_STATUSLINE_SLOTS, MAX_CLI_STATUSLINE_SLOTS, CLI_STATUSLINE_PRESETS, OVERVIEW_MODULE_KEYS, DEFAULT_OVERVIEW_MODULES, DEFAULT_HOVER_MODULES, METRIC_CARD_STYLES, HOVER_METRIC_STYLES, DEFAULT_OVERVIEW_METRIC_STYLE, DEFAULT_HOVER_METRIC_STYLE, DEFAULT_HOVER_SYNC_OVERVIEW_METRICS, MAX_LARGE_METRIC_SLOTS, METRIC_GRID_COLS, METRIC_GRID_ROWS, DEFAULT_METRIC_ROWS, DEFAULT_OVERVIEW_METRIC_ROWS, DEFAULT_HOVER_METRIC_ROWS, METRIC_CARD_SIZES, DEFAULT_OVERVIEW_METRIC_SIZES, DEFAULT_HOVER_METRIC_SIZES, METRIC_TEXT_MODES, DEFAULT_METRIC_TEXT_MODE, DEFAULT_OVERVIEW_METRIC_TEXT_MODE, DEFAULT_HOVER_METRIC_TEXT_MODE, MAX_OVERVIEW_METRICS, OVERVIEW_METRIC_KEYS, DEFAULT_OVERVIEW_METRICS, DEFAULT_HOVER_METRICS, STEP_TABLE_COLUMN_KEYS, DEFAULT_STEP_TABLE_COLUMNS, DEFAULT_STEP_TOKEN_COMBO_FORMAT, STEP_TOKEN_SEGMENT_ALIASES, POPOVER_WIDTH_MODES, MIN_POPOVER_WIDTH, MAX_POPOVER_WIDTH, DEFAULT_POPOVER_WIDTH, resolveLocaleFromLanguageTag, normalizeLanguageSetting, normalizeThemeAccent, normalizeFontScale, normalizeModelDisplayMode, normalizePopoverWidthMode, normalizePopoverWidth, parseStepTokenComboSegments, normalizeStepTokenComboFormat, normalizePluginUpdateMode, normalizeWindowMountMode, VSCODE_MOUNT_MODES, DEFAULT_VSCODE_MOUNT_MODE, normalizeVsCodeMountMode, normalizeWeeklyLimitMode, normalizeTopbarCapsuleSlots, normalizeCliStatusLineSlots, resolveEffectiveCliStatusLineSlots, normalizeOverviewMetrics, normalizeOverviewModules, normalizeHoverModules, normalizeMetricCardStyle, normalizeOverviewMetricStyle, normalizeHoverMetricStyle, normalizeMetricGridRows, normalizeOverviewMetricRows, normalizeHoverMetricRows, normalizeMetricCardSize, normalizeMetricCardSizes, normalizeOverviewMetricSizes, normalizeHoverMetricSizes, normalizeMetricTextMode, normalizeOverviewMetricTextMode, normalizeHoverMetricTextMode, deriveMetricCardStyleFromLayout, packMetricBentoLayout, normalizeHoverSyncOverviewMetrics, normalizeHoverMetrics, resolveEffectiveMetricMatrixConfig, normalizeStepTableColumns, normalizeStandalonePort, normalizeModernUi, CONTEXT_AGENT_MODES, DEFAULT_CONTEXT_AGENT_MODE, TOPBAR_MULTI_SESSION_MODES, DEFAULT_TOPBAR_MULTI_SESSION_MODE, normalizeTopbarMultiSessionMode, isTopbarMultiSessionVisible, QUOTA_DISPLAY_MODES, DEFAULT_QUOTA_DISPLAY_MODE, normalizeQuotaDisplayMode, QUOTA_RESET_TIME_FORMATS, DEFAULT_QUOTA_RESET_TIME_FORMAT, normalizeQuotaResetTimeFormat, QUOTA_PACE_MARKER_MODES, DEFAULT_QUOTA_PACE_MARKER, normalizeQuotaPaceMarker, ACCOUNT_QUOTA_REFRESH_MINUTES, DEFAULT_ACCOUNT_QUOTA_REFRESH_MINUTES, normalizeAccountQuotaRefreshMinutes, normalizeContextAgentMode, normalizeExperimentalQuotaReservation, normalizeExperimentalModernUi, normalizeAutoConfigureLaunch, normalizeEnableRemoteSshTelemetry, normalizeDeveloperModeEnabled, normalizeRiskyFeaturesEnabled, isRiskyFeaturesGateOpen, isContextWindowFeatureActive, isAccountSwitchFeatureActive, STAGE_COLOR_TOKENS, METRIC_STAGE_FAMILY_KEYS, METRIC_STAGE_FAMILY_DEFS, CONTEXT_UI_CHANNEL_KEYS, QUOTA_LEGEND_ITEM_KEYS, CAPSULE_HOVER_MODES, DEFAULT_CAPSULE_HOVER_MODE, DEFAULT_HOVER_INTERACTIVE, CAPSULE_CLICK_ACTIONS, DEFAULT_CAPSULE_CLICK_ACTION, MULTI_SESSION_CAPSULE_STYLES, DEFAULT_MULTI_SESSION_CAPSULE_STYLE, CAPSULE_PCT_SLOT_KEYS, CAPSULE_GRAPHIC_MODES, CLI_GRAPHIC_MODES, SLOT_DENSITY_MODES, STEP_COLORABLE_COLUMN_KEYS, STEP_UNIT_COLUMN_KEYS, MAX_CUSTOM_STRUCTURE_PRESETS, DEFAULT_MODULE_CONFIGS, DEFAULT_HOVER_MODULE_CONFIGS, cloneDefaultHoverModuleConfigs, normalizeStageColorValue, getDefaultMetricStageRule, normalizeSingleMetricStageRule, isDefaultMetricStageRule, normalizeMetricStageRules, resolveMetricStageRule, resolveMetricStageFamilyForKey, normalizeContextChannelColors, normalizeCapsuleHoverMode, normalizeHoverInteractive, normalizeCapsuleClickAction, normalizeMultiSessionCapsuleStyle, getDefaultCapsuleSlotConfig, resolveCapsuleSlotConfig, normalizeCapsuleSlotConfigs, getDefaultCliSlotConfig, resolveCliSlotConfig, normalizeCliSlotConfigs, normalizeModuleConfigs, normalizeHoverModuleConfigs, resolveEffectiveModuleConfigs, normalizeStepColumnConfigs, normalizeStructurePresetSnapshot, normalizeStructurePresets, BUILT_IN_STRUCTURE_PRESETS };
 })();
 
 // --- shared/currency-catalog.mjs ---
@@ -1247,55 +1999,83 @@ return { DEFAULT_DISPLAY_CURRENCY, LOCALE_DEFAULT_CURRENCY, CURRENCY_CATALOG, SU
 })();
 
 // --- shared/telemetry-display-rules.mjs ---
-const { THIRD_PARTY_POOL_RE, isThirdPartyPoolText, classifySpeedTier, classifyCacheTier, classifyStepCostTier, classifyTtftTier, formatCompactTokens, formatCompactCapsuleCost, formatCompactCapsuleTtft, hasAnyAvailableQuotaPool, hasClaudeQuotaPool, hasArgonWeeklyQuotaPool, resolveCapsuleQuotaSlotPct, scaleBucketsExact } = (() => {
+const { THIRD_PARTY_POOL_RE, isThirdPartyPoolText, evaluateMetricStage, classifySpeedTier, classifyCacheTier, classifyStepCostTier, classifyTtftTier, formatCompactTokens, formatCompactCapsuleCost, formatCompactCapsuleTtft, stripMetricUnitText, hasAnyAvailableQuotaPool, hasClaudeQuotaPool, hasArgonWeeklyQuotaPool, resolveCapsuleQuotaSlotPct, scaleBucketsExact } = (() => {
 const THIRD_PARTY_POOL_RE =
 /3p|claude|anthropic|fable|gpt|openai|oss|sonnet|opus|haiku|third[-_\s]?party/i;
 
 function isThirdPartyPoolText(text){
 return THIRD_PARTY_POOL_RE.test(String(text || ''));
 }
-
-function classifySpeedTier(tokPerSec){
-if(tokPerSec == null || !Number.isFinite(Number(tokPerSec))|| Number(tokPerSec)<= 0){
-return 'muted';
-}
-const v = Number(tokPerSec);
-if(v >= 60)return 'good';
-if(v >= 35)return 'info';
-if(v >= 20)return 'warn';
-return 'danger';
-}
-
-function classifyCacheTier(cacheHitPct,promptTokens = null){
-if(cacheHitPct == null || !Number.isFinite(Number(cacheHitPct))){
-return 'muted';
-}
-const v = Number(cacheHitPct);
-if(promptTokens != null && Number(promptTokens)<= 0 && v <= 0){
-return 'muted';
-}
-if(v >= 85)return 'good';
-if(v >= 65)return 'info';
-if(v >= 30)return 'warn';
-return 'danger';
-}
-
-function classifyStepCostTier(costUsd){
-if(costUsd == null || !Number.isFinite(Number(costUsd)))return '';
-const v = Number(costUsd);
-if(v >= 0.3)return 'danger';
-if(v >= 0.15)return 'warn';
+function mapStageColorTokenToTier(colorToken){
+if(colorToken === 'ok')return 'good';
+if(colorToken === 'info')return 'info';
+if(colorToken === 'warn')return 'warn';
+if(colorToken === 'danger')return 'danger';
+if(colorToken === 'accent')return 'accent';
+if(colorToken === 'violet')return 'violet';
+if(colorToken === 'rose')return 'rose';
+if(typeof colorToken === 'string' && colorToken.startsWith('#'))return 'custom';
 return '';
 }
 
-function classifyTtftTier(ttftSec){
-if(ttftSec == null || !Number.isFinite(Number(ttftSec))|| Number(ttftSec)< 0){
-return 'muted';
+function evaluateMetricStage(family,rawValue,settings = null,options ={}){
+const def = METRIC_STAGE_FAMILY_DEFS[family];
+const empty ={stageIndex: -1,tier: 'muted',colorToken: 'none',customHex: '',toneClass: 'tone-muted'};
+if(!def)return empty;
+if(rawValue == null || !Number.isFinite(Number(rawValue))){
+if(family === 'cost'){
+return{stageIndex: -1,tier: '',colorToken: 'none',customHex: '',toneClass: ''};
 }
-const v = Number(ttftSec);
-if(v >= 30)return 'danger';
-if(v >= 18)return 'warn';
-return '';
+return empty;
+}
+let v = Number(rawValue);
+if(family === 'speed' && v <= 0)return empty;
+if(family === 'ttft' && v < 0)return empty;
+if(family === 'cache' && options.promptTokens != null && Number(options.promptTokens)<= 0 && v <= 0){
+return empty;
+}
+if(family === 'quota' && options.isRemainingPct){
+v = Math.max(0,Math.min(100,100 - v));
+}
+const rule = resolveMetricStageRule(family,settings);
+const thresholds = rule.thresholds;
+let stageIndex = rule.colors.length - 1;
+if(def.direction === 'asc'){
+for(let i = 0;i < thresholds.length;i += 1){
+if(v >= thresholds[i]){
+stageIndex = i;
+break;
+}
+}
+} else{
+for(let i = 0;i < thresholds.length;i += 1){
+if(v < thresholds[i]){
+stageIndex = i;
+break;
+}
+}
+}
+const colorToken = rule.colors[stageIndex]|| 'none';
+const customHex = colorToken.startsWith('#')? colorToken : '';
+const tier = mapStageColorTokenToTier(colorToken);
+const toneClass = tier ? `tone-${tier}` : '';
+return{stageIndex,tier,colorToken,customHex,toneClass};
+}
+
+function classifySpeedTier(tokPerSec,settings = null){
+return evaluateMetricStage('speed',tokPerSec,settings).tier;
+}
+
+function classifyCacheTier(cacheHitPct,promptTokens = null,settings = null){
+return evaluateMetricStage('cache',cacheHitPct,settings,{promptTokens}).tier;
+}
+
+function classifyStepCostTier(costUsd,settings = null){
+return evaluateMetricStage('cost',costUsd,settings).tier;
+}
+
+function classifyTtftTier(ttftSec,settings = null){
+return evaluateMetricStage('ttft',ttftSec,settings).tier;
 }
 function formatCompactTokens(num){
 const n = Number(num || 0);
@@ -1305,21 +2085,34 @@ if(n >= 999_950)return `${(n / 1_000_000).toFixed(1)}M`;
 if(n >= 1_000)return `${(n / 1_000).toFixed(1)}k`;
 return String(Math.round(n));
 }
-function formatCompactCapsuleCost(costUsd){
+function formatCompactCapsuleCost(costUsd,{stripCurrency = false} ={}){
 if(costUsd == null || !Number.isFinite(Number(costUsd)))return '--';
 const val = Math.max(0,Number(costUsd));
-if(val === 0)return '$0.00';
-if(val < 0.001)return '<$0.001';
-if(val < 0.9995)return `$${val.toFixed(3)}`;
-if(val < 99.995)return `$${val.toFixed(2)}`;
-return `$${Math.round(val)}`;
+const prefix = stripCurrency ? '' : '$';
+if(val === 0)return `${prefix}0.00`;
+if(val < 0.001)return `<${prefix}0.001`;
+if(val < 0.9995)return `${prefix}${val.toFixed(3)}`;
+if(val < 99.995)return `${prefix}${val.toFixed(2)}`;
+return `${prefix}${Math.round(val)}`;
 }
-function formatCompactCapsuleTtft(ttftSec){
-if(ttftSec == null || !Number.isFinite(Number(ttftSec))|| Number(ttftSec)< 0)return '--s';
+function formatCompactCapsuleTtft(ttftSec,{stripUnit = false} ={}){
+if(ttftSec == null || !Number.isFinite(Number(ttftSec))|| Number(ttftSec)< 0){
+return stripUnit ? '--' : '--s';
+}
 const val = Number(ttftSec);
-if(val < 0.995)return `${val.toFixed(2)}s`;
-if(val < 99.95)return `${val.toFixed(1)}s`;
-return `${Math.round(val)}s`;
+const unit = stripUnit ? '' : 's';
+if(val < 0.995)return `${val.toFixed(2)}${unit}`;
+if(val < 99.95)return `${val.toFixed(1)}${unit}`;
+return `${Math.round(val)}${unit}`;
+}
+function stripMetricUnitText(rawText){
+const str = String(rawText ?? '').trim();
+if(!str)return '';
+return str
+.replace(/^\$/u,'')
+.replace(/^<\$/u,'<')
+.replace(/\s*(?:tok\/s|t\/s|ms|s|%|tok)$/i,'')
+.trim();
 }
 function readPool5hRemainingPct(pool){
 if(!pool || typeof pool !== 'object')return null;
@@ -1518,7 +2311,7 @@ out[remainders[i % remainders.length].key]+= 1;
 }
 return out;
 }
-return { THIRD_PARTY_POOL_RE, isThirdPartyPoolText, classifySpeedTier, classifyCacheTier, classifyStepCostTier, classifyTtftTier, formatCompactTokens, formatCompactCapsuleCost, formatCompactCapsuleTtft, hasAnyAvailableQuotaPool, hasClaudeQuotaPool, hasArgonWeeklyQuotaPool, resolveCapsuleQuotaSlotPct, scaleBucketsExact };
+return { THIRD_PARTY_POOL_RE, isThirdPartyPoolText, evaluateMetricStage, classifySpeedTier, classifyCacheTier, classifyStepCostTier, classifyTtftTier, formatCompactTokens, formatCompactCapsuleCost, formatCompactCapsuleTtft, stripMetricUnitText, hasAnyAvailableQuotaPool, hasClaudeQuotaPool, hasArgonWeeklyQuotaPool, resolveCapsuleQuotaSlotPct, scaleBucketsExact };
 })();
 
 // --- shared/window-bridge-protocol.mjs ---
@@ -2003,6 +2796,31 @@ database:[
 {tag: 'ellipse',attrs:{cx: '8',cy: '4',rx: '5',ry: '1.8'}},
 {tag: 'path',attrs:{d: 'M3 4v8c0 1 2.24 1.8 5 1.8s5-.8 5-1.8V4'}},
 {tag: 'path',attrs:{d: 'M3 8c0 1 2.24 1.8 5 1.8s5-.8 5-1.8'}},
+],
+palette:[
+{
+tag: 'path',
+attrs:{
+d: 'M8 2.2a5.8 5.8 0 1 0 0 11.6h1a1.5 1.5 0 0 0 1.4-2.1 1.4 1.4 0 0 1 1.3-1.9h.7A1.6 1.6 0 0 0 14 8.2 5.9 5.9 0 0 0 8 2.2z',
+},
+},
+{tag: 'circle',attrs:{cx: '5.5',cy: '6.3',r: '0.8',fill: 'currentColor',stroke: 'none'}},
+{tag: 'circle',attrs:{cx: '8.3',cy: '5.1',r: '0.8',fill: 'currentColor',stroke: 'none'}},
+{tag: 'circle',attrs:{cx: '10.8',cy: '6.8',r: '0.8',fill: 'currentColor',stroke: 'none'}},
+{tag: 'circle',attrs:{cx: '5.3',cy: '9.4',r: '0.8',fill: 'currentColor',stroke: 'none'}},
+],
+'eye-off':[
+{tag: 'path',attrs:{d: 'M2.2 2.2l11.6 11.6'}},
+{tag: 'path',attrs:{d: 'M6.7 6.7a2.1 2.1 0 0 0 2.6 2.6'}},
+{tag: 'path',attrs:{d: 'M4.4 4.7A6.5 6.5 0 0 0 1.8 8c1.1 2.3 3.4 4 6.2 4 1.1 0 2.2-.3 3.1-.8'}},
+{tag: 'path',attrs:{d: 'M6.8 4.1c.4-.1.8-.1 1.2-.1 2.8 0 5.1 1.7 6.2 4-.4.8-1 1.6-1.7 2.2'}},
+],
+bookmark:[
+{tag: 'path',attrs:{d: 'M4 2.5h8a1 1 0 0 1 1 1V14l-5-3-5 3V3.5a1 1 0 0 1 1-1z'}},
+],
+sparkles:[
+{tag: 'path',attrs:{d: 'M8 2l1.3 3.7L13 7l-3.7 1.3L8 12l-1.3-3.7L3 7l3.7-1.3L8 2z'}},
+{tag: 'path',attrs:{d: 'M12.8 10.6l.5 1.4 1.4.5-1.4.5-.5 1.4-.5-1.4-1.4-.5 1.4-.5.5-1.4z'}},
 ],
 });
 return { SVG_ICON_DEFS };
@@ -3168,9 +3986,9 @@ const I18N_MESSAGES_ZH_CN = Object.freeze({
 'settings.str.metricRows2': '两层',
 'settings.str.metricTextModeLabel': '卡片信息',
 'settings.str.metricTextBoth': '都有',
-'settings.str.metricTextTitle': '仅标题',
-'settings.str.metricTextSub': '仅副标',
-'settings.str.metricTextNone': '仅数值',
+'settings.str.metricTextTitle': '标题',
+'settings.str.metricTextSub': '副标',
+'settings.str.metricTextNone': '数值',
 'settings.str.metricSizeSm': '小',
 'settings.str.metricSizeThird': '中',
 'settings.str.metricSizeWide': '宽',
@@ -3200,7 +4018,6 @@ const I18N_MESSAGES_ZH_CN = Object.freeze({
 'settings.str.stepsBadge': '{count} 列',
 'settings.str.stepTurnRailToggle': '对话轮次导轨',
 'settings.str.stepAgentBadgeToggle': '主/子代理标识',
-'settings.str.stepSpeedColorToggle': '输出速度多色分级',
 'settings.str.stepFilterToolbarToggle': '搜索及诊断筛选栏',
 'settings.str.stepSafetyReviewToggle': '步序安全审查标记',
 'settings.str.stepSafetyReviewHint': '将受后台安全审查步序的首列文字以橙/红着色并支持悬停查看详情（仅本机生效，并发时段按时间窗估算）',
@@ -3580,6 +4397,103 @@ const I18N_MESSAGES_ZH_CN = Object.freeze({
 'report.mdHeaderTopSteps': '| 步骤 | 时间 | 模型 | 速率 | 首字延迟 | 上下文 | 费用 |',
 'report.mdHeaderProjects': '| 项目 | 会话数 | 调用次数 | 总 Token | 缓存命中率 | 预估费用 |',
 'report.mdHeaderSessions': '| 会话 | 调用次数 | 总 Token | 缓存命中率 | 预估费用 |',
+'ctx.ch.free': '剩余可用',
+'quota.pctUsedShort': '已用 {pct}%',
+'quota.pctRemainingShort': '剩余 {pct}%',
+'quota.ring5hTitle': '5小时额度',
+'quota.ringWeeklyTitle': '周额度',
+'settings.mock.taskStep1': '分析前端组件结构与样式变量',
+'settings.mock.taskStep2': '实现阶段色阶与子元素显隐编辑',
+'settings.mock.taskStep3': '验证胶囊单项悬浮窗与指针桥接',
+'settings.mock.taskStep4': '同步多语言并运行全量回归测试',
+'ui.action.cancel': '取消',
+'settings.str.presetLabel': '布局预设',
+'settings.str.presetDefaultFull': '默认',
+'settings.str.presetCompactFocus': '极简聚焦',
+'settings.str.presetSaveBtn': '存为预设',
+'settings.str.presetNamePlaceholder': '输入预设名称...',
+'settings.str.presetConfirmSave': '保存预设',
+'settings.str.presetDeleteAria': '删除预设',
+'settings.str.subElementsList': '模块子项显隐',
+'settings.str.subHeaderBar': '标题栏',
+'settings.str.subTitle': '模块标题',
+'settings.str.subShown': '显示',
+'settings.str.subHidden': '已隐藏',
+'settings.str.ctxAgentBadge': '主/子代理标识',
+'settings.str.ctxCapacity': '容量数值',
+'settings.str.ctxPct': '使用百分比',
+'settings.str.ctxBar': '分段进度条',
+'settings.str.ctxAgentPills': '代理切换标签',
+'settings.str.ctxLegendMode': '通道明细',
+'settings.str.ctxLegendDetailed': '双列',
+'settings.str.ctxLegendDetailedList': '单列',
+'settings.str.ctxHideZero': '隐藏 0 Token 通道',
+'settings.str.ctxShowFree': '显示剩余可用项',
+'settings.str.ctxColorTitle': '通道自定义颜色',
+'settings.str.quotaRateHelp': '费率说明按钮',
+'settings.str.quotaTierBadge': '套餐档位徽标',
+'settings.str.quotaUsage': '周期用量',
+'settings.str.quotaResetTime': '重置时间',
+'settings.str.quotaPct': '占比数值',
+'settings.str.quotaRowStyle': '额度行样式',
+'settings.str.quotaStyleBar': '进度条',
+'settings.str.quotaStyleRing': '环形列表',
+'settings.str.quotaShowReservedBar': '预占斜纹段',
+'settings.str.quotaShowLegend': '底部图例',
+'settings.str.quotaHideWholePool': '隐藏整个「{name}」额度池',
+'settings.str.quotaRestoreWin': '恢复「{name}」',
+'settings.str.liveShowTitle': '会话标题',
+'settings.str.liveShowTimer': '运行计时',
+'settings.str.liveShowMainAction': '当前动作',
+'settings.str.liveShowTaskSteps': '任务步骤',
+'settings.str.liveShowSubagents': '子代理列表',
+'settings.str.stageTitle': '全局阶段颜色',
+'settings.str.stageContextTitle': '上下文占比阶段颜色',
+'settings.str.stageQuotaTitle': '额度占比阶段颜色',
+'settings.str.stageGlobalTag': '全局生效',
+'settings.str.stageGlobalHint': '修改后同步影响胶囊、悬浮窗、总览、调用明细与 CLI',
+'settings.str.stageCountAria': '色阶档位数量',
+'settings.str.stageCount3': '3 档',
+'settings.str.stageCount4': '4 档',
+'settings.str.stagePickColor': '选择第 {index} 阶段颜色',
+'settings.str.stageThresholdAria': '第 {index} 阶段阈值',
+'settings.str.stageCustomHex': '自定义十六进制颜色',
+'settings.str.stageReset': '恢复默认',
+'settings.str.stageTokOk': '翠绿',
+'settings.str.stageTokInfo': '天蓝',
+'settings.str.stageTokWarn': '琥珀',
+'settings.str.stageTokDanger': '告警红',
+'settings.str.stageTokAccent': '主题强调',
+'settings.str.stageTokViolet': '紫罗兰',
+'settings.str.stageTokRose': '玫瑰粉',
+'settings.str.stageTokNone': '无色',
+'settings.str.slotDensityLabel': '显示形态',
+'settings.str.densityFull': '繁（完整）',
+'settings.str.densityCompact': '简（极简）',
+'settings.str.slotGraphicLabel': '图形样式',
+'settings.str.graphicRing': '圆环',
+'settings.str.graphicBar': '进度条',
+'settings.str.graphicPill': '胶囊块',
+'settings.str.graphicText': '纯文字',
+'settings.str.multiStyleLabel': '徽标样式',
+'settings.str.multiStyleFull': '完整文字',
+'settings.str.multiStyleCount': '仅数字',
+'settings.str.multiStyleDot': '仅圆点',
+'settings.str.restoreMultiBadge': '恢复运行徽标',
+'settings.str.capsuleHoverModeLabel': '胶囊悬停弹窗',
+'settings.str.hoverModeOverview': '悬浮窗全景',
+'settings.str.hoverModeSlot': '单项按槽聚焦',
+'settings.str.hoverInteractiveLabel': '允许移入悬浮窗交互',
+'settings.str.capsuleClickActionLabel': '点击胶囊行为',
+'settings.str.clickActionToggle': '开关完整面板',
+'settings.str.clickActionSlot': '按槽位直达视图',
+'settings.str.clickActionNone': '仅悬停不展开',
+'settings.str.liveHoverOverviewCaption': '实时悬停预览 · 悬浮窗全景',
+'settings.str.liveHoverSlotCaption': '实时悬停预览 · {slot}',
+'settings.str.cardTextFollow': '全局',
+'settings.str.cardUnitModeLabel': '数值单位',
+'settings.str.stepColColorLabel': '该列阶段着色',
+'settings.str.stepColDensityLabel': '单元格单位',
 });
 return { I18N_MESSAGES_ZH_CN };
 })();
@@ -4553,9 +5467,9 @@ const I18N_MESSAGES_ZH_TW = Object.freeze({
 "settings.str.metricRows2": "兩層",
 "settings.str.metricTextModeLabel": "卡片資訊",
 "settings.str.metricTextBoth": "都有",
-"settings.str.metricTextTitle": "僅標題",
-"settings.str.metricTextSub": "僅副標",
-"settings.str.metricTextNone": "僅數值",
+"settings.str.metricTextTitle": "標題",
+"settings.str.metricTextSub": "副標",
+"settings.str.metricTextNone": "數值",
 "settings.str.metricSizeSm": "小",
 "settings.str.metricSizeThird": "中",
 "settings.str.metricSizeWide": "寬",
@@ -4585,7 +5499,6 @@ const I18N_MESSAGES_ZH_TW = Object.freeze({
 "settings.str.stepsBadge": "{count} 欄",
 "settings.str.stepTurnRailToggle": "對話輪次導軌與預覽",
 "settings.str.stepAgentBadgeToggle": "主/子代理標記",
-"settings.str.stepSpeedColorToggle": "輸出速度多色分級",
 "settings.str.stepFilterToolbarToggle": "搜尋與篩選列",
 "settings.str.stepSafetyReviewToggle": "步序安全審查標記",
 "settings.str.stepSafetyReviewHint": "將受背景安全審查步序的首欄文字以橘/紅著色並支援懸停查看詳情（僅本機生效，並發時段按時間窗估算）",
@@ -4960,6 +5873,103 @@ const I18N_MESSAGES_ZH_TW = Object.freeze({
 "report.mdHeaderTopSteps": "| 步驟 | 時間 | 模型 | 速率 | 首字延遲 | 上下文 | 費用 |",
 "report.mdHeaderProjects": "| 專案 | 工作階段數 | 呼叫次數 | 總 Token | 快取命中率 | 預估費用 |",
 "report.mdHeaderSessions": "| 工作階段 | 呼叫次數 | 總 Token | 快取命中率 | 預估費用 |",
+'ctx.ch.free': '剩餘可用',
+'quota.pctUsedShort': '已用 {pct}%',
+'quota.pctRemainingShort': '剩餘 {pct}%',
+'quota.ring5hTitle': '5小時額度',
+'quota.ringWeeklyTitle': '週額度',
+'settings.mock.taskStep1': '分析前端元件結構與樣式變數',
+'settings.mock.taskStep2': '實作階段色階與子元素顯隱編輯',
+'settings.mock.taskStep3': '驗證膠囊單項懸浮窗與指標橋接',
+'settings.mock.taskStep4': '同步多語言並執行全量回歸測試',
+'ui.action.cancel': '取消',
+'settings.str.presetLabel': '版面預設',
+'settings.str.presetDefaultFull': '預設',
+'settings.str.presetCompactFocus': '極簡聚焦',
+'settings.str.presetSaveBtn': '存為預設',
+'settings.str.presetNamePlaceholder': '輸入預設名稱...',
+'settings.str.presetConfirmSave': '儲存預設',
+'settings.str.presetDeleteAria': '刪除預設',
+'settings.str.subElementsList': '模組子項顯隱',
+'settings.str.subHeaderBar': '標題列',
+'settings.str.subTitle': '模組標題',
+'settings.str.subShown': '顯示',
+'settings.str.subHidden': '已隱藏',
+'settings.str.ctxAgentBadge': '主/子代理標識',
+'settings.str.ctxCapacity': '容量數值',
+'settings.str.ctxPct': '使用百分比',
+'settings.str.ctxBar': '分段進度條',
+'settings.str.ctxAgentPills': '代理切換標籤',
+'settings.str.ctxLegendMode': '通道明細',
+'settings.str.ctxLegendDetailed': '雙欄',
+'settings.str.ctxLegendDetailedList': '單欄',
+'settings.str.ctxHideZero': '隱藏 0 Token 通道',
+'settings.str.ctxShowFree': '顯示剩餘可用項',
+'settings.str.ctxColorTitle': '通道自訂顏色',
+'settings.str.quotaRateHelp': '費率說明按鈕',
+'settings.str.quotaTierBadge': '方案檔位徽標',
+'settings.str.quotaUsage': '週期用量',
+'settings.str.quotaResetTime': '重設時間',
+'settings.str.quotaPct': '佔比數值',
+'settings.str.quotaRowStyle': '額度列樣式',
+'settings.str.quotaStyleBar': '進度條',
+'settings.str.quotaStyleRing': '環形清單',
+'settings.str.quotaShowReservedBar': '預佔斜紋段',
+'settings.str.quotaShowLegend': '底部圖例',
+'settings.str.quotaHideWholePool': '隱藏整個「{name}」額度池',
+'settings.str.quotaRestoreWin': '恢復「{name}」',
+'settings.str.liveShowTitle': '工作階段標題',
+'settings.str.liveShowTimer': '執行計時',
+'settings.str.liveShowMainAction': '目前動作',
+'settings.str.liveShowTaskSteps': '任務步驟',
+'settings.str.liveShowSubagents': '子代理清單',
+'settings.str.stageTitle': '全域階段顏色',
+'settings.str.stageContextTitle': '上下文佔比階段顏色',
+'settings.str.stageQuotaTitle': '額度佔比階段顏色',
+'settings.str.stageGlobalTag': '全域生效',
+'settings.str.stageGlobalHint': '修改後同步影響膠囊、懸浮窗、總覽、呼叫明細與 CLI',
+'settings.str.stageCountAria': '色階檔位數量',
+'settings.str.stageCount3': '3 檔',
+'settings.str.stageCount4': '4 檔',
+'settings.str.stagePickColor': '選擇第 {index} 階段顏色',
+'settings.str.stageThresholdAria': '第 {index} 階段閾值',
+'settings.str.stageCustomHex': '自訂十六進位顏色',
+'settings.str.stageReset': '恢復預設',
+'settings.str.stageTokOk': '翠綠',
+'settings.str.stageTokInfo': '天藍',
+'settings.str.stageTokWarn': '琥珀',
+'settings.str.stageTokDanger': '告警紅',
+'settings.str.stageTokAccent': '主題強調',
+'settings.str.stageTokViolet': '紫羅蘭',
+'settings.str.stageTokRose': '玫瑰粉',
+'settings.str.stageTokNone': '無色',
+'settings.str.slotDensityLabel': '顯示形態',
+'settings.str.densityFull': '繁（完整）',
+'settings.str.densityCompact': '簡（極簡）',
+'settings.str.slotGraphicLabel': '圖形樣式',
+'settings.str.graphicRing': '圓環',
+'settings.str.graphicBar': '進度條',
+'settings.str.graphicPill': '膠囊塊',
+'settings.str.graphicText': '純文字',
+'settings.str.multiStyleLabel': '徽標樣式',
+'settings.str.multiStyleFull': '完整文字',
+'settings.str.multiStyleCount': '僅數字',
+'settings.str.multiStyleDot': '僅圓點',
+'settings.str.restoreMultiBadge': '恢復執行徽標',
+'settings.str.capsuleHoverModeLabel': '膠囊懸停彈窗',
+'settings.str.hoverModeOverview': '懸浮窗全景',
+'settings.str.hoverModeSlot': '單項按槽聚焦',
+'settings.str.hoverInteractiveLabel': '允許移入懸浮窗互動',
+'settings.str.capsuleClickActionLabel': '點擊膠囊行為',
+'settings.str.clickActionToggle': '開關完整面板',
+'settings.str.clickActionSlot': '按槽位直達視圖',
+'settings.str.clickActionNone': '僅懸停不展開',
+'settings.str.liveHoverOverviewCaption': '即時懸停預覽 · 懸浮窗全景',
+'settings.str.liveHoverSlotCaption': '即時懸停預覽 · {slot}',
+'settings.str.cardTextFollow': '全域',
+'settings.str.cardUnitModeLabel': '數值單位',
+'settings.str.stepColColorLabel': '該欄階段著色',
+'settings.str.stepColDensityLabel': '儲存格單位',
 });
 return { I18N_MESSAGES_ZH_TW };
 })();
@@ -5985,7 +6995,6 @@ const I18N_MESSAGES_EN_US = Object.freeze({
 'settings.str.stepsBadge': '{count} cols',
 'settings.str.stepTurnRailToggle': 'Turn Rail & Preview',
 'settings.str.stepAgentBadgeToggle': 'Main/Sub Agent Badge',
-'settings.str.stepSpeedColorToggle': 'Speed Multi-Color',
 'settings.str.stepFilterToolbarToggle': 'Search & Filter Bar',
 'settings.str.stepSafetyReviewToggle': 'Safety Review Markers',
 'settings.str.stepSafetyReviewHint': 'Color the first column orange/red on reviewed steps with hover details (local only; time-window matched during concurrency)',
@@ -6365,6 +7374,103 @@ const I18N_MESSAGES_EN_US = Object.freeze({
 'report.mdHeaderTopSteps': '| Step | Time | Model | Speed | TTFT | Context | Cost |',
 'report.mdHeaderProjects': '| Project | Sessions | Calls | Tokens | Cache Hit | Est. Cost |',
 'report.mdHeaderSessions': '| Session | Calls | Tokens | Cache Hit | Est. Cost |',
+'ctx.ch.free': 'Free',
+'quota.pctUsedShort': 'Used {pct}%',
+'quota.pctRemainingShort': '{pct}% left',
+'quota.ring5hTitle': '5h limit',
+'quota.ringWeeklyTitle': 'Weekly limit',
+'settings.mock.taskStep1': 'Audit frontend components and style tokens',
+'settings.mock.taskStep2': 'Wire stage colors and sub-element visibility',
+'settings.mock.taskStep3': 'Verify single-slot hover popup and pointer bridge',
+'settings.mock.taskStep4': 'Sync locales and run full regression suite',
+'ui.action.cancel': 'Cancel',
+'settings.str.presetLabel': 'Presets',
+'settings.str.presetDefaultFull': 'Default',
+'settings.str.presetCompactFocus': 'Minimal Focus',
+'settings.str.presetSaveBtn': 'Save Preset',
+'settings.str.presetNamePlaceholder': 'Preset name...',
+'settings.str.presetConfirmSave': 'Save preset',
+'settings.str.presetDeleteAria': 'Delete preset',
+'settings.str.subElementsList': 'Module Elements',
+'settings.str.subHeaderBar': 'Header Bar',
+'settings.str.subTitle': 'Module Title',
+'settings.str.subShown': 'Shown',
+'settings.str.subHidden': 'Hidden',
+'settings.str.ctxAgentBadge': 'Agent Badge',
+'settings.str.ctxCapacity': 'Token Capacity',
+'settings.str.ctxPct': 'Usage Percent',
+'settings.str.ctxBar': 'Segment Bar',
+'settings.str.ctxAgentPills': 'Agent Switcher',
+'settings.str.ctxLegendMode': 'Channel Breakdown',
+'settings.str.ctxLegendDetailed': 'Grid',
+'settings.str.ctxLegendDetailedList': 'List',
+'settings.str.ctxHideZero': 'Hide Zero Channels',
+'settings.str.ctxShowFree': 'Show Free Space',
+'settings.str.ctxColorTitle': 'Channel Color',
+'settings.str.quotaRateHelp': 'Rate Info Button',
+'settings.str.quotaTierBadge': 'Plan Tier Badge',
+'settings.str.quotaUsage': 'Cycle Usage',
+'settings.str.quotaResetTime': 'Reset Time',
+'settings.str.quotaPct': 'Percent Value',
+'settings.str.quotaRowStyle': 'Row Style',
+'settings.str.quotaStyleBar': 'Progress Bar',
+'settings.str.quotaStyleRing': 'Ring List',
+'settings.str.quotaShowReservedBar': 'Reserved Stripe',
+'settings.str.quotaShowLegend': 'Bottom Legend',
+'settings.str.quotaHideWholePool': 'Hide entire "{name}" pool',
+'settings.str.quotaRestoreWin': 'Restore "{name}"',
+'settings.str.liveShowTitle': 'Session Title',
+'settings.str.liveShowTimer': 'Elapsed Timer',
+'settings.str.liveShowMainAction': 'Current Action',
+'settings.str.liveShowTaskSteps': 'Task Steps',
+'settings.str.liveShowSubagents': 'Subagents List',
+'settings.str.stageTitle': 'Global Stage Colors',
+'settings.str.stageContextTitle': 'Context Stage Colors',
+'settings.str.stageQuotaTitle': 'Quota Stage Colors',
+'settings.str.stageGlobalTag': 'Global',
+'settings.str.stageGlobalHint': 'Applies everywhere: capsule, hover, overview, steps, and CLI',
+'settings.str.stageCountAria': 'Number of stages',
+'settings.str.stageCount3': '3 Stages',
+'settings.str.stageCount4': '4 Stages',
+'settings.str.stagePickColor': 'Pick color for stage {index}',
+'settings.str.stageThresholdAria': 'Stage {index} threshold',
+'settings.str.stageCustomHex': 'Custom hex color',
+'settings.str.stageReset': 'Reset',
+'settings.str.stageTokOk': 'Green',
+'settings.str.stageTokInfo': 'Blue',
+'settings.str.stageTokWarn': 'Amber',
+'settings.str.stageTokDanger': 'Red',
+'settings.str.stageTokAccent': 'Accent',
+'settings.str.stageTokViolet': 'Violet',
+'settings.str.stageTokRose': 'Rose',
+'settings.str.stageTokNone': 'None',
+'settings.str.slotDensityLabel': 'Display Mode',
+'settings.str.densityFull': 'Full',
+'settings.str.densityCompact': 'Compact',
+'settings.str.slotGraphicLabel': 'Visual Style',
+'settings.str.graphicRing': 'Ring',
+'settings.str.graphicBar': 'Bar',
+'settings.str.graphicPill': 'Pill',
+'settings.str.graphicText': 'Text',
+'settings.str.multiStyleLabel': 'Badge Style',
+'settings.str.multiStyleFull': 'Full Text',
+'settings.str.multiStyleCount': 'Count Only',
+'settings.str.multiStyleDot': 'Dot Only',
+'settings.str.restoreMultiBadge': 'Restore Running Badge',
+'settings.str.capsuleHoverModeLabel': 'Capsule Hover Popup',
+'settings.str.hoverModeOverview': 'Full Overview',
+'settings.str.hoverModeSlot': 'Per-Slot Focus',
+'settings.str.hoverInteractiveLabel': 'Interactive Hover Popup',
+'settings.str.capsuleClickActionLabel': 'Capsule Click Action',
+'settings.str.clickActionToggle': 'Toggle Panel',
+'settings.str.clickActionSlot': 'Jump to Slot View',
+'settings.str.clickActionNone': 'Hover Only',
+'settings.str.liveHoverOverviewCaption': 'Live Hover Preview · Overview',
+'settings.str.liveHoverSlotCaption': 'Live Hover Preview · {slot}',
+'settings.str.cardTextFollow': 'Auto',
+'settings.str.cardUnitModeLabel': 'Value Units',
+'settings.str.stepColColorLabel': 'Stage Coloring',
+'settings.str.stepColDensityLabel': 'Cell Units',
 });
 return { I18N_MESSAGES_EN_US };
 })();
@@ -7340,7 +8446,7 @@ const I18N_MESSAGES_JA_JP = Object.freeze({
 "settings.str.metricTextBoth": "すべて",
 "settings.str.metricTextTitle": "見出し",
 "settings.str.metricTextSub": "補足",
-"settings.str.metricTextNone": "数値のみ",
+"settings.str.metricTextNone": "数値",
 "settings.str.metricSizeSm": "小",
 "settings.str.metricSizeThird": "中",
 "settings.str.metricSizeWide": "横長",
@@ -7370,7 +8476,6 @@ const I18N_MESSAGES_JA_JP = Object.freeze({
 "settings.str.stepsBadge": "{count} 列",
 "settings.str.stepTurnRailToggle": "ターン導線とプレビュー",
 "settings.str.stepAgentBadgeToggle": "メイン/サブ識別バッジ",
-"settings.str.stepSpeedColorToggle": "速度の多段階カラー表示",
 "settings.str.stepFilterToolbarToggle": "検索・診断フィルタバー",
 "settings.str.stepSafetyReviewToggle": "安全審査マーカー",
 "settings.str.stepSafetyReviewHint": "審査対象のステップ先頭列をオレンジ/赤で色分けしホバー詳細を表示（ローカルのみ・並行時は時間枠で推定）",
@@ -7745,6 +8850,103 @@ const I18N_MESSAGES_JA_JP = Object.freeze({
 "report.mdHeaderTopSteps": "| ステップ | 時刻 | モデル | 速度 | TTFT | コンテキスト | コスト |",
 "report.mdHeaderProjects": "| プロジェクト | セッション数 | 呼び出し回数 | トークン数 | キャッシュヒット率 | 推定コスト |",
 "report.mdHeaderSessions": "| セッション | 呼び出し回数 | トークン数 | キャッシュヒット率 | 推定コスト |",
+'ctx.ch.free': '空き容量',
+'quota.pctUsedShort': '使用 {pct}%',
+'quota.pctRemainingShort': '残り {pct}%',
+'quota.ring5hTitle': '5時間枠',
+'quota.ringWeeklyTitle': '週間枠',
+'settings.mock.taskStep1': 'フロントエンド構成とスタイル変数を監査',
+'settings.mock.taskStep2': '段階カラーと子要素の表示制御を実装',
+'settings.mock.taskStep3': 'スロット別ホバー表示とポインター橋渡しを検証',
+'settings.mock.taskStep4': '多言語を同期して全回帰テストを実行',
+'ui.action.cancel': 'キャンセル',
+'settings.str.presetLabel': 'プリセット',
+'settings.str.presetDefaultFull': 'デフォルト',
+'settings.str.presetCompactFocus': 'ミニマル集中',
+'settings.str.presetSaveBtn': 'プリセット保存',
+'settings.str.presetNamePlaceholder': 'プリセット名を入力...',
+'settings.str.presetConfirmSave': 'プリセットを保存',
+'settings.str.presetDeleteAria': 'プリセットを削除',
+'settings.str.subElementsList': 'モジュール要素の表示',
+'settings.str.subHeaderBar': 'ヘッダーバー',
+'settings.str.subTitle': 'モジュールタイトル',
+'settings.str.subShown': '表示',
+'settings.str.subHidden': '非表示',
+'settings.str.ctxAgentBadge': 'エージェントバッジ',
+'settings.str.ctxCapacity': '容量数値',
+'settings.str.ctxPct': '使用率',
+'settings.str.ctxBar': 'セグメントバー',
+'settings.str.ctxAgentPills': 'エージェント切替',
+'settings.str.ctxLegendMode': '内訳表示',
+'settings.str.ctxLegendDetailed': '2列',
+'settings.str.ctxLegendDetailedList': '1列',
+'settings.str.ctxHideZero': '0 Token 項目を隠す',
+'settings.str.ctxShowFree': '空き容量を表示',
+'settings.str.ctxColorTitle': 'チャネル色設定',
+'settings.str.quotaRateHelp': 'レート説明ボタン',
+'settings.str.quotaTierBadge': 'プランバッジ',
+'settings.str.quotaUsage': '期間使用量',
+'settings.str.quotaResetTime': 'リセット時刻',
+'settings.str.quotaPct': '割合数値',
+'settings.str.quotaRowStyle': 'クォータ行スタイル',
+'settings.str.quotaStyleBar': 'プログレスバー',
+'settings.str.quotaStyleRing': 'リング一覧',
+'settings.str.quotaShowReservedBar': '予約斜線バー',
+'settings.str.quotaShowLegend': '下部凡例',
+'settings.str.quotaHideWholePool': '「{name}」プール全体を隠す',
+'settings.str.quotaRestoreWin': '「{name}」を復元',
+'settings.str.liveShowTitle': 'セッションタイトル',
+'settings.str.liveShowTimer': '経過タイマー',
+'settings.str.liveShowMainAction': '現在の操作',
+'settings.str.liveShowTaskSteps': 'タスク手順',
+'settings.str.liveShowSubagents': 'サブエージェント一覧',
+'settings.str.stageTitle': 'グローバル段階カラー',
+'settings.str.stageContextTitle': 'コンテキスト段階カラー',
+'settings.str.stageQuotaTitle': 'クォータ段階カラー',
+'settings.str.stageGlobalTag': '全体適用',
+'settings.str.stageGlobalHint': 'カプセル・ホバー・概要・ステップ表・CLI すべてに同期されます',
+'settings.str.stageCountAria': '段階数',
+'settings.str.stageCount3': '3段階',
+'settings.str.stageCount4': '4段階',
+'settings.str.stagePickColor': '第 {index} 段階の色を選択',
+'settings.str.stageThresholdAria': '第 {index} 段階のしきい値',
+'settings.str.stageCustomHex': 'カスタムHEX色',
+'settings.str.stageReset': '既定に戻す',
+'settings.str.stageTokOk': 'グリーン',
+'settings.str.stageTokInfo': 'ブルー',
+'settings.str.stageTokWarn': 'アンバー',
+'settings.str.stageTokDanger': 'レッド',
+'settings.str.stageTokAccent': 'アクセント',
+'settings.str.stageTokViolet': 'バイオレット',
+'settings.str.stageTokRose': 'ローズ',
+'settings.str.stageTokNone': '無色',
+'settings.str.slotDensityLabel': '表示密度',
+'settings.str.densityFull': '詳細',
+'settings.str.densityCompact': '簡易',
+'settings.str.slotGraphicLabel': 'グラフィック',
+'settings.str.graphicRing': 'リング',
+'settings.str.graphicBar': 'バー',
+'settings.str.graphicPill': 'ピル',
+'settings.str.graphicText': 'テキスト',
+'settings.str.multiStyleLabel': 'バッジ形式',
+'settings.str.multiStyleFull': 'フル表記',
+'settings.str.multiStyleCount': '件数のみ',
+'settings.str.multiStyleDot': 'ドットのみ',
+'settings.str.restoreMultiBadge': '稼働バッジを復元',
+'settings.str.capsuleHoverModeLabel': 'ホバーポップアップ',
+'settings.str.hoverModeOverview': '全体ホバー',
+'settings.str.hoverModeSlot': 'スロット別フォーカス',
+'settings.str.hoverInteractiveLabel': 'ホバー内操作を許可',
+'settings.str.capsuleClickActionLabel': 'カプセルクリック動作',
+'settings.str.clickActionToggle': 'パネル開閉',
+'settings.str.clickActionSlot': '該当ビューへ直行',
+'settings.str.clickActionNone': 'ホバーのみ',
+'settings.str.liveHoverOverviewCaption': 'ホバープレビュー · 全体',
+'settings.str.liveHoverSlotCaption': 'ホバープレビュー · {slot}',
+'settings.str.cardTextFollow': '全体',
+'settings.str.cardUnitModeLabel': '単位表示',
+'settings.str.stepColColorLabel': '列の段階カラー',
+'settings.str.stepColDensityLabel': 'セル単位',
 });
 return { I18N_MESSAGES_JA_JP };
 })();
@@ -8718,9 +9920,9 @@ const I18N_MESSAGES_KO_KR = Object.freeze({
 "settings.str.metricRows2": "2단",
 "settings.str.metricTextModeLabel": "카드 정보",
 "settings.str.metricTextBoth": "모두",
-"settings.str.metricTextTitle": "제목만",
-"settings.str.metricTextSub": "보조만",
-"settings.str.metricTextNone": "수치만",
+"settings.str.metricTextTitle": "제목",
+"settings.str.metricTextSub": "보조",
+"settings.str.metricTextNone": "수치",
 "settings.str.metricSizeSm": "소",
 "settings.str.metricSizeThird": "중",
 "settings.str.metricSizeWide": "와이드",
@@ -8750,7 +9952,6 @@ const I18N_MESSAGES_KO_KR = Object.freeze({
 "settings.str.stepsBadge": "{count}열",
 "settings.str.stepTurnRailToggle": "턴 레일 및 미리보기",
 "settings.str.stepAgentBadgeToggle": "메인/서브 에이전트 배지",
-"settings.str.stepSpeedColorToggle": "속도 다중 색상 표시",
 "settings.str.stepFilterToolbarToggle": "검색 및 필터 바",
 "settings.str.stepSafetyReviewToggle": "안전 검토 마커",
 "settings.str.stepSafetyReviewHint": "검토된 단계의 첫 열 텍스트를 주황/빨강으로 표시하고 호버 상세 제공(로컬 전용 · 동시 실행 시 시간 창 추정)",
@@ -9125,6 +10326,103 @@ const I18N_MESSAGES_KO_KR = Object.freeze({
 "report.mdHeaderTopSteps": "| 스텝 | 시간 | 모델 | 속도 | TTFT | 컨텍스트 | 비용 |",
 "report.mdHeaderProjects": "| 프로젝트 | 세션 수 | 호출 수 | 토큰 | 캐시 적중 | 예상 비용 |",
 "report.mdHeaderSessions": "| 세션 | 호출 수 | 토큰 | 캐시 적중 | 예상 비용 |",
+'ctx.ch.free': '남은 여유',
+'quota.pctUsedShort': '사용 {pct}%',
+'quota.pctRemainingShort': '남음 {pct}%',
+'quota.ring5hTitle': '5시간 한도',
+'quota.ringWeeklyTitle': '주간 한도',
+'settings.mock.taskStep1': '프런트엔드 컴포넌트 구조 및 스타일 토큰 점검',
+'settings.mock.taskStep2': '단계별 색상 규칙과 하위 요소 표시 편집 구현',
+'settings.mock.taskStep3': '슬롯별 호버 팝업과 포인터 브리지 검증',
+'settings.mock.taskStep4': '다국어 동기화 및 전체 회귀 테스트 실행',
+'ui.action.cancel': '취소',
+'settings.str.presetLabel': '프리셋',
+'settings.str.presetDefaultFull': '기본',
+'settings.str.presetCompactFocus': '미니멀 집중',
+'settings.str.presetSaveBtn': '프리셋 저장',
+'settings.str.presetNamePlaceholder': '프리셋 이름 입력...',
+'settings.str.presetConfirmSave': '프리셋 저장',
+'settings.str.presetDeleteAria': '프리셋 삭제',
+'settings.str.subElementsList': '모듈 하위 요소',
+'settings.str.subHeaderBar': '헤더 바',
+'settings.str.subTitle': '모듈 제목',
+'settings.str.subShown': '표시',
+'settings.str.subHidden': '숨김',
+'settings.str.ctxAgentBadge': '에이전트 배지',
+'settings.str.ctxCapacity': '용량 수치',
+'settings.str.ctxPct': '사용률',
+'settings.str.ctxBar': '세그먼트 막대',
+'settings.str.ctxAgentPills': '에이전트 전환 탭',
+'settings.str.ctxLegendMode': '채널 상세',
+'settings.str.ctxLegendDetailed': '2열',
+'settings.str.ctxLegendDetailedList': '1열',
+'settings.str.ctxHideZero': '0 Token 항목 숨기기',
+'settings.str.ctxShowFree': '남은 여유 표시',
+'settings.str.ctxColorTitle': '채널 사용자 지정 색상',
+'settings.str.quotaRateHelp': '요율 안내 버튼',
+'settings.str.quotaTierBadge': '플랜 배지',
+'settings.str.quotaUsage': '주기 사용량',
+'settings.str.quotaResetTime': '초기화 시간',
+'settings.str.quotaPct': '비율 수치',
+'settings.str.quotaRowStyle': '행 스타일',
+'settings.str.quotaStyleBar': '진행 막대',
+'settings.str.quotaStyleRing': '원형 목록',
+'settings.str.quotaShowReservedBar': '예약 빗금 구간',
+'settings.str.quotaShowLegend': '하단 범례',
+'settings.str.quotaHideWholePool': '"{name}" 풀 전체 숨기기',
+'settings.str.quotaRestoreWin': '"{name}" 복원',
+'settings.str.liveShowTitle': '세션 제목',
+'settings.str.liveShowTimer': '경과 타이머',
+'settings.str.liveShowMainAction': '현재 작업',
+'settings.str.liveShowTaskSteps': '작업 단계',
+'settings.str.liveShowSubagents': '하위 에이전트 목록',
+'settings.str.stageTitle': '전역 단계 색상',
+'settings.str.stageContextTitle': '컨텍스트 단계 색상',
+'settings.str.stageQuotaTitle': '할당량 단계 색상',
+'settings.str.stageGlobalTag': '전역 적용',
+'settings.str.stageGlobalHint': '캡슐·호버·개요·호출 내역·CLI 전체에 즉시 반영됩니다',
+'settings.str.stageCountAria': '단계 수',
+'settings.str.stageCount3': '3단계',
+'settings.str.stageCount4': '4단계',
+'settings.str.stagePickColor': '{index}단계 색상 선택',
+'settings.str.stageThresholdAria': '{index}단계 임계값',
+'settings.str.stageCustomHex': '사용자 지정 HEX 색상',
+'settings.str.stageReset': '기본값',
+'settings.str.stageTokOk': '초록',
+'settings.str.stageTokInfo': '파랑',
+'settings.str.stageTokWarn': '호박',
+'settings.str.stageTokDanger': '빨강',
+'settings.str.stageTokAccent': '강조색',
+'settings.str.stageTokViolet': '보라',
+'settings.str.stageTokRose': '로즈',
+'settings.str.stageTokNone': '없음',
+'settings.str.slotDensityLabel': '표시 밀도',
+'settings.str.densityFull': '상세',
+'settings.str.densityCompact': '간략',
+'settings.str.slotGraphicLabel': '시각 스타일',
+'settings.str.graphicRing': '원형',
+'settings.str.graphicBar': '막대',
+'settings.str.graphicPill': '캡슐',
+'settings.str.graphicText': '텍스트',
+'settings.str.multiStyleLabel': '배지 스타일',
+'settings.str.multiStyleFull': '전체 텍스트',
+'settings.str.multiStyleCount': '숫자만',
+'settings.str.multiStyleDot': '점만',
+'settings.str.restoreMultiBadge': '실행 배지 복원',
+'settings.str.capsuleHoverModeLabel': '캡슐 호버 팝업',
+'settings.str.hoverModeOverview': '전체 호버',
+'settings.str.hoverModeSlot': '슬롯별 단독 표시',
+'settings.str.hoverInteractiveLabel': '호버 팝업 상호작용 허용',
+'settings.str.capsuleClickActionLabel': '캡슐 클릭 동작',
+'settings.str.clickActionToggle': '패널 열기/닫기',
+'settings.str.clickActionSlot': '슬롯별 뷰 바로가기',
+'settings.str.clickActionNone': '호버 전용',
+'settings.str.liveHoverOverviewCaption': '실시간 호버 미리보기 · 전체',
+'settings.str.liveHoverSlotCaption': '실시간 호버 미리보기 · {slot}',
+'settings.str.cardTextFollow': '전역',
+'settings.str.cardUnitModeLabel': '수치 단위',
+'settings.str.stepColColorLabel': '열 단계 색상',
+'settings.str.stepColDensityLabel': '셀 단위',
 });
 return { I18N_MESSAGES_KO_KR };
 })();
@@ -10130,7 +11428,6 @@ const I18N_MESSAGES_DE_DE = Object.freeze({
 "settings.str.stepsBadge": "{count} Spalten",
 "settings.str.stepTurnRailToggle": "Rundenleiste & Vorschau",
 "settings.str.stepAgentBadgeToggle": "Haupt-/Subagent-Badge",
-"settings.str.stepSpeedColorToggle": "Tempo-Farbabstufung",
 "settings.str.stepFilterToolbarToggle": "Such- & Filterleiste",
 "settings.str.stepSafetyReviewToggle": "Sicherheitsprüfungs-Marker",
 "settings.str.stepSafetyReviewHint": "Färbt die erste Spalte geprüfter Schritte orange/rot mit Hover-Details (nur lokal; Zeitfenster-Schätzung bei Parallelität)",
@@ -10505,6 +11802,103 @@ const I18N_MESSAGES_DE_DE = Object.freeze({
 "report.mdHeaderTopSteps": "| Schritt | Zeit | Modell | Tempo | TTFT | Kontext | Kosten |",
 "report.mdHeaderProjects": "| Projekt | Sitzungen | Aufrufe | Tokens | Cache-Treffer | Gesch. Kosten |",
 "report.mdHeaderSessions": "| Sitzung | Aufrufe | Tokens | Cache-Treffer | Gesch. Kosten |",
+'ctx.ch.free': 'Frei',
+'quota.pctUsedShort': '{pct}% verbraucht',
+'quota.pctRemainingShort': '{pct}% frei',
+'quota.ring5hTitle': '5h-Limit',
+'quota.ringWeeklyTitle': 'Wochenlimit',
+'settings.mock.taskStep1': 'Frontend-Komponenten und Stil-Tokens prüfen',
+'settings.mock.taskStep2': 'Farbstufen und Unterelemente anbinden',
+'settings.mock.taskStep3': 'Slot-Hover-Popup und Zeigerbrücke testen',
+'settings.mock.taskStep4': 'Sprachen synchronisieren und Tests ausführen',
+'ui.action.cancel': 'Abbrechen',
+'settings.str.presetLabel': 'Vorlagen',
+'settings.str.presetDefaultFull': 'Standard',
+'settings.str.presetCompactFocus': 'Minimal Fokus',
+'settings.str.presetSaveBtn': 'Speichern',
+'settings.str.presetNamePlaceholder': 'Vorlagenname...',
+'settings.str.presetConfirmSave': 'Vorlage speichern',
+'settings.str.presetDeleteAria': 'Vorlage löschen',
+'settings.str.subElementsList': 'Modulelemente',
+'settings.str.subHeaderBar': 'Kopfzeile',
+'settings.str.subTitle': 'Modultitel',
+'settings.str.subShown': 'Sichtbar',
+'settings.str.subHidden': 'Ausgeblendet',
+'settings.str.ctxAgentBadge': 'Agenten-Badge',
+'settings.str.ctxCapacity': 'Token-Kapazität',
+'settings.str.ctxPct': 'Prozentwert',
+'settings.str.ctxBar': 'Segmentleiste',
+'settings.str.ctxAgentPills': 'Agenten-Umschalter',
+'settings.str.ctxLegendMode': 'Kanalaufschlüsselung',
+'settings.str.ctxLegendDetailed': '2-Sp.',
+'settings.str.ctxLegendDetailedList': 'Liste',
+'settings.str.ctxHideZero': 'Leere Kanäle ausblenden',
+'settings.str.ctxShowFree': 'Freien Platz zeigen',
+'settings.str.ctxColorTitle': 'Kanalfarbe',
+'settings.str.quotaRateHelp': 'Tarif-Info-Taste',
+'settings.str.quotaTierBadge': 'Tarif-Badge',
+'settings.str.quotaUsage': 'Zyklusverbrauch',
+'settings.str.quotaResetTime': 'Reset-Zeit',
+'settings.str.quotaPct': 'Prozentwert',
+'settings.str.quotaRowStyle': 'Zeilenstil',
+'settings.str.quotaStyleBar': 'Balken',
+'settings.str.quotaStyleRing': 'Ringliste',
+'settings.str.quotaShowReservedBar': 'Reserviert-Streifen',
+'settings.str.quotaShowLegend': 'Fußlegende',
+'settings.str.quotaHideWholePool': 'Gesamten Pool „{name}“ ausblenden',
+'settings.str.quotaRestoreWin': '„{name}“ wiederherstellen',
+'settings.str.liveShowTitle': 'Sitzungstitel',
+'settings.str.liveShowTimer': 'Laufzeit',
+'settings.str.liveShowMainAction': 'Aktuelle Aktion',
+'settings.str.liveShowTaskSteps': 'Aufgabenschritte',
+'settings.str.liveShowSubagents': 'Subagenten-Liste',
+'settings.str.stageTitle': 'Globale Farbstufen',
+'settings.str.stageContextTitle': 'Kontext-Farbstufen',
+'settings.str.stageQuotaTitle': 'Kontingent-Farbstufen',
+'settings.str.stageGlobalTag': 'Global',
+'settings.str.stageGlobalHint': 'Gilt überall: Kapsel, Hover, Übersicht, Tabelle und CLI',
+'settings.str.stageCountAria': 'Anzahl der Stufen',
+'settings.str.stageCount3': '3 Stufen',
+'settings.str.stageCount4': '4 Stufen',
+'settings.str.stagePickColor': 'Farbe für Stufe {index} wählen',
+'settings.str.stageThresholdAria': 'Schwellenwert Stufe {index}',
+'settings.str.stageCustomHex': 'Benutzerdefinierter Hex-Wert',
+'settings.str.stageReset': 'Zurücksetzen',
+'settings.str.stageTokOk': 'Grün',
+'settings.str.stageTokInfo': 'Blau',
+'settings.str.stageTokWarn': 'Bernstein',
+'settings.str.stageTokDanger': 'Rot',
+'settings.str.stageTokAccent': 'Akzent',
+'settings.str.stageTokViolet': 'Violett',
+'settings.str.stageTokRose': 'Rosa',
+'settings.str.stageTokNone': 'Keine',
+'settings.str.slotDensityLabel': 'Darstellung',
+'settings.str.densityFull': 'Voll',
+'settings.str.densityCompact': 'Kompakt',
+'settings.str.slotGraphicLabel': 'Grafikstil',
+'settings.str.graphicRing': 'Ring',
+'settings.str.graphicBar': 'Balken',
+'settings.str.graphicPill': 'Kapsel',
+'settings.str.graphicText': 'Text',
+'settings.str.multiStyleLabel': 'Badge-Stil',
+'settings.str.multiStyleFull': 'Volltext',
+'settings.str.multiStyleCount': 'Nur Zahl',
+'settings.str.multiStyleDot': 'Nur Punkt',
+'settings.str.restoreMultiBadge': 'Aktiv-Badge wiederherstellen',
+'settings.str.capsuleHoverModeLabel': 'Kapsel-Hover-Popup',
+'settings.str.hoverModeOverview': 'Gesamtübersicht',
+'settings.str.hoverModeSlot': 'Pro Slot',
+'settings.str.hoverInteractiveLabel': 'Interaktives Hover-Popup',
+'settings.str.capsuleClickActionLabel': 'Kapsel-Klickaktion',
+'settings.str.clickActionToggle': 'Panel umschalten',
+'settings.str.clickActionSlot': 'Zur Slot-Ansicht',
+'settings.str.clickActionNone': 'Nur Hover',
+'settings.str.liveHoverOverviewCaption': 'Live-Vorschau · Übersicht',
+'settings.str.liveHoverSlotCaption': 'Live-Vorschau · {slot}',
+'settings.str.cardTextFollow': 'Std.',
+'settings.str.cardUnitModeLabel': 'Einheiten',
+'settings.str.stepColColorLabel': 'Stufenfärbung',
+'settings.str.stepColDensityLabel': 'Zelleneinheit',
 });
 return { I18N_MESSAGES_DE_DE };
 })();
@@ -11510,7 +12904,6 @@ const I18N_MESSAGES_FR_FR = Object.freeze({
 "settings.str.stepsBadge": "{count} col.",
 "settings.str.stepTurnRailToggle": "Rail de tours & aperçu",
 "settings.str.stepAgentBadgeToggle": "Badge Agent princ./sous-agent",
-"settings.str.stepSpeedColorToggle": "Couleurs multi-niveaux vitesse",
 "settings.str.stepFilterToolbarToggle": "Barre recherche & filtres",
 "settings.str.stepSafetyReviewToggle": "Marqueurs d'audit de sécurité",
 "settings.str.stepSafetyReviewHint": "Colore la première colonne en orange/rouge pour les étapes contrôlées avec détails au survol (local uniquement ; estimation temporelle en parallèle)",
@@ -11885,6 +13278,103 @@ const I18N_MESSAGES_FR_FR = Object.freeze({
 "report.mdHeaderTopSteps": "| Étape | Heure | Modèle | Vitesse | TTFT | Contexte | Coût |",
 "report.mdHeaderProjects": "| Projet | Sessions | Appels | Tokens | Taux cache | Coût est. |",
 "report.mdHeaderSessions": "| Session | Appels | Tokens | Taux cache | Coût est. |",
+'ctx.ch.free': 'Disponible',
+'quota.pctUsedShort': '{pct}% utilisés',
+'quota.pctRemainingShort': '{pct}% restants',
+'quota.ring5hTitle': 'Limite 5h',
+'quota.ringWeeklyTitle': 'Limite hebdo',
+'settings.mock.taskStep1': 'Analyser les composants et jetons de style',
+'settings.mock.taskStep2': 'Implémenter les paliers de couleur et sous-éléments',
+'settings.mock.taskStep3': 'Vérifier le survol par emplacement et la passerelle',
+'settings.mock.taskStep4': 'Synchroniser les langues et exécuter les tests',
+'ui.action.cancel': 'Annuler',
+'settings.str.presetLabel': 'Préréglages',
+'settings.str.presetDefaultFull': 'Défaut',
+'settings.str.presetCompactFocus': 'Focus minimal',
+'settings.str.presetSaveBtn': 'Enregistrer',
+'settings.str.presetNamePlaceholder': 'Nom du préréglage...',
+'settings.str.presetConfirmSave': 'Enregistrer le préréglage',
+'settings.str.presetDeleteAria': 'Supprimer le préréglage',
+'settings.str.subElementsList': 'Éléments du module',
+'settings.str.subHeaderBar': 'En-tête',
+'settings.str.subTitle': 'Titre du module',
+'settings.str.subShown': 'Affiché',
+'settings.str.subHidden': 'Masqué',
+'settings.str.ctxAgentBadge': 'Badge d’agent',
+'settings.str.ctxCapacity': 'Capacité tokens',
+'settings.str.ctxPct': 'Pourcentage',
+'settings.str.ctxBar': 'Barre segmentée',
+'settings.str.ctxAgentPills': 'Sélecteur d’agents',
+'settings.str.ctxLegendMode': 'Détail des canaux',
+'settings.str.ctxLegendDetailed': 'Grille',
+'settings.str.ctxLegendDetailedList': 'Liste',
+'settings.str.ctxHideZero': 'Masquer les canaux à 0',
+'settings.str.ctxShowFree': 'Afficher l’espace libre',
+'settings.str.ctxColorTitle': 'Couleur du canal',
+'settings.str.quotaRateHelp': 'Bouton d’aide tarif',
+'settings.str.quotaTierBadge': 'Badge de forfait',
+'settings.str.quotaUsage': 'Conso du cycle',
+'settings.str.quotaResetTime': 'Réinitialisation',
+'settings.str.quotaPct': 'Pourcentage',
+'settings.str.quotaRowStyle': 'Style de ligne',
+'settings.str.quotaStyleBar': 'Barre',
+'settings.str.quotaStyleRing': 'Anneaux',
+'settings.str.quotaShowReservedBar': 'Bande réservée',
+'settings.str.quotaShowLegend': 'Légende',
+'settings.str.quotaHideWholePool': 'Masquer tout le pool « {name} »',
+'settings.str.quotaRestoreWin': 'Restaurer « {name} »',
+'settings.str.liveShowTitle': 'Titre de session',
+'settings.str.liveShowTimer': 'Chronomètre',
+'settings.str.liveShowMainAction': 'Action en cours',
+'settings.str.liveShowTaskSteps': 'Étapes de tâche',
+'settings.str.liveShowSubagents': 'Sous-agents',
+'settings.str.stageTitle': 'Couleurs de paliers globales',
+'settings.str.stageContextTitle': 'Paliers de contexte',
+'settings.str.stageQuotaTitle': 'Paliers de quota',
+'settings.str.stageGlobalTag': 'Global',
+'settings.str.stageGlobalHint': 'S’applique partout : capsule, survol, aperçu, étapes et CLI',
+'settings.str.stageCountAria': 'Nombre de paliers',
+'settings.str.stageCount3': '3 paliers',
+'settings.str.stageCount4': '4 paliers',
+'settings.str.stagePickColor': 'Choisir la couleur du palier {index}',
+'settings.str.stageThresholdAria': 'Seuil du palier {index}',
+'settings.str.stageCustomHex': 'Couleur hex personnalisée',
+'settings.str.stageReset': 'Réinitialiser',
+'settings.str.stageTokOk': 'Vert',
+'settings.str.stageTokInfo': 'Bleu',
+'settings.str.stageTokWarn': 'Ambre',
+'settings.str.stageTokDanger': 'Rouge',
+'settings.str.stageTokAccent': 'Accent',
+'settings.str.stageTokViolet': 'Violet',
+'settings.str.stageTokRose': 'Rose',
+'settings.str.stageTokNone': 'Aucun',
+'settings.str.slotDensityLabel': 'Densité',
+'settings.str.densityFull': 'Complet',
+'settings.str.densityCompact': 'Compact',
+'settings.str.slotGraphicLabel': 'Style visuel',
+'settings.str.graphicRing': 'Anneau',
+'settings.str.graphicBar': 'Barre',
+'settings.str.graphicPill': 'Pilule',
+'settings.str.graphicText': 'Texte',
+'settings.str.multiStyleLabel': 'Style du badge',
+'settings.str.multiStyleFull': 'Texte complet',
+'settings.str.multiStyleCount': 'Nombre seul',
+'settings.str.multiStyleDot': 'Point seul',
+'settings.str.restoreMultiBadge': 'Restaurer le badge actif',
+'settings.str.capsuleHoverModeLabel': 'Infobulle au survol',
+'settings.str.hoverModeOverview': 'Vue complète',
+'settings.str.hoverModeSlot': 'Focus par slot',
+'settings.str.hoverInteractiveLabel': 'Infobulle interactive',
+'settings.str.capsuleClickActionLabel': 'Action au clic',
+'settings.str.clickActionToggle': 'Ouvrir/fermer panneau',
+'settings.str.clickActionSlot': 'Ouvrir la vue cible',
+'settings.str.clickActionNone': 'Survol seul',
+'settings.str.liveHoverOverviewCaption': 'Aperçu au survol · Complet',
+'settings.str.liveHoverSlotCaption': 'Aperçu au survol · {slot}',
+'settings.str.cardTextFollow': 'Défaut',
+'settings.str.cardUnitModeLabel': 'Unités',
+'settings.str.stepColColorLabel': 'Couleur par palier',
+'settings.str.stepColDensityLabel': 'Unité de cellule',
 });
 return { I18N_MESSAGES_FR_FR };
 })();
@@ -12910,7 +14400,6 @@ const I18N_MESSAGES_VI_VN = Object.freeze({
 'settings.str.stepsBadge': '{count} cột',
 'settings.str.stepTurnRailToggle': 'Thanh lượt & Xem trước',
 'settings.str.stepAgentBadgeToggle': 'Nhãn Agent chính/phụ',
-'settings.str.stepSpeedColorToggle': 'Tô màu tốc độ',
 'settings.str.stepFilterToolbarToggle': 'Thanh tìm kiếm & lọc',
 'settings.str.stepSafetyReviewToggle': 'Đánh dấu kiểm tra an toàn',
 'settings.str.stepSafetyReviewHint': 'Tô màu cam/đỏ cột đầu tiên cho bước bị kiểm tra kèm chi tiết khi di chuột (chỉ cục bộ; ước tính theo khung giờ khi song song)',
@@ -13290,6 +14779,103 @@ const I18N_MESSAGES_VI_VN = Object.freeze({
 'report.mdHeaderTopSteps': '| Bước | Thời gian | Model | Tốc độ | TTFT | Context | Chi phí |',
 'report.mdHeaderProjects': '| Dự án | Số phiên | Lượt gọi | Token | Cache Hit | Chi phí ước tính |',
 'report.mdHeaderSessions': '| Phiên | Lượt gọi | Token | Cache Hit | Chi phí ước tính |',
+'ctx.ch.free': 'Còn trống',
+'quota.pctUsedShort': 'Đã dùng {pct}%',
+'quota.pctRemainingShort': 'Còn {pct}%',
+'quota.ring5hTitle': 'Hạn mức 5h',
+'quota.ringWeeklyTitle': 'Hạn mức tuần',
+'settings.mock.taskStep1': 'Kiểm tra cấu trúc giao diện và biến màu',
+'settings.mock.taskStep2': 'Hoàn thiện thang màu và ẩn/hiện mục con',
+'settings.mock.taskStep3': 'Xác minh cửa sổ nổi theo ô và cầu nối trỏ chuột',
+'settings.mock.taskStep4': 'Đồng bộ đa ngôn ngữ và chạy kiểm thử hồi quy',
+'ui.action.cancel': 'Hủy',
+'settings.str.presetLabel': 'Mẫu bố cục',
+'settings.str.presetDefaultFull': 'Mặc định',
+'settings.str.presetCompactFocus': 'Tối giản tập trung',
+'settings.str.presetSaveBtn': 'Lưu mẫu',
+'settings.str.presetNamePlaceholder': 'Nhập tên mẫu...',
+'settings.str.presetConfirmSave': 'Lưu mẫu bố cục',
+'settings.str.presetDeleteAria': 'Xóa mẫu',
+'settings.str.subElementsList': 'Thành phần mô-đun',
+'settings.str.subHeaderBar': 'Thanh tiêu đề',
+'settings.str.subTitle': 'Tiêu đề mô-đun',
+'settings.str.subShown': 'Hiện',
+'settings.str.subHidden': 'Đang ẩn',
+'settings.str.ctxAgentBadge': 'Nhãn tác nhân',
+'settings.str.ctxCapacity': 'Dung lượng token',
+'settings.str.ctxPct': 'Phần trăm sử dụng',
+'settings.str.ctxBar': 'Thanh phân đoạn',
+'settings.str.ctxAgentPills': 'Thẻ chuyển tác nhân',
+'settings.str.ctxLegendMode': 'Chi tiết kênh',
+'settings.str.ctxLegendDetailed': '2 cột',
+'settings.str.ctxLegendDetailedList': '1 cột',
+'settings.str.ctxHideZero': 'Ẩn kênh 0 Token',
+'settings.str.ctxShowFree': 'Hiện phần còn trống',
+'settings.str.ctxColorTitle': 'Màu kênh tùy chỉnh',
+'settings.str.quotaRateHelp': 'Nút xem tỷ lệ',
+'settings.str.quotaTierBadge': 'Nhãn gói dịch vụ',
+'settings.str.quotaUsage': 'Lượng dùng chu kỳ',
+'settings.str.quotaResetTime': 'Thời gian đặt lại',
+'settings.str.quotaPct': 'Tỷ lệ phần trăm',
+'settings.str.quotaRowStyle': 'Kiểu dòng hạn mức',
+'settings.str.quotaStyleBar': 'Thanh tiến độ',
+'settings.str.quotaStyleRing': 'Danh sách vòng tròn',
+'settings.str.quotaShowReservedBar': 'Đoạn dự giữ',
+'settings.str.quotaShowLegend': 'Chú giải đáy',
+'settings.str.quotaHideWholePool': 'Ẩn toàn bộ nhóm "{name}"',
+'settings.str.quotaRestoreWin': 'Khôi phục "{name}"',
+'settings.str.liveShowTitle': 'Tiêu đề phiên',
+'settings.str.liveShowTimer': 'Đồng hồ chạy',
+'settings.str.liveShowMainAction': 'Tác vụ hiện tại',
+'settings.str.liveShowTaskSteps': 'Các bước công việc',
+'settings.str.liveShowSubagents': 'Danh sách tác nhân phụ',
+'settings.str.stageTitle': 'Màu theo mức toàn cục',
+'settings.str.stageContextTitle': 'Màu mức ngữ cảnh',
+'settings.str.stageQuotaTitle': 'Màu mức hạn mức',
+'settings.str.stageGlobalTag': 'Toàn cục',
+'settings.str.stageGlobalHint': 'Đồng bộ khắp viên nang, cửa sổ nổi, tổng quan, bảng bước và CLI',
+'settings.str.stageCountAria': 'Số bậc màu',
+'settings.str.stageCount3': '3 bậc',
+'settings.str.stageCount4': '4 bậc',
+'settings.str.stagePickColor': 'Chọn màu cho bậc {index}',
+'settings.str.stageThresholdAria': 'Ngưỡng bậc {index}',
+'settings.str.stageCustomHex': 'Mã màu HEX tùy chỉnh',
+'settings.str.stageReset': 'Đặt lại',
+'settings.str.stageTokOk': 'Xanh lá',
+'settings.str.stageTokInfo': 'Xanh dương',
+'settings.str.stageTokWarn': 'Vàng cam',
+'settings.str.stageTokDanger': 'Đỏ',
+'settings.str.stageTokAccent': 'Nhấn chủ đề',
+'settings.str.stageTokViolet': 'Tím',
+'settings.str.stageTokRose': 'Hồng',
+'settings.str.stageTokNone': 'Không màu',
+'settings.str.slotDensityLabel': 'Mức hiển thị',
+'settings.str.densityFull': 'Đầy đủ',
+'settings.str.densityCompact': 'Tối giản',
+'settings.str.slotGraphicLabel': 'Kiểu đồ họa',
+'settings.str.graphicRing': 'Vòng tròn',
+'settings.str.graphicBar': 'Thanh',
+'settings.str.graphicPill': 'Viên thuốc',
+'settings.str.graphicText': 'Chỉ chữ',
+'settings.str.multiStyleLabel': 'Kiểu huy hiệu',
+'settings.str.multiStyleFull': 'Đầy đủ chữ',
+'settings.str.multiStyleCount': 'Chỉ số',
+'settings.str.multiStyleDot': 'Chỉ chấm',
+'settings.str.restoreMultiBadge': 'Khôi phục huy hiệu đang chạy',
+'settings.str.capsuleHoverModeLabel': 'Cửa sổ nổi khi di chuột',
+'settings.str.hoverModeOverview': 'Toàn cảnh',
+'settings.str.hoverModeSlot': 'Tập trung từng ô',
+'settings.str.hoverInteractiveLabel': 'Cho phép tương tác cửa sổ nổi',
+'settings.str.capsuleClickActionLabel': 'Hành động khi nhấp',
+'settings.str.clickActionToggle': 'Đóng/mở bảng chính',
+'settings.str.clickActionSlot': 'Mở đúng mục theo ô',
+'settings.str.clickActionNone': 'Chỉ di chuột',
+'settings.str.liveHoverOverviewCaption': 'Xem trước nổi · Toàn cảnh',
+'settings.str.liveHoverSlotCaption': 'Xem trước nổi · {slot}',
+'settings.str.cardTextFollow': 'Chung',
+'settings.str.cardUnitModeLabel': 'Đơn vị giá trị',
+'settings.str.stepColColorLabel': 'Tô màu theo mức',
+'settings.str.stepColDensityLabel': 'Đơn vị ô',
 });
 return { I18N_MESSAGES_VI_VN };
 })();
@@ -14315,7 +15901,6 @@ const I18N_MESSAGES_RU_RU = Object.freeze({
 'settings.str.stepsBadge': '{count} ст.',
 'settings.str.stepTurnRailToggle': 'Линия ходов и превью',
 'settings.str.stepAgentBadgeToggle': 'Метка осн./субагента',
-'settings.str.stepSpeedColorToggle': 'Цветная градация скорости',
 'settings.str.stepFilterToolbarToggle': 'Панель поиска и фильтров',
 'settings.str.stepSafetyReviewToggle': 'Маркеры проверок безопасности',
 'settings.str.stepSafetyReviewHint': 'Подсвечивать первый столбец оранжевым/красным для проверенных шагов с деталями при наведении (только локально; при параллельных сессиях сопоставляется по окну времени)',
@@ -14695,6 +16280,103 @@ const I18N_MESSAGES_RU_RU = Object.freeze({
 'report.mdHeaderTopSteps': '| Шаг | Время | Модель | Скорость | TTFT | Контекст | Цена |',
 'report.mdHeaderProjects': '| Проект | Сессии | Вызовы | Токены | Кэш-хит | Оценка |',
 'report.mdHeaderSessions': '| Сессия | Вызовы | Токены | Кэш-хит | Оценка |',
+'ctx.ch.free': 'Свободно',
+'quota.pctUsedShort': 'Исп. {pct}%',
+'quota.pctRemainingShort': 'Ост. {pct}%',
+'quota.ring5hTitle': 'Лимит 5ч',
+'quota.ringWeeklyTitle': 'Недельный лимит',
+'settings.mock.taskStep1': 'Аудит компонентов интерфейса и токенов стиля',
+'settings.mock.taskStep2': 'Настройка цветовых порогов и видимости элементов',
+'settings.mock.taskStep3': 'Проверка всплывающей карточки слота и моста курсора',
+'settings.mock.taskStep4': 'Синхронизация локалей и полный прогон тестов',
+'ui.action.cancel': 'Отмена',
+'settings.str.presetLabel': 'Пресеты',
+'settings.str.presetDefaultFull': 'По умолчанию',
+'settings.str.presetCompactFocus': 'Минимальный фокус',
+'settings.str.presetSaveBtn': 'Сохранить',
+'settings.str.presetNamePlaceholder': 'Название пресета...',
+'settings.str.presetConfirmSave': 'Сохранить пресет',
+'settings.str.presetDeleteAria': 'Удалить пресет',
+'settings.str.subElementsList': 'Элементы модуля',
+'settings.str.subHeaderBar': 'Шапка модуля',
+'settings.str.subTitle': 'Заголовок модуля',
+'settings.str.subShown': 'Показан',
+'settings.str.subHidden': 'Скрыт',
+'settings.str.ctxAgentBadge': 'Метка агента',
+'settings.str.ctxCapacity': 'Объём токенов',
+'settings.str.ctxPct': 'Процент заполнения',
+'settings.str.ctxBar': 'Шкала сегментов',
+'settings.str.ctxAgentPills': 'Переключатель агентов',
+'settings.str.ctxLegendMode': 'Детализация каналов',
+'settings.str.ctxLegendDetailed': '2 кол.',
+'settings.str.ctxLegendDetailedList': 'Список',
+'settings.str.ctxHideZero': 'Скрыть нулевые каналы',
+'settings.str.ctxShowFree': 'Показать свободное место',
+'settings.str.ctxColorTitle': 'Цвет канала',
+'settings.str.quotaRateHelp': 'Справка по тарифу',
+'settings.str.quotaTierBadge': 'Бейдж тарифа',
+'settings.str.quotaUsage': 'Расход за цикл',
+'settings.str.quotaResetTime': 'Время сброса',
+'settings.str.quotaPct': 'Процент',
+'settings.str.quotaRowStyle': 'Стиль строк',
+'settings.str.quotaStyleBar': 'Полоса',
+'settings.str.quotaStyleRing': 'Кольца',
+'settings.str.quotaShowReservedBar': 'Штриховка резерва',
+'settings.str.quotaShowLegend': 'Нижняя легенда',
+'settings.str.quotaHideWholePool': 'Скрыть весь пул «{name}»',
+'settings.str.quotaRestoreWin': 'Восстановить «{name}»',
+'settings.str.liveShowTitle': 'Название сессии',
+'settings.str.liveShowTimer': 'Таймер',
+'settings.str.liveShowMainAction': 'Текущее действие',
+'settings.str.liveShowTaskSteps': 'Шаги задачи',
+'settings.str.liveShowSubagents': 'Субагенты',
+'settings.str.stageTitle': 'Глобальные цвета уровней',
+'settings.str.stageContextTitle': 'Уровни контекста',
+'settings.str.stageQuotaTitle': 'Уровни квоты',
+'settings.str.stageGlobalTag': 'Глобально',
+'settings.str.stageGlobalHint': 'Применяется везде: капсула, ховер, обзор, шаги и CLI',
+'settings.str.stageCountAria': 'Количество уровней',
+'settings.str.stageCount3': '3 уровня',
+'settings.str.stageCount4': '4 уровня',
+'settings.str.stagePickColor': 'Выбрать цвет уровня {index}',
+'settings.str.stageThresholdAria': 'Порог уровня {index}',
+'settings.str.stageCustomHex': 'Свой HEX-цвет',
+'settings.str.stageReset': 'Сбросить',
+'settings.str.stageTokOk': 'Зелёный',
+'settings.str.stageTokInfo': 'Синий',
+'settings.str.stageTokWarn': 'Янтарный',
+'settings.str.stageTokDanger': 'Красный',
+'settings.str.stageTokAccent': 'Акцент',
+'settings.str.stageTokViolet': 'Фиолетовый',
+'settings.str.stageTokRose': 'Розовый',
+'settings.str.stageTokNone': 'Нет',
+'settings.str.slotDensityLabel': 'Плотность',
+'settings.str.densityFull': 'Полный',
+'settings.str.densityCompact': 'Краткий',
+'settings.str.slotGraphicLabel': 'Графика',
+'settings.str.graphicRing': 'Кольцо',
+'settings.str.graphicBar': 'Полоса',
+'settings.str.graphicPill': 'Капсула',
+'settings.str.graphicText': 'Текст',
+'settings.str.multiStyleLabel': 'Стиль бейджа',
+'settings.str.multiStyleFull': 'Полный текст',
+'settings.str.multiStyleCount': 'Только число',
+'settings.str.multiStyleDot': 'Только точка',
+'settings.str.restoreMultiBadge': 'Вернуть бейдж активности',
+'settings.str.capsuleHoverModeLabel': 'Всплывашка капсулы',
+'settings.str.hoverModeOverview': 'Полный обзор',
+'settings.str.hoverModeSlot': 'Фокус по слоту',
+'settings.str.hoverInteractiveLabel': 'Интерактивное окно наведения',
+'settings.str.capsuleClickActionLabel': 'Действие по клику',
+'settings.str.clickActionToggle': 'Открыть/закрыть панель',
+'settings.str.clickActionSlot': 'Переход к разделу слота',
+'settings.str.clickActionNone': 'Только наведение',
+'settings.str.liveHoverOverviewCaption': 'Предпросмотр · Полный обзор',
+'settings.str.liveHoverSlotCaption': 'Предпросмотр · {slot}',
+'settings.str.cardTextFollow': 'Общий',
+'settings.str.cardUnitModeLabel': 'Единицы',
+'settings.str.stepColColorLabel': 'Цвет по уровням',
+'settings.str.stepColDensityLabel': 'Единицы ячейки',
 });
 return { I18N_MESSAGES_RU_RU };
 })();
@@ -15529,7 +17211,7 @@ return { THEME_ACCENT_PRESETS, FONT_SCALE_FACTORS, PANEL_SCALE_FACTORS, normaliz
 })();
 
 // --- src/core/domPatch.js ---
-const { h, patchText, patchAttr, patchClasses, patchStyleVar, isEventInside, patchKeyedList } = (() => {
+const { h, patchText, patchAttr, patchClasses, patchStyleVar, applyStageColorVars, applyContextChannelColorVar, isEventInside, patchKeyedList } = (() => {
 function h(tag,props ={},children =[]){
 const el = document.createElement(tag);
 if(props){
@@ -15629,6 +17311,20 @@ el.style.setProperty(varName,strVal);
 return true;
 }
 
+function applyStageColorVars(el,customHex){
+if(!el)return;
+const hex = typeof customHex === 'string' && customHex.startsWith('#')? customHex : '';
+patchAttr(el,'data-stage-custom',hex ? '1' : null);
+patchStyleVar(el,'--stage-color',hex);
+}
+
+function applyContextChannelColorVar(el,customHex){
+if(!el)return;
+const hex = typeof customHex === 'string' && customHex.startsWith('#')? customHex : '';
+patchAttr(el,'data-ctx-custom',hex ? '1' : null);
+patchStyleVar(el,'--ctx-custom-color',hex);
+}
+
 function isEventInside(event,element){
 if(!event || !element)return false;
 if(typeof event.composedPath === 'function'){
@@ -15707,7 +17403,7 @@ container.insertBefore(targetNode,currentNode);
 }
 }
 }
-return { h, patchText, patchAttr, patchClasses, patchStyleVar, isEventInside, patchKeyedList };
+return { h, patchText, patchAttr, patchClasses, patchStyleVar, applyStageColorVars, applyContextChannelColorVar, isEventInside, patchKeyedList };
 })();
 
 // --- src/core/geometry.js ---
@@ -16046,7 +17742,9 @@ const clampedX = Math.max(anchorRect.left,Math.min(anchorRect.right,Number(point
 targetLeft = clampedX - popupW / 2;
 } else{
 targetLeft =
-align === 'right'
+align === 'host-left'
+? safeLeft
+: align === 'right'
 ? anchorRect.right - popupW
 : align === 'center'
 ? anchorRect.left +(anchorRect.width - popupW)/ 2
@@ -16873,7 +18571,7 @@ return { SettingRow };
 })();
 
 // --- src/core/formatters.js ---
-const { formatShortMonthName, formatShortWeekdayName, resolveFormatterLocale, formatMetric, formatSpeedMetric, formatCachePct, formatPctNumber, getSpeedToneClass, getCacheToneClass, getStepCostToneClass, getTtftToneClass, formatTokens, formatTokensPrecise, formatCompactBytes, formatCnyApprox, formatSecondaryCostApprox, formatFxRateCaption, formatDateSpanBadge, formatTrendSlotFullLabel, formatUsd, formatCountdown, formatAlternateResetTime, formatCompactDateTime, formatElapsedSec, formatCompactDurationMs, formatQuotaPoolLabel } = (() => {
+const { formatShortMonthName, formatShortWeekdayName, resolveFormatterLocale, formatMetric, formatSpeedMetric, formatCachePct, formatPctNumber, resolveMetricStageStyle, getSpeedToneClass, getCacheToneClass, getStepCostToneClass, getTtftToneClass, formatTokens, formatTokensPrecise, formatCompactBytes, formatCnyApprox, formatSecondaryCostApprox, formatFxRateCaption, formatDateSpanBadge, formatTrendSlotFullLabel, formatUsd, formatCountdown, formatAlternateResetTime, formatCompactDateTime, formatElapsedSec, formatCompactDurationMs, formatQuotaPoolLabel } = (() => {
 const LOCALE_MONTH_SHORT = Object.freeze({
 'en-US': Object.freeze(['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']),
 'vi-VN': Object.freeze(['Th1','Th2','Th3','Th4','Th5','Th6','Th7','Th8','Th9','Th10','Th11','Th12']),
@@ -16969,19 +18667,25 @@ Math.abs(rounded)< 1e-9
 : rounded.toFixed(1);
 return withSymbol ? `${str}%` : str;
 }
-function getSpeedToneClass(tokPerSec){
-return `tone-${classifySpeedTier(tokPerSec)}`;
+function resolveMetricStageStyle(family,rawValue,settings = null,options ={}){
+return evaluateMetricStage(family,rawValue,settings,options);
 }
-function getCacheToneClass(cacheHitPct,promptTokens = null){
-return `tone-${classifyCacheTier(cacheHitPct,promptTokens)}`;
+function getSpeedToneClass(tokPerSec,settings = null){
+const stage = evaluateMetricStage('speed',tokPerSec,settings);
+return stage.toneClass ||(stage.stageIndex < 0 ? 'tone-muted' : '');
 }
-function getStepCostToneClass(costUsd){
-const tier = classifyStepCostTier(costUsd);
-return tier ? `tone-${tier}` : '';
+function getCacheToneClass(cacheHitPct,promptTokens = null,settings = null){
+const stage = evaluateMetricStage('cache',cacheHitPct,settings,{promptTokens});
+return stage.toneClass ||(stage.stageIndex < 0 ? 'tone-muted' : '');
 }
-function getTtftToneClass(ttftSec){
-const tier = classifyTtftTier(ttftSec);
-return tier === 'warn' || tier === 'danger' ? `tone-${tier}` : '';
+function getStepCostToneClass(costUsd,settings = null){
+const stage = evaluateMetricStage('cost',costUsd,settings);
+return stage.stageIndex < 0 ? '' : stage.toneClass;
+}
+function getTtftToneClass(ttftSec,settings = null){
+const stage = evaluateMetricStage('ttft',ttftSec,settings);
+if(stage.stageIndex < 0 || stage.tier === 'muted')return '';
+return stage.toneClass;
 }
 const formatTokens = formatCompactTokens;
 function formatTokensPrecise(num){
@@ -17252,7 +18956,7 @@ if(!text)return fallback || unknownText;
 if(text === '未知' || text.toLowerCase()=== 'unknown')return unknownText;
 return text;
 }
-return { formatShortMonthName, formatShortWeekdayName, resolveFormatterLocale, formatMetric, formatSpeedMetric, formatCachePct, formatPctNumber, getSpeedToneClass, getCacheToneClass, getStepCostToneClass, getTtftToneClass, formatTokens, formatTokensPrecise, formatCompactBytes, formatCnyApprox, formatSecondaryCostApprox, formatFxRateCaption, formatDateSpanBadge, formatTrendSlotFullLabel, formatUsd, formatCountdown, formatAlternateResetTime, formatCompactDateTime, formatElapsedSec, formatCompactDurationMs, formatQuotaPoolLabel };
+return { formatShortMonthName, formatShortWeekdayName, resolveFormatterLocale, formatMetric, formatSpeedMetric, formatCachePct, formatPctNumber, resolveMetricStageStyle, getSpeedToneClass, getCacheToneClass, getStepCostToneClass, getTtftToneClass, formatTokens, formatTokensPrecise, formatCompactBytes, formatCnyApprox, formatSecondaryCostApprox, formatFxRateCaption, formatDateSpanBadge, formatTrendSlotFullLabel, formatUsd, formatCountdown, formatAlternateResetTime, formatCompactDateTime, formatElapsedSec, formatCompactDurationMs, formatQuotaPoolLabel };
 })();
 
 // --- src/domain/modelPresentation.js ---
@@ -18770,7 +20474,7 @@ return `${agentKey}-${st.stepIndex}-rev-${Number(st.createdAtMs || 0)}-${Number(
 }
 return `${agentKey}-${st.stepIndex}`;
 }
-function isLowCacheStep(st){
+function isLowCacheStep(st,settings = null){
 if(!st || st.isCompactionStep || st.isFailedAttemptStep)return false;
 const promptTok = Number(st.inputTokens || 0)+ Number(st.cacheReadTokens || 0);
 if(promptTok < STEP_LOW_CACHE_MIN_PROMPT_TOKENS)return false;
@@ -18780,14 +20484,22 @@ st.cacheHitPct != null && Number.isFinite(Number(st.cacheHitPct))
 : promptTok > 0
 ?(Number(st.cacheReadTokens || 0)/ promptTok)* 100
 : 0;
+if(settings?.metricStageRules?.cache){
+const stg = evaluateMetricStage('cache',pct,settings,{promptTokens: promptTok});
+return stg.tier === 'danger' || stg.tier === 'warn';
+}
 return pct < STEP_LOW_CACHE_MAX_PCT;
 }
-function isSlowTtftStep(st){
+function isSlowTtftStep(st,settings = null){
 if(!st || st.isCompactionStep || st.isFailedAttemptStep)return false;
+if(settings?.metricStageRules?.ttft){
+const stg = evaluateMetricStage('ttft',st.ttftSec,settings);
+return stg.tier === 'danger';
+}
 return classifyTtftTier(st.ttftSec)=== 'danger';
 }
 
-function computeStepQuickChipCounts(steps){
+function computeStepQuickChipCounts(steps,displaySettings = null){
 let anomaly = 0;
 let compaction = 0;
 let lowCache = 0;
@@ -18798,8 +20510,8 @@ const st = steps[i];
 if(!st)continue;
 if(st.anomaly && Number(st.anomaly.count)> 0)anomaly += 1;
 if(st.isCompactionStep)compaction += 1;
-if(isLowCacheStep(st))lowCache += 1;
-if(isSlowTtftStep(st))slowTtft += 1;
+if(isLowCacheStep(st,displaySettings))lowCache += 1;
+if(isSlowTtftStep(st,displaySettings))slowTtft += 1;
 }
 }
 return{
@@ -18836,9 +20548,9 @@ if(kind && !(Number(a.kinds?.[kind]|| 0)> 0))continue;
 } else if(chip === 'compaction'){
 if(!st.isCompactionStep)continue;
 } else if(chip === 'low_cache'){
-if(!isLowCacheStep(st))continue;
+if(!isLowCacheStep(st,displaySettings))continue;
 } else if(chip === 'slow_ttft'){
-if(!isSlowTtftStep(st))continue;
+if(!isSlowTtftStep(st,displaySettings))continue;
 }
 if(rawTerms.length > 0){
 const modelInfo = resolveModelDisplayInfo(st,displaySettings);
@@ -19150,6 +20862,7 @@ normField('popoverWidthMode',normalizePopoverWidthMode),
 normField('popoverWidth',normalizePopoverWidth),
 boolField('enableCliStatusLine',true),
 normField('cliStatusLineSlots',normalizeCliStatusLineSlots),
+normField('cliSlotConfigs',normalizeCliSlotConfigs),
 normField('standalonePort',normalizeStandalonePort),
 normField('autoConfigureLaunch',normalizeAutoConfigureLaunch),
 normField('enableRemoteSshTelemetry',normalizeEnableRemoteSshTelemetry),
@@ -19174,10 +20887,16 @@ patch.showTopbarMultiSession = mode !== 'hide';
 }
 },
 },
+normField('multiSessionCapsuleStyle',normalizeMultiSessionCapsuleStyle),
 normField('contextAgentMode',normalizeContextAgentMode),
 arrayField('topbarCapsuleSlots',normalizeTopbarCapsuleSlots),
+normField('capsuleSlotConfigs',normalizeCapsuleSlotConfigs),
+normField('capsuleHoverMode',normalizeCapsuleHoverMode),
+normField('hoverInteractive',normalizeHoverInteractive),
+normField('capsuleClickAction',normalizeCapsuleClickAction),
 arrayField('hoverModules',normalizeHoverModules),
-boolField('hoverSyncOverviewMetrics',true),
+boolField('hoverSyncOverviewMetrics',DEFAULT_HOVER_SYNC_OVERVIEW_METRICS),
+normField('hoverModuleConfigs',normalizeHoverModuleConfigs),
 {
 exportTo:(src,out)=>{
 const metrics = normalizeHoverMetrics(src.hoverMetrics);
@@ -19239,6 +20958,7 @@ patch.hoverMetricSizes = normalizeHoverMetricSizes(undefined,metrics,style);
 },
 },
 arrayField('overviewModules',normalizeOverviewModules),
+normField('overviewModuleConfigs',normalizeModuleConfigs),
 {
 exportTo:(src,out)=>{
 const metrics = normalizeOverviewMetrics(src.overviewMetrics);
@@ -19309,6 +21029,10 @@ boolField('showStepFilterToolbar',false),
 boolField('showStepSafetyReview',false),
 normField('stepTokenComboFormat',normalizeStepTokenComboFormat),
 arrayField('stepTableColumns',normalizeStepTableColumns),
+normField('stepColumnConfigs',normalizeStepColumnConfigs),
+normField('metricStageRules',normalizeMetricStageRules),
+normField('contextChannelColors',normalizeContextChannelColors),
+arrayField('structurePresets',normalizeStructurePresets),
 normField('experimentalQuotaReservation',normalizeExperimentalQuotaReservation),
 normField('accountQuotaRefreshMinutes',normalizeAccountQuotaRefreshMinutes),
 ]);
@@ -22859,6 +24583,43 @@ return false;
 }
 if(!sameArr(pSet?.overviewMetrics,nSet?.overviewMetrics))return false;
 if(!sameArr(pSet?.stepTableColumns,nSet?.stepTableColumns))return false;
+if(
+normalizeCapsuleHoverMode(pSet?.capsuleHoverMode)!==
+normalizeCapsuleHoverMode(nSet?.capsuleHoverMode)
+){
+return false;
+}
+if(
+normalizeHoverInteractive(pSet?.hoverInteractive)!==
+normalizeHoverInteractive(nSet?.hoverInteractive)
+){
+return false;
+}
+if(
+normalizeCapsuleClickAction(pSet?.capsuleClickAction)!==
+normalizeCapsuleClickAction(nSet?.capsuleClickAction)
+){
+return false;
+}
+if(
+normalizeMultiSessionCapsuleStyle(pSet?.multiSessionCapsuleStyle)!==
+normalizeMultiSessionCapsuleStyle(nSet?.multiSessionCapsuleStyle)
+){
+return false;
+}
+const sameJsonField =(a,b)=> a === b || JSON.stringify(a ?? null)=== JSON.stringify(b ?? null);
+if(
+!sameJsonField(pSet?.metricStageRules,nSet?.metricStageRules)||
+!sameJsonField(pSet?.contextChannelColors,nSet?.contextChannelColors)||
+!sameJsonField(pSet?.capsuleSlotConfigs,nSet?.capsuleSlotConfigs)||
+!sameJsonField(pSet?.cliSlotConfigs,nSet?.cliSlotConfigs)||
+!sameJsonField(pSet?.overviewModuleConfigs,nSet?.overviewModuleConfigs)||
+!sameJsonField(pSet?.hoverModuleConfigs,nSet?.hoverModuleConfigs)||
+!sameJsonField(pSet?.stepColumnConfigs,nSet?.stepColumnConfigs)||
+!sameJsonField(pSet?.structurePresets,nSet?.structurePresets)
+){
+return false;
+}
 
 const pWb = prev.windowBridge;
 const nWb = next.windowBridge;
@@ -26429,6 +28190,259 @@ commit:()=> commitManualInput(),
 return { CustomNumberInput };
 })();
 
+// --- src/components/ui/CustomColorPicker.js ---
+const { normalizeHexColor, hexToHsv, hsvToHex, CustomColorPicker } = (() => {
+function normalizeHexColor(raw){
+const s = String(raw || '').trim();
+const full = /^#?([0-9a-f]{6})$/i.exec(s);
+if(full)return `#${full[1].toLowerCase()}`;
+const short = /^#?([0-9a-f]{3})$/i.exec(s);
+if(short){
+const[r,g,b]= short[1].toLowerCase().split('');
+return `#${r}${r}${g}${g}${b}${b}`;
+}
+return '';
+}
+function hexToHsv(hex,fallbackHue = 210){
+const clean = normalizeHexColor(hex);
+if(!clean)return{h: fallbackHue,s: 0.72,v: 0.96};
+const r = Number.parseInt(clean.slice(1,3),16)/ 255;
+const g = Number.parseInt(clean.slice(3,5),16)/ 255;
+const b = Number.parseInt(clean.slice(5,7),16)/ 255;
+const max = Math.max(r,g,b);
+const min = Math.min(r,g,b);
+const d = max - min;
+let hue = fallbackHue;
+if(d > 0){
+if(max === r)hue =(((g - b)/ d)% 6)* 60;
+else if(max === g)hue =((b - r)/ d + 2)* 60;
+else hue =((r - g)/ d + 4)* 60;
+if(hue < 0)hue += 360;
+}
+const s = max === 0 ? 0 : d / max;
+return{h: hue,s,v: max};
+}
+function hsvToHex(hDeg,s,v){
+const hNorm =((Number(hDeg)% 360)+ 360)% 360;
+const sat = Math.max(0,Math.min(1,Number(s)|| 0));
+const val = Math.max(0,Math.min(1,Number(v)|| 0));
+const c = val * sat;
+const x = c *(1 - Math.abs(((hNorm / 60)% 2)- 1));
+const m = val - c;
+let r1 = 0;
+let g1 = 0;
+let b1 = 0;
+if(hNorm < 60)[r1,g1,b1]=[c,x,0];
+else if(hNorm < 120)[r1,g1,b1]=[x,c,0];
+else if(hNorm < 180)[r1,g1,b1]=[0,c,x];
+else if(hNorm < 240)[r1,g1,b1]=[0,x,c];
+else if(hNorm < 300)[r1,g1,b1]=[x,0,c];
+else[r1,g1,b1]=[c,0,x];
+const toHex =(n)=> Math.round((n + m)* 255).toString(16).padStart(2,'0');
+return `#${toHex(r1)}${toHex(g1)}${toHex(b1)}`;
+}
+function clamp01(val){
+if(!Number.isFinite(val))return 0;
+return val < 0 ? 0 : val > 1 ? 1 : val;
+}
+const CustomColorPicker = defineComponent({
+name: 'CustomColorPicker',
+setup({props,onCleanup}){
+const onChange = typeof props?.onChange === 'function' ? props.onChange :()=>{};
+const initialHex = normalizeHexColor(props?.value)|| '#38bdf8';
+let hsv = hexToHsv(initialHex);
+let currentHex = hsvToHex(hsv.h,hsv.s,hsv.v);
+let activeDragCleanup = null;
+let throttleTimer = null;
+let pendingEmitHex = '';
+function flushThrottledEmit(hexToEmit){
+if(throttleTimer){
+clearTimeout(throttleTimer);
+throttleTimer = null;
+}
+pendingEmitHex = '';
+if(hexToEmit)onChange(hexToEmit);
+}
+function scheduleThrottledEmit(hex){
+pendingEmitHex = hex;
+if(throttleTimer)return;
+throttleTimer = setTimeout(()=>{
+throttleTimer = null;
+const latest = pendingEmitHex;
+pendingEmitHex = '';
+if(latest)onChange(latest);
+},72);
+}
+const svThumbEl = h('span',{className: 'cp-sv-thumb','aria-hidden': 'true'});
+const svPadEl = h(
+'div',
+{
+className: 'cp-sv-pad',
+role: 'slider',
+tabindex: '0',
+'aria-label': t('settings.str.stageCustomHex'),
+onPointerdown:(e)=> startTrackDrag(e,'sv'),
+},
+[svThumbEl]
+);
+const hueThumbEl = h('span',{className: 'cp-hue-thumb','aria-hidden': 'true'});
+const hueTrackEl = h(
+'div',
+{
+className: 'cp-hue-track',
+role: 'slider',
+tabindex: '0',
+'aria-label': 'Hue',
+onPointerdown:(e)=> startTrackDrag(e,'hue'),
+},
+[hueThumbEl]
+);
+const previewDotEl = h('span',{className: 'cp-preview-dot','aria-hidden': 'true'});
+const hexInputEl = h('input',{
+type: 'text',
+className: 'stage-hex-input cp-hex-input',
+placeholder: '#38bdf8',
+maxlength: '7',
+spellcheck: 'false',
+'aria-label': t('settings.str.stageCustomHex'),
+onClick:(e)=> e.stopPropagation(),
+onPointerdown:(e)=> e.stopPropagation(),
+onInput:(e)=>{
+e.stopPropagation();
+const raw = String(e.target.value || '').trim();
+if(raw.replace(/^#/,'').length !== 6)return;
+const parsed = normalizeHexColor(raw);
+if(!parsed)return;
+hsv = hexToHsv(parsed,hsv.h);
+currentHex = parsed;
+syncVisuals({skipInput: true});
+flushThrottledEmit(parsed);
+},
+onChange:(e)=>{
+e.stopPropagation();
+const parsed = normalizeHexColor(e.target.value);
+if(!parsed){
+hexInputEl.value = currentHex;
+return;
+}
+hsv = hexToHsv(parsed,hsv.h);
+currentHex = parsed;
+syncVisuals();
+flushThrottledEmit(parsed);
+},
+});
+const hexRowEl = h('div',{className: 'cp-hex-row'},[previewDotEl,hexInputEl]);
+const rootEl = h(
+'div',
+{
+className: 'custom-color-picker',
+hidden: Boolean(props?.hidden),
+onClick:(e)=> e.stopPropagation(),
+onPointerdown:(e)=> e.stopPropagation(),
+},
+[svPadEl,hueTrackEl,hexRowEl]
+);
+function syncVisuals({skipInput = false} ={}){
+const pureHueHex = hsvToHex(hsv.h,1,1);
+patchStyleVar(rootEl,'--cp-hue-color',pureHueHex);
+patchStyleVar(rootEl,'--cp-preview-bg',currentHex);
+patchStyleVar(svThumbEl,'--cp-s-pct',`${(hsv.s * 100).toFixed(2)}%`);
+patchStyleVar(svThumbEl,'--cp-v-inv-pct',`${((1 - hsv.v)* 100).toFixed(2)}%`);
+patchStyleVar(hueThumbEl,'--cp-h-pct',`${((hsv.h / 360)* 100).toFixed(2)}%`);
+if(!skipInput && document?.activeElement !== hexInputEl){
+hexInputEl.value = currentHex;
+}
+}
+function applyPoint(kind,clientX,clientY,commitNow = false){
+const targetEl = kind === 'sv' ? svPadEl : hueTrackEl;
+const rect = targetEl.getBoundingClientRect?.();
+if(!rect || !(rect.width > 0))return;
+const xFrac = clamp01((Number(clientX)- rect.left)/ rect.width);
+if(kind === 'sv'){
+const yFrac = rect.height > 0 ? clamp01((Number(clientY)- rect.top)/ rect.height): 0;
+hsv ={h: hsv.h,s: xFrac,v: 1 - yFrac};
+} else{
+hsv ={h: xFrac >= 0.999 ? 359.5 : xFrac * 360,s: hsv.s,v: hsv.v};
+}
+const nextHex = hsvToHex(hsv.h,hsv.s,hsv.v);
+const changed = nextHex !== currentHex;
+currentHex = nextHex;
+syncVisuals();
+if(commitNow){
+flushThrottledEmit(nextHex);
+} else if(changed){
+scheduleThrottledEmit(nextHex);
+}
+}
+function stopActiveDrag(){
+if(typeof activeDragCleanup === 'function'){
+const fn = activeDragCleanup;
+activeDragCleanup = null;
+fn();
+}
+}
+function startTrackDrag(e,kind){
+if(e && e.button != null && e.button !== 0)return;
+e?.preventDefault?.();
+e?.stopPropagation?.();
+stopActiveDrag();
+applyPoint(kind,e?.clientX,e?.clientY,false);
+const onMove =(ev)=>{
+ev?.preventDefault?.();
+applyPoint(kind,ev?.clientX,ev?.clientY,false);
+};
+const onUp =(ev)=>{
+stopActiveDrag();
+if(ev && Number.isFinite(Number(ev.clientX))){
+applyPoint(kind,ev.clientX,ev.clientY,true);
+} else{
+flushThrottledEmit(currentHex);
+}
+};
+const docTarget = typeof document !== 'undefined' ? document : null;
+docTarget?.addEventListener?.('pointermove',onMove);
+docTarget?.addEventListener?.('pointerup',onUp);
+docTarget?.addEventListener?.('pointercancel',onUp);
+activeDragCleanup =()=>{
+docTarget?.removeEventListener?.('pointermove',onMove);
+docTarget?.removeEventListener?.('pointerup',onUp);
+docTarget?.removeEventListener?.('pointercancel',onUp);
+};
+}
+function setValue(nextHex){
+const clean = normalizeHexColor(nextHex);
+if(!clean)return;
+if(clean === currentHex){
+syncVisuals();
+return;
+}
+hsv = hexToHsv(clean,hsv.h);
+currentHex = clean;
+syncVisuals();
+}
+function setHidden(hidden){
+if(hidden)stopActiveDrag();
+patchAttr(rootEl,'hidden',Boolean(hidden));
+}
+syncVisuals();
+onCleanup(()=>{
+stopActiveDrag();
+if(throttleTimer){
+clearTimeout(throttleTimer);
+throttleTimer = null;
+}
+pendingEmitHex = '';
+});
+return{
+el: rootEl,
+refs:{svPadEl,hueTrackEl,hexInputEl,previewDotEl},
+methods:{setValue,setHidden,getValue:()=> currentHex},
+};
+},
+});
+return { normalizeHexColor, hexToHsv, hsvToHex, CustomColorPicker };
+})();
+
 // --- src/components/ui/CustomDateTimePicker.js ---
 const { CustomDateTimePicker } = (() => {
 const WEEKDAY_KEYS =[
@@ -27258,7 +29272,9 @@ slotEls
 );
 let lastOrderSig = '';
 function syncMeter(){
-const ctx = getProps().context ||{};
+const props = getProps();
+const ctx = props.context ||{};
+const channelColors = props.channelColors ||{};
 const limit = Math.max(1,Number(ctx.compactionLimitTokens || ctx.limitTokens || 256000));
 const scored = SEGMENT_DEFS.map((def,defaultOrder)=>{
 const val = def.getVal(ctx);
@@ -27288,6 +29304,7 @@ patchAttr(slotEl,'class',cls);
 patchAttr(slotEl,'data-seg-key',item.def.key);
 patchAttr(slotEl,'title',null);
 patchStyleVar(slotEl,'--seg-w',isActive ? `${item.pct.toFixed(2)}%` : '0%');
+applyContextChannelColorVar(slotEl,channelColors[item.def.key]|| '');
 slotMeta[i]={
 key: item.def.key,
 labelKey: item.def.labelKey,
@@ -33329,7 +35346,19 @@ shortText: t('capsule.quotaLeft',{pct: rounded}),
 };
 }
 
-function resolveCapsuleMetricPresentation(metricKey,slotCtx,ringCircumference){
+function resolveCapsuleMetricPresentation(
+metricKey,
+slotCtx,
+ringCircumference,
+options ={}
+){
+const effSettings = options?.settings || slotCtx?.settings || null;
+const slotCfg = resolveCapsuleSlotConfig(
+metricKey,
+options?.slotConfig ?{capsuleSlotConfigs:{[metricKey]: options.slotConfig}} : effSettings
+);
+const isCompact = slotCfg.density === 'compact';
+const graphic = slotCfg.graphic || 'text';
 if(!metricKey || metricKey === 'none'){
 return{
 hidden: true,
@@ -33337,195 +35366,312 @@ metric: 'none',
 segClass: 'wm-cap-slot',
 textClass: 'wm-slot-text',
 showRing: false,
+showBar: false,
+barPct: 0,
+hideText: false,
+isCompact: false,
+graphic: 'text',
 dashOffset: ringCircumference,
 text: '',
 toneClass: '',
+customHex: '',
 running: false,
 warn: false,
 danger: false,
 };
 }
 if(metricKey === 'context'){
+const showRing = graphic === 'ring';
+const showBar = graphic === 'bar';
+const hideText = isCompact &&(showRing || showBar);
+const extraSegCls = `${showRing ? ' is-ring-slot' : showBar ? ' is-bar-slot' : ' is-text-only-slot'}${hideText ? ' is-graphic-only' : ''}${isCompact ? ' is-slot-compact' : ''}`;
 if(!slotCtx.hasTelemetry){
 return{
 hidden: false,
 metric: 'context',
-segClass: 'wm-cap-slot wm-ctx-seg',
+segClass: `wm-cap-slot wm-ctx-seg${extraSegCls}`,
 textClass: 'wm-slot-text wm-ctx-pct',
-showRing: true,
+showRing,
+showBar,
+barPct: 0,
+hideText,
+isCompact,
+graphic,
 dashOffset: ringCircumference,
-text: '--%',
+text: isCompact ? '--' : '--%',
 toneClass: '',
+customHex: '',
 running: false,
 warn: false,
 danger: false,
 };
 }
-const isDanger = slotCtx.usedPct >= 88;
-const isWarn = !isDanger && slotCtx.usedPct >= 70;
-const toneClass = isDanger ? 'tone-danger' : isWarn ? 'tone-warn' : '';
+const clampedPct = Math.max(0,Math.min(100,Number(slotCtx.usedPct || 0)));
+const stage = resolveMetricStageStyle('context',clampedPct,effSettings);
+const toneClass = stage.toneClass || '';
 return{
 hidden: false,
 metric: 'context',
-segClass: 'wm-cap-slot wm-ctx-seg',
+segClass: `wm-cap-slot wm-ctx-seg${extraSegCls}`,
 textClass: 'wm-slot-text wm-ctx-pct',
-showRing: true,
+showRing,
+showBar,
+barPct: clampedPct,
+hideText,
+isCompact,
+graphic,
 dashOffset: slotCtx.dashOffset,
-text: `${Math.round(slotCtx.usedPct)}%`,
+text: isCompact ? String(Math.round(clampedPct)): `${Math.round(clampedPct)}%`,
 toneClass,
+customHex: stage.customHex || '',
 running: false,
-warn: isWarn,
-danger: isDanger,
+warn: stage.tier === 'warn',
+danger: stage.tier === 'danger',
 };
 }
 if(metricKey === 'tps'){
+const extraSegCls = isCompact ? ' is-slot-compact' : '';
 if(!slotCtx.hasTelemetry){
 return{
 hidden: false,
 metric: 'tps',
-segClass: 'wm-cap-slot wm-seg-speed',
+segClass: `wm-cap-slot wm-seg-speed${extraSegCls}`,
 textClass: 'wm-slot-text wm-speed-text',
 showRing: false,
+showBar: false,
+barPct: 0,
+hideText: false,
+isCompact,
+graphic: 'text',
 dashOffset: ringCircumference,
-text: '-- t/s',
+text: isCompact ? '--' : '-- t/s',
 toneClass: '',
+customHex: '',
 running: false,
 warn: false,
 danger: false,
 };
 }
 const hasValidTps = Number.isFinite(slotCtx.tps)&& slotCtx.tps > 0;
-const toneClass = hasValidTps ? getSpeedToneClass(slotCtx.tps): '';
+const stage = hasValidTps ? resolveMetricStageStyle('speed',slotCtx.tps,effSettings): null;
+const toneClass = stage ? stage.toneClass : '';
+const numStr = hasValidTps
+? slotCtx.tps >= 100
+? String(Math.round(slotCtx.tps))
+: slotCtx.tps.toFixed(1)
+: '';
 const tpsText = hasValidTps
-? `${slotCtx.tps >= 100 ? Math.round(slotCtx.tps): slotCtx.tps.toFixed(1)} t/s`
+? isCompact
+? numStr
+: `${numStr} t/s`
 : slotCtx.isRunning
 ? t('capsule.tpsRunning')
 : t('capsule.tpsIdle');
 return{
 hidden: false,
 metric: 'tps',
-segClass: 'wm-cap-slot wm-seg-speed',
+segClass: `wm-cap-slot wm-seg-speed${extraSegCls}`,
 textClass: 'wm-slot-text wm-speed-text',
 showRing: false,
+showBar: false,
+barPct: 0,
+hideText: false,
+isCompact,
+graphic: 'text',
 dashOffset: ringCircumference,
 text: tpsText,
 toneClass,
+customHex: stage?.customHex || '',
 running: Boolean(slotCtx.isRunning),
-warn: toneClass === 'tone-warn',
-danger: toneClass === 'tone-danger',
+warn: stage?.tier === 'warn',
+danger: stage?.tier === 'danger',
 };
 }
 if(metricKey === 'stream_tps'){
+const extraSegCls = isCompact ? ' is-slot-compact' : '';
 const streamVal = slotCtx.hasTelemetry ? slotCtx.streamTps : null;
 const valid = Number.isFinite(streamVal)&& streamVal > 0;
-const toneClass = valid ? getSpeedToneClass(streamVal): '';
+const stage = valid ? resolveMetricStageStyle('speed',streamVal,effSettings): null;
+const toneClass = stage ? stage.toneClass : '';
+const numStr = valid
+? streamVal >= 100
+? String(Math.round(streamVal))
+: streamVal.toFixed(1)
+: '';
 return{
 hidden: false,
 metric: 'stream_tps',
-segClass: 'wm-cap-slot wm-seg-speed',
+segClass: `wm-cap-slot wm-seg-speed${extraSegCls}`,
 textClass: 'wm-slot-text wm-speed-text',
 showRing: false,
+showBar: false,
+barPct: 0,
+hideText: false,
+isCompact,
+graphic: 'text',
 dashOffset: ringCircumference,
-prefix: t('fmt.capsuleStreamPrefix'),
-text: valid ? `${streamVal >= 100 ? Math.round(streamVal): streamVal.toFixed(1)} t/s` : '-- t/s',
+prefix: isCompact ? '' : t('fmt.capsuleStreamPrefix'),
+text: valid ?(isCompact ? numStr : `${numStr} t/s`): isCompact ? '--' : '-- t/s',
 toneClass,
+customHex: stage?.customHex || '',
 running: false,
-warn: toneClass === 'tone-warn',
-danger: toneClass === 'tone-danger',
+warn: stage?.tier === 'warn',
+danger: stage?.tier === 'danger',
 };
 }
 if(metricKey === 'avg_tps'){
+const extraSegCls = isCompact ? ' is-slot-compact' : '';
 const avgVal = slotCtx.hasTelemetry ? slotCtx.avgTps : null;
 const valid = Number.isFinite(avgVal)&& avgVal > 0;
-const toneClass = valid ? getSpeedToneClass(avgVal): '';
+const stage = valid ? resolveMetricStageStyle('speed',avgVal,effSettings): null;
+const toneClass = stage ? stage.toneClass : '';
+const numStr = valid
+? avgVal >= 100
+? String(Math.round(avgVal))
+: avgVal.toFixed(1)
+: '';
 return{
 hidden: false,
 metric: 'avg_tps',
-segClass: 'wm-cap-slot wm-seg-speed',
+segClass: `wm-cap-slot wm-seg-speed${extraSegCls}`,
 textClass: 'wm-slot-text wm-speed-text',
 showRing: false,
+showBar: false,
+barPct: 0,
+hideText: false,
+isCompact,
+graphic: 'text',
 dashOffset: ringCircumference,
-text: valid ? `${avgVal >= 100 ? Math.round(avgVal): avgVal.toFixed(1)} t/s` : '-- t/s',
+text: valid ?(isCompact ? numStr : `${numStr} t/s`): isCompact ? '--' : '-- t/s',
 toneClass,
+customHex: stage?.customHex || '',
 running: false,
-warn: toneClass === 'tone-warn',
-danger: toneClass === 'tone-danger',
+warn: stage?.tier === 'warn',
+danger: stage?.tier === 'danger',
 };
 }
 if(metricKey === 'ttft'){
+const extraSegCls = isCompact ? ' is-slot-compact' : '';
 const val = slotCtx.hasTelemetry ? slotCtx.ttft : null;
 const valid = val != null && Number.isFinite(Number(val))&& Number(val)>= 0;
 const numVal = valid ? Number(val): 0;
-const toneClass = valid ? getTtftToneClass(numVal): '';
+const stage = valid ? resolveMetricStageStyle('ttft',numVal,effSettings): null;
+const toneClass = stage && stage.stageIndex >= 0 && stage.tier !== 'muted' ? stage.toneClass : '';
 return{
 hidden: false,
 metric: 'ttft',
-segClass: 'wm-cap-slot wm-seg-ttft',
+segClass: `wm-cap-slot wm-seg-ttft${extraSegCls}`,
 textClass: 'wm-slot-text wm-ttft-text',
 showRing: false,
+showBar: false,
+barPct: 0,
+hideText: false,
+isCompact,
+graphic: 'text',
 dashOffset: ringCircumference,
-text: valid ? formatCompactCapsuleTtft(numVal): '--s',
+text: valid
+? formatCompactCapsuleTtft(numVal,{stripUnit: isCompact})
+: isCompact
+? '--'
+: '--s',
 toneClass,
+customHex: stage?.customHex || '',
 running: false,
-warn: toneClass === 'tone-warn',
-danger: toneClass === 'tone-danger',
+warn: stage?.tier === 'warn',
+danger: stage?.tier === 'danger',
 };
 }
 if(metricKey === 'cost' || metricKey === 'session_cost'){
+const extraSegCls = isCompact ? ' is-slot-compact' : '';
 const costVal = !slotCtx.hasTelemetry
 ? null
 : metricKey === 'session_cost'
 ? slotCtx.sessionCost
 : slotCtx.stepCost;
-const toneClass =
+const stage =
 metricKey === 'cost' && slotCtx.hasTelemetry && costVal != null
-? getStepCostToneClass(costVal)
-: '';
+? resolveMetricStageStyle('cost',costVal,effSettings)
+: null;
+const toneClass = stage && stage.stageIndex >= 0 ? stage.toneClass : '';
 return{
 hidden: false,
 metric: metricKey,
-segClass: 'wm-cap-slot wm-seg-cost',
+segClass: `wm-cap-slot wm-seg-cost${extraSegCls}`,
 textClass: 'wm-slot-text wm-cost-text',
 showRing: false,
+showBar: false,
+barPct: 0,
+hideText: false,
+isCompact,
+graphic: 'text',
 dashOffset: ringCircumference,
-text: slotCtx.hasTelemetry ? formatCompactCapsuleCost(costVal): '--',
+text: slotCtx.hasTelemetry
+? formatCompactCapsuleCost(costVal,{stripCurrency: isCompact})
+: '--',
 toneClass,
+customHex: stage?.customHex || '',
 running: false,
-warn: toneClass === 'tone-warn',
-danger: toneClass === 'tone-danger',
+warn: stage?.tier === 'warn',
+danger: stage?.tier === 'danger',
 };
 }
 if(metricKey === 'cache_hit'){
+const showRing = graphic === 'ring';
+const showBar = graphic === 'bar';
+const hideText = isCompact &&(showRing || showBar);
+const extraSegCls = `${showRing ? ' is-ring-slot' : showBar ? ' is-bar-slot' : ''}${hideText ? ' is-graphic-only' : ''}${isCompact ? ' is-slot-compact' : ''}`;
 const cachePct = slotCtx.hasTelemetry ? slotCtx.cacheHitPct : null;
 const valid = cachePct != null && Number.isFinite(Number(cachePct));
-const numVal = valid ? Number(cachePct): 0;
-const toneClass = valid ? getCacheToneClass(numVal,slotCtx.latestPromptTokens): '';
+const numVal = valid ? Math.max(0,Math.min(100,Number(cachePct))): 0;
+const stage = valid
+? resolveMetricStageStyle('cache',numVal,effSettings,{
+promptTokens: slotCtx.latestPromptTokens,
+})
+: null;
+const toneClass = stage ? stage.toneClass : '';
+const cacheDashOffset = valid
+? +(ringCircumference *(1 - numVal / 100)).toFixed(2)
+: ringCircumference;
 return{
 hidden: false,
 metric: 'cache_hit',
-segClass: 'wm-cap-slot wm-seg-cache',
+segClass: `wm-cap-slot wm-seg-cache${extraSegCls}`,
 textClass: 'wm-slot-text wm-cache-text',
-showRing: false,
-dashOffset: ringCircumference,
-text: valid ? `${Math.round(numVal)}%` : '--%',
+showRing,
+showBar,
+barPct: valid ? numVal : 0,
+ringEmpty: !valid,
+hideText,
+isCompact,
+graphic,
+dashOffset: cacheDashOffset,
+text: valid ?(isCompact ? String(Math.round(numVal)): `${Math.round(numVal)}%`): isCompact ? '--' : '--%',
 toneClass,
+customHex: stage?.customHex || '',
 running: false,
-warn: toneClass === 'tone-warn',
-danger: toneClass === 'tone-danger',
+warn: stage?.tier === 'warn',
+danger: stage?.tier === 'danger',
 };
 }
 if(metricKey === 'session_tokens'){
+const extraSegCls = isCompact ? ' is-slot-compact' : '';
 const tokVal = slotCtx.hasTelemetry ? slotCtx.sessionTokens : null;
 const valid = tokVal != null && Number.isFinite(Number(tokVal))&& Number(tokVal)>= 0;
 return{
 hidden: false,
 metric: 'session_tokens',
-segClass: 'wm-cap-slot wm-seg-tokens',
+segClass: `wm-cap-slot wm-seg-tokens${extraSegCls}`,
 textClass: 'wm-slot-text wm-tokens-text',
 showRing: false,
+showBar: false,
+barPct: 0,
+hideText: false,
+isCompact,
+graphic: 'text',
 dashOffset: ringCircumference,
 text: valid ? formatTokens(Number(tokVal)): '--',
 toneClass: '',
+customHex: '',
 running: false,
 warn: false,
 danger: false,
@@ -33544,14 +35690,24 @@ metric: 'none',
 segClass: 'wm-cap-slot',
 textClass: 'wm-slot-text',
 showRing: false,
+showBar: false,
+barPct: 0,
+hideText: false,
+isCompact: false,
+graphic: 'ring',
 dashOffset: ringCircumference,
 text: '',
 toneClass: '',
+customHex: '',
 running: false,
 warn: false,
 danger: false,
 };
 }
+const showRing = graphic === 'ring';
+const showBar = graphic === 'bar';
+const hideText = isCompact &&(showRing || showBar);
+const extraSegCls = `${showRing ? ' is-ring-slot' : showBar ? ' is-bar-slot' : ' is-text-only-slot'}${hideText ? ' is-graphic-only' : ''}${isCompact ? ' is-slot-compact' : ''}`;
 const quotaSum = !slotCtx.hasTelemetry
 ? null
 : metricKey === 'quota_auto'
@@ -33562,24 +35718,31 @@ const clampedPct = hasQuotaPct ? Math.max(0,Math.min(100,quotaSum.roundedPct)): 
 const quotaDashOffset = hasQuotaPct
 ? +(ringCircumference *(1 - clampedPct / 100)).toFixed(2)
 : ringCircumference;
-const isDanger = Boolean(hasQuotaPct && clampedPct <= 15);
-const isWarn = Boolean(hasQuotaPct && !isDanger && clampedPct <= 30);
-const toneClass = isDanger ? 'tone-danger' : isWarn ? 'tone-warn' : '';
+const stage = hasQuotaPct
+? resolveMetricStageStyle('quota',clampedPct,effSettings,{isRemainingPct: true})
+: null;
+const toneClass = stage ? stage.toneClass : '';
 return{
 hidden: false,
 metric: metricKey,
-segClass: 'wm-cap-slot wm-seg-quota',
+segClass: `wm-cap-slot wm-seg-quota${extraSegCls}`,
 textClass: 'wm-slot-text wm-quota-text',
-showRing: true,
+showRing,
+showBar,
+barPct: hasQuotaPct ? clampedPct : 0,
 ringKind: 'quota',
 ringEmpty: !hasQuotaPct,
+hideText,
+isCompact,
+graphic,
 dashOffset: quotaDashOffset,
-prefix: resolveQuotaCapsulePrefix(metricKey,quotaSum),
-text: hasQuotaPct ? `${clampedPct}%` : '--%',
+prefix: isCompact ? '' : resolveQuotaCapsulePrefix(metricKey,quotaSum),
+text: hasQuotaPct ?(isCompact ? String(clampedPct): `${clampedPct}%`): isCompact ? '--' : '--%',
 toneClass,
+customHex: stage?.customHex || '',
 running: false,
-warn: isWarn,
-danger: isDanger,
+warn: stage?.tier === 'warn',
+danger: stage?.tier === 'danger',
 };
 }
 function resolveActiveBadgeText(active){
@@ -33601,6 +35764,8 @@ const quotas = cellCtx.quotas ||{};
 const settings = cellCtx.settings ||{};
 const hasSubagents = Boolean(cellCtx.hasSubagents);
 const hasAnySteps = Number(active.stepCount || 0)> 0;
+const isCompactUnit = cellCtx.unitMode === 'compact';
+const maybeCompact =(text)=>(isCompactUnit ? stripMetricUnitText(text)|| '—' : text);
 if(metricKey === 'tps'){
 const activeModelDisplay = resolveModelDisplayInfo(active,settings,{
 fallback: t('fmt.unknownModel'),
@@ -33610,15 +35775,18 @@ const badgeStr = resolveActiveBadgeText(active);
 const modelAndAgent =
 hasSubagents && badgeStr ? `[${badgeStr}] ${activeModelDisplay}` : activeModelDisplay;
 const hasSpeed = Number.isFinite(active.latestTokPerSec)&& Number(active.latestTokPerSec)> 0;
-const speedTone = hasAnySteps && hasSpeed ? getSpeedToneClass(active.latestTokPerSec): '';
+const stage =
+hasAnySteps && hasSpeed ? resolveMetricStageStyle('speed',active.latestTokPerSec,settings): null;
+const speedTone = stage?.toneClass || '';
 return{
 key: 'tps',
 label: t('ovMetric.tps'),
 icon: 'dot',
 iconSize: 10,
 isPulsing: Boolean(active.isRunning),
-valueText: formatMetric(active.latestTokPerSec,' tok/s'),
+valueText: maybeCompact(formatMetric(active.latestTokPerSec,' tok/s')),
 valueClass: speedTone ? `cell-value ${speedTone}` : 'cell-value',
+customHex: stage?.customHex || '',
 subText: reason
 ? !hasSpeed
 ? `${reason} · ${modelAndAgent}`
@@ -33628,15 +35796,21 @@ subClass: 'cell-sub',
 };
 }
 if(metricKey === 'ttft'){
-const ttftTone = hasAnySteps ? getTtftToneClass(active.latestTtftSec): '';
+const stage =
+hasAnySteps && active.latestTtftSec != null && Number.isFinite(Number(active.latestTtftSec))
+? resolveMetricStageStyle('ttft',active.latestTtftSec,settings)
+: null;
+const ttftTone =
+stage && stage.stageIndex >= 0 && stage.tier !== 'muted' ? stage.toneClass : '';
 return{
 key: 'ttft',
 label: t('ovMetric.ttft'),
 icon: 'clock',
 iconSize: 11,
 isPulsing: false,
-valueText: formatMetric(active.latestTtftSec,'s'),
+valueText: maybeCompact(formatMetric(active.latestTtftSec,'s')),
 valueClass: ttftTone ? `cell-value ${ttftTone}` : 'cell-value',
+customHex: stage?.customHex || '',
 subText: t('ovMetric.subAvgTtft',{
 val: formatMetric(active.ttftSummary?.avgSec,'s'),
 }),
@@ -33652,7 +35826,9 @@ const modelAndAgent =
 hasSubagents && badgeStr ? `[${badgeStr}] ${activeModelDisplay}` : activeModelDisplay;
 const streamVal = active.latestStreamTokPerSec;
 const hasSpeed = Number.isFinite(streamVal)&& Number(streamVal)> 0;
-const speedTone = hasAnySteps && hasSpeed ? getSpeedToneClass(streamVal): '';
+const stage =
+hasAnySteps && hasSpeed ? resolveMetricStageStyle('speed',streamVal,settings): null;
+const speedTone = stage?.toneClass || '';
 const streamSec = active.latestStreamSec;
 const outTok = active.latestOutputTokens;
 const thinkTok = active.latestThinkingTokens;
@@ -33676,8 +35852,9 @@ label: t('ovMetric.stream_tps'),
 icon: 'dot',
 iconSize: 10,
 isPulsing: Boolean(active.isRunning),
-valueText: formatMetric(streamVal,' tok/s'),
+valueText: maybeCompact(formatMetric(streamVal,' tok/s')),
 valueClass: speedTone ? `cell-value ${speedTone}` : 'cell-value',
+customHex: stage?.customHex || '',
 subText,
 subClass: 'cell-sub',
 tooltip,
@@ -33685,15 +35862,18 @@ tooltip,
 }
 if(metricKey === 'avg_tps'){
 const hasAvgSpeed = Number.isFinite(active.avgTokPerSec)&& Number(active.avgTokPerSec)> 0;
-const avgSpeedTone = hasAnySteps && hasAvgSpeed ? getSpeedToneClass(active.avgTokPerSec): '';
+const stage =
+hasAnySteps && hasAvgSpeed ? resolveMetricStageStyle('speed',active.avgTokPerSec,settings): null;
+const avgSpeedTone = stage?.toneClass || '';
 return{
 key: 'avg_tps',
 label: t('ovMetric.avg_tps'),
 icon: 'pulse',
 iconSize: 11,
 isPulsing: false,
-valueText: formatMetric(active.avgTokPerSec,' tok/s'),
+valueText: maybeCompact(formatMetric(active.avgTokPerSec,' tok/s')),
 valueClass: avgSpeedTone ? `cell-value ${avgSpeedTone}` : 'cell-value',
+customHex: stage?.customHex || '',
 subText: t('ovMetric.subValidSamples',{
 samples: sampleSummary(active.speedSummary),
 }),
@@ -33715,15 +35895,18 @@ const totalCostText =
 precise: sessCost > 0 && sessCost < 0.1,
 });
 if(metricKey === 'step_cost'){
-const costTone = hasAnySteps ? getStepCostToneClass(stepCost): '';
+const stage =
+hasAnySteps && stepCost != null ? resolveMetricStageStyle('cost',stepCost,settings): null;
+const costTone = stage && stage.stageIndex >= 0 ? stage.toneClass : '';
 return{
 key: 'step_cost',
 label: t('ovMetric.step_cost'),
 icon: 'bolt',
 iconSize: 11,
 isPulsing: false,
-valueText: stepCostText,
+valueText: maybeCompact(stepCostText),
 valueClass: costTone ? `cell-value ${costTone}` : 'cell-value',
+customHex: stage?.customHex || '',
 subText: t('ovMetric.subTotalCost',{cost: totalCostText}),
 subClass: 'cell-sub',
 };
@@ -33734,8 +35917,9 @@ label: t('ovMetric.session_cost'),
 icon: 'bolt',
 iconSize: 11,
 isPulsing: false,
-valueText: totalCostText,
+valueText: maybeCompact(totalCostText),
 valueClass: 'cell-value',
+customHex: '',
 subText: t('ovMetric.subStepCost',{cost: stepCostText}),
 subClass: 'cell-sub',
 };
@@ -33745,15 +35929,21 @@ const latestCache = active.latestCacheHitPct;
 const avgCache = active.sessionCacheHitPct ?? active.latestCacheHitPct;
 const hasLatest = hasAnySteps && latestCache != null && Number.isFinite(Number(latestCache));
 const hasAvg = hasAnySteps && avgCache != null && Number.isFinite(Number(avgCache));
-const cacheTone = hasLatest ? getCacheToneClass(latestCache,active.latestPromptTokens): '';
+const stage = hasLatest
+? resolveMetricStageStyle('cache',latestCache,settings,{
+promptTokens: active.latestPromptTokens,
+})
+: null;
+const cacheTone = stage?.toneClass || '';
 return{
 key: 'cache_hit',
 label: t('ovMetric.cache_hit'),
 icon: 'layers',
 iconSize: 11,
 isPulsing: false,
-valueText: hasLatest ? formatCachePct(latestCache): '—',
+valueText: hasLatest ? maybeCompact(formatCachePct(latestCache)): '—',
 valueClass: cacheTone ? `cell-value ${cacheTone}` : 'cell-value',
+customHex: stage?.customHex || '',
 subText: t('ovMetric.subAvgCache',{
 val: hasAvg ? formatCachePct(avgCache): '—',
 }),
@@ -33773,6 +35963,7 @@ iconSize: 11,
 isPulsing: false,
 valueText: !hasAnySteps && !totalTok ? '—' : formatTokens(totalTok),
 valueClass: 'cell-value',
+customHex: '',
 subText: t('ovMetric.subInOutTokens',{
 inTok: formatTokens(inTok + cacheTok),
 outTok: formatTokens(outTok),
@@ -33785,20 +35976,17 @@ const limitTokens = Number(ctx.compactionLimitTokens || ctx.limitTokens || 25600
 const totalTokens = Number(ctx.totalTokens || 0);
 const usedPct =
 limitTokens > 0 ? Math.min(100,+((totalTokens / limitTokens)* 100).toFixed(1)): 0;
-const toneCls =
-usedPct >= 88
-? 'cell-value tone-danger'
-: usedPct >= 70
-? 'cell-value tone-warn'
-: 'cell-value';
+const stage = resolveMetricStageStyle('context',usedPct,settings);
+const toneCls = stage.toneClass ? `cell-value ${stage.toneClass}` : 'cell-value';
 return{
 key: 'context_usage',
 label: t('ovMetric.context_usage'),
 icon: 'layers',
 iconSize: 11,
 isPulsing: false,
-valueText: `${usedPct}%`,
+valueText: isCompactUnit ? String(usedPct): `${usedPct}%`,
 valueClass: toneCls,
+customHex: stage.customHex || '',
 subText: t('ovMetric.subCtxRatio',{
 used: formatTokens(totalTokens),
 limit: formatTokens(limitTokens),
@@ -33807,20 +35995,23 @@ subClass: 'cell-sub',
 };
 }
 const quotaSum = resolveQuotaCapsuleSummary(quotas);
-const quotaToneCls =
-quotaSum && quotaSum.roundedPct <= 15
-? 'cell-value tone-danger'
-: quotaSum && quotaSum.roundedPct <= 30
-? 'cell-value tone-warn'
-: 'cell-value';
+const quotaStage = quotaSum
+? resolveMetricStageStyle('quota',quotaSum.roundedPct,settings,{isRemainingPct: true})
+: null;
+const quotaToneCls = quotaStage?.toneClass ? `cell-value ${quotaStage.toneClass}` : 'cell-value';
 return{
 key: 'quota_tightest',
 label: t('ovMetric.quota_tightest'),
 icon: 'pulse',
 iconSize: 11,
 isPulsing: false,
-valueText: quotaSum ? quotaSum.shortText : '—',
+valueText: quotaSum
+? isCompactUnit
+? String(quotaSum.roundedPct)
+: quotaSum.shortText
+: '—',
 valueClass: quotaToneCls,
+customHex: quotaStage?.customHex || '',
 subText: quotaSum
 ? t('ovMetric.subQuotaPool',{label: quotaSum.subLabelText})
 : t('ovMetric.subQuotaPending'),
@@ -33932,6 +36123,34 @@ const CLIENT_METRIC_GRID_COLS = METRIC_GRID_COLS;
 const normalizeClientMetricCardSize = normalizeMetricCardSize;
 const normalizeClientMetricCardSizes = normalizeMetricCardSizes;
 const packClientMetricBentoLayout = packMetricBentoLayout;
+const EDGE_HIT_PX = 7;
+function detectCellResizeEdge(cellEl,clientX,clientY,layoutRows){
+if(!cellEl || !Number.isFinite(Number(clientX))|| !Number.isFinite(Number(clientY))){
+return null;
+}
+const rect = cellEl.getBoundingClientRect?.();
+if(!rect || !(rect.width > 0 && rect.height > 0))return null;
+const x = Number(clientX);
+const y = Number(clientY);
+if(x < rect.left - 2 || x > rect.right + 2 || y < rect.top - 2 || y > rect.bottom + 2){
+return null;
+}
+const hitX = Math.min(EDGE_HIT_PX,Math.max(4,Math.floor((rect.width - 16)/ 2)));
+const hitY = Math.min(EDGE_HIT_PX,Math.max(4,Math.floor((rect.height - 16)/ 2)));
+const nearLeft = x - rect.left <= hitX;
+const nearRight = rect.right - x <= hitX;
+const nearTop = layoutRows === 2 && y - rect.top <= hitY;
+const nearBottom = layoutRows === 2 && rect.bottom - y <= hitY;
+const vert = nearTop ? 'n' : nearBottom ? 's' : '';
+const horiz = nearLeft ? 'w' : nearRight ? 'e' : '';
+return vert || horiz ? `${vert}${horiz}` : null;
+}
+function resizeDirToCursorAxis(dir){
+if(dir === 'e' || dir === 'w')return 'ew';
+if(dir === 'n' || dir === 's')return 'ns';
+if(dir === 'ne' || dir === 'sw')return 'nesw';
+return 'nwse';
+}
 function sameSizeMap(a,b){
 const keysA = Object.keys(a ||{});
 const keysB = Object.keys(b ||{});
@@ -34165,6 +36384,28 @@ settings:{
 });
 }
 }
+function clearAllCellEdgeHover(){
+for(const cellEl of getMetricCellEls()){
+patchAttr(cellEl,'data-resize-edge',null);
+}
+}
+function detectEdgeResizeDir(cellEl,e){
+if(!hasMetricResize || activeDrag || activeResize)return null;
+return detectCellResizeEdge(cellEl,e?.clientX,e?.clientY,currentLayoutRows);
+}
+function updateCellEdgeHover(cellEl,e){
+if(!cellEl)return;
+if(!hasMetricResize || activeDrag || activeResize){
+patchAttr(cellEl,'data-resize-edge',null);
+return;
+}
+const dir = detectCellResizeEdge(cellEl,e?.clientX,e?.clientY,currentLayoutRows);
+patchAttr(cellEl,'data-resize-edge',dir);
+}
+function clearCellEdgeHover(cellEl){
+if(!cellEl)return;
+patchAttr(cellEl,'data-resize-edge',null);
+}
 function teardownActiveResize({revert = false} ={}){
 if(!activeResize)return;
 const{startSizes,getWorkingSizes,session} = activeResize;
@@ -34175,6 +36416,8 @@ resizingKey = null;
 clearResizePullVisual();
 session.cancel(true);
 patchClasses(matrixEl,{'is-resizing-metric': false});
+patchAttr(matrixEl,'data-resize-axis',null);
+clearAllCellEdgeHover();
 if(revert && moved && !sameSizeMap(startSizes,getWorkingSizes())){
 props?.onPreviewMetricSizes?.({...startSizes});
 }
@@ -34192,7 +36435,7 @@ props?.onPreviewMetricSizes?.({...nextSizes});
 props?.onResizeMetricSizes?.({...nextSizes});
 scheduleAdaptiveSparklineRepaint();
 }
-function startMetricCardResize(e,cellKey){
+function startMetricCardResize(e,cellKey,{dir = 'se',fromEdge = false} ={}){
 if(!hasMetricResize || activeDrag || !cellKey)return;
 if(e && e.button != null && e.button !== 0)return;
 const placement = currentPlacementsByKey.get(cellKey);
@@ -34204,6 +36447,21 @@ const startSizes ={...currentSizesMap};
 const startEffSize = placement.size;
 const rowsAtStart = currentLayoutRows;
 const effectiveRowsAtStart = Math.max(1,currentEffectiveRows);
+const rawDir = String(dir || 'se');
+const effectiveDir =
+rowsAtStart === 2 ? rawDir : rawDir.replace(/[ns]/g,'')|| 'e';
+const xSign = effectiveDir.includes('e')? 1 : effectiveDir.includes('w')? -1 : 0;
+const ySign =
+rowsAtStart === 2
+? effectiveDir.includes('s')
+? 1
+: effectiveDir.includes('n')
+? -1
+: 0
+: 0;
+const cursorAxis = resizeDirToCursorAxis(effectiveDir);
+const originX = xSign === -1 ? '100%' : xSign === 1 ? '0%' : '50%';
+const originY = ySign === -1 ? '100%' : ySign === 1 ? '0%' : '50%';
 const startLogicalCols =
 startEffSize === 'wide' || startEffSize === 'tall'
 ? 6
@@ -34224,8 +36482,12 @@ Number.isFinite(rawMatrixH)&& rawMatrixH > 0
 let workingSize = startEffSize;
 let workingSizes ={...startSizes};
 function resolveSnappedSize(clientX,clientY,startX,startY){
-const spanCols = startLogicalCols +(Number(clientX)- Number(startX))/ Math.max(8,unitW);
-const spanRows = startLogicalRows +(Number(clientY)- Number(startY))/ Math.max(24,unitH);
+const deltaCols =
+xSign === 0 ? 0 :(xSign *(Number(clientX)- Number(startX)))/ Math.max(8,unitW);
+const deltaRows =
+ySign === 0 ? 0 :(ySign *(Number(clientY)- Number(startY)))/ Math.max(24,unitH);
+const spanCols = startLogicalCols + deltaCols;
+const spanRows = startLogicalRows + deltaRows;
 const curIsTall = workingSize === 'narrow' || workingSize === 'tall';
 const nextIsTall =
 rowsAtStart === 2 ?(curIsTall ? spanRows > 1.28 : spanRows >= 1.45): false;
@@ -34254,7 +36516,9 @@ onStart:()=>{
 onDragStart?.();
 resizingKey = cellKey;
 draggingSizesOverride ={...startSizes};
+clearAllCellEdgeHover();
 patchClasses(matrixEl,{'is-resizing-metric': true});
+patchAttr(matrixEl,'data-resize-axis',cursorAxis);
 if(getPayload()){
 applyUpdatePayload(getPayload());
 }
@@ -34280,37 +36544,54 @@ workingSize === 'wide' || workingSize === 'tall'
 : 3;
 const targetLogicalRows = workingSize === 'narrow' || workingSize === 'tall' ? 2 : 1;
 const remCols =
-(startLogicalCols -
+xSign === 0
+? 0
+:(startLogicalCols -
 targetLogicalCols +
-(Number(clientX)- Number(startX))/ Math.max(8,unitW))/
+(xSign *(Number(clientX)- Number(startX)))/ Math.max(8,unitW))/
 3;
 const remRows =
-startLogicalRows -
+ySign === 0
+? 0
+: startLogicalRows -
 targetLogicalRows +
-(Number(clientY)- Number(startY))/ Math.max(24,unitH);
-const pullX = Math.max(-0.045,Math.min(0.055,remCols * 0.06));
+(ySign *(Number(clientY)- Number(startY)))/ Math.max(24,unitH);
+const pullX =
+xSign === 0 ? 0 : Math.max(-0.045,Math.min(0.055,remCols * 0.06));
 const pullY =
-rowsAtStart === 2
-? Math.max(-0.045,Math.min(0.055,remRows * 0.06))
-: 0;
+ySign === 0 ? 0 : Math.max(-0.045,Math.min(0.055,remRows * 0.06));
 resizePullEl = targetCell;
-targetCell.style.transformOrigin = '0 0';
+targetCell.style.transformOrigin = `${originX} ${originY}`;
 targetCell.style.transform = `scale(${(1 + pullX).toFixed(4)}, ${(1 + pullY).toFixed(4)})`;
 }
 }
 },
 onEnd:({moved,cancelled})=>{
+if(fromEdge){
+clickSuppressor.arm();
+} else{
 armResizeClickSuppression();
+}
 if(cancelled){
 teardownActiveResize({revert: true});
 return;
 }
 if(!moved){
 teardownActiveResize({revert: false});
+if(fromEdge){
+if(hasMetricClick){
+const targetCell = getMetricCellByKey(cellKey);
+const idx = currentVisibleKeys.indexOf(cellKey);
+if(targetCell && idx >= 0){
+props?.onClickMetric?.(idx,cellKey,targetCell);
+}
+}
+} else{
 commitMetricCardSizeImmediate(
 cellKey,
 cycleMetricCardSize(startEffSize,rowsAtStart)
 );
+}
 return;
 }
 const finalSizes ={...workingSizes};
@@ -34560,6 +36841,7 @@ draggedRect: origDraggedRect,
 if(candidates.length === 0){
 candidates =[activeCandidate];
 }
+clearAllCellEdgeHover();
 patchClasses(matrixEl,{'is-dragging-matrix': true});
 onDragStart?.();
 for(let k = 0;k < count;k += 1){
@@ -34782,7 +37064,7 @@ settleAnimator.clear();
 clickSuppressor.clear();
 hideDropPreview();
 }
-return{hasMetricReorder,hasMetricResize,hasMetricClick,canParentDragModule,syncLayout,createResizeHandle,getMetricCellEls,startMetricCellDrag,captureFlipRects,playFlipFrom,shouldAnimateLayout,queueWhileDragging,hideIdleDropPreview,destroy,isDragging:()=> Boolean(activeDrag),getSizeOverride:()=> draggingSizesOverride,getResizingKey:()=> resizingKey,consumeClick:()=> clickSuppressor.consume()};
+return{hasMetricReorder,hasMetricResize,hasMetricClick,canParentDragModule,syncLayout,createResizeHandle,getMetricCellEls,startMetricCellDrag,startMetricCardResize,detectEdgeResizeDir,updateCellEdgeHover,clearCellEdgeHover,captureFlipRects,playFlipFrom,shouldAnimateLayout,queueWhileDragging,hideIdleDropPreview,destroy,isDragging:()=> Boolean(activeDrag),getSizeOverride:()=> draggingSizesOverride,getResizingKey:()=> resizingKey,consumeClick:()=> clickSuppressor.consume()};
 }
 return { createMetricGridEditor };
 })();
@@ -34849,6 +37131,7 @@ const MetricMatrixWidget = defineComponent({
 name: 'MetricMatrixWidget',
 setup({props,onCleanup}){
 const widgetMode = props?.mode === 'hover' ? 'hover' : 'overview';
+let singleMetricKey = props?.singleMetricKey ? String(props.singleMetricKey): '';
 const hasMetricAdd = typeof props?.onClickAddMetric === 'function';
 const getCtxAgentId =
 typeof props?.getCtxAgentId === 'function'
@@ -35115,10 +37398,26 @@ const el = h(
 'div',
 {
 className: 'matrix-cell',
-...(hasMetricReorder
+...(hasMetricResize
+?{
+onPointermove:(e)=>{
+editor.updateCellEdgeHover(el,e);
+},
+onPointerleave:()=>{
+editor.clearCellEdgeHover(el);
+},
+}
+:{}),
+...(hasMetricReorder || hasMetricResize
 ?{
 onPointerdown:(e)=>{
 if(resizeHandleEl && isNodeWithin(e?.target,resizeHandleEl))return;
+const edgeDir = hasMetricResize ? editor.detectEdgeResizeDir(el,e): null;
+if(edgeDir && boundMetricKey){
+editor.startMetricCardResize(e,boundMetricKey,{dir: edgeDir,fromEdge: true});
+return;
+}
+if(!hasMetricReorder)return;
 const idx = getMetricCellEls().indexOf(el);
 if(idx >= 0)editor.startMetricCellDrag(e,idx);
 },
@@ -35179,7 +37478,9 @@ editor.getSizeOverride()!= null
 :{hoverMetricSizes: editor.getSizeOverride()}),
 }
 : baseSettings;
-const{
+const effectiveModCfg = resolveEffectiveModuleConfigs(widgetMode,effectiveSettings);
+const cardOverrides = effectiveModCfg?.metrics?.cardOverrides ||{};
+let{
 rows: configuredRows,
 sizes: resolvedSizes,
 textMode,
@@ -35188,16 +37489,47 @@ showSub,
 allMetrics,
 layout,
 } = resolveEffectiveClientMetricMatrixConfig(widgetMode,effectiveSettings,{
-includeGhostCells: hasMetricResize,
+includeGhostCells: hasMetricResize && !singleMetricKey,
 });
+const isSingleFocus = Boolean(singleMetricKey);
+if(isSingleFocus){
+configuredRows = 1;
+textMode = 'both';
+showTitle = true;
+showSub = true;
+layout ={
+effectiveRows: 1,
+gridCols: 1,
+displayCols: 1,
+isThreeUpTrend: true,
+overflowKeys:[],
+ghostCells:[],
+placements:[
+{
+key: singleMetricKey,
+size: 'wide',
+isTrend: true,
+isWide: true,
+isThird: false,
+isTall: false,
+isNarrow: false,
+colStart: 1,
+colSpan: 1,
+rowStart: 1,
+rowSpan: 1,
+},
+],
+};
+}
 const placements = layout.placements;
 const metricKeys = placements.map((p)=> p.key);
 const canAddMoreMetrics =
+!isSingleFocus &&
 hasMetricAdd &&
 Array.isArray(allMetrics)&&
 allMetrics.length < MAX_CLIENT_OVERVIEW_METRICS;
 editor.syncLayout({visibleKeys: metricKeys,overflowKeys: layout.overflowKeys,rows: configuredRows,effectiveRows: layout.effectiveRows,gridCols: layout.gridCols,sizes: resolvedSizes,placements});
-const canDragCells = hasMetricReorder && metricKeys.length > 1;
+const canDragCells = !isSingleFocus && hasMetricReorder && metricKeys.length > 1;
 const dragHint = canDragCells
 ? hasMetricClick
 ? canParentDragModule()
@@ -35212,22 +37544,29 @@ const dragHint = canDragCells
 const trendPlacements = placements.filter((p)=> p.isTrend);
 const trendKeys = trendPlacements.map((p)=> p.key);
 const needsSparkline = trendKeys.length > 0;
-const geomSig = `${layout.effectiveRows}:${layout.gridCols}:${layout.isThreeUpTrend ? '3up' : 'bento'}:${placements
+const geomSig = `${isSingleFocus ? '1F:' : ''}${layout.effectiveRows}:${layout.gridCols}:${layout.isThreeUpTrend ? '3up' : 'bento'}:${placements
 .map((p)=> `${p.key}=${p.size}:${p.isTrend ? 'T' : 'C'}@${p.colStart},${p.colSpan},${p.rowStart},${p.rowSpan}`)
 .join('|')}`;
-const sparkGeomSig = `${geomSig}:${textMode}`;
+const cellTextSig = placements
+.map((p)=>{
+const cardOv = !isSingleFocus ? cardOverrides[p.key]|| null : null;
+return cardOv?.textMode || textMode;
+})
+.join(',');
+const sparkGeomSig = `${geomSig}:${textMode}:${cellTextSig}`;
 const shouldFlip = editor.shouldAnimateLayout(lastLayoutGeomSig,geomSig);
 const beforeFlipRects = shouldFlip ? editor.captureFlipRects(): null;
 readLiveSparklineSizes(sparkGeomSig,trendKeys);
 lastLayoutGeomSig = geomSig;
 lastSparkGeomSig = sparkGeomSig;
 patchClasses(matrixEl,{
-'is-bento': true,
+'is-bento': !isSingleFocus,
+'is-single-focus': isSingleFocus,
 'is-large-trend': layout.isThreeUpTrend,
 'is-two-row': layout.effectiveRows === 2,
 'is-metrics-reorderable': canDragCells,
-'is-metrics-clickable': hasMetricClick,
-'is-metrics-resizable': hasMetricResize,
+'is-metrics-clickable': hasMetricClick && !isSingleFocus,
+'is-metrics-resizable': hasMetricResize && !isSingleFocus,
 });
 patchAttr(matrixEl,'data-cols',String(layout.displayCols || 4));
 patchAttr(matrixEl,'data-rows',String(layout.effectiveRows));
@@ -35255,25 +37594,32 @@ data?.activeConversation?.recentSteps ||
 const resizeHandleAria = hasMetricResize ? t('settings.str.metricResizeHandleAria'): '';
 const resizeHandleHint = hasMetricResize ? t('settings.str.metricResizeHandleHint'): '';
 const cells = placements.map((p)=>{
+const cardOv = !isSingleFocus ? cardOverrides[p.key]|| null : null;
+const cardTextMode = cardOv?.textMode || textMode;
+const cardShowTitle = cardTextMode === 'both' || cardTextMode === 'title';
+const cardShowSub = cardTextMode === 'both' || cardTextMode === 'sub';
+const cardUnitMode = cardOv?.unitMode === 'compact' ? 'compact' : 'full';
 const base = resolveOverviewMetricCell(p.key,{
 active,
 ctx,
 quotas,
 settings: effectiveSettings,
 hasSubagents,
+unitMode: cardUnitMode,
 });
 const split = splitMetricValueAndUnit(base.valueText);
-const isResizingThis = hasMetricResize && editor.getResizingKey()=== p.key;
-const sizeBadgeText = hasMetricResize ? formatMetricSizeBadge(p.size): '';
+const isResizingThis = !isSingleFocus && hasMetricResize && editor.getResizingKey()=== p.key;
+const sizeBadgeText = !isSingleFocus && hasMetricResize ? formatMetricSizeBadge(p.size): '';
 if(!p.isTrend){
 return{
 ...base,
 placement: p,
-textMode,
-showTitle,
-showSub,
+textMode: cardTextMode,
+showTitle: cardShowTitle,
+showSub: cardShowSub,
+unitMode: cardUnitMode,
 valueMain: split.main,
-valueUnit: split.unit,
+valueUnit: cardUnitMode === 'compact' ? '' : split.unit,
 isTrend: false,
 isTall: false,
 isNarrow: false,
@@ -35293,16 +37639,16 @@ const isWide = Boolean(p.isWide);
 const widthFrac = p.colSpan / Math.max(1,layout.gridCols);
 const fallbackSparkCols = widthFrac >= 0.75 ? 1 : widthFrac >= 0.45 ? 2 : 3;
 const fallbackSparkHeight = isTall
-? textMode === 'none'
+? cardTextMode === 'none'
 ? 76
-: textMode === 'both'
+: cardTextMode === 'both'
 ? 54
 : 64
 : isNarrow
-? textMode === 'both'
+? cardTextMode === 'both'
 ? 34
 : 42
-: textMode === 'both'
+: cardTextMode === 'both'
 ? 24
 : 26;
 const measuredSize = measuredWrapSizeByKey.get(p.key);
@@ -35321,11 +37667,12 @@ const sparkSig = `${spec.width}x${spec.height}:${spec.maxPoints}:${geom.linePoin
 return{
 ...base,
 placement: p,
-textMode,
-showTitle,
-showSub,
+textMode: cardTextMode,
+showTitle: cardShowTitle,
+showSub: cardShowSub,
+unitMode: cardUnitMode,
 valueMain: split.main,
-valueUnit: split.unit,
+valueUnit: cardUnitMode === 'compact' ? '' : split.unit,
 isTrend: true,
 isTall,
 isNarrow,
@@ -35337,7 +37684,7 @@ resizeHandleAria,
 resizeHandleHint,
 tone,
 trendMain: split.main,
-trendUnit: split.unit,
+trendUnit: cardUnitMode === 'compact' ? '' : split.unit,
 sparkWidth: spec.width,
 sparkHeight: spec.height,
 sparkStrokeWidth: spec.strokeWidth,
@@ -35350,13 +37697,14 @@ patchKeyedList(matrixEl,cells,{
 keyFn:(cell)=> cell.key,
 sigFn:(cell)=>{
 const p = cell.placement;
-return `${locale}:${cell.textMode}:${p.size}:${p.isTrend ? 'T' : 'C'}:${p.isTall ? 'H' : p.isNarrow ? 'V' : p.isThird ? 'M' : ''}:${p.colStart}:${p.colSpan}:${p.rowStart}:${p.rowSpan}:${cell.isResizingThis ? 'R' : ''}:${cell.sizeBadgeText}:${cell.key}:${cell.label}:${cell.valueClass}:${cell.valueText}:${cell.subClass}:${cell.subText}:${cell.tooltip || ''}:${cell.sparkSig}:${dragHint || ''}`;
+return `${locale}:${cell.textMode}:${cell.unitMode}:${cell.customHex || ''}:${p.size}:${p.isTrend ? 'T' : 'C'}:${p.isTall ? 'H' : p.isNarrow ? 'V' : p.isThird ? 'M' : ''}:${p.colStart}:${p.colSpan}:${p.rowStart}:${p.rowSpan}:${cell.isResizingThis ? 'R' : ''}:${cell.sizeBadgeText}:${cell.key}:${cell.label}:${cell.valueClass}:${cell.valueText}:${cell.subClass}:${cell.subText}:${cell.tooltip || ''}:${cell.sparkSig}:${dragHint || ''}`;
 },
 createRow: createMetricCellNode,
 updateRow:(refs,cell)=>{
 const p = cell.placement;
 refs.setBoundKey(cell.key);
 patchAttr(refs.el,'data-metric-key',cell.key);
+patchAttr(refs.el,'data-metric-text',cell.textMode);
 patchAttr(refs.el,'data-card-size',p.size);
 patchAttr(refs.el,'data-col-span',String(p.colSpan));
 patchAttr(refs.el,'data-row-span',String(p.rowSpan));
@@ -35392,6 +37740,7 @@ patchAttr(refs.sparkWrapEl,'hidden',!cell.isTrend);
 if(!cell.isTrend){
 const isWordUnit = cell.valueUnit === 'tok/s' || cell.valueUnit === 't/s';
 patchAttr(refs.valueEl,'class',cell.valueClass);
+applyStageColorVars(refs.valueEl,cell.customHex);
 patchText(refs.valueMainEl,cell.valueMain);
 patchText(refs.valueUnitEl,cell.valueUnit);
 patchAttr(refs.valueUnitEl,'hidden',!cell.valueUnit);
@@ -35405,6 +37754,7 @@ refs.trendNumEl,
 'class',
 cell.tone ? `cell-trend-num ${cell.tone}` : 'cell-trend-num'
 );
+applyStageColorVars(refs.trendNumEl,cell.customHex);
 patchText(refs.trendNumEl,cell.trendMain);
 patchText(refs.trendUnitEl,cell.trendUnit);
 patchAttr(refs.trendUnitEl,'hidden',!cell.trendUnit);
@@ -35414,6 +37764,7 @@ refs.sparkWrapEl,
 'class',
 cell.tone ? `cell-sparkline-wrap ${cell.tone}` : 'cell-sparkline-wrap'
 );
+applyStageColorVars(refs.sparkWrapEl,cell.customHex);
 if(sparkResizeObserver){
 if(!observedWrapToKey.has(refs.sparkWrapEl)){
 sparkResizeObserver.observe(refs.sparkWrapEl);
@@ -35462,6 +37813,12 @@ editor.playFlipFrom(beforeFlipRects);
 }
 syncObservedSparklineWraps(trendKeys);
 }
+function setSingleMetricKey(nextKey){
+singleMetricKey = nextKey ? String(nextKey): '';
+if(lastUpdatePayload){
+applyUpdatePayload(lastUpdatePayload);
+}
+}
 function update(payload ={}){
 if(editor.queueWhileDragging(payload))return;
 applyUpdatePayload(payload);
@@ -35482,7 +37839,7 @@ ghostElPool.length = 0;
 update({data: null});
 return{
 el: matrixEl,
-refs:{update},
+refs:{update,setSingleMetricKey},
 };
 },
 });
@@ -35747,7 +38104,18 @@ return nodes;
 const ContextWindowWidget = defineComponent({
 name: 'ContextWindowWidget',
 setup({props,onCleanup}){
+const widgetMode = props.mode === 'hover' ? 'hover' : 'overview';
+const preview = Boolean(props.preview);
+const previewEditable = Boolean(props.previewEditable);
+const hoverInteractive = Boolean(props.hoverInteractive);
 const interactiveInspector = props.interactiveInspector !== false;
+const enableRichHover = interactiveInspector || preview || hoverInteractive;
+const onClickSubElement =
+typeof props.onClickSubElement === 'function' ? props.onClickSubElement : null;
+const onRestoreSubElement =
+typeof props.onRestoreSubElement === 'function' ? props.onRestoreSubElement : null;
+const onLayoutChange =
+typeof props.onLayoutChange === 'function' ? props.onLayoutChange : null;
 let localCtxAgentId = 'main';
 const getCtxAgentId =
 typeof props.getCtxAgentId === 'function'
@@ -35760,15 +38128,45 @@ typeof props.setCtxAgentId === 'function'
 localCtxAgentId = nextId;
 if(latestData)update({data: latestData});
 };
-const isVisibleFn =
-typeof props.isVisibleFn === 'function' ? props.isVisibleFn :()=> true;
+function bindSubEditable(el,subKey,extraFn = null){
+if(!previewEditable || !onClickSubElement || !el)return;
+patchClasses(el,{'is-canvas-sub-editable': true});
+patchAttr(el,'data-sub-part',subKey);
+el.addEventListener?.('pointerdown',(e)=>{
+e?.stopPropagation?.();
+});
+el.addEventListener?.('click',(e)=>{
+e?.stopPropagation?.();
+const extra = typeof extraFn === 'function' ? extraFn(): extraFn ||{};
+onClickSubElement(subKey,el,extra);
+});
+}
+const titleIconEl = createSvgIcon('layers',{size: 13});
 const titleTextEl = h('span',{text: t('module.context')});
+bindSubEditable(titleTextEl,'title');
 const ctxAgentBadge = h('span',{
 className: 'agent-badge badge-main',
 hidden: true,
 text: t('fmt.mainAgent'),
 });
-const ctxSummaryText = h('span',{className: 'text-mono',text: '0 / 256.0k (0%)'});
+bindSubEditable(ctxAgentBadge,'agentBadge');
+const ctxCapSpan = h('span',{className: 'ctx-header-cap',text: '0 / 256.0k'});
+const ctxSummarySep = h('span',{className: 'ctx-header-sep',text: ' '});
+const ctxPctSpan = h('span',{className: 'ctx-header-pct',text: '(0%)'});
+bindSubEditable(ctxCapSpan,'capacity');
+bindSubEditable(ctxPctSpan,'pct');
+const ctxSummaryText = h('span',{className: 'text-mono'},[
+ctxCapSpan,
+ctxSummarySep,
+ctxPctSpan,
+]);
+const panelTitleEl = h('span',{className: 'panel-title'},[
+titleIconEl,
+titleTextEl,
+ctxAgentBadge,
+]);
+const panelMetaEl = h('span',{className: 'panel-meta'},[ctxSummaryText]);
+const panelHeaderEl = h('div',{className: 'panel-header'},[panelTitleEl,panelMetaEl]);
 const channelDefByKey = new Map(CTX_CHANNEL_DEFS.map((ch)=>[ch.key,ch]));
 let latestCtxSnapshot ={};
 let latestLimitTokens = 256000;
@@ -35794,7 +38192,7 @@ activePopoverKind = null;
 activePopoverKey = '';
 activePopoverSig = '';
 };
-const hoverPopover = interactiveInspector
+const hoverPopover = enableRichHover
 ? createHoverPopover({
 getHostEl:()=> ctxPanel,
 className: 'ctx-hover-popover',
@@ -35928,6 +38326,7 @@ hoverPopover.hide();
 }
 :{}),
 });
+bindSubEditable(ctxSegmentBar.el,'bar');
 const ctxPillGroup = h('div',{className: 'ctx-pill-group'});
 const ctxInspectorBar = h(
 'div',
@@ -35943,6 +38342,7 @@ h('span',{className: 'legend-left'},[swatchEl,labelEl]),
 valEl,
 ]);
 const entry ={ch,defaultOrder: idx,swatchEl,labelEl,valEl,itemEl};
+bindSubEditable(itemEl,'legendItem',()=>({channelKey: ch.key,label: ch.label}));
 if(hoverPopover){
 
 labelEl.addEventListener?.('mouseenter',()=>{
@@ -35957,6 +38357,25 @@ hoverPopover.scheduleHide(140);
 }
 return entry;
 });
+
+const freeDetailedCh ={
+key: 'free',
+labelKey: 'ctx.ch.free',
+get label(){
+return t('ctx.ch.free');
+},
+segClass: 'seg-free',
+getValue:(c,lim)=> Math.max(0,Number(lim || 0)- Number(c?.totalTokens || 0)),
+};
+const freeSwatchEl = h('span',{className: 'swatch seg-free'});
+const freeLabelEl = h('span',{className: 'legend-label',text: t('ctx.ch.free')});
+const freeValEl = h('strong',{className: 'text-mono',text: '0'});
+const freeItemEl = h(
+'div',
+{className: 'legend-item is-free-item','data-ch-key': 'free',hidden: true},
+[h('span',{className: 'legend-left'},[freeSwatchEl,freeLabelEl]),freeValEl]
+);
+bindSubEditable(freeItemEl,'legendItem',()=>({channelKey: 'free',label: t('ctx.ch.free')}));
 const ctxLegendGrid = h(
 'div',
 {className: 'ctx-legend-grid'},
@@ -35964,20 +38383,17 @@ ctxChannels.map((entry)=> entry.itemEl)
 );
 let lastLegendOrderSig = ctxChannels.map((entry)=> entry.ch.key).join(',');
 let lastLocale = getEffectiveLocale();
-const children =[
-h('div',{className: 'panel-header'},[
-h('span',{className: 'panel-title'},[
-createSvgIcon('layers',{size: 13}),
-titleTextEl,
-ctxAgentBadge,
-]),
-h('span',{className: 'panel-meta'},[ctxSummaryText]),
-]),
-];
-if(interactiveInspector){
+const restoreBarEl = previewEditable
+? h('div',{className: 'canvas-sub-restore-bar',hidden: true})
+: null;
+const children =[panelHeaderEl];
+if(interactiveInspector || hoverInteractive || preview){
 children.push(ctxInspectorBar);
 }
 children.push(ctxSegmentBar.el,ctxLegendGrid);
+if(restoreBarEl){
+children.push(restoreBarEl);
+}
 if(hoverPopover){
 children.push(hoverPopover.el);
 }
@@ -36021,7 +38437,7 @@ patchText(entry.labelEl,entry.ch.label);
 return;
 }
 let availRowWidth = CTX_DEFAULT_BAR_WIDTH_PX;
-if(interactiveInspector){
+if(interactiveInspector || hoverInteractive){
 const measuredWidth =
 ctxInspectorBar.clientWidth ||(ctxPanel.clientWidth ? ctxPanel.clientWidth - 24 : 0);
 if(measuredWidth > 160){
@@ -36047,22 +38463,47 @@ ctxAgent,
 } = resolveScopedConversation(data,'all',getCtxAgentId());
 const active = scopedConv || data.activeConversation ||{};
 const ctx = ctxAgent?.context || active.context ||{};
-patchAttr(ctxAgentBadge,'hidden',!(hasSubagents && ctxAgent));
-if(hasSubagents && ctxAgent){
+const cfg = resolveEffectiveModuleConfigs(widgetMode,data.settings).context;
+const channelColors = data.settings?.contextChannelColors ||{};
+const showHeader = cfg.showHeader !== false;
+const showTitle = showHeader && cfg.showTitle !== false;
+const showAgentBadge = showHeader && cfg.showAgentBadge !== false && hasSubagents && Boolean(ctxAgent);
+const showCapacity = cfg.showCapacity !== false;
+const showPct = cfg.showPct !== false;
+const showBar = cfg.showBar !== false;
+const showAgentPills =(interactiveInspector || hoverInteractive || preview)&& cfg.showAgentPills !== false;
+const legendMode = cfg.legendMode || 'detailed';
+const hiddenChannelSet = new Set(Array.isArray(cfg.hiddenChannels)? cfg.hiddenChannels :[]);
+patchAttr(titleIconEl,'hidden',!showTitle);
+patchAttr(titleTextEl,'hidden',!showTitle);
+patchAttr(ctxAgentBadge,'hidden',!showAgentBadge);
+if(showAgentBadge){
 const badgeCls = getAgentBadgeClass(ctxAgent.index || 0,Boolean(ctxAgent.isMain));
-patchAttr(ctxAgentBadge,'class',`agent-badge ${badgeCls}`);
+patchAttr(
+ctxAgentBadge,
+'class',
+previewEditable ? `agent-badge ${badgeCls} is-canvas-sub-editable` : `agent-badge ${badgeCls}`
+);
 const badgeFullText = formatAgentLabel(ctxAgent);
 patchText(ctxAgentBadge,badgeFullText);
 if(interactiveInspector){
 patchAttr(ctxAgentBadge,'title',badgeFullText);
 }
 }
-if(interactiveInspector){
-patchAttr(ctxInspectorBar,'hidden',!hasSubagents);
-if(!hasSubagents && isCollapsingCtxPills){
+const showInlineMeta = showHeader &&(showCapacity || showPct);
+patchAttr(panelMetaEl,'hidden',!showInlineMeta);
+patchAttr(panelTitleEl,'hidden',!showTitle && !showAgentBadge);
+patchAttr(panelHeaderEl,'hidden',!showHeader ||(!showTitle && !showAgentBadge && !showInlineMeta));
+patchClasses(ctxPanel,{
+'is-headerless': !showHeader,
+});
+if(interactiveInspector || hoverInteractive || preview){
+const shouldShowBarPills = showAgentPills && hasSubagents;
+patchAttr(ctxInspectorBar,'hidden',!shouldShowBarPills);
+if(!shouldShowBarPills && isCollapsingCtxPills){
 clearCtxExpandAnim();
 }
-if(hasSubagents && ctxAgent && !isCollapsingCtxPills){
+if(shouldShowBarPills && ctxAgent && !isCollapsingCtxPills){
 const activeBadgeText = formatAgentBadgeText({
 agentKind:
 aggregated?.activeAgentKind ||
@@ -36189,6 +38630,7 @@ clearCtxExpandAnim();
 if(!modern || !(startH > 0)){
 ctxPillsExpanded = !ctxPillsExpanded;
 if(latestData)update({data: latestData});
+onLayoutChange?.();
 return;
 }
 if(!ctxPillsExpanded){
@@ -36197,6 +38639,7 @@ Array.from(ctxPillGroup.children,(el)=> el.getAttribute?.('data-pill-key')|| '')
 );
 ctxPillsExpanded = true;
 if(latestData)update({data: latestData});
+onLayoutChange?.();
 const endH = Number(ctxPillGroup.offsetHeight || 0);
 for(const child of ctxPillGroup.children){
 const k = child.getAttribute?.('data-pill-key')|| '';
@@ -36215,7 +38658,10 @@ void ctxInspectorBar.offsetHeight;
 ctxInspectorBar.style.transition =
 'height 220ms cubic-bezier(0.16, 1, 0.3, 1)';
 ctxInspectorBar.style.height = `${endH}px`;
-const finishExpand =()=> clearCtxExpandAnim();
+const finishExpand =()=>{
+clearCtxExpandAnim();
+onLayoutChange?.();
+};
 ctxInspectorBar.ontransitionend =(ev)=>{
 if(
 ev?.target === ctxInspectorBar &&
@@ -36255,6 +38701,7 @@ ctxInspectorBar.style.height = `${targetH}px`;
 const finishCollapse =()=>{
 clearCtxExpandAnim();
 if(latestData)update({data: latestData});
+onLayoutChange?.();
 };
 ctxInspectorBar.ontransitionend =(ev)=>{
 if(
@@ -36280,38 +38727,77 @@ const usedPct =
 limitTokens > 0 ? Math.min(100,+((totalTokens / limitTokens)* 100).toFixed(1)): 0;
 latestCtxSnapshot = ctx;
 latestLimitTokens = limitTokens;
-const ctxToneCls =
-usedPct >= 88 ? 'tone-danger' : usedPct >= 70 ? 'tone-warn' : '';
+const ctxStage = resolveMetricStageStyle('context',usedPct,data.settings);
+const ctxToneCls = ctxStage.toneClass || '';
 patchAttr(ctxSummaryText,'class',ctxToneCls ? `text-mono ${ctxToneCls}` : 'text-mono');
-patchText(
-ctxSummaryText,
-`${formatTokens(totalTokens)} / ${formatTokens(limitTokens)} (${usedPct}%)`
-);
-ctxSegmentBar.setProps({context:{...ctx,limitTokens,usedPct}});
-if(interactiveInspector){
+applyStageColorVars(ctxSummaryText,ctxStage.customHex);
+patchAttr(ctxCapSpan,'hidden',!showCapacity);
+patchAttr(ctxSummarySep,'hidden',!(showCapacity && showPct));
+patchAttr(ctxPctSpan,'hidden',!showPct);
+patchText(ctxCapSpan,`${formatTokens(totalTokens)} / ${formatTokens(limitTokens)}`);
+patchText(ctxPctSpan,showCapacity ? `(${usedPct}%)` : `${usedPct}%`);
+patchAttr(ctxSegmentBar.el,'hidden',!showBar);
+ctxSegmentBar.setProps({
+context:{...ctx,limitTokens,usedPct},
+channelColors,
+});
+const hideLegend = legendMode === 'hidden';
+const isVerticalList = legendMode === 'detailed_list' || legendMode === 'grouped';
+patchAttr(ctxLegendGrid,'hidden',hideLegend);
+patchClasses(ctxLegendGrid,{
+'is-vertical-list': isVerticalList,
+});
+if(!hideLegend){
 const localeChanged = curLocale !== lastLocale;
 lastLocale = curLocale;
 const scored = ctxChannels.map((entry)=>{
 const val = entry.ch.getValue(ctx);
 const hasDetails =
+enableRichHover &&
 val > 0 &&
 Array.isArray(ctx.channelDetails?.[entry.ch.key])&&
 ctx.channelDetails[entry.ch.key].length > 0;
+const isChHidden =
+hiddenChannelSet.has(entry.ch.key)||(Boolean(cfg.hideZeroChannels)&& val <= 0);
 if(localeChanged){
 patchText(entry.labelEl,entry.ch.label);
 }
+patchAttr(entry.itemEl,'hidden',isChHidden);
 patchClasses(entry.labelEl,{'has-detail': hasDetails});
 patchText(entry.valEl,formatTokens(val));
+applyContextChannelColorVar(entry.swatchEl,channelColors[entry.ch.key]|| '');
 return{entry,val};
 });
 scored.sort((a,b)=> b.val - a.val || a.entry.defaultOrder - b.entry.defaultOrder);
 const nextLegendOrderSig = scored.map((x)=> x.entry.ch.key).join(',');
+const showFreeRow =
+isVerticalList && Boolean(cfg.showFreeChannel)&& !hiddenChannelSet.has('free');
 if(nextLegendOrderSig !== lastLegendOrderSig){
 lastLegendOrderSig = nextLegendOrderSig;
 for(const{entry} of scored){
 ctxLegendGrid.appendChild(entry.itemEl);
 }
 }
+if(showFreeRow){
+patchAttr(freeItemEl,'hidden',false);
+if(freeItemEl.parentNode !== ctxLegendGrid){
+ctxLegendGrid.appendChild(freeItemEl);
+} else if(ctxLegendGrid.lastChild !== freeItemEl){
+ctxLegendGrid.appendChild(freeItemEl);
+}
+patchText(freeLabelEl,freeDetailedCh.label);
+patchText(freeValEl,formatTokens(freeDetailedCh.getValue(ctx,limitTokens)));
+applyContextChannelColorVar(freeSwatchEl,channelColors.free || '');
+} else{
+patchAttr(freeItemEl,'hidden',true);
+if(freeItemEl.parentNode === ctxLegendGrid){
+ctxLegendGrid.removeChild(freeItemEl);
+}
+}
+} else{
+lastLocale = curLocale;
+}
+if(enableRichHover){
 if(hoverPopover?.isOpen()&& activePopoverKind === 'legend' && activeLegendEntry){
 showLegendHover(activeLegendEntry);
 } else if(hoverPopover?.isOpen()&& activePopoverKind === 'segment' && activePopoverKey){
@@ -36327,22 +38813,76 @@ hoverPopover.hide();
 }
 }
 }
-} else{
-lastLocale = curLocale;
-const scoredChannels = CTX_CHANNEL_DEFS.map((ch,defaultOrder)=>({
-ch,
-defaultOrder,
-val: ch.getValue(ctx),
-}));
-scoredChannels.sort((a,b)=> b.val - a.val || a.defaultOrder - b.defaultOrder);
-for(let i = 0;i < ctxChannels.length;i += 1){
-const slot = ctxChannels[i];
-const item = scoredChannels[i];
-if(!slot || !item)continue;
-patchAttr(slot.swatchEl,'class',`swatch ${item.ch.segClass}`);
-patchText(slot.labelEl,item.ch.label);
-patchText(slot.valEl,formatTokens(item.val));
 }
+if(restoreBarEl && onRestoreSubElement){
+const restoreItems =[];
+if(cfg.showHeader === false){
+restoreItems.push({key: 'showHeader',label: t('settings.str.subHeaderBar')});
+} else{
+if(cfg.showTitle === false){
+restoreItems.push({key: 'showTitle',label: t('settings.str.subTitle')});
+}
+if(hasSubagents && cfg.showAgentBadge === false){
+restoreItems.push({key: 'showAgentBadge',label: t('settings.str.ctxAgentBadge')});
+}
+}
+if(cfg.showCapacity === false){
+restoreItems.push({key: 'showCapacity',label: t('settings.str.ctxCapacity')});
+}
+if(cfg.showPct === false){
+restoreItems.push({key: 'showPct',label: t('settings.str.ctxPct')});
+}
+if(cfg.showBar === false){
+restoreItems.push({key: 'showBar',label: t('settings.str.ctxBar')});
+}
+if(hasSubagents && cfg.showAgentPills === false){
+restoreItems.push({key: 'showAgentPills',label: t('settings.str.ctxAgentPills')});
+}
+if(legendMode === 'hidden'){
+restoreItems.push({key: 'legendMode',label: t('settings.str.ctxLegendMode')});
+}
+for(const chKey of hiddenChannelSet){
+if(chKey === 'free' && !isVerticalList)continue;
+const def = channelDefByKey.get(chKey);
+restoreItems.push({
+key: `ch:${chKey}`,
+restoreKey: 'channel',
+extra:{channelKey: chKey},
+label: def ? def.label : t('ctx.ch.free'),
+});
+}
+patchAttr(restoreBarEl,'hidden',restoreItems.length === 0);
+patchKeyedList(restoreBarEl,restoreItems,{
+keyFn:(it)=> it.key,
+sigFn:(it)=> `${it.key}:${it.label}`,
+createRow:()=>{
+const txt = h('span');
+const rowRefs ={btn: null,txt,item: null};
+const btn = h(
+'button',
+{
+type: 'button',
+className: 'canvas-sub-restore-chip',
+onClick:(e)=>{
+e?.stopPropagation?.();
+if(rowRefs.item){
+onRestoreSubElement(
+rowRefs.item.restoreKey || rowRefs.item.key,
+rowRefs.item.extra ||{}
+);
+}
+},
+},
+[createSvgIcon('plus',{size: 10}),txt]
+);
+rowRefs.btn = btn;
+return{el: btn,refs: rowRefs};
+},
+updateRow:(refs,it)=>{
+refs.item = it;
+patchText(refs.txt,it.label);
+},
+});
 }
 }
 let ro = null;
@@ -36381,6 +38921,8 @@ return { CTX_CHANNEL_DEFS, ContextWindowWidget };
 
 // --- src/components/widgets/QuotaPoolsWidget.js ---
 const { QUOTA_5H_WINDOW_MS, QUOTA_WEEKLY_WINDOW_MS, QUOTA_PACE_WINDOW_TOLERANCE_MS, QUOTA_PACE_OVERPACE_THRESHOLD_PCT, computeQuotaPaceInfo, buildQuotaPoolItems, createPoolQuotaRow, formatQuotaSummaryFooter, syncPoolQuotaRow, quotaPoolRowSig, formatAccountTierBadge, maskAccountLabel, QuotaPoolsWidget } = (() => {
+const QUOTA_RING_R = 6;
+const QUOTA_RING_CIRC = +(2 * Math.PI * QUOTA_RING_R).toFixed(2);
 const QUOTA_5H_WINDOW_MS = 5 * 3600_000;
 const QUOTA_WEEKLY_WINDOW_MS = 7 * 86400_000;
 const QUOTA_PACE_WINDOW_TOLERANCE_MS = 5 * 60_000;
@@ -36635,11 +39177,39 @@ return nodes;
 }
 return null;
 }
-function createQuotaWindowRow(titleText,hoverHandlers = null){
+function createQuotaRingSvg(){
+const svg = document.createElementNS(SVG_NS,'svg');
+svg.setAttribute('viewBox','0 0 16 16');
+svg.setAttribute('class','quota-ring-svg');
+svg.setAttribute('aria-hidden','true');
+const track = document.createElementNS(SVG_NS,'circle');
+track.setAttribute('cx','8');
+track.setAttribute('cy','8');
+track.setAttribute('r',String(QUOTA_RING_R));
+track.setAttribute('class','quota-ring-track');
+const fill = document.createElementNS(SVG_NS,'circle');
+fill.setAttribute('cx','8');
+fill.setAttribute('cy','8');
+fill.setAttribute('r',String(QUOTA_RING_R));
+fill.setAttribute('class','quota-ring-fill');
+fill.setAttribute('stroke-dasharray',String(QUOTA_RING_CIRC));
+fill.setAttribute('stroke-dashoffset',String(QUOTA_RING_CIRC));
+svg.appendChild(track);
+svg.appendChild(fill);
+return{svg,fill};
+}
+function createQuotaWindowRow(titleText,hoverHandlers = null,editHandlers = null,winKind = '5h'){
 const titleEl = h('span',{className: 'quota-win-title',text: titleText});
 const usageEl = h('span',{className: 'quota-win-usage',hidden: true,text: ''});
 const leftEl = h('span',{className: 'quota-win-left'},[titleEl,usageEl]);
-const metaEl = h('span',{className: 'panel-meta quota-win-meta text-mono',text: '--'});
+const resetEl = h('span',{className: 'quota-win-reset',text: '--'});
+const sepEl = h('span',{className: 'quota-win-sep',hidden: true,text: ' · '});
+const pctEl = h('span',{className: 'quota-win-pct',hidden: true,text: ''});
+const metaEl = h('span',{className: 'panel-meta quota-win-meta text-mono'},[
+resetEl,
+sepEl,
+pctEl,
+]);
 const fillEl = h('div',{className: 'progress-fill'});
 const fillSafetyEl = h('div',{className: 'progress-fill-safety'});
 const fillExternalEl = h('div',{className: 'progress-fill-external'});
@@ -36664,54 +39234,157 @@ bindQuotaHoverTarget(fillReservedEl,hoverHandlers);
 bindQuotaHoverTarget(metaEl,hoverHandlers);
 bindQuotaHoverTarget(leftEl,hoverHandlers);
 }
-const rowEl = h('div',{className: 'quota-window-row'},[
-h('div',{className: 'panel-header quota-win-head'},[leftEl,metaEl]),
+const headEl = h('div',{className: 'panel-header quota-win-head'},[leftEl,metaEl]);
+
+const ringTitleEl = h('span',{className: 'quota-ring-title',text: titleText});
+const ringUsageEl = h('span',{className: 'quota-win-usage',hidden: true,text: ''});
+const ringTitleRow = h('div',{className: 'quota-ring-title-row'},[ringTitleEl,ringUsageEl]);
+const ringResetEl = h('span',{className: 'quota-ring-sub',text: '--'});
+const ringLeftEl = h('div',{className: 'quota-ring-left'},[ringTitleRow,ringResetEl]);
+const ringPctEl = h('span',{className: 'quota-ring-pct',text: '--'});
+const ringIcon = createQuotaRingSvg();
+const ringRightEl = h('div',{className: 'quota-ring-right'},[ringPctEl,ringIcon.svg]);
+const ringRowEl = h('div',{className: 'quota-ring-row',hidden: true},[
+ringLeftEl,
+ringRightEl,
+]);
+let currentRowContext ={poolKey: '',poolLabel: '',windowId: '',title: titleText};
+if(editHandlers?.onClickSub){
+const bindEdit =(targetEl,partKey,extraFn = null)=>{
+patchClasses(targetEl,{'is-canvas-sub-editable': true});
+patchAttr(targetEl,'data-sub-part',partKey);
+targetEl.addEventListener?.('pointerdown',(e)=> e?.stopPropagation?.());
+targetEl.addEventListener?.('click',(e)=>{
+e?.stopPropagation?.();
+const extra = typeof extraFn === 'function' ? extraFn():{};
+editHandlers.onClickSub(partKey,targetEl,extra);
+});
+};
+bindEdit(titleEl,'windowRow',()=>({
+windowId: currentRowContext.windowId,
+poolKey: currentRowContext.poolKey,
+poolLabel: currentRowContext.poolLabel,
+label: currentRowContext.title,
+}));
+bindEdit(ringTitleEl,'windowRow',()=>({
+windowId: currentRowContext.windowId,
+poolKey: currentRowContext.poolKey,
+poolLabel: currentRowContext.poolLabel,
+label: currentRowContext.title,
+}));
+bindEdit(usageEl,'usage');
+bindEdit(ringUsageEl,'usage');
+bindEdit(resetEl,'resetTime');
+bindEdit(ringResetEl,'resetTime');
+bindEdit(pctEl,'pct');
+bindEdit(ringRightEl,'pct');
+}
+const rowEl = h('div',{className: 'quota-window-row','data-win-kind': winKind},[
+headEl,
 trackEl,
 ]);
 return{
 rowEl,
+headEl,
 leftEl,
 titleEl,
 usageEl,
 metaEl,
+resetEl,
+sepEl,
+pctEl,
 trackEl,
 fillEl,
 fillSafetyEl,
 fillExternalEl,
 fillReservedEl,
 paceEl,
+ringRowEl,
+ringTitleEl,
+ringUsageEl,
+ringResetEl,
+ringPctEl,
+ringRightEl,
+ringSvg: ringIcon.svg,
+ringFill: ringIcon.fill,
+setContext(ctx){
+currentRowContext = ctx;
+},
 };
 }
 
-function createPoolQuotaRow(hoverHandlers = null){
-const win5h = createQuotaWindowRow('5h',hoverHandlers);
-const winWk = createQuotaWindowRow(t('quota.weeklyShort'),hoverHandlers);
+function createPoolQuotaRow(hoverHandlers = null,editHandlers = null){
+let poolCtx ={poolKey: '',poolLabel: ''};
+const poolTitleEl = h('div',{className: 'quota-pool-group-title',hidden: true,text: ''});
+if(editHandlers?.onClickSub){
+patchClasses(poolTitleEl,{'is-canvas-sub-editable': true});
+patchAttr(poolTitleEl,'data-sub-part','poolTitle');
+poolTitleEl.addEventListener?.('pointerdown',(e)=> e?.stopPropagation?.());
+poolTitleEl.addEventListener?.('click',(e)=>{
+e?.stopPropagation?.();
+editHandlers.onClickSub('poolTitle',poolTitleEl,{
+poolKey: poolCtx.poolKey,
+poolLabel: poolCtx.poolLabel,
+label: poolCtx.poolLabel,
+});
+});
+}
+const win5h = createQuotaWindowRow('5h',hoverHandlers,editHandlers,'5h');
+const winWk = createQuotaWindowRow(t('quota.weeklyShort'),hoverHandlers,editHandlers,'weekly');
 const el = h('div',{className: 'quota-pool-row'},[win5h.rowEl,winWk.rowEl]);
 return{
 el,
 refs:{
+poolTitleEl,
+setPoolContext(ctx){
+poolCtx = ctx;
+},
 row5h: win5h.rowEl,
+head5h: win5h.headEl,
 left5h: win5h.leftEl,
 title5h: win5h.titleEl,
 usage5h: win5h.usageEl,
 meta5h: win5h.metaEl,
+reset5h: win5h.resetEl,
+sep5h: win5h.sepEl,
+pct5h: win5h.pctEl,
 track5h: win5h.trackEl,
 fill5h: win5h.fillEl,
 fillSafety5h: win5h.fillSafetyEl,
 fillExternal5h: win5h.fillExternalEl,
 fillReserved5h: win5h.fillReservedEl,
 pace5h: win5h.paceEl,
+ringRow5h: win5h.ringRowEl,
+ringTitle5h: win5h.ringTitleEl,
+ringUsage5h: win5h.ringUsageEl,
+ringReset5h: win5h.ringResetEl,
+ringPct5h: win5h.ringPctEl,
+ringRight5h: win5h.ringRightEl,
+ringFill5h: win5h.ringFill,
+setCtx5h: win5h.setContext,
 rowWk: winWk.rowEl,
+headWk: winWk.headEl,
 leftWk: winWk.leftEl,
 titleWk: winWk.titleEl,
 usageWk: winWk.usageEl,
 metaWk: winWk.metaEl,
+resetWk: winWk.resetEl,
+sepWk: winWk.sepEl,
+pctWk: winWk.pctEl,
 trackWk: winWk.trackEl,
 fillWk: winWk.fillEl,
 fillSafetyWk: winWk.fillSafetyEl,
 fillExternalWk: winWk.fillExternalEl,
 fillReservedWk: winWk.fillReservedEl,
 paceWk: winWk.paceEl,
+ringRowWk: winWk.ringRowEl,
+ringTitleWk: winWk.ringTitleEl,
+ringUsageWk: winWk.ringUsageEl,
+ringResetWk: winWk.ringResetEl,
+ringPctWk: winWk.ringPctEl,
+ringRightWk: winWk.ringRightEl,
+ringFillWk: winWk.ringFill,
+setCtxWk: winWk.setContext,
 },
 };
 }
@@ -36754,6 +39427,16 @@ eqFullUsd = null,
 displayCurrency = 'auto',
 fxStatus = null,
 metaEl,
+resetEl = null,
+sepEl = null,
+pctEl = null,
+ringResetEl = null,
+ringPctEl = null,
+ringRightEl = null,
+ringFillEl = null,
+showResetTime = true,
+showPct = true,
+settings = null,
 trackEl,
 fillEl,
 fillSafetyEl = null,
@@ -36786,20 +39469,50 @@ const altResetTip = hasData ? formatAlternateResetTime(resetTime,effResetFormat,
 patchClasses(trackEl,{'is-remaining-mode': isRemaining});
 patchAttr(trackEl,'title',null);
 patchAttr(metaEl,'title',null);
-patchText(
-metaEl,
-hasData
+const pctNumStr = formatPctNumber(isRemaining ? remVal : usedVal);
+const fullMetaText = hasData
 ? isRemaining
-? t('quota.remainingAndReset',{
-reset: resetStr,
-remaining: formatPctNumber(remVal),
-})
-: t('quota.usedAndLeft',{
-reset: resetStr,
-used: formatPctNumber(usedVal),
-})
-: fallbackMetaText
-);
+? t('quota.remainingAndReset',{reset: resetStr,remaining: pctNumStr})
+: t('quota.usedAndLeft',{reset: resetStr,used: pctNumStr})
+: fallbackMetaText;
+const pctPartText = hasData
+? isRemaining
+? t('quota.pctRemainingShort',{pct: pctNumStr})
+: t('quota.pctUsedShort',{pct: pctNumStr})
+: '';
+if(resetEl && sepEl && pctEl){
+if(!hasData){
+patchAttr(metaEl,'hidden',false);
+patchAttr(resetEl,'hidden',false);
+patchAttr(sepEl,'hidden',true);
+patchAttr(pctEl,'hidden',true);
+patchText(resetEl,fallbackMetaText);
+} else{
+const hasResetVis = showResetTime && Boolean(resetStr);
+const hasPctVis = showPct && Boolean(pctPartText);
+patchAttr(metaEl,'hidden',!hasResetVis && !hasPctVis);
+patchAttr(resetEl,'hidden',!hasResetVis);
+patchAttr(sepEl,'hidden',!(hasResetVis && hasPctVis));
+patchAttr(pctEl,'hidden',!hasPctVis);
+if(hasResetVis && hasPctVis){
+const sepIdx = fullMetaText.indexOf(' · ');
+if(sepIdx >= 0){
+patchText(resetEl,fullMetaText.slice(0,sepIdx));
+patchText(sepEl,' · ');
+patchText(pctEl,fullMetaText.slice(sepIdx + 3));
+} else{
+patchText(resetEl,resetStr);
+patchText(sepEl,' · ');
+patchText(pctEl,pctPartText);
+}
+} else{
+patchText(resetEl,resetStr);
+patchText(pctEl,pctPartText);
+}
+}
+} else{
+patchText(metaEl,fullMetaText);
+}
 if(hasData &&(altResetTip || paceInfo?.tipText)){
 quotaHoverMetaMap.set(metaEl,{
 kind: 'meta',
@@ -37023,14 +39736,49 @@ patchClasses(paceEl,{
 });
 }
 }
+const stage = hasData ? resolveMetricStageStyle('quota',usedVal,settings): null;
+const stageTone = stage?.toneClass || '';
+const customHex = stage?.customHex || '';
 patchClasses(fillEl,{
-'tone-warn': usedVal >= 70 && usedVal < 85,
-'tone-danger': usedVal >= 85,
+'tone-good': stageTone === 'tone-good',
+'tone-info': stageTone === 'tone-info',
+'tone-warn': stageTone === 'tone-warn',
+'tone-danger': stageTone === 'tone-danger',
+'tone-accent': stageTone === 'tone-accent',
+'tone-violet': stageTone === 'tone-violet',
+'tone-rose': stageTone === 'tone-rose',
 });
+applyStageColorVars(fillEl,customHex);
+if(ringResetEl && ringPctEl && ringFillEl){
+patchAttr(ringResetEl,'hidden',!showResetTime || !hasData);
+patchText(ringResetEl,hasData ? resetStr : fallbackMetaText);
+patchAttr(ringRightEl,'hidden',!showPct && !hasData);
+patchAttr(ringPctEl,'hidden',!showPct);
+patchText(ringPctEl,hasData ? pctPartText : '--');
+const ringPctVal = isRemaining ? remVal : usedVal;
+const dashOffset = hasData
+? +(QUOTA_RING_CIRC *(1 - Math.max(0,Math.min(100,ringPctVal))/ 100)).toFixed(2)
+: QUOTA_RING_CIRC;
+ringFillEl.setAttribute('stroke-dashoffset',String(dashOffset));
+const ringToneMap ={
+'tone-good': stageTone === 'tone-good',
+'tone-info': stageTone === 'tone-info',
+'tone-warn': stageTone === 'tone-warn',
+'tone-danger': stageTone === 'tone-danger',
+'tone-accent': stageTone === 'tone-accent',
+'tone-violet': stageTone === 'tone-violet',
+'tone-rose': stageTone === 'tone-rose',
+};
+patchClasses(ringPctEl,ringToneMap);
+patchClasses(ringFillEl,ringToneMap);
+applyStageColorVars(ringPctEl,customHex);
+applyStageColorVars(ringFillEl,customHex);
+}
 }
 
 function syncPoolQuotaRow(refs,item,idx,rowEl){
 const{
+key: poolKey,
 poolData,
 poolLabel,
 fallbackWeekly,
@@ -37043,8 +39791,34 @@ quotaResetTimeFormat = 'relative',
 quotaPaceMarker = 'off',
 displayCurrency = 'auto',
 fxStatus = null,
+quotaCfg = null,
+settings = null,
 } = item;
-patchClasses(rowEl,{'quota-pool-row': true,'has-divider': idx > 0});
+const isRingStyle = quotaCfg?.rowStyle === 'ring';
+const showUsage = quotaCfg?.showUsage !== false;
+const showResetTime = quotaCfg?.showResetTime !== false;
+const showPct = quotaCfg?.showPct !== false;
+const hiddenWinSet = new Set(Array.isArray(quotaCfg?.hiddenWindows)? quotaCfg.hiddenWindows :[]);
+refs.setPoolContext?.({poolKey,poolLabel});
+patchClasses(rowEl,{
+'quota-pool-row': true,
+'has-divider': idx > 0,
+'is-ring-style': isRingStyle,
+});
+if(refs.poolTitleEl){
+if(isRingStyle){
+patchAttr(refs.poolTitleEl,'hidden',false);
+patchText(refs.poolTitleEl,poolLabel);
+if(refs.poolTitleEl.parentNode !== rowEl){
+rowEl.insertBefore(refs.poolTitleEl,rowEl.firstChild || null);
+}
+} else{
+patchAttr(refs.poolTitleEl,'hidden',true);
+if(refs.poolTitleEl.parentNode === rowEl){
+rowEl.removeChild(refs.poolTitleEl);
+}
+}
+}
 const has5h = poolData?.usedPct != null && poolData?.remainingPct != null;
 const used5hVal = has5h ? Number(poolData.usedPct): 0;
 const rem5hVal = has5h ? Number(poolData.remainingPct): 0;
@@ -37061,14 +39835,36 @@ const wkResetRaw = useCustomWeekly
 const hasWk = wkUsedRaw != null && wkRemRaw != null;
 const usedWkVal = hasWk ? Number(wkUsedRaw): 0;
 const remWkVal = hasWk ? Number(wkRemRaw): 0;
-const hide5h = !has5h && hasWk;
-const hideWk = !hasWk && has5h;
+const win5hId = `${poolKey}:5h`;
+const winWkId = `${poolKey}:weekly`;
+const hide5h =(!has5h && hasWk)|| hiddenWinSet.has(win5hId);
+const hideWk =(!hasWk && has5h)|| hiddenWinSet.has(winWkId);
 refs.row5h.hidden = hide5h;
 refs.row5h.style.display = hide5h ? 'none' : 'flex';
 refs.rowWk.hidden = hideWk;
 refs.rowWk.style.display = hideWk ? 'none' : 'flex';
+if(refs.head5h && refs.ringRow5h){
+patchAttr(refs.head5h,'hidden',isRingStyle);
+patchAttr(refs.track5h,'hidden',isRingStyle);
+patchAttr(refs.ringRow5h,'hidden',!isRingStyle);
+if(isRingStyle){
+if(refs.ringRow5h.parentNode !== refs.row5h)refs.row5h.appendChild(refs.ringRow5h);
+} else if(refs.ringRow5h.parentNode === refs.row5h){
+refs.row5h.removeChild(refs.ringRow5h);
+}
+}
+if(refs.headWk && refs.ringRowWk){
+patchAttr(refs.headWk,'hidden',isRingStyle);
+patchAttr(refs.trackWk,'hidden',isRingStyle);
+patchAttr(refs.ringRowWk,'hidden',!isRingStyle);
+if(isRingStyle){
+if(refs.ringRowWk.parentNode !== refs.rowWk)refs.rowWk.appendChild(refs.ringRowWk);
+} else if(refs.ringRowWk.parentNode === refs.rowWk){
+refs.rowWk.removeChild(refs.ringRowWk);
+}
+}
 const fallbackMetaText = isPending ? t('quota.loading'): t('quota.failed');
-const allowReserved = Boolean(showReserved && !isPending);
+const allowReserved = Boolean(showReserved && quotaCfg?.showReservedBar !== false && !isPending);
 const allowExternal = Boolean(showExternal && !isPending);
 const paceMode = normalizeQuotaPaceMarker(quotaPaceMarker);
 const isRemainingMode = quotaDisplayMode === 'remaining';
@@ -37103,10 +39899,13 @@ nowMs: paceNowMs,
 const paceWk = rawPaceWk
 ?{...rawPaceWk,showMarker: paceMode === 'overpace' ? rawPaceWk.isOverPace : true}
 : null;
-patchText(refs.title5h,`5h (${poolLabel})`);
+const title5hText = `5h (${poolLabel})`;
+patchText(refs.title5h,title5hText);
+if(refs.ringTitle5h)patchText(refs.ringTitle5h,t('quota.ring5hTitle'));
+refs.setCtx5h?.({poolKey,poolLabel,windowId: win5hId,title: title5hText});
 const c5h = poolData?.cycle5h;
 const est = poolData?.rateEstimate;
-if(!isPending && has5h && c5h &&(c5h.tokens != null || c5h.costUsd != null)){
+if(showUsage && !isPending && has5h && c5h &&(c5h.tokens != null || c5h.costUsd != null)){
 const tok5h = formatTokens(c5h.tokens || 0);
 const cost5h = formatUsd(c5h.costUsd || 0);
 const calls5h = Number(c5h.calls || 0);
@@ -37119,6 +39918,10 @@ calls: calls5h,
 });
 refs.usage5h.hidden = false;
 patchText(refs.usage5h,`· ${tok5h} (${cost5h})`);
+if(refs.ringUsage5h){
+patchAttr(refs.ringUsage5h,'hidden',false);
+patchText(refs.ringUsage5h,`· ${tok5h} (${cost5h})`);
+}
 patchAttr(refs.left5h,'title',null);
 quotaHoverMetaMap.set(refs.left5h,{
 kind: 'cycle',
@@ -37128,6 +39931,10 @@ fullRef: full5hRef ? t('quota.cycleFullSuffix',{full: full5hRef}): '',
 } else{
 refs.usage5h.hidden = true;
 patchText(refs.usage5h,'');
+if(refs.ringUsage5h){
+patchAttr(refs.ringUsage5h,'hidden',true);
+patchText(refs.ringUsage5h,'');
+}
 patchAttr(refs.left5h,'title',null);
 quotaHoverMetaMap.delete(refs.left5h);
 }
@@ -37152,6 +39959,16 @@ eqFullUsd: est?.eqFull5hUsd ?? null,
 displayCurrency,
 fxStatus,
 metaEl: refs.meta5h,
+resetEl: refs.reset5h,
+sepEl: refs.sep5h,
+pctEl: refs.pct5h,
+ringResetEl: refs.ringReset5h,
+ringPctEl: refs.ringPct5h,
+ringRightEl: refs.ringRight5h,
+ringFillEl: refs.ringFill5h,
+showResetTime,
+showPct,
+settings,
 trackEl: refs.track5h,
 fillEl: refs.fill5h,
 fillSafetyEl: refs.fillSafety5h,
@@ -37164,10 +39981,12 @@ useCustomWeekly && fallbackWeekly?.title
 ? fallbackWeekly.title
 : t('quota.weeklyPool',{pool: poolLabel});
 patchText(refs.titleWk,customTitle);
+if(refs.ringTitleWk)patchText(refs.ringTitleWk,t('quota.ringWeeklyTitle'));
+refs.setCtxWk?.({poolKey,poolLabel,windowId: winWkId,title: customTitle});
 const cWk = useCustomWeekly
 ? fallbackWeekly
 : poolData?.cycleWeekly ||(isActivePool ? fallbackWeekly : null);
-if(!isPending && hasWk && cWk &&(cWk.tokens != null || cWk.costUsd != null)){
+if(showUsage && !isPending && hasWk && cWk &&(cWk.tokens != null || cWk.costUsd != null)){
 const tokWk = formatTokens(cWk.tokens || 0);
 const costWk = formatUsd(cWk.costUsd || 0);
 const callsWk = Number(cWk.calls || 0);
@@ -37184,6 +40003,10 @@ calls: callsWk,
 });
 refs.usageWk.hidden = false;
 patchText(refs.usageWk,`· ${tokWk} (${costWk})`);
+if(refs.ringUsageWk){
+patchAttr(refs.ringUsageWk,'hidden',false);
+patchText(refs.ringUsageWk,`· ${tokWk} (${costWk})`);
+}
 patchAttr(refs.leftWk,'title',null);
 quotaHoverMetaMap.set(refs.leftWk,{
 kind: 'cycle',
@@ -37193,6 +40016,10 @@ fullRef: fullWkRef ? t('quota.cycleFullSuffix',{full: fullWkRef}): '',
 } else{
 refs.usageWk.hidden = true;
 patchText(refs.usageWk,'');
+if(refs.ringUsageWk){
+patchAttr(refs.ringUsageWk,'hidden',true);
+patchText(refs.ringUsageWk,'');
+}
 patchAttr(refs.leftWk,'title',null);
 quotaHoverMetaMap.delete(refs.leftWk);
 }
@@ -37217,6 +40044,16 @@ eqFullUsd: !useCustomWeekly ?(est?.eqFullWeeklyUsd ?? null): null,
 displayCurrency,
 fxStatus,
 metaEl: refs.metaWk,
+resetEl: refs.resetWk,
+sepEl: refs.sepWk,
+pctEl: refs.pctWk,
+ringResetEl: refs.ringResetWk,
+ringPctEl: refs.ringPctWk,
+ringRightEl: refs.ringRightWk,
+ringFillEl: refs.ringFillWk,
+showResetTime,
+showPct,
+settings,
 trackEl: refs.trackWk,
 fillEl: refs.fillWk,
 fillSafetyEl: refs.fillSafetyWk,
@@ -37230,7 +40067,9 @@ const c5h = item.poolData?.cycle5h;
 const cWk = item.poolData?.cycleWeekly;
 const est = item.poolData?.rateEstimate;
 const fw = item.fallbackWeekly;
-return `${getEffectiveLocale()}:${idx}:${item.poolLabel}:${item.isActivePool}:${Boolean(item.isPending)}:${Boolean(item.showReserved)}:${Boolean(item.showExternal)}:${item.quotaDisplayMode || 'used'}:${item.quotaResetTimeFormat || 'relative'}:${item.quotaPaceMarker || 'off'}:${item.displayCurrency || 'auto'}:${item.fxStatus?.source || ''}:${Number(item.fxStatus?.fetchedAtMs || 0)}:${item.minuteTick}:${item.poolData?.usedPct}:${item.poolData?.remainingPct}:${item.poolData?.reservedPct}:${item.poolData?.reservedLeaseCount}:${item.poolData?.externalUsedPct}:${item.poolData?.safetyReviewUsedPct}:${item.poolData?.resetTime}:${item.poolData?.weeklyUsedPct}:${item.poolData?.weeklyRemainingPct}:${item.poolData?.weeklyReservedPct}:${item.poolData?.weeklyReservedLeaseCount}:${item.poolData?.weeklyExternalUsedPct}:${item.poolData?.weeklySafetyReviewUsedPct}:${item.poolData?.weeklyResetTime}:${c5h?.tokens}:${c5h?.costUsd}:${c5h?.calls}:${cWk?.tokens}:${cWk?.costUsd}:${cWk?.calls}:${est?.eqFull5hUsd}:${est?.eqFull5hTokens}:${est?.eqFullWeeklyUsd}:${est?.eqFullWeeklyTokens}:${fw?.isOfficial}:${fw?.usedPct}:${fw?.remainingPct}:${fw?.resetTime}:${fw?.title}:${fw?.tokens}:${fw?.costUsd}:${fw?.calls}`;
+const qCfg = item.quotaCfg ||{};
+const qStageSig = JSON.stringify(item.settings?.metricStageRules?.quota || null);
+return `${getEffectiveLocale()}:${idx}:${item.poolLabel}:${item.isActivePool}:${Boolean(item.isPending)}:${Boolean(item.showReserved)}:${Boolean(item.showExternal)}:${item.quotaDisplayMode || 'used'}:${item.quotaResetTimeFormat || 'relative'}:${item.quotaPaceMarker || 'off'}:${qCfg.rowStyle || 'bar'}:${qCfg.showUsage !== false}:${qCfg.showResetTime !== false}:${qCfg.showPct !== false}:${qCfg.showReservedBar !== false}:${(qCfg.hiddenWindows ||[]).join(',')}:${qStageSig}:${item.displayCurrency || 'auto'}:${item.fxStatus?.source || ''}:${Number(item.fxStatus?.fetchedAtMs || 0)}:${item.minuteTick}:${item.poolData?.usedPct}:${item.poolData?.remainingPct}:${item.poolData?.reservedPct}:${item.poolData?.reservedLeaseCount}:${item.poolData?.externalUsedPct}:${item.poolData?.safetyReviewUsedPct}:${item.poolData?.resetTime}:${item.poolData?.weeklyUsedPct}:${item.poolData?.weeklyRemainingPct}:${item.poolData?.weeklyReservedPct}:${item.poolData?.weeklyReservedLeaseCount}:${item.poolData?.weeklyExternalUsedPct}:${item.poolData?.weeklySafetyReviewUsedPct}:${item.poolData?.weeklyResetTime}:${c5h?.tokens}:${c5h?.costUsd}:${c5h?.calls}:${cWk?.tokens}:${cWk?.costUsd}:${cWk?.calls}:${est?.eqFull5hUsd}:${est?.eqFull5hTokens}:${est?.eqFullWeeklyUsd}:${est?.eqFullWeeklyTokens}:${fw?.isOfficial}:${fw?.usedPct}:${fw?.remainingPct}:${fw?.resetTime}:${fw?.title}:${fw?.tokens}:${fw?.costUsd}:${fw?.calls}`;
 }
 
 function formatAccountTierBadge(account){
@@ -37427,8 +40266,32 @@ const QuotaPoolsWidget = defineComponent({
 name: 'QuotaPoolsWidget',
 setup({props,onCleanup}){
 const compactHover = Boolean(props.compactHover);
+const widgetMode = props.mode === 'hover' || compactHover ? 'hover' : 'overview';
+const preview = Boolean(props.preview);
+const previewEditable = Boolean(props.previewEditable);
+const hoverInteractive = Boolean(props.hoverInteractive);
+const enableRichHover = !compactHover || preview || hoverInteractive;
+let filterPoolFamily = String(props.filterPoolFamily || '').toLowerCase();
+let lastUpdateArgs = null;
+const onClickSubElement =
+typeof props.onClickSubElement === 'function' ? props.onClickSubElement : null;
+const onRestoreSubElement =
+typeof props.onRestoreSubElement === 'function' ? props.onRestoreSubElement : null;
+function bindSubEditable(el,partKey,extra ={}){
+if(!previewEditable || !onClickSubElement || !el)return;
+patchClasses(el,{'is-canvas-sub-editable': true});
+patchAttr(el,'data-sub-part',partKey);
+el.addEventListener?.('pointerdown',(e)=> e?.stopPropagation?.());
+el.addEventListener?.('click',(e)=>{
+e?.stopPropagation?.();
+onClickSubElement(partKey,el,extra);
+});
+}
+const titleIconEl = createSvgIcon('pulse',{size: 13});
 const titleTextEl = h('span',{text: t('module.quotas')});
+bindSubEditable(titleTextEl,'title');
 const tierBadge = h('span',{className: 'panel-meta',text: 'Google AI · Pro'});
+bindSubEditable(tierBadge,'tierBadge');
 const ratePopTitleEl = h('span',{
 className: 'quota-rate-pop-title',
 text: t('quota.ratePopTitle'),
@@ -37493,6 +40356,11 @@ onFocus: openRatePop,
 onBlur: scheduleRatePopClose,
 onClick:(ev)=>{
 ev?.stopPropagation?.();
+if(previewEditable && onClickSubElement){
+setRatePopOpen(false);
+onClickSubElement('rateHelp',rateHelpBtn,{});
+return;
+}
 cancelRatePopClose();
 setRatePopOpen(!ratePopOpen);
 },
@@ -37653,7 +40521,7 @@ compactHover
 :{className: 'quota-pools-list'}
 );
 let quotaPanel = null;
-const hoverPopover = !compactHover
+const hoverPopover = enableRichHover
 ? createHoverPopover({
 getHostEl:()=> quotaPanel,
 className: 'quota-hover-popover',
@@ -37697,7 +40565,11 @@ hoverPopover.hide();
 },
 }
 : null;
-const createRowBound =()=> createPoolQuotaRow(rowHoverHandlers);
+const editHandlers =
+previewEditable && onClickSubElement
+?{onClickSub:(partKey,anchorEl,extra)=> onClickSubElement(partKey,anchorEl,extra)}
+: null;
+const createRowBound =()=> createPoolQuotaRow(rowHoverHandlers,editHandlers);
 if(compactHover){
 patchKeyedList(poolsListEl,buildQuotaPoolItems(null,0,{isPending: true}),{
 keyFn:(item)=> item.key,
@@ -37710,6 +40582,10 @@ const legendActualTextEl = h('span',{text: t('quota.legendActual')});
 const legendSafetyTextEl = h('span',{text: t('quota.legendSafety')});
 const legendExternalTextEl = h('span',{text: t('quota.legendExternal')});
 const legendReservedTextEl = h('span',{text: t('quota.legendReserved')});
+const legendActualItemEl = h('span',{className: 'quota-legend-item is-actual-item'},[
+h('span',{className: 'quota-legend-line is-actual','aria-hidden': 'true'}),
+legendActualTextEl,
+]);
 const legendSafetyItemEl = h(
 'span',
 {className: 'quota-legend-item is-safety-item',hidden: true},
@@ -37736,44 +40612,71 @@ h('span',{className: 'quota-legend-line is-reserved','aria-hidden': 'true'}),
 legendReservedTextEl,
 ]
 );
+bindSubEditable(legendActualItemEl,'legendItem',{legendKey: 'actual'});
+bindSubEditable(legendSafetyItemEl,'legendItem',{legendKey: 'safety'});
+bindSubEditable(legendExternalItemEl,'legendItem',{legendKey: 'external'});
+bindSubEditable(legendReservedItemEl,'legendItem',{legendKey: 'reserved'});
+if(previewEditable){
+patchClasses(rateHelpBtn,{'is-canvas-sub-editable': true});
+patchAttr(rateHelpBtn,'data-sub-part','rateHelp');
+rateHelpBtn.addEventListener?.('pointerdown',(e)=> e?.stopPropagation?.());
+}
 const reserveLegendEl = h(
 'div',
 {className: 'quota-reserve-legend',hidden: true},
-[
-h('span',{className: 'quota-legend-item is-actual-item'},[
-h('span',{className: 'quota-legend-line is-actual','aria-hidden': 'true'}),
-legendActualTextEl,
-]),
-legendSafetyItemEl,
-legendExternalItemEl,
-legendReservedItemEl,
-]
+[legendActualItemEl,legendSafetyItemEl,legendExternalItemEl,legendReservedItemEl]
 );
-const quotaPanelChildren =[
-h('div',{className: 'panel-header'},[
-h('span',{className: 'panel-title'},[
-createSvgIcon('pulse',{size: 13}),
+const panelTitleEl = h('span',{className: 'panel-title'},[
+titleIconEl,
 titleTextEl,
 rateHelpBtn,
-]),
-tierBadge,
-]),
-poolsListEl,
-reserveLegendEl,
-ratePopoverEl,
-];
+]);
+const panelHeaderEl = h('div',{className: 'panel-header'},[panelTitleEl,tierBadge]);
+const restoreBarEl = previewEditable
+? h('div',{className: 'canvas-sub-restore-bar',hidden: true})
+: null;
+const quotaPanelChildren =[panelHeaderEl,poolsListEl,reserveLegendEl,ratePopoverEl];
+if(restoreBarEl){
+quotaPanelChildren.push(restoreBarEl);
+}
 if(hoverPopover){
 quotaPanelChildren.push(hoverPopover.el);
 }
 quotaPanel = h('section',{className: 'panel quota-panel'},quotaPanelChildren);
 syncRatePopoverContent(null);
+function matchesPoolFilter(item,familyFilter){
+if(!familyFilter)return true;
+const hay = `${item.key || ''} ${item.poolLabel || ''} ${item.poolData?.family || ''}`.toLowerCase();
+if(familyFilter === 'claude')return /claude|gpt|3p|oss|third/.test(hay);
+if(familyFilter === 'argon')return /argon/.test(hay);
+if(familyFilter === 'gemini')return /gemini/.test(hay)&& !/argon/.test(hay);
+return true;
+}
 function update({data,minuteTick} ={}){
+lastUpdateArgs ={data,minuteTick};
+const quotaCfg = resolveEffectiveModuleConfigs(widgetMode,data?.settings).quotas;
 const quotaDisplayMode = data?.settings?.quotaDisplayMode === 'remaining' ? 'remaining' : 'used';
 const quotaResetTimeFormat =
 data?.settings?.quotaResetTimeFormat === 'exact' ? 'exact' : 'relative';
 const quotaPaceMarker = normalizeQuotaPaceMarker(data?.settings?.quotaPaceMarker);
 const displayCurrency = normalizeDisplayCurrency(data?.settings?.displayCurrency);
 const fxStatus = data?.fxStatus || null;
+const isRingStyle = quotaCfg.rowStyle === 'ring';
+const hiddenWinSet = new Set(Array.isArray(quotaCfg.hiddenWindows)? quotaCfg.hiddenWindows :[]);
+const hiddenLegendSet = new Set(
+Array.isArray(quotaCfg.hiddenLegendItems)? quotaCfg.hiddenLegendItems :[]
+);
+const showHeader = quotaCfg.showHeader !== false;
+const showTitle = showHeader && quotaCfg.showTitle !== false;
+const showRateHelp = showHeader && quotaCfg.showRateHelp !== false;
+const showTierBadge = showHeader && quotaCfg.showTierBadge !== false;
+patchAttr(titleIconEl,'hidden',!showTitle);
+patchAttr(titleTextEl,'hidden',!showTitle);
+patchAttr(rateHelpBtn,'hidden',!showRateHelp);
+patchAttr(panelTitleEl,'hidden',!showTitle && !showRateHelp);
+patchAttr(tierBadge,'hidden',!showTierBadge);
+patchAttr(panelHeaderEl,'hidden',!showHeader ||(!showTitle && !showRateHelp && !showTierBadge));
+patchClasses(quotaPanel,{'is-headerless': !showHeader,'is-ring-style': isRingStyle});
 patchText(titleTextEl,t('module.quotas'));
 patchText(
 legendActualTextEl,
@@ -37802,10 +40705,11 @@ updateRow: syncPoolQuotaRow,
 return;
 }
 const quotas = data.quotas ||{};
-const showReserved = data.settings?.experimentalQuotaReservation !== false;
+const showReserved =
+data.settings?.experimentalQuotaReservation !== false && quotaCfg.showReservedBar !== false;
 const showExternal = data.settings?.detectExternalQuotaUsage === true;
 const effTick = Number.isFinite(minuteTick)? minuteTick : Math.floor(Date.now()/ 30000);
-const poolItems = buildQuotaPoolItems(quotas,effTick,{
+const allPoolItems = buildQuotaPoolItems(quotas,effTick,{
 showReserved,
 showExternal,
 quotaDisplayMode,
@@ -37813,6 +40717,18 @@ quotaResetTimeFormat,
 quotaPaceMarker,
 displayCurrency,
 fxStatus,
+}).map((item)=>({
+...item,
+quotaCfg,
+settings: data.settings,
+}));
+const poolItems = allPoolItems.filter((item)=>{
+if(!matchesPoolFilter(item,filterPoolFamily))return false;
+if(hiddenWinSet.has(item.key))return false;
+const hide5h = hiddenWinSet.has(`${item.key}:5h`);
+const hideWk = hiddenWinSet.has(`${item.key}:weekly`);
+if(hide5h && hideWk)return false;
+return true;
 });
 const hasSafety = poolItems.some((item)=>{
 if(item.isPending)return false;
@@ -37838,37 +40754,135 @@ pd?.weeklyUsedPct != null &&
 Number(pd?.weeklyExternalUsedPct || 0)>= 0.05;
 return has5hExt || hasWkExt;
 });
-const showLegend = showReserved || hasExternal || hasSafety;
+const showActualLegend = !hiddenLegendSet.has('actual');
+const showSafetyLegend = hasSafety && !hiddenLegendSet.has('safety');
+const showExternalLegend = hasExternal && !hiddenLegendSet.has('external');
+const showReservedLegend = showReserved && !hiddenLegendSet.has('reserved');
+const anyLegendItem =
+showActualLegend || showSafetyLegend || showExternalLegend || showReservedLegend;
+const showLegend =
+!isRingStyle &&
+quotaCfg.showLegend !== false &&
+(showReserved || hasExternal || hasSafety)&&
+anyLegendItem;
 reserveLegendEl.hidden = !showLegend;
 patchAttr(reserveLegendEl,'hidden',!showLegend);
-legendSafetyItemEl.hidden = !hasSafety;
-patchAttr(legendSafetyItemEl,'hidden',!hasSafety);
-legendExternalItemEl.hidden = !hasExternal;
-patchAttr(legendExternalItemEl,'hidden',!hasExternal);
-legendReservedItemEl.hidden = !showReserved;
-patchAttr(legendReservedItemEl,'hidden',!showReserved);
+legendActualItemEl.hidden = !showActualLegend;
+patchAttr(legendActualItemEl,'hidden',!showActualLegend);
+legendSafetyItemEl.hidden = !showSafetyLegend;
+patchAttr(legendSafetyItemEl,'hidden',!showSafetyLegend);
+legendExternalItemEl.hidden = !showExternalLegend;
+patchAttr(legendExternalItemEl,'hidden',!showExternalLegend);
+legendReservedItemEl.hidden = !showReservedLegend;
+patchAttr(legendReservedItemEl,'hidden',!showReservedLegend);
 patchText(tierBadge,formatAccountTierBadge(data.account));
-patchKeyedList(
-poolsListEl,
-poolItems,
-{
+patchKeyedList(poolsListEl,poolItems,{
 keyFn:(item)=> item.key,
 sigFn: quotaPoolRowSig,
 createRow: createRowBound,
 updateRow: syncPoolQuotaRow,
-}
-);
+});
 if(hoverPopover?.isOpen()){
 const activeAnchor = hoverPopover.getAnchorEl();
 if(activeAnchor){
 showQuotaHoverForEl(activeAnchor);
 }
 }
+if(restoreBarEl && onRestoreSubElement){
+const restoreItems =[];
+if(quotaCfg.showHeader === false){
+restoreItems.push({key: 'showHeader',label: t('settings.str.subHeaderBar')});
+} else{
+if(quotaCfg.showTitle === false){
+restoreItems.push({key: 'showTitle',label: t('settings.str.subTitle')});
+}
+if(quotaCfg.showRateHelp === false){
+restoreItems.push({key: 'showRateHelp',label: t('settings.str.quotaRateHelp')});
+}
+if(quotaCfg.showTierBadge === false){
+restoreItems.push({key: 'showTierBadge',label: t('settings.str.quotaTierBadge')});
+}
+}
+if(quotaCfg.showUsage === false){
+restoreItems.push({key: 'showUsage',label: t('settings.str.quotaUsage')});
+}
+if(quotaCfg.showResetTime === false){
+restoreItems.push({key: 'showResetTime',label: t('settings.str.quotaResetTime')});
+}
+if(quotaCfg.showPct === false){
+restoreItems.push({key: 'showPct',label: t('settings.str.quotaPct')});
+}
+if(quotaCfg.showReservedBar === false){
+restoreItems.push({key: 'showReservedBar',label: t('settings.str.quotaShowReservedBar')});
+}
+if(!isRingStyle && quotaCfg.showLegend === false){
+restoreItems.push({key: 'showLegend',label: t('settings.str.quotaShowLegend')});
+}
+const lgLabelMap ={
+actual: t('quota.legendActual'),
+safety: t('quota.legendSafety'),
+external: t('quota.legendExternal'),
+reserved: t('quota.legendReserved'),
+};
+for(const lgKey of hiddenLegendSet){
+restoreItems.push({
+key: `lg:${lgKey}`,
+restoreKey: 'legendItem',
+extra:{legendKey: lgKey},
+label: lgLabelMap[lgKey]|| lgKey,
+});
+}
+for(const winId of hiddenWinSet){
+restoreItems.push({
+key: `win:${winId}`,
+restoreKey: 'window',
+extra:{windowId: winId},
+label: winId,
+});
+}
+patchAttr(restoreBarEl,'hidden',restoreItems.length === 0);
+patchKeyedList(restoreBarEl,restoreItems,{
+keyFn:(it)=> it.key,
+sigFn:(it)=> `${it.key}:${it.label}`,
+createRow:()=>{
+const txt = h('span');
+const rowRefs ={btn: null,txt,item: null};
+const btn = h(
+'button',
+{
+type: 'button',
+className: 'canvas-sub-restore-chip',
+onClick:(e)=>{
+e?.stopPropagation?.();
+if(rowRefs.item){
+onRestoreSubElement(
+rowRefs.item.restoreKey || rowRefs.item.key,
+rowRefs.item.extra ||{}
+);
+}
+},
+},
+[createSvgIcon('plus',{size: 10}),txt]
+);
+rowRefs.btn = btn;
+return{el: btn,refs: rowRefs};
+},
+updateRow:(refs,it)=>{
+refs.item = it;
+patchText(refs.txt,it.label);
+},
+});
+}
+}
+function setFilterPoolFamily(nextFamily){
+filterPoolFamily = String(nextFamily || '').toLowerCase();
+if(lastUpdateArgs)update(lastUpdateArgs);
 }
 return{
 el: quotaPanel,
 refs:{
 update,
+setFilterPoolFamily,
 poolsListEl,
 rateHelpBtn,
 ratePopoverEl,
@@ -39157,8 +42171,11 @@ signature: `${s.agentId}:${s.swarmState || ''}:${s.stepCount || 0}`,
 const LiveActivityWidget = defineComponent({
 name: 'LiveActivityWidget',
 setup({props,onCleanup}){
-const interactive = props.interactive !== false;
+const widgetMode = props.mode === 'hover' ? 'hover' : 'overview';
 const preview = Boolean(props.preview);
+const previewEditable = Boolean(props.previewEditable);
+const hoverInteractive = Boolean(props.hoverInteractive);
+const interactive = props.interactive !== false || preview || hoverInteractive;
 const defaultExpandRunningSubs = Boolean(props.defaultExpandRunningSubs);
 const showSessionExtras = Boolean(props.showSessionExtras);
 const onSelectSession =
@@ -39167,17 +42184,40 @@ const onSwitchSession =
 typeof props.onSwitchSession === 'function' ? props.onSwitchSession : null;
 const onLayoutChange =
 typeof props.onLayoutChange === 'function' ? props.onLayoutChange : null;
+const onClickSubElement =
+typeof props.onClickSubElement === 'function' ? props.onClickSubElement : null;
+const onRestoreSubElement =
+typeof props.onRestoreSubElement === 'function' ? props.onRestoreSubElement : null;
 const getCtxAgentId =
 typeof props.getCtxAgentId === 'function'
 ? props.getCtxAgentId
 :()=> 'main';
 const isVisibleFn =
 typeof props.isVisibleFn === 'function' ? props.isVisibleFn :()=> true;
-const liveActivityBar = h('div',{
+const liveCardsHost = previewEditable ? h('div',{className: 'live-activity-cards'}): null;
+const restoreBarEl = previewEditable
+? h('div',{className: 'canvas-sub-restore-bar',hidden: true})
+: null;
+const liveActivityBar = h(
+'div',
+{
 className: 'live-activity-list',
 hidden: true,
 'aria-live': 'polite',
+},
+previewEditable ?[liveCardsHost,restoreBarEl]:[]
+);
+const cardsContainer = previewEditable ? liveCardsHost : liveActivityBar;
+function bindSubEditable(el,partKey){
+if(!previewEditable || !onClickSubElement || !el)return;
+patchClasses(el,{'is-canvas-sub-editable': true});
+patchAttr(el,'data-sub-part',partKey);
+el.addEventListener?.('pointerdown',(e)=> e?.stopPropagation?.());
+el.addEventListener?.('click',(e)=>{
+e?.stopPropagation?.();
+onClickSubElement(partKey,el,{});
 });
+}
 const manualSubExpandMap = new Map();
 const manualStepsExpandMap = new Map();
 const activityTimersMap = new Map();
@@ -39307,12 +42347,13 @@ const elapsedEl = h('span',{
 className: 'live-activity-elapsed text-mono',
 text: '0s',
 });
-const headerEl = h('div',{className: 'live-task-header'},[
-h('div',{className: 'live-task-title-wrap'},[
+const titleWrapEl = h('div',{className: 'live-task-title-wrap'},[
 dotWrap,
 titleEl,
 ...(hereTagEl ?[hereTagEl]:[]),
-]),
+]);
+const headerEl = h('div',{className: 'live-task-header'},[
+titleWrapEl,
 h(
 'div',
 {className: 'live-task-header-right'},
@@ -39384,6 +42425,9 @@ contentEl: subListEl,
 className: 'live-sub-scroll-host',
 });
 patchAttr(subScroll.el,'hidden',true);
+bindSubEditable(titleWrapEl,'title');
+bindSubEditable(elapsedEl,'timer');
+bindSubEditable(mainRowEl,'mainAction');
 const cardEl = h('div',{className: 'live-task-card'},[
 headerEl,
 mainRowEl,
@@ -39395,6 +42439,9 @@ return{
 el: cardEl,
 refs:{
 cardEl,
+headerEl,
+titleWrapEl,
+mainRowEl,
 dotIcon,
 titleEl,
 hereTagEl,
@@ -39487,7 +42534,7 @@ const hasRunningTasks = rawRunningList.length > 0;
 patchAttr(liveActivityBar,'hidden',!hasRunningTasks);
 if(!hasRunningTasks){
 stopLiveTicker();
-patchKeyedList(liveActivityBar,[],{
+patchKeyedList(cardsContainer,[],{
 destroyRow:(refs)=>{
 clearSubExpandAnim(refs);
 refs?.subScroll?.destroy?.();
@@ -39499,6 +42546,16 @@ if(!isVisibleFn()){
 pauseTicker();
 return;
 }
+const liveCfg = showSessionExtras
+?{
+showTitle: true,
+showTimer: true,
+showMainAction: true,
+showTaskSteps: true,
+showSubagents: true,
+}
+: resolveEffectiveModuleConfigs(widgetMode,data?.settings).live_tasks;
+const liveCfgSig = `${liveCfg.showTitle !== false}:${liveCfg.showTimer !== false}:${liveCfg.showMainAction !== false}:${liveCfg.showTaskSteps !== false}:${liveCfg.showSubagents !== false}`;
 const locale = getEffectiveLocale();
 const hostRouteLower = showSessionExtras
 ? String(hostRouteConversationId || extractHostRouteCascadeId()|| '').toLowerCase()
@@ -39508,7 +42565,7 @@ for(const item of rawRunningList){
 activeTimerKeys.add(`main:${item.cascadeId}`);
 const subCount = Number(item.subagentCount || item.subagents?.length || 0);
 const isExp = resolveIsExpanded(item);
-if(subCount > 0 && isExp){
+if(subCount > 0 && isExp && liveCfg.showSubagents !== false){
 for(const sub of item.subagents ||[]){
 if(sub?.isRunning){
 activeTimerKeys.add(`sub:${sub.cascadeId}`);
@@ -39516,7 +42573,7 @@ activeTimerKeys.add(`sub:${sub.cascadeId}`);
 }
 }
 }
-patchKeyedList(liveActivityBar,rawRunningList,{
+patchKeyedList(cardsContainer,rawRunningList,{
 keyFn:(item)=> item.cascadeId,
 sigFn:(item)=>{
 const isExp = resolveIsExpanded(item);
@@ -39535,7 +42592,7 @@ const subSig =(item.subagents ||[])
 `${s.cascadeId}:${s.isRunning}:${s.swarmState || ''}:${s.stepCount}:${s.liveActivity?.signature || ''}:${s.liveActivity?.startedAtMs || 0}`
 )
 .join('|');
-return `${locale}:${item.cascadeId}:${item.title}:${isHere}:${item.isMainRunning}:${item.subagentCount}:${item.swarmCount || 0}:${item.runningSubagentCount}:${isExp}:${isStepsExp}:${stepsSig}:${item.latestTokPerSec ?? ''}:${item.contextUsedPct ?? ''}:${item.mainActivity?.signature || ''}:${item.mainActivity?.startedAtMs || 0}:${subSig}`;
+return `${locale}:${liveCfgSig}:${item.cascadeId}:${item.title}:${isHere}:${item.isMainRunning}:${item.subagentCount}:${item.swarmCount || 0}:${item.runningSubagentCount}:${isExp}:${isStepsExp}:${stepsSig}:${item.latestTokPerSec ?? ''}:${item.contextUsedPct ?? ''}:${item.mainActivity?.signature || ''}:${item.mainActivity?.startedAtMs || 0}:${subSig}`;
 },
 createRow: createLiveTaskCard,
 updateRow:(refs,item)=>{
@@ -39555,6 +42612,14 @@ patchClasses(refs.cardEl,{
 'is-compacting': isCompacting,
 });
 patchClasses(refs.dotIcon,{'is-pulsing': true});
+const showTitle = liveCfg.showTitle !== false;
+const showTimer = liveCfg.showTimer !== false;
+const showMainAction = liveCfg.showMainAction !== false;
+const showTaskSteps = liveCfg.showTaskSteps !== false;
+const showSubagents = liveCfg.showSubagents !== false;
+patchAttr(refs.titleWrapEl,'hidden',!showTitle);
+patchAttr(refs.elapsedEl,'hidden',!showTimer);
+patchAttr(refs.mainRowEl,'hidden',!showMainAction);
 const convTitle = item.title || item.cascadeId?.slice(0,8)|| t('live.currentSession');
 patchText(refs.titleEl,convTitle);
 if(interactive && !preview){
@@ -39613,8 +42678,10 @@ const runSubCount = Number(item.runningSubagentCount || 0);
 const isExpanded = resolveIsExpanded(item);
 patchText(refs.mainBadge,t('fmt.mainBadge'));
 patchAttr(refs.mainBadge,'hidden',subCount === 0);
-patchAttr(refs.subToggleBtn,'hidden',subCount === 0);
-if(subCount > 0){
+const showSubToggle = subCount > 0 && showSubagents;
+patchAttr(refs.subToggleBtn,'hidden',!showSubToggle);
+patchAttr(refs.headerEl,'hidden',!showTitle && !showTimer && !showSubToggle);
+if(showSubToggle){
 const toggleText =
 runSubCount > 0
 ? t(isPureSwarm ? 'live.swarmToggleRunning' : 'live.subToggleRunning',{
@@ -39757,7 +42824,9 @@ patchAttr(refs.mainSep,'hidden',!detailStr);
 patchAttr(refs.mainDetail,'hidden',!detailStr);
 patchText(refs.mainDetail,detailStr);
 const taskSteps =
-act.taskSteps && Number(act.taskSteps.total)> 0 ? act.taskSteps : null;
+showTaskSteps && act.taskSteps && Number(act.taskSteps.total)> 0
+? act.taskSteps
+: null;
 patchAttr(refs.stepsBoxEl,'hidden',!taskSteps);
 if(taskSteps){
 const stepsDone = Math.max(0,Number(taskSteps.done || 0));
@@ -39842,7 +42911,7 @@ const stepsSummarySuffix = taskSteps
 const fullTooltip = `[${convTitle}] ${t('fmt.mainAgent')} · ${mainLabel}${progText ? ` ${progText}` : ''}${detailStr ? ` · ${detailStr}` : ''}${stepsSummarySuffix}`;
 patchAttr(refs.cardEl,'title',fullTooltip);
 }
-const showSubs = subCount > 0 && isExpanded;
+const showSubs = showSubagents && subCount > 0 && isExpanded;
 if(!refs.isCollapsingSubs){
 patchAttr(refs.subScroll.el,'hidden',!showSubs);
 patchAttr(refs.subListEl,'hidden',!showSubs);
@@ -39982,10 +43051,57 @@ activityTimersMap.delete(key);
 }
 updateLiveElapsedDisplay();
 ensureLiveTicker();
+if(restoreBarEl && onRestoreSubElement){
+const restoreItems =[];
+if(liveCfg.showTitle === false){
+restoreItems.push({key: 'showTitle',label: t('settings.str.liveShowTitle')});
+}
+if(liveCfg.showTimer === false){
+restoreItems.push({key: 'showTimer',label: t('settings.str.liveShowTimer')});
+}
+if(liveCfg.showMainAction === false){
+restoreItems.push({key: 'showMainAction',label: t('settings.str.liveShowMainAction')});
+}
+if(liveCfg.showTaskSteps === false){
+restoreItems.push({key: 'showTaskSteps',label: t('settings.str.liveShowTaskSteps')});
+}
+if(liveCfg.showSubagents === false){
+restoreItems.push({key: 'showSubagents',label: t('settings.str.liveShowSubagents')});
+}
+patchAttr(restoreBarEl,'hidden',restoreItems.length === 0);
+patchKeyedList(restoreBarEl,restoreItems,{
+keyFn:(it)=> it.key,
+sigFn:(it)=> `${it.key}:${it.label}`,
+createRow:()=>{
+const txt = h('span');
+const rowRefs ={btn: null,txt,item: null};
+const btn = h(
+'button',
+{
+type: 'button',
+className: 'canvas-sub-restore-chip',
+onClick:(e)=>{
+e?.stopPropagation?.();
+if(rowRefs.item){
+onRestoreSubElement(rowRefs.item.key,{});
+}
+},
+},
+[createSvgIcon('plus',{size: 10}),txt]
+);
+rowRefs.btn = btn;
+return{el: btn,refs: rowRefs};
+},
+updateRow:(refs,it)=>{
+refs.item = it;
+patchText(refs.txt,it.label);
+},
+});
+}
 }
 onCleanup(()=>{
 stopLiveTicker();
-patchKeyedList(liveActivityBar,[],{
+patchKeyedList(cardsContainer,[],{
 destroyRow:(refs)=>{
 clearSubExpandAnim(refs);
 refs?.subScroll?.destroy?.();
@@ -40008,6 +43124,20 @@ return { buildFallbackRunningConversations, LiveActivityWidget };
 
 // --- src/registries/widgetRegistry.js ---
 const { OVERVIEW_WIDGET_KEYS, OVERVIEW_WIDGET_REGISTRY, getOverviewModuleOptions, createDynamicWidgetHost } = (() => {
+function isSubEditableTarget(target,boundaryEl){
+let cur = target;
+while(cur && cur !== boundaryEl){
+if(
+cur.classList?.contains?.('is-canvas-sub-editable')||
+cur.classList?.contains?.('canvas-sub-restore-bar')||
+cur.hasAttribute?.('data-sub-part')
+){
+return true;
+}
+cur = cur.parentElement || cur.parentNode || null;
+}
+return false;
+}
 function releaseWidget(inst){
 try{
 inst.destroy();
@@ -40024,6 +43154,7 @@ create:({
 mode,
 isVisibleFn,
 preview,
+singleMetricKey,
 getCtxAgentId,
 onPreviewMetrics,
 onReorderMetrics,
@@ -40039,6 +43170,7 @@ MetricMatrixWidget({
 mode,
 isVisibleFn,
 preview,
+singleMetricKey,
 getCtxAgentId,
 onPreviewMetrics,
 onReorderMetrics,
@@ -40054,32 +43186,90 @@ canDragParentModule,
 context:{
 key: 'context',
 labelKey: 'module.context',
-create:({mode,isVisibleFn,preview,getCtxAgentId,setCtxAgentId})=>
-ContextWindowWidget({
-interactiveInspector: mode !== 'hover',
+create:({
+mode,
 isVisibleFn,
 preview,
+previewEditable,
+hoverInteractive,
 getCtxAgentId,
 setCtxAgentId,
+onLayoutChange,
+onClickSubElement,
+onRestoreSubElement,
+})=>
+ContextWindowWidget({
+mode,
+interactiveInspector: mode !== 'hover',
+hoverInteractive,
+isVisibleFn,
+preview,
+previewEditable,
+getCtxAgentId,
+setCtxAgentId,
+onLayoutChange,
+onClickSubElement: onClickSubElement
+?(partKey,el,extra)=> onClickSubElement('context',partKey,el,extra)
+: undefined,
+onRestoreSubElement: onRestoreSubElement
+?(restoreKey,extra)=> onRestoreSubElement('context',restoreKey,extra)
+: undefined,
 }),
 },
 quotas:{
 key: 'quotas',
 labelKey: 'module.quotas',
-create:({mode})=>
+create:({
+mode,
+preview,
+previewEditable,
+hoverInteractive,
+filterPoolFamily,
+onClickSubElement,
+onRestoreSubElement,
+})=>
 QuotaPoolsWidget({
+mode,
 compactHover: mode === 'hover',
+hoverInteractive,
+preview,
+previewEditable,
+filterPoolFamily,
+onClickSubElement: onClickSubElement
+?(partKey,el,extra)=> onClickSubElement('quotas',partKey,el,extra)
+: undefined,
+onRestoreSubElement: onRestoreSubElement
+?(restoreKey,extra)=> onRestoreSubElement('quotas',restoreKey,extra)
+: undefined,
 }),
 },
 live_tasks:{
 key: 'live_tasks',
 labelKey: 'module.live_tasks',
-create:({mode,isVisibleFn,preview,getCtxAgentId})=>
-LiveActivityWidget({
-interactive: mode !== 'hover',
+create:({
+mode,
 isVisibleFn,
 preview,
+previewEditable,
+hoverInteractive,
 getCtxAgentId,
+onClickSubElement,
+onRestoreSubElement,
+})=>
+LiveActivityWidget({
+mode,
+interactive: mode !== 'hover',
+hoverInteractive,
+isVisibleFn,
+preview,
+previewEditable,
+getCtxAgentId,
+onClickSubElement: onClickSubElement
+?(partKey,el,extra)=> onClickSubElement('live_tasks',partKey,el,extra)
+: undefined,
+onRestoreSubElement: onRestoreSubElement
+?(restoreKey,extra)=> onRestoreSubElement('live_tasks',restoreKey,extra)
+: undefined,
 onSwitchSession:(cascadeId)=>{
 uiStore.setState({selectedAgentScope: 'all',ctxInspectorAgentId: 'auto'});
 void selectConversation(cascadeId);
@@ -40098,13 +43288,18 @@ function createDynamicWidgetHost({
 containerEl,
 mode = 'overview',
 preview = false,
+previewEditable = false,
+hoverInteractive = false,
 isVisibleFn =()=> true,
 initialModuleKeys =[],
 getCtxAgentId: customGetCtxAgentId = undefined,
 setCtxAgentId: customSetCtxAgentId = undefined,
+onLayoutChange = undefined,
 onPreviewModules = undefined,
 onReorderModules = undefined,
 onClickModule = undefined,
+onClickSubElement = undefined,
+onRestoreSubElement = undefined,
 onPreviewMetrics = undefined,
 onReorderMetrics = undefined,
 onPreviewMetricSizes = undefined,
@@ -40313,7 +43508,9 @@ moduleMenuBtns.set(key,menuBtn);
 if(hasModuleReorder){
 const onPointerDown =(e)=>{
 if(currentKeys.length <= 1 ||(e && e.button != null && e.button !== 0))return;
-if(isInteractiveDragTarget(e?.target,moduleEl))return;
+if(isInteractiveDragTarget(e?.target,moduleEl)|| isSubEditableTarget(e?.target,moduleEl)){
+return;
+}
 e?.preventDefault?.();
 startModuleDrag(e,key);
 };
@@ -40323,7 +43520,9 @@ cleanups.push(()=> moduleEl.removeEventListener?.('pointerdown',onPointerDown));
 if(hasModuleClick && key !== 'metrics'){
 const onClick =(e)=>{
 if(clickSuppressor.consume())return;
-if(isInteractiveDragTarget(e?.target,moduleEl))return;
+if(isInteractiveDragTarget(e?.target,moduleEl)|| isSubEditableTarget(e?.target,moduleEl)){
+return;
+}
 e?.stopPropagation?.();
 const curIdx = currentKeys.indexOf(key);
 if(curIdx >= 0){
@@ -40360,9 +43559,14 @@ if(!instances.has(key)){
 const inst = OVERVIEW_WIDGET_REGISTRY[key].create({
 mode,
 preview,
+previewEditable,
+hoverInteractive,
 isVisibleFn,
 getCtxAgentId,
 setCtxAgentId,
+onLayoutChange,
+onClickSubElement,
+onRestoreSubElement,
 onPreviewMetrics,
 onReorderMetrics,
 onPreviewMetricSizes,
@@ -40464,6 +43668,15 @@ return { OVERVIEW_WIDGET_KEYS, OVERVIEW_WIDGET_REGISTRY, getOverviewModuleOption
 
 // --- src/registries/stepColumnRegistry.js ---
 const { STEP_COLUMN_KEYS, DEFAULT_STEP_COLUMN_KEYS, resolveStepTokenParts, formatCustomTokenComboHeader, isCompactionStepItem, STEP_COLUMN_REGISTRY, getStepColumnOptions, sortStepsByColumn } = (() => {
+function buildStepColStageSig(ctx,colKey,family){
+const colCfg = ctx?.displaySettings?.stepColumnConfigs?.[colKey];
+const rule = family ? ctx?.displaySettings?.metricStageRules?.[family]: null;
+const colSig = colCfg ? `${colCfg.color ?? ''}:${colCfg.density || ''}` : '';
+const ruleSig = rule
+? `${rule.stagesCount}:${rule.thresholds?.join(',')}:${rule.colors?.join(',')}`
+: '';
+return `${colSig}|${ruleSig}`;
+}
 const STEP_COLUMN_KEYS = STEP_TABLE_COLUMN_KEYS;
 const DEFAULT_STEP_COLUMN_KEYS = DEFAULT_STEP_TABLE_COLUMNS;
 const DEFAULT_CLIENT_STEP_TOKEN_COMBO_FORMAT = DEFAULT_STEP_TOKEN_COMBO_FORMAT;
@@ -40620,7 +43833,7 @@ key: 'tps',
 thLabel:()=> t('stepCol.tps.th'),
 optLabel:()=> t('stepCol.tps.opt'),
 sigPart:(st,ctx)=>
-`${st.tokPerSec}:${st.selectedSpeedReason || ''}:${st.anomaly?.count ? 1 : 0}:${isCompactionStepItem(st)? 1 : 0}:${ctx?.showStepSpeedColor === true ? 1 : 0}`,
+`${st.tokPerSec}:${st.selectedSpeedReason || ''}:${st.anomaly?.count ? 1 : 0}:${isCompactionStepItem(st)? 1 : 0}:${ctx?.showStepSpeedColor === true ? 1 : 0}:${buildStepColStageSig(ctx,'tps','speed')}`,
 sortValue:(st)=> finiteSortNum(st?.tokPerSec,{allowZero: false}),
 createCell:()=>{
 const speedMain = h('strong',{
@@ -40630,16 +43843,25 @@ const td = h('td',{},[speedMain]);
 return{td,refs:{td,speedMain}};
 },
 updateCell:(refs,st,ctx)=>{
-patchText(refs.speedMain,formatSpeedMetric(st.tokPerSec,' tok/s'));
+const colCfg = ctx?.displaySettings?.stepColumnConfigs?.tps;
+const rawText = formatSpeedMetric(st.tokPerSec,' tok/s');
+patchText(refs.speedMain,colCfg?.density === 'compact' ? stripMetricUnitText(rawText): rawText);
 const hasValidSpeed =
 st.tokPerSec != null && Number.isFinite(Number(st.tokPerSec))&& Number(st.tokPerSec)> 0;
-const toneCls =
-ctx?.showStepSpeedColor === true
-? getSpeedToneClass(st.tokPerSec)
+const colorEnabled =
+typeof colCfg?.color === 'boolean'
+? colCfg.color
+: ctx?.showStepSpeedColor === true || Boolean(ctx?.displaySettings?.metricStageRules?.speed);
+const stage = colorEnabled
+? resolveMetricStageStyle('speed',st.tokPerSec,ctx?.displaySettings)
+: null;
+const toneCls = colorEnabled
+? stage?.toneClass ||(hasValidSpeed ? '' : 'tone-muted')
 : hasValidSpeed
 ? ''
 : 'tone-muted';
 patchAttr(refs.speedMain,'class',toneCls ? `cell-value step-cell-metric ${toneCls}` : 'cell-value step-cell-metric');
+applyStageColorVars(refs.speedMain,colorEnabled ? stage?.customHex || '' : '');
 const hasCustomRowTip = Boolean(Number(st.anomaly?.count)> 0 || isCompactionStepItem(st));
 const reasonTip = !hasValidSpeed && !hasCustomRowTip ? speedReasonText(st.selectedSpeedReason): '';
 patchAttr(refs.td,'title',reasonTip || null);
@@ -40650,7 +43872,7 @@ key: 'stream_tps',
 thLabel:()=> t('stepCol.stream_tps.th'),
 optLabel:()=> t('stepCol.stream_tps.opt'),
 sigPart:(st,ctx)=>
-`${st.streamTokPerSec}:${st.streamSpeedReason || ''}:${st.nativeStreamSec ?? ''}:${st.outputTokens ?? ''}:${st.thinkingTokens ?? ''}:${st.streamBufferedHint ? 1 : 0}:${ctx?.showStepSpeedColor === true ? 1 : 0}`,
+`${st.streamTokPerSec}:${st.streamSpeedReason || ''}:${st.nativeStreamSec ?? ''}:${st.outputTokens ?? ''}:${st.thinkingTokens ?? ''}:${st.streamBufferedHint ? 1 : 0}:${ctx?.showStepSpeedColor === true ? 1 : 0}:${buildStepColStageSig(ctx,'stream_tps','speed')}`,
 sortValue:(st)=> finiteSortNum(st?.streamTokPerSec,{allowZero: false}),
 createCell:()=>{
 const speedMain = h('strong',{
@@ -40660,14 +43882,22 @@ const td = h('td',{},[speedMain]);
 return{td,refs:{td,speedMain}};
 },
 updateCell:(refs,st,ctx)=>{
-patchText(refs.speedMain,formatSpeedMetric(st.streamTokPerSec,' tok/s'));
+const colCfg = ctx?.displaySettings?.stepColumnConfigs?.stream_tps;
+const rawText = formatSpeedMetric(st.streamTokPerSec,' tok/s');
+patchText(refs.speedMain,colCfg?.density === 'compact' ? stripMetricUnitText(rawText): rawText);
 const hasValidSpeed =
 st.streamTokPerSec != null &&
 Number.isFinite(Number(st.streamTokPerSec))&&
 Number(st.streamTokPerSec)> 0;
-const toneCls =
-ctx?.showStepSpeedColor === true
-? getSpeedToneClass(st.streamTokPerSec)
+const colorEnabled =
+typeof colCfg?.color === 'boolean'
+? colCfg.color
+: ctx?.showStepSpeedColor === true || Boolean(ctx?.displaySettings?.metricStageRules?.speed);
+const stage = colorEnabled
+? resolveMetricStageStyle('speed',st.streamTokPerSec,ctx?.displaySettings)
+: null;
+const toneCls = colorEnabled
+? stage?.toneClass ||(hasValidSpeed ? '' : 'tone-muted')
 : hasValidSpeed
 ? ''
 : 'tone-muted';
@@ -40676,6 +43906,7 @@ refs.speedMain,
 'class',
 toneCls ? `cell-value step-cell-metric ${toneCls}` : 'cell-value step-cell-metric'
 );
+applyStageColorVars(refs.speedMain,colorEnabled ? stage?.customHex || '' : '');
 const tip = formatStreamSpeedHoverTip({
 outputTokens: st.outputTokens,
 thinkingTokens: st.thinkingTokens,
@@ -40690,35 +43921,47 @@ ttft:{
 key: 'ttft',
 thLabel:()=> t('stepCol.ttft.th'),
 optLabel:()=> t('stepCol.ttft.opt'),
-sigPart:(st)=>
-`${st.ttftSec ?? ''}:${st.totalDurationSec ?? ''}:${st.nativeStreamSec ?? ''}:${st.thinkingDurationSec ?? ''}:${st.hasToolCalls ? 1 : 0}`,
+sigPart:(st,ctx)=>
+`${st.ttftSec ?? ''}:${st.totalDurationSec ?? ''}:${st.nativeStreamSec ?? ''}:${st.thinkingDurationSec ?? ''}:${st.hasToolCalls ? 1 : 0}:${buildStepColStageSig(ctx,'ttft','ttft')}`,
 sortValue:(st)=> finiteSortNum(st?.ttftSec),
 createCell:()=>{
 const valEl = h('span');
 const td = h('td',{},[valEl]);
 return{td,refs:{td,valEl}};
 },
-updateCell:(refs,st)=>{
-patchText(refs.valEl,formatMetric(st.ttftSec,'s'));
-const tone = getTtftToneClass(st.ttftSec);
-patchAttr(refs.valEl,'class',tone || null);
+updateCell:(refs,st,ctx)=>{
+const colCfg = ctx?.displaySettings?.stepColumnConfigs?.ttft;
+const rawText = formatMetric(st.ttftSec,'s');
+patchText(refs.valEl,colCfg?.density === 'compact' ? stripMetricUnitText(rawText): rawText);
+const colorEnabled = colCfg?.color !== false;
+const stage = colorEnabled
+? resolveMetricStageStyle('ttft',st.ttftSec,ctx?.displaySettings)
+: null;
+const tone =
+colorEnabled && stage && stage.stageIndex >= 0 && stage.tier !== 'muted'
+? stage.toneClass
+: '';
+patchAttr(refs.valEl,'class',tone ? `step-cell-metric ${tone}` : null);
+applyStageColorVars(refs.valEl,colorEnabled ? stage?.customHex || '' : '');
 },
 },
 duration:{
 key: 'duration',
 thLabel:()=> t('stepCol.duration.th'),
 optLabel:()=> t('stepCol.duration.opt'),
-sigPart:(st)=>
-`${st.totalDurationSec ?? st.streamDurationSec ?? ''}:${st.ttftSec ?? ''}:${st.nativeStreamSec ?? ''}:${st.thinkingDurationSec ?? ''}:${st.hasToolCalls ? 1 : 0}`,
+sigPart:(st,ctx)=>
+`${st.totalDurationSec ?? st.streamDurationSec ?? ''}:${st.ttftSec ?? ''}:${st.nativeStreamSec ?? ''}:${st.thinkingDurationSec ?? ''}:${st.hasToolCalls ? 1 : 0}:${buildStepColStageSig(ctx,'duration','')}`,
 sortValue:(st)=> finiteSortNum(st?.totalDurationSec ?? st?.streamDurationSec),
 createCell:()=>{
 const valEl = h('span');
 const td = h('td',{},[valEl]);
 return{td,refs:{td,valEl}};
 },
-updateCell:(refs,st)=>{
+updateCell:(refs,st,ctx)=>{
+const colCfg = ctx?.displaySettings?.stepColumnConfigs?.duration;
 const dur = st.totalDurationSec ?? st.streamDurationSec ?? null;
-patchText(refs.valEl,formatMetric(dur,'s'));
+const rawText = formatMetric(dur,'s');
+patchText(refs.valEl,colCfg?.density === 'compact' ? stripMetricUnitText(rawText): rawText);
 },
 },
 tokens_combo:{
@@ -40910,8 +44153,8 @@ cache:{
 key: 'cache',
 thLabel:()=> t('stepCol.cache.th'),
 optLabel:()=> t('stepCol.cache.opt'),
-sigPart:(st)=>
-`${st.isFailedAttemptStep ? 1 : 0}:${st.cacheHitPct ?? ''}:${(st.inputTokens || 0)+(st.cacheReadTokens || 0)> 0 ? 1 : 0}`,
+sigPart:(st,ctx)=>
+`${st.isFailedAttemptStep ? 1 : 0}:${st.cacheHitPct ?? ''}:${(st.inputTokens || 0)+(st.cacheReadTokens || 0)> 0 ? 1 : 0}:${buildStepColStageSig(ctx,'cache','cache')}`,
 sortValue:(st)=>{
 if(st?.isFailedAttemptStep || st?.cacheHitPct == null)return null;
 const prompt = Number(st?.inputTokens || 0)+ Number(st?.cacheReadTokens || 0);
@@ -40924,42 +44167,64 @@ className: 'cell-value step-cell-metric tone-muted',
 const td = h('td',{},[valEl]);
 return{td,refs:{td,valEl}};
 },
-updateCell:(refs,st)=>{
+updateCell:(refs,st,ctx)=>{
 if(st?.isFailedAttemptStep || st?.cacheHitPct == null){
 patchText(refs.valEl,'—');
 patchAttr(refs.valEl,'class','cell-value step-cell-metric tone-muted');
+applyStageColorVars(refs.valEl,'');
 return;
 }
+const colCfg = ctx?.displaySettings?.stepColumnConfigs?.cache;
 const promptTokens = Number(st.inputTokens || 0)+ Number(st.cacheReadTokens || 0);
-patchText(refs.valEl,formatCachePct(st.cacheHitPct ?? 0));
+const rawText = formatCachePct(st.cacheHitPct ?? 0);
+patchText(refs.valEl,colCfg?.density === 'compact' ? stripMetricUnitText(rawText): rawText);
+const colorEnabled = colCfg?.color !== false;
+const stage = colorEnabled
+? resolveMetricStageStyle('cache',st.cacheHitPct ?? 0,ctx?.displaySettings,{
+promptTokens,
+})
+: null;
+const tone = colorEnabled
+? stage?.toneClass ||(stage?.stageIndex < 0 ? 'tone-muted' : '')
+: '';
 patchAttr(
 refs.valEl,
 'class',
-`cell-value step-cell-metric ${getCacheToneClass(st.cacheHitPct ?? 0,promptTokens)}`
+tone ? `cell-value step-cell-metric ${tone}` : 'cell-value step-cell-metric'
 );
+applyStageColorVars(refs.valEl,colorEnabled ? stage?.customHex || '' : '');
 },
 },
 cost:{
 key: 'cost',
 thLabel:()=> t('stepCol.cost.th'),
 optLabel:()=> t('stepCol.cost.opt'),
-sigPart:(st)=> `${st.isFailedAttemptStep ? 1 : 0}:${st.costUsd}`,
+sigPart:(st,ctx)=>
+`${st.isFailedAttemptStep ? 1 : 0}:${st.costUsd}:${buildStepColStageSig(ctx,'cost','cost')}`,
 sortValue:(st)=>(st?.isFailedAttemptStep ? null : finiteSortNum(st?.costUsd)),
 createCell:()=>{
 const valEl = h('span',{className: 'step-cost-value'});
 const td = h('td',{},[valEl]);
 return{td,refs:{td,valEl}};
 },
-updateCell:(refs,st)=>{
+updateCell:(refs,st,ctx)=>{
 if(st?.isFailedAttemptStep){
 patchText(refs.valEl,'—');
 patchAttr(refs.valEl,'class','step-cost-value tone-muted');
+applyStageColorVars(refs.valEl,'');
 return;
 }
+const colCfg = ctx?.displaySettings?.stepColumnConfigs?.cost;
 const costVal = st.costUsd;
-patchText(refs.valEl,formatUsd(costVal,{precise: true}));
-const tone = getStepCostToneClass(costVal);
+const rawText = formatUsd(costVal,{precise: true});
+patchText(refs.valEl,colCfg?.density === 'compact' ? stripMetricUnitText(rawText): rawText);
+const colorEnabled = colCfg?.color !== false;
+const stage = colorEnabled
+? resolveMetricStageStyle('cost',costVal,ctx?.displaySettings)
+: null;
+const tone = colorEnabled && stage && stage.stageIndex >= 0 ? stage.toneClass : '';
 patchAttr(refs.valEl,'class',`step-cost-value${tone ? ` ${tone}` : ''}`);
+applyStageColorVars(refs.valEl,colorEnabled ? stage?.customHex || '' : '');
 },
 },
 });
@@ -41217,6 +44482,7 @@ capInTok + capCacheTok + capOutTok > 0
 : null;
 return{
 hasTelemetry: true,
+settings: data.settings ||{},
 conversationKey,
 stepCount,
 usedPct,
@@ -41268,7 +44534,8 @@ const runningSwarmCount = rawRunningList.reduce(
 );
 const isPureSwarmSubs = runningSubCount > 0 && runningSwarmCount === runningSubCount;
 const hasWaiting = rawRunningList.some((item)=> item.mainActivity?.phase === 'waiting');
-const multiBtnText =
+const multiStyle = normalizeMultiSessionCapsuleStyle(data?.settings?.multiSessionCapsuleStyle);
+const fullText =
 runningCount > 0
 ? runningSubCount > 0
 ? t(isPureSwarmSubs ? 'capsule.multiRunningWithSwarm' : 'capsule.multiRunningWithSubs',{
@@ -41277,12 +44544,19 @@ subs: runningSubCount,
 })
 : t('capsule.multiRunning',{count: runningCount})
 : t('capsule.multiZero');
+const multiBtnText =
+multiStyle === 'dot_only'
+? ''
+: multiStyle === 'compact_count'
+? String(runningCount)
+: fullText;
 return{
 rawRunningList,
 runningCount,
 runningSubCount,
 runningSwarmCount,
 hasWaiting,
+multiStyle,
 multiBtnText,
 };
 }
@@ -41306,6 +44580,8 @@ ringFill.setAttribute('stroke-dasharray',String(RING_CIRCUMFERENCE));
 ringFill.setAttribute('stroke-dashoffset',String(RING_CIRCUMFERENCE));
 ringSvg.appendChild(ringTrack);
 ringSvg.appendChild(ringFill);
+const miniBarFill = h('span',{className: 'wm-mini-bar-fill'});
+const miniBarEl = h('span',{className: 'wm-mini-bar','aria-hidden': 'true'},[miniBarFill]);
 const isNone = initialMetric === 'none';
 const isCtx = initialMetric === 'context';
 const prefixSpan = h('span',{className: 'wm-slot-prefix'});
@@ -41344,9 +44620,12 @@ return{
 el,
 ringSvg,
 ringFill,
+miniBarEl,
+miniBarFill,
 prefixSpan,
 textSpan,
 ringMounted: isCtx,
+barMounted: false,
 prefixMounted: false,
 heldTtft: null,
 };
@@ -41395,7 +44674,14 @@ slot.ringMounted = true;
 slot.ringSvg.remove();
 slot.ringMounted = false;
 }
-const prefixText = String(pres.prefix || '');
+if(pres.showBar && !slot.barMounted){
+slot.el.insertBefore(slot.miniBarEl,slot.el.firstChild || slot.textSpan);
+slot.barMounted = true;
+} else if(!pres.showBar && slot.barMounted){
+slot.miniBarEl.remove();
+slot.barMounted = false;
+}
+const prefixText = pres.hideText ? '' : String(pres.prefix || '');
 if(prefixText){
 patchText(slot.prefixSpan,prefixText);
 if(!slot.prefixMounted){
@@ -41410,17 +44696,43 @@ const toneCls =
 pres.toneClass ||(pres.danger ? 'tone-danger' : pres.warn ? 'tone-warn' : '');
 const fullSegClass = `${pres.segClass}${pres.running ? ' state-running' : ''}${toneCls ? ` ${toneCls}` : ''}`;
 patchAttr(slot.el,'class',fullSegClass);
+applyStageColorVars(slot.el,pres.customHex);
 const fullTextClass = `${pres.textClass}${toneCls ? ` ${toneCls}` : ''}`;
 patchAttr(slot.textSpan,'class',fullTextClass);
+patchAttr(slot.textSpan,'hidden',Boolean(pres.hideText));
+if(!pres.hideText){
 patchCapsuleOdometerText(slot.textSpan,pres.text,{resetKey: pres.metric});
+}
 if(pres.showRing){
 slot.ringFill.setAttribute('stroke-dashoffset',String(pres.dashOffset));
 patchClasses(slot.ringFill,{
 'is-quota': pres.ringKind === 'quota',
 'is-empty': pres.ringEmpty === true,
-'tone-warn': pres.warn,
-'tone-danger': pres.danger,
+'tone-good': toneCls === 'tone-good',
+'tone-info': toneCls === 'tone-info',
+'tone-warn': toneCls === 'tone-warn' || pres.warn,
+'tone-danger': toneCls === 'tone-danger' || pres.danger,
+'tone-accent': toneCls === 'tone-accent',
+'tone-violet': toneCls === 'tone-violet',
+'tone-rose': toneCls === 'tone-rose',
 });
+applyStageColorVars(slot.ringFill,pres.customHex);
+}
+if(pres.showBar){
+const clampedBar = Math.max(0,Math.min(100,Number(pres.barPct || 0)));
+patchStyleVar(slot.miniBarFill,'--bar-pct',`${clampedBar}%`);
+patchClasses(slot.miniBarFill,{
+'is-quota': pres.ringKind === 'quota',
+'is-empty': pres.ringEmpty === true,
+'tone-good': toneCls === 'tone-good',
+'tone-info': toneCls === 'tone-info',
+'tone-warn': toneCls === 'tone-warn' || pres.warn,
+'tone-danger': toneCls === 'tone-danger' || pres.danger,
+'tone-accent': toneCls === 'tone-accent',
+'tone-violet': toneCls === 'tone-violet',
+'tone-rose': toneCls === 'tone-rose',
+});
+applyStageColorVars(slot.miniBarFill,pres.customHex);
 }
 }
 for(let s = 0;s < capsuleSeps.length;s += 1){
@@ -41438,11 +44750,15 @@ setup({props,onCleanup}){
 const hasReorderCallbacks =
 typeof props?.onReorderSlots === 'function' || typeof props?.onPreviewSlots === 'function';
 const hasClickCallback = typeof props?.onClickSlot === 'function';
+const hasMultiClickCallback = typeof props?.onClickMulti === 'function';
+const hasMultiRestoreCallback = typeof props?.onRestoreMulti === 'function';
+const hasHoverSlotCallback = typeof props?.onHoverSlot === 'function';
 const isEditable = hasReorderCallbacks || hasClickCallback;
 let currentSlotKeys =['tps','ttft','context'];
 let lastUpdatePayload = null;
 let pendingUpdatePayload = null;
 let activeDrag = null;
+let previewLayoutMode = String(props?.previewLayoutMode || 'wide');
 const settleAnimator = createDropSettleAnimator('is-settling',' scale(1.04)');
 const clickSuppressor = createClickSuppressor();
 const multiDot = h('span',{className: 'wm-multi-dot'});
@@ -41454,11 +44770,32 @@ const multiBtn = h(
 'button',
 {
 type: 'button',
-className: 'wm-multi-btn',
-tabindex: '-1',
-'aria-hidden': 'true',
+className: hasMultiClickCallback ? 'wm-multi-btn is-multi-editable' : 'wm-multi-btn',
+tabindex: hasMultiClickCallback ? '0' : '-1',
+...(hasMultiClickCallback
+?{
+onClick:(e)=>{
+e?.stopPropagation?.();
+props?.onClickMulti?.(multiBtn);
+},
+}
+:{'aria-hidden': 'true'}),
 },
 [multiDot,multiLabel]
+);
+const multiRestoreLabel = h('span',{text: t('settings.str.restoreMultiBadge')});
+const multiRestoreChip = h(
+'button',
+{
+type: 'button',
+className: 'preview-multi-restore-chip',
+hidden: true,
+onClick:(e)=>{
+e?.stopPropagation?.();
+props?.onRestoreMulti?.();
+},
+},
+[createSvgIcon('plus',{size: 10}),multiRestoreLabel]
 );
 const capsuleSlots =[
 createCapsuleSlotNode(0,'tps'),
@@ -41494,6 +44831,7 @@ capsuleSlots[4].el,
 ]
 );
 const capsuleCluster = h('div',{className: 'preview-capsule-cluster'},[
+multiRestoreChip,
 multiBtn,
 capsuleBtn,
 ]);
@@ -41664,7 +45002,7 @@ settleAnimator.trigger(capsuleSlots[targetIdx].el,residualX,residualY);
 activeDrag ={startKeys,getWorkingKeys: session.getWorkingItems,session};
 }
 const slotPointerCleanups =[];
-if(isEditable){
+if(isEditable || hasHoverSlotCallback){
 for(let i = 0;i < capsuleSlots.length;i += 1){
 const slotEl = capsuleSlots[i].el;
 if(hasReorderCallbacks){
@@ -41686,6 +45024,25 @@ slotPointerCleanups.push(()=>{
 slotEl.removeEventListener?.('click',onSlotClick);
 });
 }
+if(hasHoverSlotCallback){
+const onSlotEnter =()=>{
+if(activeDrag || i < 0 || i >= currentSlotKeys.length)return;
+props?.onHoverSlot?.(i,currentSlotKeys[i],slotEl);
+};
+slotEl.addEventListener?.('mouseenter',onSlotEnter);
+slotPointerCleanups.push(()=>{
+slotEl.removeEventListener?.('mouseenter',onSlotEnter);
+});
+}
+}
+if(hasHoverSlotCallback){
+const onCapLeave =()=>{
+props?.onLeaveCapsule?.();
+};
+capsuleBtn.addEventListener?.('mouseleave',onCapLeave);
+slotPointerCleanups.push(()=>{
+capsuleBtn.removeEventListener?.('mouseleave',onCapLeave);
+});
 }
 }
 function applyUpdatePayload({data} ={}){
@@ -41704,6 +45061,7 @@ currentSlotKeys =[...slotKeys];
 const isComposer = mountMode === 'composer';
 const isSidebar = mountMode === 'sidebar';
 patchAttr(hostBarEl,'data-mount-mode',mountMode);
+patchAttr(hostBarEl,'data-preview-layout',previewLayoutMode);
 patchClasses(hostBarEl,{
 'is-composer': isComposer,
 'is-sidebar-only': isSidebar,
@@ -41713,11 +45071,19 @@ patchAttr(composerLeftMock,'hidden',!isComposer);
 patchAttr(composerSendMock,'hidden',!isComposer);
 patchAttr(sidebarHintEl,'hidden',!isSidebar);
 patchText(sidebarHintEl,t('settings.str.previewMountSidebarHint'));
+patchText(multiRestoreLabel,t('settings.str.restoreMultiBadge'));
 if(!data){
-patchAttr(multiBtn,'hidden',!isClientTopbarMultiSessionVisible(multiMode,0));
-patchClasses(multiBtn,{'is-running': false,'is-waiting': false});
+const showMulti = isClientTopbarMultiSessionVisible(multiMode,0);
+patchAttr(multiBtn,'hidden',!showMulti);
+patchAttr(multiRestoreChip,'hidden',!(hasMultiRestoreCallback && !showMulti));
+patchClasses(multiBtn,{
+'is-running': false,
+'is-waiting': false,
+'is-compact-count': false,
+'is-dot-only': false,
+});
 patchCapsuleOdometerText(multiLabel,t('capsule.multiZero'),{resetKey: 'multi'});
-syncCapsuleSlotNodes(capsuleSlots,capsuleSeps,slotKeys,{hasTelemetry: false});
+syncCapsuleSlotNodes(capsuleSlots,capsuleSeps,slotKeys,{hasTelemetry: false,settings});
 syncSlotDragAffordances(slotKeys.length);
 return;
 }
@@ -41727,20 +45093,30 @@ data,
 resolveOverlayCtxInspectorAgentId(data,'auto')
 );
 const slotCtx = buildCapsuleSlotContext(data,{scopedConv,ctxAgent,aggregated});
-const{runningCount,hasWaiting,multiBtnText} = resolveMultiSessionCapsuleState(data,{
+const{runningCount,hasWaiting,multiStyle,multiBtnText} = resolveMultiSessionCapsuleState(data,{
 agents,
 aggregated,
 contextUsedPct: slotCtx.usedPct,
 });
-patchAttr(multiBtn,'hidden',!isClientTopbarMultiSessionVisible(multiMode,runningCount));
+const showMulti = isClientTopbarMultiSessionVisible(multiMode,runningCount);
+patchAttr(multiBtn,'hidden',!showMulti);
+patchAttr(multiRestoreChip,'hidden',!(hasMultiRestoreCallback && !showMulti));
 patchClasses(multiBtn,{
 'is-running': runningCount > 0 && !hasWaiting,
 'is-waiting': runningCount > 0 && hasWaiting,
+'is-compact-count': multiStyle === 'compact_count',
+'is-dot-only': multiStyle === 'dot_only',
 });
-patchCapsuleOdometerText(multiLabel,multiBtnText,{resetKey: 'multi'});
+if(multiStyle !== 'dot_only'){
+patchCapsuleOdometerText(multiLabel,multiBtnText,{resetKey: `multi:${multiStyle}`});
+}
 patchClasses(capsuleBtn,{'is-running': slotCtx.isRunning});
 syncCapsuleSlotNodes(capsuleSlots,capsuleSeps,slotKeys,slotCtx);
 syncSlotDragAffordances(slotKeys.length);
+}
+function setPreviewLayoutMode(nextMode){
+previewLayoutMode = String(nextMode || 'wide');
+patchAttr(hostBarEl,'data-preview-layout',previewLayoutMode);
 }
 function update(payload ={}){
 if(activeDrag){
@@ -41762,7 +45138,9 @@ return{
 el: rootEl,
 refs:{
 update,
+setPreviewLayoutMode,
 multiBtn,
+multiRestoreChip,
 capsuleBtn,
 capsuleSlots,
 capsuleSeps,
@@ -45244,6 +48622,45 @@ userRulesTokens: 1900,
 userInputTokens: 1120,
 mcpToolsTokens: 540,
 subagentTokens: 340,
+channelDetails:{
+skills:[
+{name: 'sidecar-memory-audit',scope: 'workspace',tokens: 1240,exact: true},
+{name: 'host-i18n-sync',scope: 'workspace',tokens: 860,exact: true},
+{name: 'git-commit-writing',scope: 'global',tokens: 620,exact: false},
+{name: 'antigravity-guide',scope: 'builtin',tokens: 380,exact: false},
+],
+userRules:[
+{name: 'user_global',scope: 'global',tokens: 1480,exact: true},
+{name: 'workspace_frontend',scope: 'workspace',tokens: 420,exact: true},
+],
+mcpTools:[
+{
+name: 'usage-monitor_host',
+toolCount: 4,
+tokens: 340,
+exact: false,
+subItems:['get_telemetry','save_settings','refresh_quota'],
+},
+{
+name: 'powershell',
+toolCount: 2,
+tokens: 200,
+exact: false,
+subItems:['run_script','inspect_process'],
+},
+],
+systemTools:[
+{name: 'edit_file',tokens: 3200,exact: true},
+{name: 'run_command',tokens: 2950,exact: true},
+{name: 'read_file',tokens: 2150,exact: true},
+{name: 'invoke_subagent',tokens: 1900,exact: true},
+{name: 'write_file',tokens: 1600,exact: true},
+],
+systemPrompt:[
+{name: 'Antigravity Core Identity & Tools',tokens: 3800,exact: true},
+{name: 'Sandbox & Artifact Rules',tokens: 2000,exact: true},
+],
+},
 };
 const subContext ={
 totalTokens: 72704,
@@ -45262,6 +48679,15 @@ skillsTokens: 0,
 userRulesTokens: 0,
 mcpToolsTokens: 0,
 subagentTokens: 0,
+channelDetails:{
+systemTools:[
+{name: 'read_file',tokens: 2800,exact: true},
+{name: 'grep_search',tokens: 2800,exact: true},
+],
+systemPrompt:[
+{name: 'Subagent Research Harness',tokens: 3400,exact: true},
+],
+},
 };
 const mockSteps =[
 {
@@ -45722,6 +49148,7 @@ usedPct: 36,
 remainingPct: 64,
 reservedPct: 1.0,
 reservedLeaseCount: 1,
+safetyReviewUsedPct: 1.4,
 resetTime: reset5hIso,
 weeklyUsedPct: 48,
 weeklyRemainingPct: 52,
@@ -45730,6 +49157,28 @@ weeklyReservedLeaseCount: 1,
 weeklyResetTime: resetWkIso,
 cycle5h:{tokens: 1754800,costUsd: 1.28,calls: 24},
 cycleWeekly:{tokens: 14200000,costUsd: 11.4,calls: 186},
+rateEstimate:{
+rate5hPctPerUsd: 27.3,
+eqFull5hUsd: 3.66,
+eqFull5hTokens: 4870000,
+rateWeeklyPctPerUsd: 4.21,
+eqFullWeeklyUsd: 23.8,
+eqFullWeeklyTokens: 29600000,
+samples5h: 18,
+samplesWeekly: 92,
+models:[
+{
+model: 'Gemini 4 Carbon (High)',
+multiplier: 1.0,
+rate5hPctPerUsd: 27.3,
+eqFull5hUsd: 3.66,
+eqFull5hTokens: 4870000,
+eqFullWeeklyUsd: 23.8,
+eqFullWeeklyTokens: 29600000,
+samples: 18,
+},
+],
+},
 },
 ...(includeArgonPool
 ?[
@@ -45758,6 +49207,28 @@ weeklyRemainingPct: 59,
 weeklyResetTime: resetWkIso,
 cycle5h:{tokens: 620000,costUsd: 2.15,calls: 11},
 cycleWeekly:{tokens: 5800000,costUsd: 18.6,calls: 92},
+rateEstimate:{
+rate5hPctPerUsd: 31.6,
+eqFull5hUsd: 3.16,
+eqFull5hTokens: 912000,
+rateWeeklyPctPerUsd: 2.2,
+eqFullWeeklyUsd: 45.4,
+eqFullWeeklyTokens: 14100000,
+samples5h: 11,
+samplesWeekly: 64,
+models:[
+{
+model: 'Claude Sonnet 4.6',
+multiplier: 1.5,
+rate5hPctPerUsd: 31.6,
+eqFull5hUsd: 3.16,
+eqFull5hTokens: 912000,
+eqFullWeeklyUsd: 45.4,
+eqFullWeeklyTokens: 14100000,
+samples: 11,
+},
+],
+},
 },
 ],
 weekly:{
@@ -45788,6 +49259,19 @@ stepProgress: '#24',
 detail: 'src/auth/tokenRefresh.ts',
 startedAtMs: Date.now()- 8000,
 signature: 'mock-preview:24',
+taskSteps:{
+total: 4,
+done: 2,
+inProgress: 1,
+failed: 0,
+currentTitle: t('settings.mock.taskStep3'),
+items:[
+{title: t('settings.mock.taskStep1'),status: 'done'},
+{title: t('settings.mock.taskStep2'),status: 'done'},
+{title: t('settings.mock.taskStep3'),status: 'in_progress'},
+{title: t('settings.mock.taskStep4'),status: 'pending'},
+],
+},
 },
 subagents:[
 {
@@ -45973,9 +49457,20 @@ let focusedIndex = -1;
 let activeConfig = null;
 let visibleOptions =[];
 let boundListeners = false;
+let activeCloseCleanup = null;
 const headerTitleEl = h('span',{className: 'canvas-menu-title',text: ''});
 const headerEl = h('div',{className: 'canvas-menu-header',hidden: true},[headerTitleEl]);
-const optionsListEl = h('div',{className: 'select-options-list canvas-menu-options'});
+const beforeSlotEl = h('div',{className: 'canvas-menu-before',hidden: true});
+const optionsListEl = h('div',{
+className: 'select-options-list canvas-menu-options',
+onMouseleave:()=> activeConfig?.onHoverOption?.(null),
+});
+const afterSlotEl = h('div',{className: 'canvas-menu-after',hidden: true});
+const bodyScrollEl = h('div',{className: 'canvas-menu-body-scroll'},[
+beforeSlotEl,
+optionsListEl,
+afterSlotEl,
+]);
 const removeLabelEl = h('span',{className: 'canvas-menu-remove-label',text: ''});
 const removeMetaEl = h('span',{
 className: 'canvas-menu-remove-meta text-muted',
@@ -46007,13 +49502,39 @@ tabindex: '-1',
 hidden: true,
 onKeydown: handleKeydown,
 },
-[headerEl,optionsListEl,footerEl]
+[headerEl,bodyScrollEl,footerEl]
 );
 function syncActiveAnchorClass(nextActive){
 const anchor = activeConfig?.anchorEl;
 if(anchor?.classList){
 patchClasses(anchor,{'is-canvas-menu-open': Boolean(nextActive)});
 }
+}
+function clearCustomSlots(){
+if(typeof activeCloseCleanup === 'function'){
+const cleanupFn = activeCloseCleanup;
+activeCloseCleanup = null;
+try{
+cleanupFn();
+} catch{
+
+}
+}
+beforeSlotEl.textContent = '';
+afterSlotEl.textContent = '';
+patchAttr(beforeSlotEl,'hidden',true);
+patchAttr(afterSlotEl,'hidden',true);
+}
+function appendSlotContent(container,content){
+if(!content)return false;
+const nodes = Array.isArray(content)? content :[content];
+let added = false;
+for(const node of nodes){
+if(!node)continue;
+container.appendChild(node);
+added = true;
+}
+return added;
 }
 function positionMenu(){
 if(!isOpen || !activeConfig?.anchorEl)return;
@@ -46022,16 +49543,20 @@ if(!hostEl)return;
 positionFloatingPopup(hostEl,activeConfig.anchorEl,menuEl,{
 margin: 6,
 gap: 5,
-maxHeight: 272,
+maxHeight: activeConfig.wide ? 440 : 272,
 minFlipSpace: 140,
 align: activeConfig.align || 'left',
 });
+activeConfig?.onLayout?.(menuEl);
 }
 function handleViewportChange(e){
 if(!isOpen)return;
 if(
 e?.type === 'scroll' &&
-(e.target === menuEl || e.target === optionsListEl)
+(e.target === menuEl ||
+e.target === optionsListEl ||
+e.target === bodyScrollEl ||
+isEventInside(e,menuEl))
 ){
 return;
 }
@@ -46041,6 +49566,12 @@ function handleDocPointerDown(e){
 if(!isOpen)return;
 if(isEventInside(e,menuEl))return;
 if(activeConfig?.anchorEl && isEventInside(e,activeConfig.anchorEl))return;
+if(
+Array.isArray(activeConfig?.ignoreOutsideEls)&&
+activeConfig.ignoreOutsideEls.some((el)=> el && isEventInside(e,el))
+){
+return;
+}
 close();
 }
 function handleDocKeydown(e){
@@ -46077,11 +49608,22 @@ window.removeEventListener('scroll',handleViewportChange,true);
 }
 function renderOptions(){
 if(!activeConfig)return;
-const mode = activeConfig.mode === 'add' ? 'add' : 'replace';
+const mode =
+activeConfig.mode === 'add'
+? 'add'
+: activeConfig.mode === 'inspect'
+? 'inspect'
+: 'replace';
 const currentValue = activeConfig.currentValue ?? null;
 const usedSet = new Set(Array.isArray(activeConfig.items)? activeConfig.items :[]);
 const rawOptions = Array.isArray(activeConfig.options)? activeConfig.options :[];
 const swapTag = t('settings.str.canvasSwapMeta');
+if(mode === 'inspect' && rawOptions.length === 0){
+visibleOptions =[];
+patchAttr(optionsListEl,'hidden',true);
+return;
+}
+patchAttr(optionsListEl,'hidden',false);
 visibleOptions =
 mode === 'add'
 ? rawOptions.filter((opt)=> !usedSet.has(opt.value)&& !opt.disabled)
@@ -46120,6 +49662,10 @@ const latestOpt = visibleOptions.find((o)=> o.value === opt.value)|| opt;
 if(latestOpt.disabled && !latestOpt.isCurrent)return;
 selectOption(latestOpt);
 },
+onMouseenter:()=>{
+const val = btn.getAttribute('data-value');
+if(val)activeConfig?.onHoverOption?.(val);
+},
 },
 [bodyWrap,metaSpan,checkIcon]
 );
@@ -46156,6 +49702,11 @@ cb?.(opt.value,{isSwap: Boolean(opt.isSwap),isCurrent: Boolean(opt.isCurrent)});
 }
 function handleKeydown(e){
 if(!isOpen)return;
+const targetTag = String(e?.target?.tagName || '').toLowerCase();
+const isTextControl = targetTag === 'input' || targetTag === 'textarea';
+if(isTextControl && e.key !== 'Escape'){
+return;
+}
 if(e.key === 'ArrowDown'){
 if(!visibleOptions.length)return;
 e.preventDefault();
@@ -46191,14 +49742,27 @@ return false;
 }
 if(isOpen){
 syncActiveAnchorClass(false);
+clearCustomSlots();
 }
 activeConfig ={...config};
 isOpen = true;
-const mode = activeConfig.mode === 'add' ? 'add' : 'replace';
+const mode =
+activeConfig.mode === 'add'
+? 'add'
+: activeConfig.mode === 'inspect'
+? 'inspect'
+: 'replace';
 const title = String(activeConfig.title || '');
 patchText(headerTitleEl,title);
 patchAttr(headerEl,'hidden',!title);
-const showRemove = mode === 'replace' && typeof activeConfig.onRemove === 'function';
+const hasBefore = appendSlotContent(beforeSlotEl,activeConfig.beforeContent);
+const hasAfter = appendSlotContent(afterSlotEl,activeConfig.afterContent);
+patchAttr(beforeSlotEl,'hidden',!hasBefore);
+patchAttr(afterSlotEl,'hidden',!hasAfter);
+activeCloseCleanup =
+typeof activeConfig.onCloseCleanup === 'function' ? activeConfig.onCloseCleanup : null;
+const showRemove =
+(mode === 'replace' || mode === 'inspect')&& typeof activeConfig.onRemove === 'function';
 const canRemove = activeConfig.canRemove !== false;
 patchAttr(footerEl,'hidden',!showRemove);
 if(showRemove){
@@ -46212,7 +49776,7 @@ patchClasses(removeBtn,{'is-disabled': !canRemove});
 }
 focusedIndex = -1;
 renderOptions();
-if(mode === 'replace' && activeConfig.currentValue != null){
+if(mode === 'replace' && activeConfig.currentValue != null && visibleOptions.length > 0){
 focusedIndex = Math.max(
 0,
 visibleOptions.findIndex((o)=> o.value === activeConfig.currentValue)
@@ -46224,7 +49788,10 @@ renderOptions();
 }
 patchAttr(menuEl,'data-menu-mode',mode);
 patchAttr(menuEl,'hidden',false);
-patchClasses(menuEl,{'is-open': true});
+patchClasses(menuEl,{
+'is-open': true,
+'is-wide-menu': Boolean(activeConfig.wide || hasBefore || hasAfter),
+});
 syncActiveAnchorClass(true);
 setGlobalListeners(true);
 positionMenu();
@@ -46233,12 +49800,13 @@ return true;
 function close(){
 if(!isOpen)return;
 syncActiveAnchorClass(false);
+clearCustomSlots();
 isOpen = false;
 activeConfig = null;
 visibleOptions =[];
 focusedIndex = -1;
 patchAttr(menuEl,'hidden',true);
-patchClasses(menuEl,{'is-open': false,'is-above': false});
+patchClasses(menuEl,{'is-open': false,'is-above': false,'is-wide-menu': false});
 setGlobalListeners(false);
 }
 onCleanup(()=>{
@@ -46249,6 +49817,8 @@ el: menuEl,
 refs:{
 menuEl,
 optionsListEl,
+beforeSlotEl,
+afterSlotEl,
 removeBtn,
 footerEl,
 headerEl,
@@ -46256,6 +49826,7 @@ headerEl,
 methods:{
 open,
 close,
+refreshLayout: positionMenu,
 isOpen:()=> isOpen,
 getAnchor:()=> activeConfig?.anchorEl || null,
 },
@@ -46263,6 +49834,641 @@ getAnchor:()=> activeConfig?.anchorEl || null,
 },
 });
 return { applyCanvasSlotSelection, CanvasSlotMenu };
+})();
+
+// --- src/components/settings/StageRuleEditor.js ---
+const { StageRuleEditor } = (() => {
+const STAGE_TOKEN_LABELS = Object.freeze({
+ok: 'settings.str.stageTokOk',
+info: 'settings.str.stageTokInfo',
+warn: 'settings.str.stageTokWarn',
+danger: 'settings.str.stageTokDanger',
+accent: 'settings.str.stageTokAccent',
+violet: 'settings.str.stageTokViolet',
+rose: 'settings.str.stageTokRose',
+none: 'settings.str.stageTokNone',
+});
+const CHANNEL_PRESET_HEXES = Object.freeze([
+'#34d399',
+'#38bdf8',
+'#60a5fa',
+'#818cf8',
+'#a78bfa',
+'#f472b6',
+'#fb7185',
+'#fb923c',
+'#facc15',
+]);
+function formatThresholdText(val,precision = 0,unit = ''){
+const num = Number(val);
+if(!Number.isFinite(num))return '--';
+const numStr = precision > 0 ? String(Number(num.toFixed(precision))): String(Math.round(num));
+return unit ? `${numStr}${unit}` : numStr;
+}
+function buildStageRangeLabel(def,thresholds,index,count){
+const unit = def?.unit || '';
+const prec = def?.precision ?? 0;
+if(def?.direction === 'asc'){
+if(index === 0){
+return `≥ ${formatThresholdText(thresholds[0],prec,unit)}`;
+}
+if(index === count - 1){
+return `< ${formatThresholdText(thresholds[count - 2],prec,unit)}`;
+}
+return `≥ ${formatThresholdText(thresholds[index],prec,unit)}`;
+}
+if(index === 0){
+return `< ${formatThresholdText(thresholds[0],prec,unit)}`;
+}
+if(index === count - 1){
+return `≥ ${formatThresholdText(thresholds[count - 2],prec,unit)}`;
+}
+return `< ${formatThresholdText(thresholds[index],prec,unit)}`;
+}
+function applyDotAppearance(dotEl,colorValue){
+const isCustomHex = typeof colorValue === 'string' && colorValue.startsWith('#');
+const isNone = !colorValue || colorValue === 'none';
+const classMap ={
+'is-none': isNone,
+};
+for(const tok of STAGE_COLOR_TOKENS){
+if(tok !== 'none'){
+classMap[`tok-${tok}`]= colorValue === tok;
+}
+}
+patchClasses(dotEl,classMap);
+patchStyleVar(dotEl,'--stage-swatch-bg',isCustomHex ? colorValue : '');
+}
+const StageRuleEditor = defineComponent({
+name: 'StageRuleEditor',
+setup({props,onCleanup}){
+const isChannelMode = Boolean(props?.channelKey);
+const onChange = typeof props?.onChange === 'function' ? props.onChange :()=>{};
+const onResize = typeof props?.onResize === 'function' ? props.onResize :()=>{};
+const standalone = Boolean(props?.standalone);
+const rootEl = h('div',{
+className: standalone ? 'stage-rule-editor is-standalone' : 'stage-rule-editor',
+});
+if(isChannelMode){
+let currentHex = normalizeHexColor(props?.currentColor)|| '';
+let customPickerOpen = false;
+const titleEl = h('span',{className: 'stage-rule-title'},[
+createSvgIcon('palette',{size: 12}),
+h('span',{text: props?.title || t('settings.str.ctxColorTitle')}),
+]);
+const resetBtn = h('button',{
+type: 'button',
+className: 'stage-rule-reset-btn',
+text: t('settings.str.stageReset'),
+onClick:(e)=>{
+e.stopPropagation();
+currentHex = '';
+customPickerOpen = false;
+syncChannelUi();
+onChange('');
+onResize();
+},
+});
+const headEl = h('div',{className: 'stage-rule-head'},[titleEl,resetBtn]);
+const swatchBtns =[];
+const swatchBar = h('div',{className: 'stage-swatch-bar'});
+for(const hex of CHANNEL_PRESET_HEXES){
+const checkIcon = createSvgIcon('check',{size: 10});
+patchAttr(checkIcon,'hidden',true);
+const btn = h(
+'button',
+{
+type: 'button',
+className: 'stage-swatch-dot',
+title: hex,
+'aria-label': hex,
+onClick:(e)=>{
+e.stopPropagation();
+currentHex = hex;
+customPickerOpen = false;
+syncChannelUi();
+onChange(hex);
+onResize();
+},
+},
+[checkIcon]
+);
+patchStyleVar(btn,'--stage-swatch-bg',hex);
+swatchBtns.push({hex,btn,checkIcon});
+swatchBar.appendChild(btn);
+}
+const customCheckIcon = createSvgIcon('check',{size: 10});
+patchAttr(customCheckIcon,'hidden',true);
+const customDotBtn = h(
+'button',
+{
+type: 'button',
+className: 'stage-swatch-dot is-custom-trigger',
+title: t('settings.str.stageCustomHex'),
+'aria-label': t('settings.str.stageCustomHex'),
+onClick:(e)=>{
+e.stopPropagation();
+customPickerOpen = !customPickerOpen;
+if(customPickerOpen && currentHex){
+customPicker.setValue(currentHex);
+}
+syncChannelUi();
+onResize();
+},
+},
+[customCheckIcon]
+);
+swatchBar.appendChild(customDotBtn);
+const customPicker = CustomColorPicker({
+value: currentHex || '#38bdf8',
+hidden: true,
+onChange:(hex)=>{
+currentHex = hex;
+syncChannelUi();
+onChange(hex);
+},
+});
+const swatchPanel = h('div',{className: 'stage-swatch-panel'},[
+swatchBar,
+customPicker.el,
+]);
+function syncChannelUi(){
+let matchedPreset = false;
+for(const entry of swatchBtns){
+const active = currentHex === entry.hex;
+if(active)matchedPreset = true;
+patchClasses(entry.btn,{'is-active': active});
+patchAttr(entry.checkIcon,'hidden',!active);
+}
+const isCustomActive = Boolean(currentHex && !matchedPreset);
+patchClasses(customDotBtn,{
+'is-active': isCustomActive || customPickerOpen,
+'is-has-custom': isCustomActive,
+});
+patchStyleVar(customDotBtn,'--stage-swatch-bg',isCustomActive ? currentHex : '');
+patchAttr(customCheckIcon,'hidden',!isCustomActive);
+customPicker.setHidden(!customPickerOpen);
+if(currentHex){
+customPicker.setValue(currentHex);
+}
+patchAttr(resetBtn,'disabled',!currentHex);
+}
+rootEl.appendChild(headEl);
+rootEl.appendChild(swatchPanel);
+syncChannelUi();
+onCleanup(()=>{
+customPicker.destroy();
+});
+return{el: rootEl};
+}
+
+const family = props?.family || 'speed';
+const def = METRIC_STAGE_FAMILY_DEFS[family]|| METRIC_STAGE_FAMILY_DEFS.speed;
+let rule = resolveMetricStageRule(family,{metricStageRules: props?.metricStageRules});
+let activeStageIdx = -1;
+let stageCustomOpen = false;
+const childComponents =[];
+const countSeg = SegmentedControl({
+ariaLabel: t('settings.str.stageCountAria'),
+modelValue: String(rule.stagesCount),
+options:[
+{value: '3',label: t('settings.str.stageCount3')},
+{value: '4',label: t('settings.str.stageCount4')},
+],
+onUpdateModelValue:(val)=>{
+const nextCount = val === '4' ? 4 : 3;
+if(nextCount === rule.stagesCount)return;
+const nextThresholds =[...rule.thresholds];
+const nextColors =[...rule.colors];
+if(nextCount === 4){
+const lastT = nextThresholds[nextThresholds.length - 1]?? def.min;
+const prevT = nextThresholds[nextThresholds.length - 2]?? def.max;
+const mid =
+def.direction === 'asc'
+? Math.max(def.min,Number(((lastT + def.min)/ 2).toFixed(def.precision)))
+: Math.min(def.max,Number((lastT + Math.max(def.step,lastT - prevT)).toFixed(def.precision)));
+nextThresholds.push(mid);
+nextColors.splice(nextColors.length - 1,0,'info');
+} else{
+nextThresholds.splice(2);
+nextColors.splice(1,1);
+}
+rule = normalizeSingleMetricStageRule(family,{
+stagesCount: nextCount,
+thresholds: nextThresholds,
+colors: nextColors,
+});
+if(activeStageIdx >= rule.stagesCount)activeStageIdx = -1;
+rebuildStageRows();
+syncSwatchPanel();
+onChange(rule);
+onResize();
+},
+});
+childComponents.push(countSeg);
+const headTitle = h('span',{className: 'stage-rule-title'},[
+createSvgIcon('palette',{size: 12}),
+h('span',{text: props?.title || t('settings.str.stageTitle')}),
+h('span',{
+className: 'stage-rule-global-tag',
+text: t('settings.str.stageGlobalTag'),
+title: t('settings.str.stageGlobalHint'),
+}),
+]);
+const headEl = h('div',{className: 'stage-rule-head'},[headTitle,countSeg.el]);
+const rowsHostEl = h('div',{className: 'stage-rule-rows'});
+let rowRecords =[];
+const swatchPanel = h('div',{className: 'stage-swatch-panel',hidden: true});
+const swatchBar = h('div',{className: 'stage-swatch-bar'});
+const swatchEntries =[];
+for(const tok of STAGE_COLOR_TOKENS){
+const checkIcon = createSvgIcon('check',{size: 10});
+patchAttr(checkIcon,'hidden',true);
+const label = t(STAGE_TOKEN_LABELS[tok]|| 'settings.str.stageTokNone');
+const btn = h(
+'button',
+{
+type: 'button',
+className: tok === 'none' ? 'stage-swatch-dot is-none' : `stage-swatch-dot tok-${tok}`,
+title: label,
+'aria-label': label,
+onClick:(e)=>{
+e.stopPropagation();
+if(activeStageIdx < 0 || activeStageIdx >= rule.colors.length)return;
+stageCustomOpen = false;
+const nextColors =[...rule.colors];
+nextColors[activeStageIdx]= tok;
+rule = normalizeSingleMetricStageRule(family,{...rule,colors: nextColors});
+syncRowDisplays();
+syncSwatchPanel();
+onChange(rule);
+onResize();
+},
+},
+[checkIcon]
+);
+swatchEntries.push({tok,btn,checkIcon});
+swatchBar.appendChild(btn);
+}
+const stageCustomCheckIcon = createSvgIcon('check',{size: 10});
+patchAttr(stageCustomCheckIcon,'hidden',true);
+const stageCustomDotBtn = h(
+'button',
+{
+type: 'button',
+className: 'stage-swatch-dot is-custom-trigger',
+title: t('settings.str.stageCustomHex'),
+'aria-label': t('settings.str.stageCustomHex'),
+onClick:(e)=>{
+e.stopPropagation();
+stageCustomOpen = !stageCustomOpen;
+syncSwatchPanel();
+onResize();
+},
+},
+[stageCustomCheckIcon]
+);
+swatchBar.appendChild(stageCustomDotBtn);
+const stageCustomPicker = CustomColorPicker({
+value: '#38bdf8',
+hidden: true,
+onChange:(hex)=>{
+if(activeStageIdx < 0 || activeStageIdx >= rule.colors.length)return;
+const nextColors =[...rule.colors];
+nextColors[activeStageIdx]= hex;
+rule = normalizeSingleMetricStageRule(family,{...rule,colors: nextColors});
+syncRowDisplays();
+syncSwatchPanel();
+onChange(rule);
+},
+});
+childComponents.push(stageCustomPicker);
+swatchPanel.appendChild(swatchBar);
+swatchPanel.appendChild(stageCustomPicker.el);
+const resetBtn = h('button',{
+type: 'button',
+className: 'stage-rule-reset-btn',
+text: t('settings.str.stageReset'),
+onClick:(e)=>{
+e.stopPropagation();
+if(isDefaultMetricStageRule(family,rule))return;
+rule = getDefaultMetricStageRule(family);
+activeStageIdx = -1;
+stageCustomOpen = false;
+countSeg.setProps({modelValue: String(rule.stagesCount)});
+rebuildStageRows();
+syncSwatchPanel();
+onChange(null);
+onResize();
+},
+});
+function destroyRowInputs(){
+for(const rec of rowRecords){
+rec.numInput?.destroy?.();
+}
+rowRecords =[];
+rowsHostEl.textContent = '';
+}
+function syncRowDisplays(){
+for(let i = 0;i < rowRecords.length;i += 1){
+const rec = rowRecords[i];
+applyDotAppearance(rec.dotBtn,rule.colors[i]);
+patchClasses(rec.dotBtn,{'is-active': activeStageIdx === i});
+patchText(rec.rangeEl,buildStageRangeLabel(def,rule.thresholds,i,rule.stagesCount));
+if(rec.numInput && i < rule.thresholds.length){
+rec.numInput.setProps({modelValue: rule.thresholds[i]});
+}
+}
+patchAttr(resetBtn,'disabled',isDefaultMetricStageRule(family,rule));
+}
+function syncSwatchPanel(){
+const show = activeStageIdx >= 0 && activeStageIdx < rule.colors.length;
+patchAttr(swatchPanel,'hidden',!show);
+if(!show){
+stageCustomPicker.setHidden(true);
+return;
+}
+const color = rule.colors[activeStageIdx]|| 'none';
+for(const entry of swatchEntries){
+const active = color === entry.tok;
+patchClasses(entry.btn,{'is-active': active});
+patchAttr(entry.checkIcon,'hidden',!active);
+}
+const isHex = color.startsWith('#');
+patchClasses(stageCustomDotBtn,{
+'is-active': isHex || stageCustomOpen,
+'is-has-custom': isHex,
+});
+patchStyleVar(stageCustomDotBtn,'--stage-swatch-bg',isHex ? color : '');
+patchAttr(stageCustomCheckIcon,'hidden',!isHex);
+stageCustomPicker.setHidden(!stageCustomOpen);
+if(isHex){
+stageCustomPicker.setValue(color);
+}
+}
+function rebuildStageRows(){
+destroyRowInputs();
+for(let i = 0;i < rule.stagesCount;i += 1){
+const stageIdx = i;
+const dotBtn = h('button',{
+type: 'button',
+className: 'stage-rule-dot-btn',
+'aria-label': t('settings.str.stagePickColor',{index: stageIdx + 1}),
+onClick:(e)=>{
+e.stopPropagation();
+const nextIdx = activeStageIdx === stageIdx ? -1 : stageIdx;
+if(nextIdx !== activeStageIdx)stageCustomOpen = false;
+activeStageIdx = nextIdx;
+syncRowDisplays();
+syncSwatchPanel();
+onResize();
+},
+});
+const rangeEl = h('span',{className: 'stage-rule-range'});
+const leftEl = h('div',{className: 'stage-rule-left'},[dotBtn,rangeEl]);
+let numInput = null;
+const rowChildren =[leftEl];
+if(stageIdx < rule.stagesCount - 1){
+numInput = CustomNumberInput({
+modelValue: rule.thresholds[stageIdx],
+min: def.min,
+max: def.max,
+step: def.step,
+precision: def.precision,
+ariaLabel: t('settings.str.stageThresholdAria',{index: stageIdx + 1}),
+onUpdateModelValue:(val)=>{
+const nextThresholds =[...rule.thresholds];
+nextThresholds[stageIdx]= Number(val);
+rule = normalizeSingleMetricStageRule(family,{
+...rule,
+thresholds: nextThresholds,
+});
+syncRowDisplays();
+onChange(rule);
+},
+});
+patchClasses(numInput.el,{'stage-rule-threshold': true});
+rowChildren.push(numInput.el);
+} else{
+rowChildren.push(resetBtn);
+}
+const rowEl = h('div',{className: 'stage-rule-row'},rowChildren);
+rowsHostEl.appendChild(rowEl);
+rowRecords.push({dotBtn,rangeEl,numInput,rowEl});
+}
+syncRowDisplays();
+}
+rootEl.appendChild(headEl);
+rootEl.appendChild(rowsHostEl);
+rootEl.appendChild(swatchPanel);
+rebuildStageRows();
+syncSwatchPanel();
+onCleanup(()=>{
+destroyRowInputs();
+for(const comp of childComponents){
+comp?.destroy?.();
+}
+});
+return{
+el: rootEl,
+};
+},
+});
+return { StageRuleEditor };
+})();
+
+// --- src/components/settings/StructurePresetBar.js ---
+const { StructurePresetBar } = (() => {
+const BUILTIN_PRESET_LABEL_KEYS = Object.freeze({
+default_full: 'settings.str.presetDefaultFull',
+compact_focus: 'settings.str.presetCompactFocus',
+});
+const StructurePresetBar = defineComponent({
+name: 'StructurePresetBar',
+setup({getProps,onCleanup}){
+let isSaving = false;
+const labelTextEl = h('span',{text: t('settings.str.presetLabel')});
+const labelEl = h('span',{className: 'structure-preset-label'},[
+createSvgIcon('sparkles',{size: 12}),
+labelTextEl,
+]);
+const chipsHostEl = h('div',{className: 'structure-preset-left'});
+const saveBtnLabelEl = h('span',{text: t('settings.str.presetSaveBtn')});
+const saveBtn = h(
+'button',
+{
+type: 'button',
+className: 'structure-preset-save-btn',
+onClick:(e)=>{
+e.stopPropagation();
+openSaveForm();
+},
+},
+[createSvgIcon('plus',{size: 11}),saveBtnLabelEl]
+);
+const nameInput = h('input',{
+type: 'text',
+className: 'structure-preset-input',
+maxlength: '32',
+placeholder: t('settings.str.presetNamePlaceholder'),
+onKeydown:(e)=>{
+if(e.key === 'Enter'){
+e.preventDefault();
+commitSaveForm();
+} else if(e.key === 'Escape'){
+e.preventDefault();
+closeSaveForm();
+}
+},
+});
+const confirmBtn = h(
+'button',
+{
+type: 'button',
+className: 'structure-preset-chip is-active',
+title: t('settings.str.presetConfirmSave'),
+onClick:(e)=>{
+e.stopPropagation();
+commitSaveForm();
+},
+},
+[createSvgIcon('check',{size: 11})]
+);
+const cancelBtn = h(
+'button',
+{
+type: 'button',
+className: 'structure-preset-chip',
+title: t('ui.action.cancel'),
+onClick:(e)=>{
+e.stopPropagation();
+closeSaveForm();
+},
+},
+[createSvgIcon('close',{size: 11})]
+);
+const saveFormEl = h(
+'div',
+{className: 'structure-preset-save-form',hidden: true},
+[nameInput,confirmBtn,cancelBtn]
+);
+const saveWrapEl = h('div',{className: 'structure-preset-save-wrap'},[saveBtn,saveFormEl]);
+const rootEl = h('div',{className: 'structure-preset-bar'},[chipsHostEl,saveWrapEl]);
+function openSaveForm(){
+isSaving = true;
+nameInput.value = '';
+syncSaveControls();
+nameInput.focus?.();
+}
+function closeSaveForm(){
+isSaving = false;
+nameInput.value = '';
+syncSaveControls();
+}
+function commitSaveForm(){
+const name = String(nameInput.value || '').trim();
+if(!name){
+nameInput.focus?.();
+return;
+}
+const{onSavePreset} = getProps();
+closeSaveForm();
+onSavePreset?.(name);
+}
+function syncSaveControls(){
+const customPresets = Array.isArray(getProps().customPresets)? getProps().customPresets :[];
+const canSaveMore = customPresets.length < MAX_CUSTOM_STRUCTURE_PRESETS;
+patchAttr(saveBtn,'hidden',isSaving || !canSaveMore);
+patchAttr(saveFormEl,'hidden',!isSaving);
+}
+function syncView(){
+const props = getProps();
+const activeId = String(props.activePresetId || '');
+const customPresets = Array.isArray(props.customPresets)? props.customPresets :[];
+patchText(labelTextEl,t('settings.str.presetLabel'));
+patchText(saveBtnLabelEl,t('settings.str.presetSaveBtn'));
+patchAttr(nameInput,'placeholder',t('settings.str.presetNamePlaceholder'));
+patchAttr(confirmBtn,'title',t('settings.str.presetConfirmSave'));
+patchAttr(cancelBtn,'title',t('ui.action.cancel'));
+const allItems =[
+...Object.entries(BUILT_IN_STRUCTURE_PRESETS).map(([id,snapshot])=>({
+id,
+name: t(BUILTIN_PRESET_LABEL_KEYS[id]|| 'settings.str.presetDefaultFull'),
+builtin: true,
+preset:{id,snapshot},
+})),
+...customPresets.map((p)=>({
+id: p.id,
+name: p.name,
+builtin: false,
+preset: p,
+})),
+];
+if(chipsHostEl.firstChild !== labelEl){
+chipsHostEl.insertBefore(labelEl,chipsHostEl.firstChild);
+}
+
+patchKeyedList(chipsContainerEl,allItems,{
+keyFn:(item)=> item.id,
+sigFn:(item)=> `${item.id}::${item.name}::${item.builtin}::${item.id === activeId}`,
+createRow:(item)=>{
+const textSpan = h('span',{className: 'structure-preset-chip-text'});
+const delBtn = h(
+'button',
+{
+type: 'button',
+className: 'structure-preset-del',
+'aria-label': t('settings.str.presetDeleteAria'),
+hidden: true,
+onClick:(e)=>{
+e.stopPropagation();
+getProps().onDeletePreset?.(item.id);
+},
+},
+[createSvgIcon('close',{size: 10})]
+);
+const chipBtn = h(
+'button',
+{
+type: 'button',
+className: 'structure-preset-chip',
+onClick:(e)=>{
+e.stopPropagation();
+getProps().onApplyPreset?.(item.preset);
+},
+},
+[textSpan,delBtn]
+);
+return{el: chipBtn,refs:{textSpan,delBtn}};
+},
+updateRow:(refs,item,_idx,el)=>{
+patchText(refs.textSpan,item.name);
+patchClasses(el,{'is-active': item.id === activeId});
+patchAttr(el,'data-preset-id',item.id);
+patchAttr(refs.delBtn,'hidden',item.builtin);
+patchAttr(refs.delBtn,'aria-label',t('settings.str.presetDeleteAria'));
+},
+});
+syncSaveControls();
+}
+const chipsContainerEl = h('div',{className: 'structure-preset-left'});
+chipsHostEl.appendChild(labelEl);
+chipsHostEl.appendChild(chipsContainerEl);
+const unsubI18n = i18nStore.subscribe(
+(st)=> st.locale,
+()=> syncView(),
+{immediate: false}
+);
+onCleanup(unsubI18n);
+syncView();
+return{
+el: rootEl,
+refs:{saveBtn,nameInput,chipsContainerEl},
+onPropsChange: syncView,
+};
+},
+});
+return { StructurePresetBar };
 })();
 
 // --- src/components/settings/ThemeColorPicker.js ---
@@ -50304,13 +54510,722 @@ return[
 return { isSameList, isSameSizeMap, hasUnusedOption, createCanvasAddSlot, createMetricOverflowStrip, getMetricRowsOptions, getMetricTextModeOptions, getQuotaDisplayModeOptions, getQuotaResetTimeFormatOptions, getQuotaPaceMarkerOptions };
 })();
 
+// --- src/features/settings/moduleSubEditor.js ---
+const { createModuleSubEditor } = (() => {
+const CTX_CHANNEL_LABEL_KEYS = Object.freeze({
+assistant: 'ctx.ch.assistant',
+toolResults: 'ctx.ch.toolResults',
+userInput: 'ctx.ch.userInput',
+subagent: 'ctx.ch.subagent',
+checkpoint: 'ctx.ch.checkpoint',
+systemPrompt: 'ctx.ch.systemPrompt',
+systemTools: 'ctx.ch.systemTools',
+mcpTools: 'ctx.ch.mcpTools',
+skills: 'ctx.ch.skills',
+userRules: 'ctx.ch.userRules',
+free: 'ctx.ch.free',
+});
+const QUOTA_LEGEND_LABEL_KEYS = Object.freeze({
+actual: 'quota.legendActual',
+safety: 'quota.legendSafety',
+external: 'quota.legendExternal',
+reserved: 'quota.legendReserved',
+});
+function buildToggleRow(labelText,isOn,onToggle,disposers,preset = 'visibility'){
+const sw = ToggleSwitch({
+preset,
+ariaLabel: labelText,
+modelValue: isOn
+? preset === 'visibility'
+? 'show'
+: 'on'
+: preset === 'visibility'
+? 'hide'
+: 'off',
+onUpdateModelValue:(val)=>{
+onToggle(val === 'show' || val === 'on');
+},
+});
+disposers.push(()=> sw.destroy());
+return h('div',{className: 'canvas-menu-section-row'},[
+h('span',{className: 'canvas-menu-section-label',text: labelText}),
+sw.el,
+]);
+}
+function getContextLegendModeOptions(){
+return[
+{value: 'detailed',label: t('settings.str.ctxLegendDetailed')},
+{value: 'detailed_list',label: t('settings.str.ctxLegendDetailedList')},
+{value: 'hidden',label: t('settings.str.hide')},
+];
+}
+function buildSegRow(labelText,modelValue,options,onChange,disposers){
+const seg = SegmentedControl({
+ariaLabel: labelText,
+modelValue,
+options,
+onUpdateModelValue:(val)=> onChange(val),
+});
+disposers.push(()=> seg.destroy());
+return h('div',{className: 'canvas-menu-section-row'},[
+h('span',{className: 'canvas-menu-section-label',text: labelText}),
+seg.el,
+]);
+}
+function buildCheckToggleRow(labelText,isShown,onToggle){
+let current = Boolean(isShown);
+const stateSpan = h('span',{
+className: 'canvas-menu-check-state',
+text: current ? t('settings.str.subShown'): t('settings.str.subHidden'),
+});
+const btn = h(
+'button',
+{
+type: 'button',
+className: current ? 'canvas-menu-check-btn is-shown' : 'canvas-menu-check-btn',
+onClick:(e)=>{
+e.stopPropagation();
+current = !current;
+patchText(stateSpan,current ? t('settings.str.subShown'): t('settings.str.subHidden'));
+patchClasses(btn,{'is-shown': current});
+onToggle(current);
+},
+},
+[h('span',{text: labelText}),stateSpan]
+);
+return btn;
+}
+function createModuleSubEditor({
+mode = 'overview',
+getDraft,
+commitModuleConfigs,
+commitStageRule,
+commitChannelColor,
+slotMenu,
+}){
+function getEffectiveConfig(moduleKey){
+const draft = getDraft()||{};
+const effective = resolveEffectiveModuleConfigs(mode,draft);
+return effective[moduleKey]||{};
+}
+function patchModuleConfig(moduleKey,updater){
+const draft = getDraft()||{};
+const currentEffective = resolveEffectiveModuleConfigs(mode,draft);
+const prevMod = currentEffective[moduleKey]||{};
+const nextMod = typeof updater === 'function' ? updater(prevMod):{...prevMod,...updater};
+const nextAll = normalizeModuleConfigs({
+...currentEffective,
+[moduleKey]: nextMod,
+});
+commitModuleConfigs(nextAll);
+}
+function updateStageFamily(family,nextRuleOrNull){
+const draft = getDraft()||{};
+const nextRules ={...(draft.metricStageRules ||{})};
+if(!nextRuleOrNull){
+delete nextRules[family];
+} else{
+nextRules[family]= nextRuleOrNull;
+}
+commitStageRule(normalizeMetricStageRules(nextRules));
+}
+function updateChannelColor(channelKey,nextHexOrEmpty){
+const draft = getDraft()||{};
+const nextColors ={...(draft.contextChannelColors ||{})};
+if(!nextHexOrEmpty){
+delete nextColors[channelKey];
+} else{
+nextColors[channelKey]= nextHexOrEmpty;
+}
+commitChannelColor(normalizeContextChannelColors(nextColors));
+}
+function buildContextModuleControls(disposers){
+const cfg = getEffectiveConfig('context');
+const initialLegendMode = cfg.legendMode || 'detailed';
+const showFreeRowEl = buildToggleRow(
+t('settings.str.ctxShowFree'),
+Boolean(cfg.showFreeChannel),
+(on)=> patchModuleConfig('context',{showFreeChannel: on}),
+disposers,
+'enable'
+);
+patchAttr(showFreeRowEl,'hidden',initialLegendMode !== 'detailed_list');
+const sec1 = h('div',{className: 'canvas-menu-section'},[
+buildToggleRow(
+t('settings.str.subHeaderBar'),
+cfg.showHeader !== false,
+(on)=> patchModuleConfig('context',{showHeader: on}),
+disposers
+),
+buildSegRow(
+t('settings.str.ctxLegendMode'),
+initialLegendMode,
+getContextLegendModeOptions(),
+(val)=>{
+patchAttr(showFreeRowEl,'hidden',val !== 'detailed_list');
+patchModuleConfig('context',{legendMode: val});
+slotMenu?.refreshLayout?.();
+},
+disposers
+),
+buildToggleRow(
+t('settings.str.ctxHideZero'),
+Boolean(cfg.hideZeroChannels),
+(on)=> patchModuleConfig('context',{hideZeroChannels: on}),
+disposers,
+'enable'
+),
+showFreeRowEl,
+]);
+const checklist = h('div',{className: 'canvas-menu-check-list'},[
+buildCheckToggleRow(t('settings.str.subTitle'),cfg.showTitle !== false,(on)=>
+patchModuleConfig('context',{showTitle: on})
+),
+buildCheckToggleRow(t('settings.str.ctxAgentBadge'),cfg.showAgentBadge !== false,(on)=>
+patchModuleConfig('context',{showAgentBadge: on})
+),
+buildCheckToggleRow(t('settings.str.ctxCapacity'),cfg.showCapacity !== false,(on)=>
+patchModuleConfig('context',{showCapacity: on})
+),
+buildCheckToggleRow(t('settings.str.ctxPct'),cfg.showPct !== false,(on)=>
+patchModuleConfig('context',{showPct: on})
+),
+buildCheckToggleRow(t('settings.str.ctxBar'),cfg.showBar !== false,(on)=>
+patchModuleConfig('context',{showBar: on})
+),
+buildCheckToggleRow(t('settings.str.ctxAgentPills'),cfg.showAgentPills !== false,(on)=>
+patchModuleConfig('context',{showAgentPills: on})
+),
+]);
+const hiddenChannels = Array.isArray(cfg.hiddenChannels)? cfg.hiddenChannels :[];
+for(const chKey of hiddenChannels){
+checklist.appendChild(
+buildCheckToggleRow(t(CTX_CHANNEL_LABEL_KEYS[chKey]|| 'ctx.ch.assistant'),false,(on)=>{
+if(on){
+patchModuleConfig('context',(prev)=>({
+...prev,
+hiddenChannels:(prev.hiddenChannels ||[]).filter((k)=> k !== chKey),
+}));
+}
+})
+);
+}
+const sec2 = h('div',{className: 'canvas-menu-section'},[
+h('span',{className: 'canvas-menu-section-label',text: t('settings.str.subElementsList')}),
+checklist,
+]);
+const stageEd = StageRuleEditor({
+family: 'context',
+title: t('settings.str.stageContextTitle'),
+metricStageRules: getDraft()?.metricStageRules,
+onChange:(rule)=> updateStageFamily('context',rule),
+onResize:()=> slotMenu.refreshLayout?.(),
+});
+disposers.push(()=> stageEd.destroy());
+return[sec1,sec2,stageEd.el];
+}
+function buildQuotaModuleControls(disposers){
+const cfg = getEffectiveConfig('quotas');
+const sec1 = h('div',{className: 'canvas-menu-section'},[
+buildToggleRow(
+t('settings.str.subHeaderBar'),
+cfg.showHeader !== false,
+(on)=> patchModuleConfig('quotas',{showHeader: on}),
+disposers
+),
+buildSegRow(
+t('settings.str.quotaRowStyle'),
+cfg.rowStyle || 'bar',
+[
+{value: 'bar',label: t('settings.str.quotaStyleBar')},
+{value: 'ring',label: t('settings.str.quotaStyleRing')},
+],
+(val)=> patchModuleConfig('quotas',{rowStyle: val}),
+disposers
+),
+buildToggleRow(
+t('settings.str.quotaShowReservedBar'),
+cfg.showReservedBar !== false,
+(on)=> patchModuleConfig('quotas',{showReservedBar: on}),
+disposers
+),
+buildToggleRow(
+t('settings.str.quotaShowLegend'),
+cfg.showLegend !== false,
+(on)=> patchModuleConfig('quotas',{showLegend: on}),
+disposers
+),
+]);
+const hiddenLegendSet = new Set(Array.isArray(cfg.hiddenLegendItems)? cfg.hiddenLegendItems :[]);
+const hiddenWindows = Array.isArray(cfg.hiddenWindows)? cfg.hiddenWindows :[];
+const checklist = h('div',{className: 'canvas-menu-check-list'},[
+buildCheckToggleRow(t('settings.str.subTitle'),cfg.showTitle !== false,(on)=>
+patchModuleConfig('quotas',{showTitle: on})
+),
+buildCheckToggleRow(t('settings.str.quotaRateHelp'),cfg.showRateHelp !== false,(on)=>
+patchModuleConfig('quotas',{showRateHelp: on})
+),
+buildCheckToggleRow(t('settings.str.quotaTierBadge'),cfg.showTierBadge !== false,(on)=>
+patchModuleConfig('quotas',{showTierBadge: on})
+),
+buildCheckToggleRow(t('settings.str.quotaUsage'),cfg.showUsage !== false,(on)=>
+patchModuleConfig('quotas',{showUsage: on})
+),
+buildCheckToggleRow(t('settings.str.quotaResetTime'),cfg.showResetTime !== false,(on)=>
+patchModuleConfig('quotas',{showResetTime: on})
+),
+buildCheckToggleRow(t('settings.str.quotaPct'),cfg.showPct !== false,(on)=>
+patchModuleConfig('quotas',{showPct: on})
+),
+]);
+for(const lgKey of QUOTA_LEGEND_ITEM_KEYS){
+if(hiddenLegendSet.has(lgKey)){
+checklist.appendChild(
+buildCheckToggleRow(t(QUOTA_LEGEND_LABEL_KEYS[lgKey]),false,(on)=>{
+if(on){
+patchModuleConfig('quotas',(prev)=>({
+...prev,
+hiddenLegendItems:(prev.hiddenLegendItems ||[]).filter((k)=> k !== lgKey),
+}));
+}
+})
+);
+}
+}
+for(const winId of hiddenWindows){
+checklist.appendChild(
+buildCheckToggleRow(t('settings.str.quotaRestoreWin',{name: winId}),false,(on)=>{
+if(on){
+patchModuleConfig('quotas',(prev)=>({
+...prev,
+hiddenWindows:(prev.hiddenWindows ||[]).filter((k)=> k !== winId),
+}));
+}
+})
+);
+}
+const sec2 = h('div',{className: 'canvas-menu-section'},[
+h('span',{className: 'canvas-menu-section-label',text: t('settings.str.subElementsList')}),
+checklist,
+]);
+const stageEd = StageRuleEditor({
+family: 'quota',
+title: t('settings.str.stageQuotaTitle'),
+metricStageRules: getDraft()?.metricStageRules,
+onChange:(rule)=> updateStageFamily('quota',rule),
+onResize:()=> slotMenu.refreshLayout?.(),
+});
+disposers.push(()=> stageEd.destroy());
+return[sec1,sec2,stageEd.el];
+}
+function buildLiveTasksModuleControls(){
+const cfg = getEffectiveConfig('live_tasks');
+const checklist = h('div',{className: 'canvas-menu-check-list'},[
+buildCheckToggleRow(t('settings.str.liveShowTitle'),cfg.showTitle !== false,(on)=>
+patchModuleConfig('live_tasks',{showTitle: on})
+),
+buildCheckToggleRow(t('settings.str.liveShowTimer'),cfg.showTimer !== false,(on)=>
+patchModuleConfig('live_tasks',{showTimer: on})
+),
+buildCheckToggleRow(t('settings.str.liveShowMainAction'),cfg.showMainAction !== false,(on)=>
+patchModuleConfig('live_tasks',{showMainAction: on})
+),
+buildCheckToggleRow(t('settings.str.liveShowTaskSteps'),cfg.showTaskSteps !== false,(on)=>
+patchModuleConfig('live_tasks',{showTaskSteps: on})
+),
+buildCheckToggleRow(t('settings.str.liveShowSubagents'),cfg.showSubagents !== false,(on)=>
+patchModuleConfig('live_tasks',{showSubagents: on})
+),
+]);
+return[
+h('div',{className: 'canvas-menu-section'},[
+h('span',{className: 'canvas-menu-section-label',text: t('settings.str.subElementsList')}),
+checklist,
+]),
+];
+}
+function openModuleMenu({
+moduleKey,
+anchorEl,
+modules,
+minModules = 1,
+allModuleOptions,
+onSelectModule,
+onRemoveModule,
+}){
+const disposers =[];
+let afterContent = null;
+if(moduleKey === 'context'){
+afterContent = buildContextModuleControls(disposers);
+} else if(moduleKey === 'quotas'){
+afterContent = buildQuotaModuleControls(disposers);
+} else if(moduleKey === 'live_tasks'){
+afterContent = buildLiveTasksModuleControls();
+}
+slotMenu.open({
+anchorEl,
+mode: 'replace',
+align: 'right',
+wide: Boolean(afterContent),
+title: t('settings.str.canvasSwitchModuleTitle'),
+currentValue: moduleKey,
+items: modules,
+options: allModuleOptions,
+afterContent,
+canRemove: modules.length > minModules,
+minRemoveHint: t('settings.slot.minReached',{min: minModules}),
+onSelect: onSelectModule,
+onRemove: onRemoveModule,
+onCloseCleanup:()=>{
+for(const fn of disposers)fn();
+},
+});
+}
+function openSubElementMenu(moduleKey,subPartKey,anchorEl,extra ={}){
+if(!anchorEl)return;
+const disposers =[];
+const beforeContent =[];
+let title = '';
+let onRemove = null;
+let removeLabel = t('settings.slot.remove');
+if(moduleKey === 'context'){
+const cfg = getEffectiveConfig('context');
+if(subPartKey === 'title'){
+title = t('settings.str.subTitle');
+beforeContent.push(
+h('div',{className: 'canvas-menu-section is-last'},[
+buildToggleRow(
+t('settings.str.subHeaderBar'),
+cfg.showHeader !== false,
+(on)=> patchModuleConfig('context',{showHeader: on}),
+disposers
+),
+])
+);
+onRemove =()=> patchModuleConfig('context',{showTitle: false});
+} else if(subPartKey === 'agentBadge'){
+title = t('settings.str.ctxAgentBadge');
+onRemove =()=> patchModuleConfig('context',{showAgentBadge: false});
+} else if(subPartKey === 'capacity'){
+title = t('settings.str.ctxCapacity');
+onRemove =()=> patchModuleConfig('context',{showCapacity: false});
+} else if(subPartKey === 'pct'){
+title = t('settings.str.ctxPct');
+const stageEd = StageRuleEditor({
+family: 'context',
+standalone: true,
+title: t('settings.str.stageContextTitle'),
+metricStageRules: getDraft()?.metricStageRules,
+onChange:(rule)=> updateStageFamily('context',rule),
+onResize:()=> slotMenu.refreshLayout?.(),
+});
+disposers.push(()=> stageEd.destroy());
+beforeContent.push(stageEd.el);
+onRemove =()=> patchModuleConfig('context',{showPct: false});
+} else if(subPartKey === 'bar'){
+title = t('settings.str.ctxBar');
+onRemove =()=> patchModuleConfig('context',{showBar: false});
+} else if(subPartKey === 'agentPills'){
+title = t('settings.str.ctxAgentPills');
+onRemove =()=> patchModuleConfig('context',{showAgentPills: false});
+} else if(subPartKey === 'legendItem'){
+const chKey = String(extra.channelKey || '');
+const isDetailedChannel = CONTEXT_UI_CHANNEL_KEYS.includes(chKey);
+title = extra.label || t(CTX_CHANNEL_LABEL_KEYS[chKey]|| 'settings.str.ctxLegendMode');
+beforeContent.push(
+h('div',{className: 'canvas-menu-section'},[
+buildSegRow(
+t('settings.str.ctxLegendMode'),
+cfg.legendMode || 'detailed',
+getContextLegendModeOptions(),
+(val)=> patchModuleConfig('context',{legendMode: val}),
+disposers
+),
+buildToggleRow(
+t('settings.str.ctxHideZero'),
+Boolean(cfg.hideZeroChannels),
+(on)=> patchModuleConfig('context',{hideZeroChannels: on}),
+disposers,
+'enable'
+),
+])
+);
+if(isDetailedChannel){
+const chColorEd = StageRuleEditor({
+channelKey: chKey,
+standalone: true,
+title: t('settings.str.ctxColorTitle'),
+currentColor: getDraft()?.contextChannelColors?.[chKey]|| '',
+onChange:(hex)=> updateChannelColor(chKey,hex),
+onResize:()=> slotMenu.refreshLayout?.(),
+});
+disposers.push(()=> chColorEd.destroy());
+beforeContent.push(chColorEd.el);
+onRemove =()=>{
+if(chKey === 'free'){
+patchModuleConfig('context',{showFreeChannel: false});
+} else{
+patchModuleConfig('context',(prev)=>({
+...prev,
+hiddenChannels: Array.from(new Set([...(prev.hiddenChannels ||[]),chKey])),
+}));
+}
+};
+} else{
+onRemove =()=>{
+if(chKey === 'free'){
+patchModuleConfig('context',{showFreeChannel: false});
+} else{
+patchModuleConfig('context',{legendMode: 'hidden'});
+}
+};
+}
+}
+} else if(moduleKey === 'quotas'){
+const cfg = getEffectiveConfig('quotas');
+if(subPartKey === 'title'){
+title = t('settings.str.subTitle');
+beforeContent.push(
+h('div',{className: 'canvas-menu-section is-last'},[
+buildToggleRow(
+t('settings.str.subHeaderBar'),
+cfg.showHeader !== false,
+(on)=> patchModuleConfig('quotas',{showHeader: on}),
+disposers
+),
+])
+);
+onRemove =()=> patchModuleConfig('quotas',{showTitle: false});
+} else if(subPartKey === 'rateHelp'){
+title = t('settings.str.quotaRateHelp');
+onRemove =()=> patchModuleConfig('quotas',{showRateHelp: false});
+} else if(subPartKey === 'tierBadge'){
+title = t('settings.str.quotaTierBadge');
+onRemove =()=> patchModuleConfig('quotas',{showTierBadge: false});
+} else if(subPartKey === 'usage'){
+title = t('settings.str.quotaUsage');
+onRemove =()=> patchModuleConfig('quotas',{showUsage: false});
+} else if(subPartKey === 'resetTime'){
+title = t('settings.str.quotaResetTime');
+onRemove =()=> patchModuleConfig('quotas',{showResetTime: false});
+} else if(subPartKey === 'pct'){
+title = t('settings.str.quotaPct');
+beforeContent.push(
+h('div',{className: 'canvas-menu-section'},[
+buildSegRow(
+t('settings.str.quotaRowStyle'),
+cfg.rowStyle || 'bar',
+[
+{value: 'bar',label: t('settings.str.quotaStyleBar')},
+{value: 'ring',label: t('settings.str.quotaStyleRing')},
+],
+(val)=> patchModuleConfig('quotas',{rowStyle: val}),
+disposers
+),
+])
+);
+const stageEd = StageRuleEditor({
+family: 'quota',
+standalone: true,
+title: t('settings.str.stageQuotaTitle'),
+metricStageRules: getDraft()?.metricStageRules,
+onChange:(rule)=> updateStageFamily('quota',rule),
+onResize:()=> slotMenu.refreshLayout?.(),
+});
+disposers.push(()=> stageEd.destroy());
+beforeContent.push(stageEd.el);
+onRemove =()=> patchModuleConfig('quotas',{showPct: false});
+} else if(subPartKey === 'windowRow' || subPartKey === 'poolTitle'){
+const winId = String(extra.windowId || '');
+const poolKey = String(extra.poolKey || '');
+title = extra.label || winId || poolKey;
+beforeContent.push(
+h('div',{className: 'canvas-menu-section is-last'},[
+buildSegRow(
+t('settings.str.quotaRowStyle'),
+cfg.rowStyle || 'bar',
+[
+{value: 'bar',label: t('settings.str.quotaStyleBar')},
+{value: 'ring',label: t('settings.str.quotaStyleRing')},
+],
+(val)=> patchModuleConfig('quotas',{rowStyle: val}),
+disposers
+),
+...(winId && poolKey && winId !== poolKey
+?[
+buildCheckToggleRow(
+t('settings.str.quotaHideWholePool',{name: extra.poolLabel || poolKey}),
+true,
+()=>{
+slotMenu.close?.();
+patchModuleConfig('quotas',(prev)=>({
+...prev,
+hiddenWindows: Array.from(new Set([...(prev.hiddenWindows ||[]),poolKey])),
+}));
+}
+),
+]
+:[]),
+])
+);
+const hideTarget = subPartKey === 'poolTitle' ? poolKey : winId || poolKey;
+if(hideTarget){
+onRemove =()=>
+patchModuleConfig('quotas',(prev)=>({
+...prev,
+hiddenWindows: Array.from(new Set([...(prev.hiddenWindows ||[]),hideTarget])),
+}));
+}
+} else if(subPartKey === 'legendItem' || subPartKey === 'legend'){
+const lgKey = String(extra.legendKey || '');
+title = lgKey
+? t(QUOTA_LEGEND_LABEL_KEYS[lgKey]|| 'settings.str.quotaShowLegend')
+: t('settings.str.quotaShowLegend');
+const controls =[];
+if(lgKey === 'reserved'){
+controls.push(
+buildToggleRow(
+t('settings.str.quotaShowReservedBar'),
+cfg.showReservedBar !== false,
+(on)=> patchModuleConfig('quotas',{showReservedBar: on}),
+disposers
+)
+);
+}
+controls.push(
+buildToggleRow(
+t('settings.str.quotaShowLegend'),
+cfg.showLegend !== false,
+(on)=> patchModuleConfig('quotas',{showLegend: on}),
+disposers
+)
+);
+beforeContent.push(h('div',{className: 'canvas-menu-section is-last'},controls));
+onRemove =()=>{
+if(lgKey && QUOTA_LEGEND_ITEM_KEYS.includes(lgKey)){
+patchModuleConfig('quotas',(prev)=>({
+...prev,
+hiddenLegendItems: Array.from(new Set([...(prev.hiddenLegendItems ||[]),lgKey])),
+}));
+} else{
+patchModuleConfig('quotas',{showLegend: false});
+}
+};
+}
+} else if(moduleKey === 'live_tasks'){
+const keyMap ={
+title:{field: 'showTitle',label: t('settings.str.liveShowTitle')},
+timer:{field: 'showTimer',label: t('settings.str.liveShowTimer')},
+mainAction:{field: 'showMainAction',label: t('settings.str.liveShowMainAction')},
+taskSteps:{field: 'showTaskSteps',label: t('settings.str.liveShowTaskSteps')},
+subagents:{field: 'showSubagents',label: t('settings.str.liveShowSubagents')},
+};
+const meta = keyMap[subPartKey];
+if(meta){
+title = meta.label;
+onRemove =()=> patchModuleConfig('live_tasks',{[meta.field]: false});
+}
+}
+if(!title && !onRemove && beforeContent.length === 0)return;
+slotMenu.open({
+anchorEl,
+mode: 'inspect',
+align: 'left',
+wide: beforeContent.length > 0,
+title,
+beforeContent: beforeContent.length > 0 ? beforeContent : null,
+removeLabel,
+canRemove: Boolean(onRemove),
+onRemove,
+onCloseCleanup:()=>{
+for(const fn of disposers)fn();
+},
+});
+}
+function restoreSubElement(moduleKey,restoreKey,extra ={}){
+if(moduleKey === 'context'){
+const boolFields = new Set([
+'showHeader',
+'showTitle',
+'showAgentBadge',
+'showCapacity',
+'showPct',
+'showBar',
+'showAgentPills',
+'showFreeChannel',
+]);
+if(boolFields.has(restoreKey)){
+patchModuleConfig('context',{[restoreKey]: true});
+} else if(restoreKey === 'legendMode'){
+patchModuleConfig('context',{legendMode: 'detailed'});
+} else if(restoreKey === 'channel' && extra.channelKey){
+patchModuleConfig('context',(prev)=>({
+...prev,
+hiddenChannels:(prev.hiddenChannels ||[]).filter((k)=> k !== extra.channelKey),
+}));
+}
+} else if(moduleKey === 'quotas'){
+const boolFields = new Set([
+'showHeader',
+'showTitle',
+'showRateHelp',
+'showTierBadge',
+'showUsage',
+'showResetTime',
+'showPct',
+'showLegend',
+'showReservedBar',
+]);
+if(boolFields.has(restoreKey)){
+patchModuleConfig('quotas',{[restoreKey]: true});
+} else if(restoreKey === 'legendItem' && extra.legendKey){
+patchModuleConfig('quotas',(prev)=>({
+...prev,
+hiddenLegendItems:(prev.hiddenLegendItems ||[]).filter((k)=> k !== extra.legendKey),
+}));
+} else if(restoreKey === 'window' && extra.windowId){
+patchModuleConfig('quotas',(prev)=>({
+...prev,
+hiddenWindows:(prev.hiddenWindows ||[]).filter((k)=> k !== extra.windowId),
+}));
+}
+} else if(moduleKey === 'live_tasks'){
+const boolFields = new Set([
+'showTitle',
+'showTimer',
+'showMainAction',
+'showTaskSteps',
+'showSubagents',
+]);
+if(boolFields.has(restoreKey)){
+patchModuleConfig('live_tasks',{[restoreKey]: true});
+}
+}
+}
+return{
+openModuleMenu,
+openSubElementMenu,
+restoreSubElement,
+};
+}
+return { createModuleSubEditor };
+})();
+
 // --- src/features/settings/StepColumnsSection.js ---
 const { StepColumnsSection } = (() => {
 const DEFAULT_CLIENT_STEP_COLUMNS = DEFAULT_STEP_TABLE_COLUMNS;
 const DEFAULT_CLIENT_STEP_TOKEN_COMBO_FORMAT = DEFAULT_STEP_TOKEN_COMBO_FORMAT;
 const normalizeClientStepColumns = normalizeStepTableColumns;
 const normalizeClientStepTokenComboFormat = normalizeStepTokenComboFormat;
-function StepColumnsSection({canvasMenu,closeCanvasMenu,buildDraftTelemetry,isStructureVisible,persistStructurePatch,onLayoutChange}){
+function StepColumnsSection({
+canvasMenu,
+closeCanvasMenu,
+buildDraftTelemetry,
+isStructureVisible,
+persistStructurePatch,
+onLayoutChange,
+sharedStyleBus = null,
+}){
 let visible = false;
 let draftShowStepTurnRail = false;
 let draftShowStepAgentBadge = true;
@@ -50320,22 +55235,111 @@ let draftShowStepSafetyReview = false;
 let draftStepTokenComboFormat = DEFAULT_CLIENT_STEP_TOKEN_COMBO_FORMAT;
 let rawStepTokenComboText = DEFAULT_CLIENT_STEP_TOKEN_COMBO_FORMAT;
 let draftStepColumns =[...DEFAULT_CLIENT_STEP_COLUMNS];
+let draftStepColumnConfigs ={};
 
 function commitStepColumns(nextCols){
 draftStepColumns = normalizeClientStepColumns(nextCols);
+sharedStyleBus?.markCustomMutated?.();
 syncStepsSectionMeta();
 onLayoutChange?.();
 void persistStructurePatch(stepsSection,{stepTableColumns: draftStepColumns});
 }
+function commitStepColumnConfig(colKey,partial){
+const prev = draftStepColumnConfigs[colKey]||{};
+const nextEntry ={...prev,...partial};
+if(nextEntry.density !== 'compact')delete nextEntry.density;
+if(typeof nextEntry.color !== 'boolean')delete nextEntry.color;
+const nextMap ={...draftStepColumnConfigs};
+if(Object.keys(nextEntry).length === 0)delete nextMap[colKey];
+else nextMap[colKey]= nextEntry;
+draftStepColumnConfigs = normalizeStepColumnConfigs(nextMap);
+sharedStyleBus?.markCustomMutated?.();
+syncStepsSectionMeta();
+onLayoutChange?.();
+void persistStructurePatch(stepsSection,{stepColumnConfigs: draftStepColumnConfigs});
+}
 function openStepColumnMenu(colIdx,colKey,thEl){
 const options = getStepColumnOptions(draftStepTokenComboFormat);
+const disposers =[];
+const afterContent =[];
+const colCfg = draftStepColumnConfigs[colKey]||{};
+const canColor = STEP_COLORABLE_COLUMN_KEYS.includes(colKey);
+const canUnit = STEP_UNIT_COLUMN_KEYS.includes(colKey);
+const stageFamily = resolveMetricStageFamilyForKey(colKey);
+if(canColor || canUnit){
+const styleRows =[];
+if(canColor){
+const isSpeedCol = colKey === 'tps' || colKey === 'stream_tps';
+const isColorOn =
+typeof colCfg.color === 'boolean'
+? colCfg.color
+: isSpeedCol
+? draftShowStepSpeedColor || Boolean(sharedStyleBus?.getMetricStageRules?.()?.speed)
+: true;
+const colorSw = ToggleSwitch({
+preset: 'enable',
+ariaLabel: t('settings.str.stepColColorLabel'),
+modelValue: isColorOn ? 'on' : 'off',
+onUpdateModelValue:(val)=> commitStepColumnConfig(colKey,{color: val !== 'off'}),
+});
+disposers.push(()=> colorSw.destroy());
+styleRows.push(
+h('div',{className: 'canvas-menu-section-row'},[
+h('span',{
+className: 'canvas-menu-section-label',
+text: t('settings.str.stepColColorLabel'),
+}),
+colorSw.el,
+])
+);
+}
+if(canUnit){
+const unitSeg = SegmentedControl({
+ariaLabel: t('settings.str.stepColDensityLabel'),
+modelValue: colCfg.density === 'compact' ? 'compact' : 'full',
+options:[
+{value: 'full',label: t('settings.str.densityFull')},
+{value: 'compact',label: t('settings.str.densityCompact')},
+],
+onUpdateModelValue:(val)=> commitStepColumnConfig(colKey,{density: val}),
+});
+disposers.push(()=> unitSeg.destroy());
+styleRows.push(
+h('div',{className: 'canvas-menu-section-row'},[
+h('span',{
+className: 'canvas-menu-section-label',
+text: t('settings.str.stepColDensityLabel'),
+}),
+unitSeg.el,
+])
+);
+}
+afterContent.push(h('div',{className: 'canvas-menu-section'},styleRows));
+}
+if(stageFamily && sharedStyleBus){
+const stageEd = StageRuleEditor({
+family: stageFamily,
+metricStageRules: sharedStyleBus.getMetricStageRules(),
+onChange:(nextRule)=>{
+const nextMap ={...(sharedStyleBus.getMetricStageRules()||{})};
+if(!nextRule)delete nextMap[stageFamily];
+else nextMap[stageFamily]= nextRule;
+sharedStyleBus.commitMetricStageRules(stepsSection,nextMap);
+},
+onResize:()=> canvasMenu.refreshLayout?.(),
+});
+disposers.push(()=> stageEd.destroy());
+afterContent.push(stageEd.el);
+}
 canvasMenu.open({
 anchorEl: thEl,
 mode: 'replace',
+wide: afterContent.length > 0,
 title: t('settings.str.canvasSwitchColTitle'),
 currentValue: colKey,
 items: draftStepColumns,
 options,
+afterContent: afterContent.length > 0 ? afterContent : null,
 canRemove: draftStepColumns.length > 2,
 minRemoveHint: t('settings.slot.minReached',{min: 2}),
 onSelect:(nextVal)=>{
@@ -50345,6 +55349,9 @@ if(next)commitStepColumns(next);
 onRemove:()=>{
 if(draftStepColumns.length <= 2)return;
 commitStepColumns(draftStepColumns.filter((_,idx)=> idx !== colIdx));
+},
+onCloseCleanup:()=>{
+for(const fn of disposers)fn();
 },
 });
 }
@@ -50389,10 +55396,6 @@ const stepAgentBadgeLabelEl = h('span',{
 className: 'form-label',
 text: t('settings.str.stepAgentBadgeToggle'),
 });
-const stepSpeedColorLabelEl = h('span',{
-className: 'form-label',
-text: t('settings.str.stepSpeedColorToggle'),
-});
 const stepFilterToolbarLabelEl = h('span',{
 className: 'form-label',
 text: t('settings.str.stepFilterToolbarToggle'),
@@ -50434,18 +55437,6 @@ draftShowStepAgentBadge = val !== 'hide';
 syncStepsSectionMeta();
 void persistStructurePatch(stepsSection,{
 showStepAgentBadge: draftShowStepAgentBadge,
-});
-},
-});
-const stepSpeedColorToggle = ToggleSwitch({
-ariaLabelKey: 'settings.str.stepSpeedColorToggle',
-preset: 'enable',
-modelValue: 'off',
-onUpdateModelValue:(val)=>{
-draftShowStepSpeedColor = val !== 'off';
-syncStepsSectionMeta();
-void persistStructurePatch(stepsSection,{
-showStepSpeedColor: draftShowStepSpeedColor,
 });
 },
 });
@@ -50536,6 +55527,7 @@ draftStepTokenComboFormat = DEFAULT_CLIENT_STEP_TOKEN_COMBO_FORMAT;
 rawStepTokenComboText = DEFAULT_CLIENT_STEP_TOKEN_COMBO_FORMAT;
 stepTokenComboInput.value = DEFAULT_CLIENT_STEP_TOKEN_COMBO_FORMAT;
 draftStepColumns =[...DEFAULT_CLIENT_STEP_COLUMNS];
+draftStepColumnConfigs ={};
 syncStepsSectionMeta();
 onLayoutChange?.();
 void persistStructurePatch(
@@ -50548,6 +55540,7 @@ showStepFilterToolbar: false,
 showStepSafetyReview: false,
 stepTokenComboFormat: DEFAULT_CLIENT_STEP_TOKEN_COMBO_FORMAT,
 stepTableColumns:[...DEFAULT_CLIENT_STEP_COLUMNS],
+stepColumnConfigs:{},
 },
 'settings.resetDone'
 );
@@ -50562,10 +55555,6 @@ stepTurnRailToggle.el,
 h('div',{className: 'settings-inline-row'},[
 stepAgentBadgeLabelEl,
 stepAgentBadgeToggle.el,
-]),
-h('div',{className: 'settings-inline-row'},[
-stepSpeedColorLabelEl,
-stepSpeedColorToggle.el,
 ]),
 h('div',{className: 'settings-inline-row'},[
 stepFilterToolbarLabelEl,
@@ -50625,9 +55614,6 @@ modelValue: draftShowStepTurnRail ? 'show' : 'hide',
 stepAgentBadgeToggle.setProps({
 modelValue: draftShowStepAgentBadge ? 'show' : 'hide',
 });
-stepSpeedColorToggle.setProps({
-modelValue: draftShowStepSpeedColor ? 'on' : 'off',
-});
 stepFilterToolbarToggle.setProps({
 modelValue: draftShowStepFilterToolbar ? 'on' : 'off',
 });
@@ -50651,6 +55637,7 @@ draftShowStepSpeedColor === false &&
 draftShowStepFilterToolbar === false &&
 draftShowStepSafetyReview === false &&
 draftStepTokenComboFormat === DEFAULT_CLIENT_STEP_TOKEN_COMBO_FORMAT &&
+Object.keys(draftStepColumnConfigs).length === 0 &&
 isSameList(draftStepColumns,DEFAULT_CLIENT_STEP_COLUMNS);
 stepsSection.refs.setResetDisabled(isDefault);
 refreshStepsPreview();
@@ -50659,7 +55646,7 @@ function getDraftSettings(){
 return{showStepTurnRail: draftShowStepTurnRail,showStepAgentBadge: draftShowStepAgentBadge,
 showStepSpeedColor: draftShowStepSpeedColor,showStepFilterToolbar: draftShowStepFilterToolbar,
 showStepSafetyReview: draftShowStepSafetyReview,stepTokenComboFormat: draftStepTokenComboFormat,
-stepTableColumns: draftStepColumns};
+stepTableColumns: draftStepColumns,stepColumnConfigs: draftStepColumnConfigs};
 }
 function renderSettings(settings){
 draftShowStepTurnRail = settings.showStepTurnRail === true;
@@ -50672,13 +55659,13 @@ settings.stepTokenComboFormat
 );
 rawStepTokenComboText = draftStepTokenComboFormat;
 draftStepColumns = normalizeClientStepColumns(settings.stepTableColumns);
+draftStepColumnConfigs = normalizeStepColumnConfigs(settings.stepColumnConfigs);
 }
 function refreshLabels(){
 stepsSection.refs.setTitle(t('settings.str.stepsSection'));
 stepsSection.refs.setResetLabel(t('settings.resetBtn'));
 patchText(stepTurnRailLabelEl,t('settings.str.stepTurnRailToggle'));
 patchText(stepAgentBadgeLabelEl,t('settings.str.stepAgentBadgeToggle'));
-patchText(stepSpeedColorLabelEl,t('settings.str.stepSpeedColorToggle'));
 patchText(stepFilterToolbarLabelEl,t('settings.str.stepFilterToolbarToggle'));
 stepFilterToolbarToggle.setProps({ariaLabel: t('settings.str.stepFilterToolbarToggle')});
 patchText(stepSafetyReviewLabelEl,t('settings.str.stepSafetyReviewToggle'));
@@ -50697,7 +55684,6 @@ function destroy(){
 stepTablePreview.destroy();
 stepTurnRailToggle.destroy();
 stepAgentBadgeToggle.destroy();
-stepSpeedColorToggle.destroy();
 stepFilterToolbarToggle.destroy();
 stepSafetyReviewToggle.destroy();
 stepsSection.destroy();
@@ -50705,7 +55691,7 @@ stepsSection.destroy();
 return{el: stepsSection.el,section: stepsSection,renderSettings,refreshLabels,setVisible,getDraftSettings,
 refreshPreview: refreshStepsPreview,sync: syncStepsSectionMeta,destroy,
 pause:()=> stepTablePreview.refs.hideTurnTip(),
-refs:{stepTablePreview,stepColAddSlot,stepTurnRailToggle,stepAgentBadgeToggle,stepSpeedColorToggle,stepFilterToolbarToggle,stepSafetyReviewToggle}};
+refs:{stepTablePreview,stepColAddSlot,stepTurnRailToggle,stepAgentBadgeToggle,stepFilterToolbarToggle,stepSafetyReviewToggle}};
 }
 return { StepColumnsSection };
 })();
@@ -50731,14 +55717,26 @@ const normalizeClientQuotaDisplayMode = normalizeQuotaDisplayMode;
 const normalizeClientQuotaPaceMarker = normalizeQuotaPaceMarker;
 const normalizeClientQuotaResetTimeFormat = normalizeQuotaResetTimeFormat;
 const packClientMetricBentoLayout = packMetricBentoLayout;
-function OverviewSettingsSection({canvasMenu,closeCanvasMenu,buildDraftTelemetry,isStructureVisible,persistStructurePatch,onLayoutChange,
-isHoverFollowing,syncHoverSectionMeta,syncHoverOverflowStrip,refreshHoverPreview}){
+function OverviewSettingsSection({
+canvasMenu,
+closeCanvasMenu,
+buildDraftTelemetry,
+isStructureVisible,
+persistStructurePatch,
+onLayoutChange,
+isHoverFollowing,
+syncHoverSectionMeta,
+syncHoverOverflowStrip,
+refreshHoverPreview,
+sharedStyleBus = null,
+}){
 let visible = false;
 let draftOverviewModules =[...DEFAULT_CLIENT_OVERVIEW_MODULES];
 let draftOverviewMetricRows = DEFAULT_CLIENT_OVERVIEW_METRIC_ROWS;
 let draftOverviewMetricSizes ={...DEFAULT_CLIENT_OVERVIEW_METRIC_SIZES};
 let draftOverviewMetricTextMode = DEFAULT_CLIENT_OVERVIEW_METRIC_TEXT_MODE;
 let draftOverviewMetrics =[...DEFAULT_CLIENT_OVERVIEW_METRICS];
+let draftOverviewModuleConfigs ={};
 let draftQuotaDisplayMode = DEFAULT_CLIENT_QUOTA_DISPLAY_MODE;
 let draftQuotaResetTimeFormat = DEFAULT_CLIENT_QUOTA_RESET_TIME_FORMAT;
 let draftQuotaPaceMarker = DEFAULT_CLIENT_QUOTA_PACE_MARKER;
@@ -50784,20 +55782,121 @@ draftOverviewMetricSizes
 const overviewPreviewContainerEl = h('div',{className: 'overview-modules-host is-preview'});
 function commitOverviewModules(nextModules){
 draftOverviewModules = normalizeClientOverviewModules(nextModules);
+sharedStyleBus?.markCustomMutated?.();
 syncOverviewSectionMeta();
 onLayoutChange?.();
 void persistStructurePatch(overviewSection,{overviewModules: draftOverviewModules});
 }
+function commitOverviewModuleConfigs(nextConfigs){
+draftOverviewModuleConfigs = normalizeModuleConfigs(nextConfigs);
+sharedStyleBus?.markCustomMutated?.();
+syncOverviewSectionMeta();
+if(isHoverFollowing())syncHoverSectionMeta();
+onLayoutChange?.();
+void persistStructurePatch(overviewSection,{
+overviewModuleConfigs: draftOverviewModuleConfigs,
+});
+}
+function commitOverviewMetricCardOverride(metricKey,partial){
+const eff = resolveEffectiveModuleConfigs('overview',{
+overviewModuleConfigs: draftOverviewModuleConfigs,
+});
+const prevCard = eff.metrics?.cardOverrides?.[metricKey]||{};
+const nextCard ={...prevCard,...partial};
+if(!nextCard.textMode || nextCard.textMode === 'default')delete nextCard.textMode;
+if(nextCard.unitMode !== 'compact')delete nextCard.unitMode;
+const nextOverrides ={...(eff.metrics?.cardOverrides ||{})};
+if(Object.keys(nextCard).length === 0)delete nextOverrides[metricKey];
+else nextOverrides[metricKey]= nextCard;
+commitOverviewModuleConfigs({
+...eff,
+metrics:{cardOverrides: nextOverrides},
+});
+}
+const subEditor = createModuleSubEditor({
+mode: 'overview',
+getDraft:()=>({
+overviewModuleConfigs: draftOverviewModuleConfigs,
+metricStageRules: sharedStyleBus?.getMetricStageRules?.()||{},
+contextChannelColors: sharedStyleBus?.getContextChannelColors?.()||{},
+}),
+commitModuleConfigs: commitOverviewModuleConfigs,
+commitStageRule:(rules)=> sharedStyleBus?.commitMetricStageRules?.(overviewSection,rules),
+commitChannelColor:(colors)=>
+sharedStyleBus?.commitContextChannelColors?.(overviewSection,colors),
+slotMenu: canvasMenu,
+});
 function openOverviewMetricMenu(metricKey,anchorEl){
 const fullIdx = draftOverviewMetrics.indexOf(metricKey);
 if(fullIdx < 0)return;
+const disposers =[];
+const afterContent =[];
+const eff = resolveEffectiveModuleConfigs('overview',{
+overviewModuleConfigs: draftOverviewModuleConfigs,
+});
+const cardCfg = eff.metrics?.cardOverrides?.[metricKey]||{};
+const cardTextSeg = SegmentedControl({
+ariaLabel: t('settings.str.metricTextModeLabel'),
+modelValue: cardCfg.textMode || 'default',
+options:[
+{value: 'default',label: t('settings.str.cardTextFollow')},
+...getMetricTextModeOptions(),
+],
+onUpdateModelValue:(val)=> commitOverviewMetricCardOverride(metricKey,{textMode: val}),
+});
+const cardUnitSeg = SegmentedControl({
+ariaLabel: t('settings.str.cardUnitModeLabel'),
+modelValue: cardCfg.unitMode === 'compact' ? 'compact' : 'full',
+options:[
+{value: 'full',label: t('settings.str.densityFull')},
+{value: 'compact',label: t('settings.str.densityCompact')},
+],
+onUpdateModelValue:(val)=> commitOverviewMetricCardOverride(metricKey,{unitMode: val}),
+});
+disposers.push(()=> cardTextSeg.destroy(),()=> cardUnitSeg.destroy());
+afterContent.push(
+h('div',{className: 'canvas-menu-section'},[
+h('div',{className: 'canvas-menu-section-row'},[
+h('span',{
+className: 'canvas-menu-section-label',
+text: t('settings.str.metricTextModeLabel'),
+}),
+cardTextSeg.el,
+]),
+h('div',{className: 'canvas-menu-section-row'},[
+h('span',{
+className: 'canvas-menu-section-label',
+text: t('settings.str.cardUnitModeLabel'),
+}),
+cardUnitSeg.el,
+]),
+])
+);
+const stageFamily = resolveMetricStageFamilyForKey(metricKey);
+if(stageFamily && sharedStyleBus){
+const stageEd = StageRuleEditor({
+family: stageFamily,
+metricStageRules: sharedStyleBus.getMetricStageRules(),
+onChange:(nextRule)=>{
+const nextMap ={...(sharedStyleBus.getMetricStageRules()||{})};
+if(!nextRule)delete nextMap[stageFamily];
+else nextMap[stageFamily]= nextRule;
+sharedStyleBus.commitMetricStageRules(overviewSection,nextMap);
+},
+onResize:()=> canvasMenu.refreshLayout?.(),
+});
+disposers.push(()=> stageEd.destroy());
+afterContent.push(stageEd.el);
+}
 canvasMenu.open({
 anchorEl,
 mode: 'replace',
+wide: true,
 title: t('settings.str.canvasSwitchMetricTitle'),
 currentValue: metricKey,
 items: draftOverviewMetrics,
 options: getOverviewMetricOptions(),
+afterContent,
 canRemove: draftOverviewMetrics.length > 1,
 minRemoveHint: t('settings.slot.minReached',{min: 1}),
 onSelect:(nextVal)=>{
@@ -50807,6 +55906,9 @@ if(next)commitOverviewMetricsOrder(next);
 onRemove:()=>{
 if(draftOverviewMetrics.length <= 1)return;
 commitOverviewMetricsOrder(draftOverviewMetrics.filter((_,idx)=> idx !== fullIdx));
+},
+onCloseCleanup:()=>{
+for(const fn of disposers)fn();
 },
 });
 }
@@ -50831,21 +55933,17 @@ commitOverviewMetricsOrder([...draftOverviewMetrics,nextVal]);
 });
 }
 function openOverviewModuleMenu(moduleIdx,moduleKey,anchorEl){
-canvasMenu.open({
+subEditor.openModuleMenu({
+moduleKey,
 anchorEl,
-mode: 'replace',
-align: 'right',
-title: t('settings.str.canvasSwitchModuleTitle'),
-currentValue: moduleKey,
-items: draftOverviewModules,
-options: getOverviewModuleOptions(),
-canRemove: draftOverviewModules.length > 1,
-minRemoveHint: t('settings.slot.minReached',{min: 1}),
-onSelect:(nextVal)=>{
+modules: draftOverviewModules,
+minModules: 1,
+allModuleOptions: getOverviewModuleOptions(),
+onSelectModule:(nextVal)=>{
 const next = applyCanvasSlotSelection(draftOverviewModules,moduleIdx,nextVal);
 if(next)commitOverviewModules(next);
 },
-onRemove:()=>{
+onRemoveModule:()=>{
 if(draftOverviewModules.length <= 1)return;
 commitOverviewModules(draftOverviewModules.filter((_,idx)=> idx !== moduleIdx));
 },
@@ -50855,10 +55953,15 @@ const overviewPreviewHost = createDynamicWidgetHost({
 containerEl: overviewPreviewContainerEl,
 mode: 'overview',
 preview: true,
+previewEditable: true,
 isVisibleFn:()=> isStructureVisible()&& visible,
 initialModuleKeys:[],
 onDragStart: closeCanvasMenu,
 onClickModule: openOverviewModuleMenu,
+onClickSubElement:(modKey,partKey,el,extra)=>
+subEditor.openSubElementMenu(modKey,partKey,el,extra),
+onRestoreSubElement:(modKey,restoreKey,extra)=>
+subEditor.restoreSubElement(modKey,restoreKey,extra),
 onClickMetric:(_,metricKey,cellEl)=> openOverviewMetricMenu(metricKey,cellEl),
 onClickAddMetric: openOverviewAddMetricMenu,
 onPreviewModules:(previewModules)=>{
@@ -51047,6 +56150,7 @@ draftOverviewMetricRows = DEFAULT_CLIENT_OVERVIEW_METRIC_ROWS;
 draftOverviewMetricSizes ={...DEFAULT_CLIENT_OVERVIEW_METRIC_SIZES};
 draftOverviewMetricTextMode = DEFAULT_CLIENT_OVERVIEW_METRIC_TEXT_MODE;
 draftOverviewMetrics =[...DEFAULT_CLIENT_OVERVIEW_METRICS];
+draftOverviewModuleConfigs ={};
 draftQuotaDisplayMode = DEFAULT_CLIENT_QUOTA_DISPLAY_MODE;
 draftQuotaResetTimeFormat = DEFAULT_CLIENT_QUOTA_RESET_TIME_FORMAT;
 draftQuotaPaceMarker = DEFAULT_CLIENT_QUOTA_PACE_MARKER;
@@ -51070,6 +56174,7 @@ DEFAULT_CLIENT_OVERVIEW_METRICS,
 DEFAULT_CLIENT_OVERVIEW_METRIC_SIZES
 ),
 overviewMetrics:[...DEFAULT_CLIENT_OVERVIEW_METRICS],
+overviewModuleConfigs:{},
 quotaDisplayMode: DEFAULT_CLIENT_QUOTA_DISPLAY_MODE,
 quotaResetTimeFormat: DEFAULT_CLIENT_QUOTA_RESET_TIME_FORMAT,
 quotaPaceMarker: DEFAULT_CLIENT_QUOTA_PACE_MARKER,
@@ -51172,6 +56277,7 @@ draftOverviewMetricRows === DEFAULT_CLIENT_OVERVIEW_METRIC_ROWS &&
 isSameSizeMap(draftOverviewMetricSizes,DEFAULT_CLIENT_OVERVIEW_METRIC_SIZES)&&
 draftOverviewMetricTextMode === DEFAULT_CLIENT_OVERVIEW_METRIC_TEXT_MODE &&
 isSameList(draftOverviewMetrics,DEFAULT_CLIENT_OVERVIEW_METRICS)&&
+Object.keys(draftOverviewModuleConfigs).length === 0 &&
 draftQuotaDisplayMode === DEFAULT_CLIENT_QUOTA_DISPLAY_MODE &&
 draftQuotaResetTimeFormat === DEFAULT_CLIENT_QUOTA_RESET_TIME_FORMAT &&
 draftQuotaPaceMarker === DEFAULT_CLIENT_QUOTA_PACE_MARKER;
@@ -51182,10 +56288,18 @@ function getMetricDraft(){
 return{overviewMetricRows: draftOverviewMetricRows,overviewMetricSizes: draftOverviewMetricSizes,
 overviewMetricTextMode: draftOverviewMetricTextMode,overviewMetrics: draftOverviewMetrics};
 }
+function getModuleConfigsDraft(){
+return draftOverviewModuleConfigs;
+}
+function applyModuleConfigsDraft(nextConfigs){
+draftOverviewModuleConfigs = normalizeModuleConfigs(nextConfigs);
+syncOverviewSectionMeta();
+}
 function getDraftSettings(){
 return{overviewModules: draftOverviewModules,overviewMetricRows: draftOverviewMetricRows,
 overviewMetricSizes:{...draftOverviewMetricSizes},overviewMetricTextMode: draftOverviewMetricTextMode,
-overviewMetrics: draftOverviewMetrics,quotaDisplayMode: draftQuotaDisplayMode,
+overviewMetrics: draftOverviewMetrics,overviewModuleConfigs: draftOverviewModuleConfigs,
+quotaDisplayMode: draftQuotaDisplayMode,
 quotaResetTimeFormat: draftQuotaResetTimeFormat,
 quotaPaceMarker: draftQuotaPaceMarker,
 overviewMetricStyle: deriveClientMetricCardStyle(draftOverviewMetricRows,draftOverviewMetrics,draftOverviewMetricSizes)};
@@ -51207,6 +56321,7 @@ hasOverviewBento ? undefined : settings.overviewMetricStyle
 draftOverviewMetricTextMode = normalizeClientOverviewMetricTextMode(
 settings.overviewMetricTextMode
 );
+draftOverviewModuleConfigs = normalizeModuleConfigs(settings.overviewModuleConfigs);
 draftQuotaDisplayMode = normalizeClientQuotaDisplayMode(settings.quotaDisplayMode);
 draftQuotaResetTimeFormat = normalizeClientQuotaResetTimeFormat(settings.quotaResetTimeFormat);
 draftQuotaPaceMarker = normalizeClientQuotaPaceMarker(settings.quotaPaceMarker);
@@ -51252,6 +56367,8 @@ el: overviewSection.el,
 section: overviewSection,
 getDraftSettings,
 getMetricDraft,
+getModuleConfigsDraft,
+applyModuleConfigsDraft,
 renderSettings,
 refreshLabels,
 setVisible,
@@ -51282,6 +56399,7 @@ const DEFAULT_CLIENT_HOVER_METRIC_ROWS = DEFAULT_HOVER_METRIC_ROWS;
 const DEFAULT_CLIENT_HOVER_METRIC_SIZES = DEFAULT_HOVER_METRIC_SIZES;
 const DEFAULT_CLIENT_HOVER_METRIC_TEXT_MODE = DEFAULT_HOVER_METRIC_TEXT_MODE;
 const DEFAULT_CLIENT_HOVER_MODULES = DEFAULT_HOVER_MODULES;
+const DEFAULT_CLIENT_HOVER_MODULE_CONFIGS = DEFAULT_HOVER_MODULE_CONFIGS;
 const DEFAULT_CLIENT_HOVER_SYNC_OVERVIEW_METRICS = DEFAULT_HOVER_SYNC_OVERVIEW_METRICS;
 const MAX_CLIENT_OVERVIEW_METRICS = MAX_OVERVIEW_METRICS;
 const deriveClientMetricCardStyle = deriveMetricCardStyleFromLayout;
@@ -51292,7 +56410,17 @@ const normalizeClientHoverMetrics = normalizeHoverMetrics;
 const normalizeClientHoverModules = normalizeHoverModules;
 const normalizeClientHoverSyncOverviewMetrics = normalizeHoverSyncOverviewMetrics;
 const packClientMetricBentoLayout = packMetricBentoLayout;
-function HoverSettingsSection({canvasMenu,closeCanvasMenu,buildDraftTelemetry,isStructureVisible,persistStructurePatch,onLayoutChange,overviewSettings,getContextAgentMode}){
+function HoverSettingsSection({
+canvasMenu,
+closeCanvasMenu,
+buildDraftTelemetry,
+isStructureVisible,
+persistStructurePatch,
+onLayoutChange,
+overviewSettings,
+getContextAgentMode,
+sharedStyleBus = null,
+}){
 let visible = false;
 let draftHoverModules =[...DEFAULT_CLIENT_HOVER_MODULES];
 let draftHoverSyncOverview = DEFAULT_CLIENT_HOVER_SYNC_OVERVIEW_METRICS;
@@ -51300,6 +56428,7 @@ let draftHoverMetricRows = DEFAULT_CLIENT_HOVER_METRIC_ROWS;
 let draftHoverMetricSizes ={...DEFAULT_CLIENT_HOVER_METRIC_SIZES};
 let draftHoverMetricTextMode = DEFAULT_CLIENT_HOVER_METRIC_TEXT_MODE;
 let draftHoverMetrics =[...DEFAULT_CLIENT_HOVER_METRICS];
+let draftHoverModuleConfigs = cloneDefaultHoverModuleConfigs();
 
 const hoverWidgetsContainerEl = h('div',{className: 'wm-hover-widgets'});
 const hoverPreviewTipEl = h('div',{className: 'wm-hover-tip is-preview'},[
@@ -51388,21 +56517,133 @@ draftHoverMetricSizes
 };
 function commitHoverModules(nextModules){
 draftHoverModules = normalizeClientHoverModules(nextModules);
+sharedStyleBus?.markCustomMutated?.();
 syncHoverSectionMeta();
 onLayoutChange?.();
 void persistStructurePatch(hoverSection,{hoverModules: draftHoverModules});
 }
+function commitHoverModuleConfigs(nextConfigs){
+const normalized = normalizeModuleConfigs(nextConfigs);
+sharedStyleBus?.markCustomMutated?.();
+if(draftHoverSyncOverview){
+overviewSettings.applyModuleConfigsDraft(normalized);
+syncHoverSectionMeta();
+onLayoutChange?.();
+void persistStructurePatch(hoverSection,{overviewModuleConfigs: normalized});
+} else{
+draftHoverModuleConfigs = normalized;
+syncHoverSectionMeta();
+onLayoutChange?.();
+void persistStructurePatch(hoverSection,{hoverModuleConfigs: draftHoverModuleConfigs});
+}
+}
+function commitHoverMetricCardOverride(metricKey,partial){
+const eff = resolveEffectiveModuleConfigs('hover',{
+hoverSyncOverviewMetrics: draftHoverSyncOverview,
+overviewModuleConfigs: overviewSettings.getModuleConfigsDraft(),
+hoverModuleConfigs: draftHoverModuleConfigs,
+});
+const prevCard = eff.metrics?.cardOverrides?.[metricKey]||{};
+const nextCard ={...prevCard,...partial};
+if(!nextCard.textMode || nextCard.textMode === 'default')delete nextCard.textMode;
+if(nextCard.unitMode !== 'compact')delete nextCard.unitMode;
+const nextOverrides ={...(eff.metrics?.cardOverrides ||{})};
+if(Object.keys(nextCard).length === 0)delete nextOverrides[metricKey];
+else nextOverrides[metricKey]= nextCard;
+commitHoverModuleConfigs({
+...eff,
+metrics:{cardOverrides: nextOverrides},
+});
+}
+const subEditor = createModuleSubEditor({
+mode: 'hover',
+getDraft:()=>({
+hoverSyncOverviewMetrics: draftHoverSyncOverview,
+overviewModuleConfigs: overviewSettings.getModuleConfigsDraft(),
+hoverModuleConfigs: draftHoverModuleConfigs,
+metricStageRules: sharedStyleBus?.getMetricStageRules?.()||{},
+contextChannelColors: sharedStyleBus?.getContextChannelColors?.()||{},
+}),
+commitModuleConfigs: commitHoverModuleConfigs,
+commitStageRule:(rules)=> sharedStyleBus?.commitMetricStageRules?.(hoverSection,rules),
+commitChannelColor:(colors)=>
+sharedStyleBus?.commitContextChannelColors?.(hoverSection,colors),
+slotMenu: canvasMenu,
+});
 function openHoverMetricMenu(metricKey,anchorEl){
 const metrics = getEffectiveHoverMetrics();
 const fullIdx = metrics.indexOf(metricKey);
 if(fullIdx < 0)return;
+const disposers =[];
+const afterContent =[];
+const eff = resolveEffectiveModuleConfigs('hover',{
+hoverSyncOverviewMetrics: draftHoverSyncOverview,
+overviewModuleConfigs: overviewSettings.getModuleConfigsDraft(),
+hoverModuleConfigs: draftHoverModuleConfigs,
+});
+const cardCfg = eff.metrics?.cardOverrides?.[metricKey]||{};
+const cardTextSeg = SegmentedControl({
+ariaLabel: t('settings.str.metricTextModeLabel'),
+modelValue: cardCfg.textMode || 'default',
+options:[
+{value: 'default',label: t('settings.str.cardTextFollow')},
+...getMetricTextModeOptions(),
+],
+onUpdateModelValue:(val)=> commitHoverMetricCardOverride(metricKey,{textMode: val}),
+});
+const cardUnitSeg = SegmentedControl({
+ariaLabel: t('settings.str.cardUnitModeLabel'),
+modelValue: cardCfg.unitMode === 'compact' ? 'compact' : 'full',
+options:[
+{value: 'full',label: t('settings.str.densityFull')},
+{value: 'compact',label: t('settings.str.densityCompact')},
+],
+onUpdateModelValue:(val)=> commitHoverMetricCardOverride(metricKey,{unitMode: val}),
+});
+disposers.push(()=> cardTextSeg.destroy(),()=> cardUnitSeg.destroy());
+afterContent.push(
+h('div',{className: 'canvas-menu-section'},[
+h('div',{className: 'canvas-menu-section-row'},[
+h('span',{
+className: 'canvas-menu-section-label',
+text: t('settings.str.metricTextModeLabel'),
+}),
+cardTextSeg.el,
+]),
+h('div',{className: 'canvas-menu-section-row'},[
+h('span',{
+className: 'canvas-menu-section-label',
+text: t('settings.str.cardUnitModeLabel'),
+}),
+cardUnitSeg.el,
+]),
+])
+);
+const stageFamily = resolveMetricStageFamilyForKey(metricKey);
+if(stageFamily && sharedStyleBus){
+const stageEd = StageRuleEditor({
+family: stageFamily,
+metricStageRules: sharedStyleBus.getMetricStageRules(),
+onChange:(nextRule)=>{
+const nextMap ={...(sharedStyleBus.getMetricStageRules()||{})};
+if(!nextRule)delete nextMap[stageFamily];
+else nextMap[stageFamily]= nextRule;
+sharedStyleBus.commitMetricStageRules(hoverSection,nextMap);
+},
+onResize:()=> canvasMenu.refreshLayout?.(),
+});
+disposers.push(()=> stageEd.destroy());
+afterContent.push(stageEd.el);
+}
 canvasMenu.open({
 anchorEl,
 mode: 'replace',
+wide: true,
 title: t('settings.str.canvasSwitchMetricTitle'),
 currentValue: metricKey,
 items: metrics,
 options: getOverviewMetricOptions(),
+afterContent,
 canRemove: metrics.length > 1,
 minRemoveHint: t('settings.slot.minReached',{min: 1}),
 onSelect:(nextVal)=>{
@@ -51412,6 +56653,9 @@ if(next)commitHoverMetricsOrder(next);
 onRemove:()=>{
 if(metrics.length <= 1)return;
 commitHoverMetricsOrder(metrics.filter((_,idx)=> idx !== fullIdx));
+},
+onCloseCleanup:()=>{
+for(const fn of disposers)fn();
 },
 });
 }
@@ -51432,20 +56676,17 @@ commitHoverMetricsOrder([...metrics,nextVal]);
 });
 }
 function openHoverModuleMenu(moduleIdx,moduleKey,anchorEl){
-canvasMenu.open({
+subEditor.openModuleMenu({
+moduleKey,
 anchorEl,
-mode: 'replace',
-align: 'right',
-title: t('settings.str.canvasSwitchModuleTitle'),
-currentValue: moduleKey,
-items: draftHoverModules,
-options: getOverviewModuleOptions(),
-canRemove: true,
-onSelect:(nextVal)=>{
+modules: draftHoverModules,
+minModules: 0,
+allModuleOptions: getOverviewModuleOptions(),
+onSelectModule:(nextVal)=>{
 const next = applyCanvasSlotSelection(draftHoverModules,moduleIdx,nextVal);
 if(next)commitHoverModules(next);
 },
-onRemove:()=>{
+onRemoveModule:()=>{
 commitHoverModules(draftHoverModules.filter((_,idx)=> idx !== moduleIdx));
 },
 });
@@ -51454,6 +56695,8 @@ const hoverPreviewHost = createDynamicWidgetHost({
 containerEl: hoverWidgetsContainerEl,
 mode: 'hover',
 preview: true,
+previewEditable: true,
+hoverInteractive: true,
 isVisibleFn:()=> isStructureVisible()&& visible,
 initialModuleKeys:[],
 getCtxAgentId:()=>
@@ -51463,6 +56706,10 @@ resolveOverlayCtxInspectorAgentId(
 ),
 onDragStart: closeCanvasMenu,
 onClickModule: openHoverModuleMenu,
+onClickSubElement:(modKey,partKey,el,extra)=>
+subEditor.openSubElementMenu(modKey,partKey,el,extra),
+onRestoreSubElement:(modKey,restoreKey,extra)=>
+subEditor.restoreSubElement(modKey,restoreKey,extra),
 onClickMetric:(_,metricKey,cellEl)=> openHoverMetricMenu(metricKey,cellEl),
 onClickAddMetric: openHoverAddMetricMenu,
 onPreviewModules:(previewModules)=>{
@@ -51610,6 +56857,7 @@ draftHoverMetricRows = overviewSettings.getMetricDraft().overviewMetricRows;
 draftHoverMetricSizes ={...overviewSettings.getMetricDraft().overviewMetricSizes};
 draftHoverMetricTextMode = overviewSettings.getMetricDraft().overviewMetricTextMode;
 draftHoverMetrics =[...overviewSettings.getMetricDraft().overviewMetrics];
+draftHoverModuleConfigs = normalizeModuleConfigs(overviewSettings.getModuleConfigsDraft());
 draftHoverSyncOverview = false;
 syncHoverSectionMeta();
 onLayoutChange?.();
@@ -51624,6 +56872,7 @@ draftHoverMetrics,
 draftHoverMetricSizes
 ),
 hoverMetrics: draftHoverMetrics,
+hoverModuleConfigs: draftHoverModuleConfigs,
 });
 } else{
 draftHoverSyncOverview = true;
@@ -51648,6 +56897,7 @@ draftHoverMetricRows = DEFAULT_CLIENT_HOVER_METRIC_ROWS;
 draftHoverMetricSizes ={...DEFAULT_CLIENT_HOVER_METRIC_SIZES};
 draftHoverMetricTextMode = DEFAULT_CLIENT_HOVER_METRIC_TEXT_MODE;
 draftHoverMetrics =[...DEFAULT_CLIENT_HOVER_METRICS];
+draftHoverModuleConfigs = cloneDefaultHoverModuleConfigs();
 syncHoverSectionMeta();
 onLayoutChange?.();
 void persistStructurePatch(
@@ -51664,6 +56914,7 @@ DEFAULT_CLIENT_HOVER_METRICS,
 DEFAULT_CLIENT_HOVER_METRIC_SIZES
 ),
 hoverMetrics:[...DEFAULT_CLIENT_HOVER_METRICS],
+hoverModuleConfigs: cloneDefaultHoverModuleConfigs(),
 },
 'settings.resetDone'
 );
@@ -51749,7 +57000,8 @@ draftHoverSyncOverview === DEFAULT_CLIENT_HOVER_SYNC_OVERVIEW_METRICS &&
 draftHoverMetricRows === DEFAULT_CLIENT_HOVER_METRIC_ROWS &&
 isSameSizeMap(draftHoverMetricSizes,DEFAULT_CLIENT_HOVER_METRIC_SIZES)&&
 draftHoverMetricTextMode === DEFAULT_CLIENT_HOVER_METRIC_TEXT_MODE &&
-isSameList(draftHoverMetrics,DEFAULT_CLIENT_HOVER_METRICS);
+isSameList(draftHoverMetrics,DEFAULT_CLIENT_HOVER_METRICS)&&
+JSON.stringify(draftHoverModuleConfigs)=== JSON.stringify(DEFAULT_CLIENT_HOVER_MODULE_CONFIGS);
 hoverSection.refs.setResetDisabled(isDefault);
 refreshHoverPreview();
 }
@@ -51757,6 +57009,7 @@ function getDraftSettings(){
 return{hoverModules: draftHoverModules,hoverSyncOverviewMetrics: draftHoverSyncOverview,
 hoverMetricRows: draftHoverMetricRows,hoverMetricSizes:{...draftHoverMetricSizes},
 hoverMetricTextMode: draftHoverMetricTextMode,hoverMetrics: draftHoverMetrics,
+hoverModuleConfigs: draftHoverModuleConfigs,
 hoverMetricStyle: deriveClientMetricCardStyle(draftHoverMetricRows,draftHoverMetrics,draftHoverMetricSizes)};
 }
 function renderSettings(settings){
@@ -51777,6 +57030,7 @@ draftHoverMetrics,
 hasHoverBento ? undefined : settings.hoverMetricStyle
 );
 draftHoverMetricTextMode = normalizeClientHoverMetricTextMode(settings.hoverMetricTextMode);
+draftHoverModuleConfigs = normalizeHoverModuleConfigs(settings.hoverModuleConfigs);
 }
 function refreshLabels(){
 hoverSection.refs.setTitle(t('settings.str.hoverSection'));
@@ -51810,9 +57064,19 @@ return { HoverSettingsSection };
 
 // --- src/features/settings/cliStatuslinePreview.js ---
 const { formatCliPreviewSlot } = (() => {
+function stageToneForCli(stage,fallbackTone = 'normal'){
+if(!stage || stage.stageIndex < 0)return{tone: fallbackTone,customHex: ''};
+if(stage.customHex)return{tone: 'custom',customHex: stage.customHex};
+if(stage.tier)return{tone: stage.tier,customHex: ''};
+return{tone: 'normal',customHex: ''};
+}
 function formatCliPreviewSlot(slotKey,slotCtx){
 const safeCtx = slotCtx ||{};
+const settings = safeCtx.settings || null;
 const quotas = safeCtx.quotas ||{};
+const slotCfg = resolveCliSlotConfig(slotKey,settings);
+const isCompact = slotCfg.density === 'compact';
+const showBar = slotCfg.graphic === 'pill' || slotCfg.graphic === 'bar';
 const wkCompact = t('fmt.weekCompact');
 const quotaPct =(key,fallback)=>{
 const summary = resolveSpecificQuotaSlotSummary(quotas,key);
@@ -51820,110 +57084,116 @@ return summary && Number.isFinite(summary.roundedPct)? summary.roundedPct : fall
 };
 switch(slotKey){
 case 'tps':{
-const val = Number.isFinite(Number(safeCtx.tps))? Number(safeCtx.tps).toFixed(1): '68.4';
-return{prefix: '',text: `${val} t/s`,tone: 'good',pillPct: null};
+const raw = Number.isFinite(Number(safeCtx.tps))? Number(safeCtx.tps): 68.4;
+const val = raw.toFixed(1);
+const st = stageToneForCli(resolveMetricStageStyle('speed',raw,settings),'good');
+return{prefix: '',text: isCompact ? val : `${val} t/s`,...st,pillPct: null};
 }
 case 'stream_tps':{
-const val = Number.isFinite(Number(safeCtx.streamTps))
-? Number(safeCtx.streamTps).toFixed(1)
-: '124.0';
+const raw = Number.isFinite(Number(safeCtx.streamTps))? Number(safeCtx.streamTps): 124.0;
+const val = raw.toFixed(1);
+const st = stageToneForCli(resolveMetricStageStyle('speed',raw,settings),'good');
 return{
 prefix: '',
-text: t('fmt.cliStream',{val}),
-tone: 'good',
+text: isCompact ? val : t('fmt.cliStream',{val}),
+...st,
 pillPct: null,
 };
 }
 case 'avg_tps':{
-const val = Number.isFinite(Number(safeCtx.avgTps))? Number(safeCtx.avgTps).toFixed(1): '59.6';
+const raw = Number.isFinite(Number(safeCtx.avgTps))? Number(safeCtx.avgTps): 59.6;
+const val = raw.toFixed(1);
+const st = stageToneForCli(resolveMetricStageStyle('speed',raw,settings),'info');
 return{
 prefix: '',
-text: t('fmt.cliAvg',{val}),
-tone: 'info',
+text: isCompact ? val : t('fmt.cliAvg',{val}),
+...st,
 pillPct: null,
 };
 }
 case 'ttft':{
-const val = Number.isFinite(Number(safeCtx.ttft))? formatMetric(Number(safeCtx.ttft),'s'): '1.1s';
-return{prefix: '',text: val,tone: 'good',pillPct: null};
+const raw = Number.isFinite(Number(safeCtx.ttft))? Number(safeCtx.ttft): 1.1;
+const val = formatMetric(raw,isCompact ? '' : 's');
+const st = stageToneForCli(resolveMetricStageStyle('ttft',raw,settings),'normal');
+return{prefix: '',text: val,...st,pillPct: null};
 }
 case 'cost':{
 const num = Number.isFinite(Number(safeCtx.stepCost))? Number(safeCtx.stepCost): 0.042;
-return{prefix: '',text: `$${num.toFixed(3)}`,tone: 'normal',pillPct: null};
+const st = stageToneForCli(resolveMetricStageStyle('cost',num,settings),'normal');
+return{prefix: '',text: isCompact ? num.toFixed(3): `$${num.toFixed(3)}`,...st,pillPct: null};
 }
 case 'session_cost':{
 const num = Number.isFinite(Number(safeCtx.sessionCost))? Number(safeCtx.sessionCost): 1.28;
-return{prefix: '',text: formatUsd(num),tone: 'normal',pillPct: null};
+return{
+prefix: '',
+text: isCompact ? num.toFixed(2): formatUsd(num),
+tone: 'normal',
+customHex: '',
+pillPct: null,
+};
 }
 case 'cache_hit':{
 const pct = Number.isFinite(Number(safeCtx.cacheHitPct))
 ? Math.round(Number(safeCtx.cacheHitPct))
 : 95;
+const st = stageToneForCli(resolveMetricStageStyle('cache',pct,settings),'good');
+if(isCompact && showBar){
+return{prefix: '',text: '',...st,pillPct: pct};
+}
 return{
 prefix: '',
-text: t('fmt.cliCache',{pct}),
-tone: 'good',
-pillPct: null,
+text: isCompact ? String(pct): t('fmt.cliCache',{pct}),
+...st,
+pillPct: showBar ? pct : null,
 };
 }
 case 'session_tokens':{
 const tokStr = Number.isFinite(Number(safeCtx.sessionTokens))
 ? formatTokens(Number(safeCtx.sessionTokens))
 : '1.8M';
-return{prefix: '',text: `${tokStr} tok`,tone: 'muted',pillPct: null};
-}
-case 'quota_auto':{
-const pct = quotaPct('quota_auto',64);
 return{
-prefix: t('fmt.cliQuotaAuto'),
-text: `${pct}%`,
-tone: 'good',
-pillPct: pct,
+prefix: '',
+text: isCompact ? tokStr : `${tokStr} tok`,
+tone: 'muted',
+customHex: '',
+pillPct: null,
 };
 }
-case 'gemini_5h':{
-const pct = quotaPct('gemini_5h',64);
-return{
-prefix: 'G5h ',
-text: `${pct}%`,
-tone: 'good',
-pillPct: pct,
-};
-}
-case 'gemini_weekly':{
-const pct = quotaPct('gemini_weekly',52);
-return{
-prefix: `G${wkCompact} `,
-text: `${pct}%`,
-tone: 'good',
-pillPct: pct,
-};
-}
-case 'argon_weekly':{
-const pct = quotaPct('argon_weekly',42);
-return{
-prefix: `A${wkCompact} `,
-text: `${pct}%`,
-tone: 'good',
-pillPct: pct,
-};
-}
-case 'claude_5h':{
-const pct = quotaPct('claude_5h',32);
-return{
-prefix: 'C5h ',
-text: `${pct}%`,
-tone: 'good',
-pillPct: pct,
-};
-}
+case 'quota_auto':
+case 'gemini_5h':
+case 'gemini_weekly':
+case 'argon_weekly':
+case 'claude_5h':
 case 'claude_weekly':{
-const pct = quotaPct('claude_weekly',59);
+const fallbackMap ={
+quota_auto: 64,
+gemini_5h: 64,
+gemini_weekly: 52,
+argon_weekly: 42,
+claude_5h: 32,
+claude_weekly: 59,
+};
+const prefixMap ={
+quota_auto: t('fmt.cliQuotaAuto'),
+gemini_5h: 'G5h ',
+gemini_weekly: `G${wkCompact} `,
+argon_weekly: `A${wkCompact} `,
+claude_5h: 'C5h ',
+claude_weekly: `C${wkCompact} `,
+};
+const pct = quotaPct(slotKey,fallbackMap[slotKey]?? 60);
+const st = stageToneForCli(
+resolveMetricStageStyle('quota',pct,settings,{isRemainingPct: true}),
+'good'
+);
+if(isCompact && showBar){
+return{prefix: '',text: '',...st,pillPct: pct};
+}
 return{
-prefix: `C${wkCompact} `,
-text: `${pct}%`,
-tone: 'good',
-pillPct: pct,
+prefix: isCompact ? '' : prefixMap[slotKey]|| '',
+text: isCompact ? String(pct): `${pct}%`,
+...st,
+pillPct: showBar ? pct : null,
 };
 }
 case 'context':
@@ -51931,11 +57201,15 @@ default:{
 const pct = Number.isFinite(Number(safeCtx.usedPct))
 ? Math.round(Number(safeCtx.usedPct))
 : 56;
+const st = stageToneForCli(resolveMetricStageStyle('context',pct,settings),'accent');
+if(isCompact && showBar){
+return{prefix: '',text: '',...st,pillPct: pct};
+}
 return{
-prefix: t('fmt.cliCtx'),
-text: `${pct}%`,
-tone: 'accent',
-pillPct: pct,
+prefix: isCompact ? '' : t('fmt.cliCtx'),
+text: isCompact ? String(pct): `${pct}%`,
+...st,
+pillPct: showBar ? pct : null,
 };
 }
 }
@@ -51948,10 +57222,21 @@ const { CliStatuslineSection } = (() => {
 const isClientTopbarMultiSessionVisible = isTopbarMultiSessionVisible;
 const normalizeClientCliStatusLineSlots = normalizeCliStatusLineSlots;
 const resolveEffectiveClientCliStatusLineSlots = resolveEffectiveCliStatusLineSlots;
-function CliStatuslineSection({canvasMenu,closeCanvasMenu,buildDraftTelemetry,persistStructurePatch,onLayoutChange,getTopbarDraft,isMountSelected,onStatusResult}){
+function CliStatuslineSection({
+canvasMenu,
+closeCanvasMenu,
+buildDraftTelemetry,
+persistStructurePatch,
+onLayoutChange,
+getTopbarDraft,
+isMountSelected,
+onStatusResult,
+sharedStyleBus = null,
+}){
 let disposed = false;
 let draftEnableCliStatusLine = true;
 let draftCliStatusLineSlots = null;
+let draftCliSlotConfigs ={};
 let latestSettings = null;
 let latestCliStatusLine = null;
 let latestQuotas = null;
@@ -52019,19 +57304,87 @@ void persistStructurePatch(cliSection,{
 cliStatusLineSlots: draftCliStatusLineSlots,
 });
 }
+function commitCliSlotConfig(slotKey,partial){
+const cur = resolveCliSlotConfig(slotKey,{cliSlotConfigs: draftCliSlotConfigs});
+draftCliSlotConfigs = normalizeCliSlotConfigs({
+...draftCliSlotConfigs,
+[slotKey]:{...cur,...partial},
+});
+sharedStyleBus?.markCustomMutated?.();
+syncCliSectionMeta();
+onLayoutChange?.();
+void persistStructurePatch(cliSection,{cliSlotConfigs: draftCliSlotConfigs});
+}
 function openCliSlotMenu(slotIdx,slotKey,anchorEl){
 const effectiveSlots = getEffectiveDraftCliSlots();
 const options = getCapsuleMetricOptions({
 quotas: latestQuotas,
 selectedSlots: effectiveSlots,
 });
+const disposers =[];
+const afterContent =[];
+const slotCfg = resolveCliSlotConfig(slotKey,{cliSlotConfigs: draftCliSlotConfigs});
+const densitySeg = SegmentedControl({
+ariaLabel: t('settings.str.slotDensityLabel'),
+modelValue: slotCfg.density,
+options:[
+{value: 'full',label: t('settings.str.densityFull')},
+{value: 'compact',label: t('settings.str.densityCompact')},
+],
+onUpdateModelValue:(val)=> commitCliSlotConfig(slotKey,{density: val}),
+});
+disposers.push(()=> densitySeg.destroy());
+const styleRows =[
+h('div',{className: 'canvas-menu-section-row'},[
+h('span',{className: 'canvas-menu-section-label',text: t('settings.str.slotDensityLabel')}),
+densitySeg.el,
+]),
+];
+if(CAPSULE_PCT_SLOT_KEYS.includes(slotKey)){
+const graphicSeg = SegmentedControl({
+ariaLabel: t('settings.str.slotGraphicLabel'),
+modelValue: slotCfg.graphic,
+options:[
+{value: 'pill',label: t('settings.str.graphicPill')},
+{value: 'bar',label: t('settings.str.graphicBar')},
+{value: 'text',label: t('settings.str.graphicText')},
+],
+onUpdateModelValue:(val)=> commitCliSlotConfig(slotKey,{graphic: val}),
+});
+disposers.push(()=> graphicSeg.destroy());
+styleRows.push(
+h('div',{className: 'canvas-menu-section-row'},[
+h('span',{className: 'canvas-menu-section-label',text: t('settings.str.slotGraphicLabel')}),
+graphicSeg.el,
+])
+);
+}
+afterContent.push(h('div',{className: 'canvas-menu-section'},styleRows));
+const stageFamily = resolveMetricStageFamilyForKey(slotKey);
+if(stageFamily && sharedStyleBus){
+const stageEd = StageRuleEditor({
+family: stageFamily,
+metricStageRules: sharedStyleBus.getMetricStageRules(),
+onChange:(nextRule)=>{
+const nextMap ={...(sharedStyleBus.getMetricStageRules()||{})};
+if(!nextRule)delete nextMap[stageFamily];
+else nextMap[stageFamily]= nextRule;
+sharedStyleBus.commitMetricStageRules(cliSection,nextMap);
+},
+onResize:()=> canvasMenu.refreshLayout?.(),
+});
+disposers.push(()=> stageEd.destroy());
+afterContent.push(stageEd.el);
+}
 canvasMenu.open({
 anchorEl,
 mode: 'replace',
+wide: true,
 title: t('settings.str.canvasSwitchMetricTitle'),
 currentValue: slotKey,
 items: effectiveSlots,
 options,
+afterContent,
 canRemove: effectiveSlots.length > 1,
 minRemoveHint: t('settings.slot.minReached',{min: 1}),
 onSelect:(nextVal)=>{
@@ -52041,6 +57394,9 @@ if(next)commitCliSlots(next);
 onRemove:()=>{
 if(effectiveSlots.length <= 1)return;
 commitCliSlots(effectiveSlots.filter((_,idx)=> idx !== slotIdx));
+},
+onCloseCleanup:()=>{
+for(const fn of disposers)fn();
 },
 });
 }
@@ -52230,6 +57586,7 @@ onReset:()=>{
 closeCanvasMenu();
 draftEnableCliStatusLine = true;
 draftCliStatusLineSlots = null;
+draftCliSlotConfigs ={};
 syncCliSectionMeta();
 onLayoutChange?.();
 void persistStructurePatch(
@@ -52237,6 +57594,7 @@ cliSection,
 {
 enableCliStatusLine: true,
 cliStatusLineSlots: null,
+cliSlotConfigs:{},
 },
 'settings.resetDone'
 );
@@ -52295,9 +57653,14 @@ patchClasses(parts.slotEl,{
 'is-pill': isPill,
 'tone-good': item.tone === 'good',
 'tone-info': item.tone === 'info',
+'tone-warn': item.tone === 'warn',
+'tone-danger': item.tone === 'danger',
 'tone-accent': item.tone === 'accent',
+'tone-violet': item.tone === 'violet',
+'tone-rose': item.tone === 'rose',
 'tone-muted': item.tone === 'muted',
 });
+applyStageColorVars(parts.slotEl,item.customHex);
 }
 }
 }
@@ -52330,7 +57693,9 @@ draftEnableCliStatusLine
 : t('settings.str.cliBadgeOff')
 );
 cliSection.refs.setResetDisabled(
-draftEnableCliStatusLine === true && draftCliStatusLineSlots === null
+draftEnableCliStatusLine === true &&
+draftCliStatusLineSlots === null &&
+Object.keys(draftCliSlotConfigs).length === 0
 );
 const cliConfigError = String(latestCliStatusLine?.error || '').trim();
 const preservedCustom = Boolean(latestCliStatusLine?.preservedCustom);
@@ -52379,6 +57744,7 @@ latestCliStatusLine = cliStatusLine;
 latestQuotas = quotas;
 draftEnableCliStatusLine = settings.enableCliStatusLine !== false;
 draftCliStatusLineSlots = normalizeClientCliStatusLineSlots(settings.cliStatusLineSlots);
+draftCliSlotConfigs = normalizeCliSlotConfigs(settings.cliSlotConfigs);
 }
 function refreshLabels(){
 cliSection.refs.setTitle(t('settings.str.cliSection'));
@@ -52396,7 +57762,11 @@ cliSection.destroy();
 return{el: cliSection.el,section: cliSection,renderSettings,refreshLabels,destroy,
 sync: syncCliSectionMeta,syncVisibility: syncCliSectionVisibility,refreshPreview: refreshCliPreview,
 getEffectiveSlots: getEffectiveDraftCliSlots,
-getDraftSettings:()=>({enableCliStatusLine: draftEnableCliStatusLine,cliStatusLineSlots: draftCliStatusLineSlots}),
+getDraftSettings:()=>({
+enableCliStatusLine: draftEnableCliStatusLine,
+cliStatusLineSlots: draftCliStatusLineSlots,
+cliSlotConfigs: draftCliSlotConfigs,
+}),
 refs:{cliCapsuleToggle,cliStatusGroupEl,cliStatusDetailEl,cliPreviewEl,cliAddSlot,cliStatusFooterEl,cliStatusHintEl,cliStatusActionBtn}};
 }
 return { CliStatuslineSection };
@@ -52454,7 +57824,64 @@ return[
 {value: 'hide',label: t('settings.str.hide')},
 ];
 }
-function MountSettingsSection({canvasMenu,closeCanvasMenu,buildDraftTelemetry,isStructureVisible,persistStructurePatch,onLayoutChange,refreshCliPreview}){
+function getMultiSessionStyleOptions(){
+return[
+{value: 'full',label: t('settings.str.multiStyleFull')},
+{value: 'compact_count',label: t('settings.str.multiStyleCount')},
+{value: 'dot_only',label: t('settings.str.multiStyleDot')},
+];
+}
+function getCapsuleHoverModeOptions(){
+return[
+{value: 'overview',label: t('settings.str.hoverModeOverview')},
+{value: 'slot',label: t('settings.str.hoverModeSlot')},
+{value: 'off',label: t('settings.str.off')},
+];
+}
+function getCapsuleClickActionOptions(){
+return[
+{value: 'toggle_panel',label: t('settings.str.clickActionToggle')},
+{value: 'slot_target',label: t('settings.str.clickActionSlot')},
+{value: 'none',label: t('settings.str.clickActionNone')},
+];
+}
+function bindSegmentHoverPreview(segEl,onHoverVal){
+if(!segEl?.addEventListener)return()=>{};
+const onOver =(e)=>{
+const btn = e?.target?.closest?.('.seg-btn');
+if(btn && segEl.contains(btn)){
+const val = btn.getAttribute('data-seg-value');
+if(val)onHoverVal(val);
+}
+};
+const onLeave =()=> onHoverVal(null);
+segEl.addEventListener('mouseover',onOver);
+segEl.addEventListener('mouseleave',onLeave);
+return()=>{
+segEl.removeEventListener('mouseover',onOver);
+segEl.removeEventListener('mouseleave',onLeave);
+};
+}
+function mapCapsuleSlotToMetricKey(slotKey){
+if(slotKey === 'cost')return 'step_cost';
+return slotKey;
+}
+function mapCapsuleSlotToQuotaFamily(slotKey){
+if(slotKey === 'gemini_5h' || slotKey === 'gemini_weekly')return 'gemini';
+if(slotKey === 'claude_5h' || slotKey === 'claude_weekly')return 'claude';
+if(slotKey === 'argon_weekly')return 'argon';
+return '';
+}
+function MountSettingsSection({
+canvasMenu,
+closeCanvasMenu,
+buildDraftTelemetry,
+isStructureVisible,
+persistStructurePatch,
+onLayoutChange,
+refreshCliPreview,
+sharedStyleBus = null,
+}){
 let visible = false;
 let latestWindowBridge = null;
 let latestHostPlatform = 'win32';
@@ -52467,42 +57894,467 @@ let draftWindowMountMode = isVsCodeExtensionHost()
 let draftPopoverWidthMode = 'auto';
 let draftPopoverWidth = DEFAULT_CLIENT_POPOVER_WIDTH;
 let draftTopbarMultiSessionMode = DEFAULT_CLIENT_TOPBAR_MULTI_SESSION_MODE;
+let draftMultiSessionCapsuleStyle = DEFAULT_MULTI_SESSION_CAPSULE_STYLE;
 let draftContextAgentMode = DEFAULT_CLIENT_CONTEXT_AGENT_MODE;
 let draftTopbarSlots =[...DEFAULT_CLIENT_TOPBAR_SLOTS];
+let draftCapsuleHoverMode = DEFAULT_CAPSULE_HOVER_MODE;
+let draftHoverInteractive = DEFAULT_HOVER_INTERACTIVE;
+let draftCapsuleClickAction = DEFAULT_CAPSULE_CLICK_ACTION;
+let draftCapsuleSlotConfigs ={};
+let hoveredSlotKey = '';
+let editingSlotIdx = -1;
+let editingSlotKey = '';
+let hoverOptionPreview = null;
+let previewHoverLeaveTimer = null;
 
 function commitTopbarSlots(nextSlots){
 draftTopbarSlots = normalizeClientTopbarSlots(nextSlots);
+sharedStyleBus?.markCustomMutated?.();
 syncMountSectionMeta();
 onLayoutChange?.();
 void persistStructurePatch(mountSection,{topbarCapsuleSlots: draftTopbarSlots});
+}
+function commitCapsuleSlotConfig(slotKey,partial){
+const cur = resolveCapsuleSlotConfig(slotKey,{capsuleSlotConfigs: draftCapsuleSlotConfigs});
+draftCapsuleSlotConfigs = normalizeCapsuleSlotConfigs({
+...draftCapsuleSlotConfigs,
+[slotKey]:{...cur,...partial},
+});
+sharedStyleBus?.markCustomMutated?.();
+syncMountSectionMeta();
+onLayoutChange?.();
+void persistStructurePatch(mountSection,{capsuleSlotConfigs: draftCapsuleSlotConfigs});
+}
+function buildPreviewDraftTelemetry(){
+const base = buildDraftTelemetry();
+if(!hoverOptionPreview || !base?.settings)return base;
+const nextSettings ={...base.settings};
+if(hoverOptionPreview.overrideSlotKey && editingSlotIdx >= 0){
+const swapped = applyCanvasSlotSelection(
+draftTopbarSlots,
+editingSlotIdx,
+hoverOptionPreview.overrideSlotKey
+);
+if(swapped){
+nextSettings.topbarCapsuleSlots = swapped;
+}
+}
+if(hoverOptionPreview.configPartial && editingSlotKey){
+const cur = resolveCapsuleSlotConfig(editingSlotKey,{
+capsuleSlotConfigs: draftCapsuleSlotConfigs,
+});
+nextSettings.capsuleSlotConfigs = normalizeCapsuleSlotConfigs({
+...draftCapsuleSlotConfigs,
+[editingSlotKey]:{...cur,...hoverOptionPreview.configPartial},
+});
+}
+return{...base,settings: nextSettings};
+}
+function applyHoverOptionPreview(nextPreview){
+hoverOptionPreview = nextPreview || null;
+refreshMountPreview();
 }
 function openTopbarSlotMenu(slotIdx,slotKey,anchorEl){
 const options = getCapsuleMetricOptions({
 quotas: latestQuotas,
 selectedSlots: draftTopbarSlots,
 });
-canvasMenu.open({
+const disposers =[];
+const afterContent =[];
+const slotCfg = resolveCapsuleSlotConfig(slotKey,{
+capsuleSlotConfigs: draftCapsuleSlotConfigs,
+});
+const densitySeg = SegmentedControl({
+ariaLabel: t('settings.str.slotDensityLabel'),
+modelValue: slotCfg.density,
+options:[
+{value: 'full',label: t('settings.str.densityFull')},
+{value: 'compact',label: t('settings.str.densityCompact')},
+],
+onUpdateModelValue:(val)=>{
+hoverOptionPreview = null;
+commitCapsuleSlotConfig(slotKey,{density: val});
+},
+});
+disposers.push(
+bindSegmentHoverPreview(densitySeg.el,(val)=>
+applyHoverOptionPreview(val ?{configPartial:{density: val}} : null)
+),
+()=> densitySeg.destroy()
+);
+const styleRows =[
+h('div',{className: 'canvas-menu-section-row'},[
+h('span',{className: 'canvas-menu-section-label',text: t('settings.str.slotDensityLabel')}),
+densitySeg.el,
+]),
+];
+if(CAPSULE_PCT_SLOT_KEYS.includes(slotKey)){
+const graphicSeg = SegmentedControl({
+ariaLabel: t('settings.str.slotGraphicLabel'),
+modelValue: slotCfg.graphic,
+options:[
+{value: 'ring',label: t('settings.str.graphicRing')},
+{value: 'bar',label: t('settings.str.graphicBar')},
+{value: 'text',label: t('settings.str.graphicText')},
+],
+onUpdateModelValue:(val)=>{
+hoverOptionPreview = null;
+commitCapsuleSlotConfig(slotKey,{graphic: val});
+},
+});
+disposers.push(
+bindSegmentHoverPreview(graphicSeg.el,(val)=>
+applyHoverOptionPreview(val ?{configPartial:{graphic: val}} : null)
+),
+()=> graphicSeg.destroy()
+);
+styleRows.push(
+h('div',{className: 'canvas-menu-section-row'},[
+h('span',{className: 'canvas-menu-section-label',text: t('settings.str.slotGraphicLabel')}),
+graphicSeg.el,
+])
+);
+}
+afterContent.push(h('div',{className: 'canvas-menu-section'},styleRows));
+const stageFamily = resolveMetricStageFamilyForKey(slotKey);
+if(stageFamily && sharedStyleBus){
+const stageEd = StageRuleEditor({
+family: stageFamily,
+metricStageRules: sharedStyleBus.getMetricStageRules(),
+onChange:(nextRule)=>{
+const nextMap ={...(sharedStyleBus.getMetricStageRules()||{})};
+if(!nextRule)delete nextMap[stageFamily];
+else nextMap[stageFamily]= nextRule;
+sharedStyleBus.commitMetricStageRules(mountSection,nextMap);
+},
+onResize:()=> canvasMenu.refreshLayout?.(),
+});
+disposers.push(()=> stageEd.destroy());
+afterContent.push(stageEd.el);
+}
+const opened = canvasMenu.open({
 anchorEl,
 mode: 'replace',
+wide: true,
+align: draftCapsuleHoverMode !== 'off' ? 'host-left' : 'left',
+ignoreOutsideEls:[liveHoverHostEl],
 title: t('settings.str.canvasSwitchMetricTitle'),
 currentValue: slotKey,
 items: draftTopbarSlots,
 options,
+afterContent,
 canRemove: draftTopbarSlots.length > 1,
 minRemoveHint: t('settings.slot.minReached',{min: 1}),
+onHoverOption:(val)=>
+applyHoverOptionPreview(val ?{overrideSlotKey: val} : null),
+onLayout:()=> positionMountLiveHover(),
 onSelect:(nextVal)=>{
+hoverOptionPreview = null;
 const next = applyCanvasSlotSelection(draftTopbarSlots,slotIdx,nextVal);
 if(next)commitTopbarSlots(next);
 },
 onRemove:()=>{
+hoverOptionPreview = null;
 if(draftTopbarSlots.length <= 1)return;
 commitTopbarSlots(draftTopbarSlots.filter((_,idx)=> idx !== slotIdx));
 },
+onCloseCleanup:()=>{
+editingSlotIdx = -1;
+editingSlotKey = '';
+const hadPreview = Boolean(hoverOptionPreview);
+hoverOptionPreview = null;
+for(const fn of disposers)fn();
+hideMountLiveHover();
+if(hadPreview)refreshMountPreview();
+},
+});
+if(!opened){
+for(const fn of disposers)fn();
+return;
+}
+cancelMountHoverHide();
+editingSlotIdx = slotIdx;
+editingSlotKey = slotKey;
+hoveredSlotKey = '';
+hoverOptionPreview = null;
+renderMountLiveHover(slotKey);
+}
+function openMultiSessionMenu(anchorEl){
+hideMountLiveHover();
+const disposers =[];
+const condSeg = SegmentedControl({
+ariaLabel: t('settings.str.multiToggle'),
+modelValue: draftTopbarMultiSessionMode,
+options: getMultiSessionModeOptions(),
+onUpdateModelValue:(val)=>{
+draftTopbarMultiSessionMode = normalizeClientTopbarMultiSessionMode(val);
+sharedStyleBus?.markCustomMutated?.();
+syncMountSectionMeta();
+void persistStructurePatch(mountSection,{
+topbarMultiSessionMode: draftTopbarMultiSessionMode,
+showTopbarMultiSession: draftTopbarMultiSessionMode !== 'hide',
+});
+},
+});
+const styleSeg = SegmentedControl({
+ariaLabel: t('settings.str.multiStyleLabel'),
+modelValue: draftMultiSessionCapsuleStyle,
+options: getMultiSessionStyleOptions(),
+onUpdateModelValue:(val)=>{
+draftMultiSessionCapsuleStyle = normalizeMultiSessionCapsuleStyle(val);
+sharedStyleBus?.markCustomMutated?.();
+syncMountSectionMeta();
+void persistStructurePatch(mountSection,{
+multiSessionCapsuleStyle: draftMultiSessionCapsuleStyle,
+});
+},
+});
+disposers.push(()=> condSeg.destroy(),()=> styleSeg.destroy());
+const content = h('div',{className: 'canvas-menu-section is-last'},[
+h('div',{className: 'canvas-menu-section-row'},[
+h('span',{className: 'canvas-menu-section-label',text: t('settings.str.multiToggle')}),
+condSeg.el,
+]),
+h('div',{className: 'canvas-menu-section-row'},[
+h('span',{className: 'canvas-menu-section-label',text: t('settings.str.multiStyleLabel')}),
+styleSeg.el,
+]),
+]);
+canvasMenu.open({
+anchorEl,
+mode: 'inspect',
+wide: true,
+title: t('settings.str.multiToggle'),
+beforeContent: content,
+canRemove: true,
+onRemove:()=>{
+draftTopbarMultiSessionMode = 'hide';
+sharedStyleBus?.markCustomMutated?.();
+syncMountSectionMeta();
+void persistStructurePatch(mountSection,{
+topbarMultiSessionMode: 'hide',
+showTopbarMultiSession: false,
+});
+},
+onCloseCleanup:()=>{
+for(const fn of disposers)fn();
+},
 });
 }
+
+const liveHoverTitleEl = h('span',{text: ''});
+const liveHoverBodyEl = h('div',{className: 'wm-hover-widgets'});
+const liveHoverCardEl = h(
+'div',
+{
+className: 'mount-live-hover-card',
+onMouseenter:()=> cancelMountHoverHide(),
+onMouseleave:()=> scheduleMountHoverHide(),
+},
+[h('div',{className: 'mount-live-hover-head'},[liveHoverTitleEl]),liveHoverBodyEl]
+);
+const liveHoverHostEl = h('div',{className: 'mount-live-hover-host',hidden: true},[
+liveHoverCardEl,
+]);
+let liveHoverWidgetKind = '';
+let liveHoverWidgetInst = null;
+function destroyLiveHoverWidget(){
+if(liveHoverWidgetInst){
+liveHoverWidgetInst.destroy?.();
+liveHoverWidgetInst = null;
+}
+liveHoverWidgetKind = '';
+liveHoverBodyEl.textContent = '';
+}
+function cancelMountHoverHide(){
+if(previewHoverLeaveTimer){
+clearTimeout(previewHoverLeaveTimer);
+previewHoverLeaveTimer = null;
+}
+}
+function resetMountLiveHoverPosition(){
+if(!liveHoverHostEl?.style)return;
+liveHoverHostEl.style.left = '';
+liveHoverHostEl.style.right = '';
+liveHoverHostEl.style.top = '';
+liveHoverHostEl.style.width = '';
+liveHoverHostEl.style.maxWidth = '';
+patchClasses(liveHoverHostEl,{'is-beside-menu': false});
+}
+function positionMountLiveHover(){
+if(!liveHoverHostEl || liveHoverHostEl.hasAttribute('hidden'))return;
+const isMenuOpen = Boolean(editingSlotKey && canvasMenu.isOpen?.());
+if(!isMenuOpen){
+resetMountLiveHoverPosition();
+return;
+}
+const stageRect = mountPreviewStageEl?.getBoundingClientRect?.();
+const menuRect = canvasMenu.el?.getBoundingClientRect?.();
+if(
+!stageRect ||
+!menuRect ||
+!(stageRect.width > 0)||
+!(menuRect.width > 0 && menuRect.height > 0)
+){
+patchClasses(liveHoverHostEl,{'is-beside-menu': true});
+return;
+}
+const gap = 8;
+const availRight = Math.floor(stageRect.right - menuRect.right - gap);
+const availLeft = Math.floor(menuRect.left - stageRect.left - gap);
+const topOffset = Math.max(0,Math.round(menuRect.top - stageRect.top));
+patchClasses(liveHoverHostEl,{'is-beside-menu': true});
+if(availRight >= 210){
+const leftOffset = Math.round(menuRect.right - stageRect.left + gap);
+liveHoverHostEl.style.top = `${topOffset}px`;
+liveHoverHostEl.style.left = `${leftOffset}px`;
+liveHoverHostEl.style.right = 'auto';
+liveHoverHostEl.style.width = `${availRight}px`;
+liveHoverHostEl.style.maxWidth = `${availRight}px`;
+} else if(availLeft >= 210){
+liveHoverHostEl.style.top = `${topOffset}px`;
+liveHoverHostEl.style.left = '0px';
+liveHoverHostEl.style.right = 'auto';
+liveHoverHostEl.style.width = `${availLeft}px`;
+liveHoverHostEl.style.maxWidth = `${availLeft}px`;
+} else{
+const belowTop = Math.round(menuRect.bottom - stageRect.top + gap);
+liveHoverHostEl.style.top = `${belowTop}px`;
+liveHoverHostEl.style.left = '0px';
+liveHoverHostEl.style.right = '0px';
+liveHoverHostEl.style.width = '100%';
+liveHoverHostEl.style.maxWidth = '100%';
+}
+}
+function hideMountLiveHover(){
+cancelMountHoverHide();
+hoveredSlotKey = '';
+resetMountLiveHoverPosition();
+patchAttr(liveHoverHostEl,'hidden',true);
+liveHoverWidgetInst?.pauseTickers?.();
+}
+function scheduleMountHoverHide(){
+cancelMountHoverHide();
+if(editingSlotKey && canvasMenu.isOpen?.()){
+hoveredSlotKey = '';
+renderMountLiveHover(hoverOptionPreview?.overrideSlotKey || editingSlotKey);
+return;
+}
+previewHoverLeaveTimer = setTimeout(()=>{
+previewHoverLeaveTimer = null;
+if(editingSlotKey && canvasMenu.isOpen?.()){
+hoveredSlotKey = '';
+renderMountLiveHover(hoverOptionPreview?.overrideSlotKey || editingSlotKey);
+return;
+}
+hideMountLiveHover();
+},140);
+}
+function renderMountLiveHover(slotKey,prebuiltMockData = null){
+if(!slotKey || draftCapsuleHoverMode === 'off' || !isStructureVisible()|| !visible){
+hideMountLiveHover();
+return;
+}
+const mockData = prebuiltMockData || buildPreviewDraftTelemetry();
+if(draftCapsuleHoverMode === 'overview'){
+const hoverMods = normalizeHoverModules(mockData?.settings?.hoverModules);
+if(hoverMods.length === 0){
+hideMountLiveHover();
+return;
+}
+if(liveHoverWidgetKind !== 'overview'){
+destroyLiveHoverWidget();
+liveHoverWidgetKind = 'overview';
+liveHoverWidgetInst = createDynamicWidgetHost({
+containerEl: liveHoverBodyEl,
+mode: 'hover',
+preview: true,
+hoverInteractive: draftHoverInteractive,
+isVisibleFn:()=> !liveHoverHostEl.hasAttribute('hidden'),
+initialModuleKeys: hoverMods,
+});
+}
+patchClasses(liveHoverCardEl,{'is-single-metric': false});
+patchText(liveHoverTitleEl,t('settings.str.liveHoverOverviewCaption'));
+liveHoverWidgetInst.update({moduleKeys: hoverMods,data: mockData});
+patchAttr(liveHoverHostEl,'hidden',false);
+positionMountLiveHover();
+return;
+}
+
+const isCtx = slotKey === 'context';
+const isQuota =
+slotKey === 'quota_auto' ||
+slotKey === 'gemini_5h' ||
+slotKey === 'gemini_weekly' ||
+slotKey === 'argon_weekly' ||
+slotKey === 'claude_5h' ||
+slotKey === 'claude_weekly';
+const targetKind = isCtx ? 'slot_ctx' : isQuota ? 'slot_quota' : 'slot_metric';
+if(liveHoverWidgetKind !== targetKind){
+destroyLiveHoverWidget();
+liveHoverWidgetKind = targetKind;
+if(targetKind === 'slot_ctx'){
+liveHoverWidgetInst = ContextWindowWidget({
+mode: 'hover',
+interactiveInspector: false,
+hoverInteractive: true,
+preview: true,
+});
+liveHoverBodyEl.appendChild(liveHoverWidgetInst.el);
+} else if(targetKind === 'slot_quota'){
+liveHoverWidgetInst = QuotaPoolsWidget({
+mode: 'hover',
+compactHover: true,
+hoverInteractive: true,
+preview: true,
+});
+liveHoverBodyEl.appendChild(liveHoverWidgetInst.el);
+} else{
+liveHoverWidgetInst = MetricMatrixWidget({
+mode: 'hover',
+preview: true,
+singleMetricKey: mapCapsuleSlotToMetricKey(slotKey),
+});
+liveHoverBodyEl.appendChild(liveHoverWidgetInst.el);
+}
+}
+if(targetKind === 'slot_quota'){
+liveHoverWidgetInst.refs?.setFilterPoolFamily?.(mapCapsuleSlotToQuotaFamily(slotKey));
+} else if(targetKind === 'slot_metric'){
+liveHoverWidgetInst.refs?.setSingleMetricKey?.(mapCapsuleSlotToMetricKey(slotKey));
+}
+patchClasses(liveHoverCardEl,{'is-single-metric': targetKind === 'slot_metric'});
+patchText(
+liveHoverTitleEl,
+t('settings.str.liveHoverSlotCaption',{slot: t(`capMetric.${slotKey}`)})
+);
+liveHoverWidgetInst.refs?.update?.({data: mockData});
+patchAttr(liveHoverHostEl,'hidden',false);
+positionMountLiveHover();
+}
 const capsulePreviewWidget = CapsuleBarWidget({
-onDragStart: closeCanvasMenu,
+onDragStart:()=>{
+hideMountLiveHover();
+closeCanvasMenu();
+},
 onClickSlot:(slotIdx,slotKey,slotEl)=> openTopbarSlotMenu(slotIdx,slotKey,slotEl),
+onClickMulti:(btnEl)=> openMultiSessionMenu(btnEl),
+onRestoreMulti:()=>{
+draftTopbarMultiSessionMode = 'show';
+sharedStyleBus?.markCustomMutated?.();
+syncMountSectionMeta();
+void persistStructurePatch(mountSection,{
+topbarMultiSessionMode: 'show',
+showTopbarMultiSession: true,
+});
+},
+onHoverSlot:(_slotIdx,slotKey)=>{
+cancelMountHoverHide();
+hoveredSlotKey = slotKey;
+renderMountLiveHover(slotKey);
+},
+onLeaveCapsule:()=> scheduleMountHoverHide(),
 onPreviewSlots:(previewKeys)=>{
 draftTopbarSlots = normalizeClientTopbarSlots(previewKeys);
 refreshCliPreview();
@@ -52531,21 +58383,33 @@ commitTopbarSlots([...draftTopbarSlots,nextVal]);
 });
 },
 });
-const mountPreviewCanvas = h('div',{className: 'structure-preview-canvas'},[
+const mountPreviewStageEl = h('div',{className: 'mount-preview-stage'},[
 capsulePreviewWidget.el,
+liveHoverHostEl,
+]);
+const mountPreviewCanvas = h('div',{className: 'structure-preview-canvas'},[
+mountPreviewStageEl,
 mountAddSlot.el,
 ]);
 const mountModeLabelEl = h('span',{
 className: 'form-label',
 text: t('settings.str.mountMode'),
 });
+const capsuleHoverModeLabelEl = h('span',{
+className: 'form-label',
+text: t('settings.str.capsuleHoverModeLabel'),
+});
+const hoverInteractiveLabelEl = h('span',{
+className: 'form-label',
+text: t('settings.str.hoverInteractiveLabel'),
+});
+const capsuleClickActionLabelEl = h('span',{
+className: 'form-label',
+text: t('settings.str.capsuleClickActionLabel'),
+});
 const popoverWidthLabelEl = h('span',{
 className: 'form-label',
 text: t('settings.str.popoverWidthLabel'),
-});
-const multiToggleLabelEl = h('span',{
-className: 'form-label',
-text: t('settings.str.multiToggle'),
 });
 const contextAgentModeLabelEl = h('span',{
 className: 'form-label',
@@ -52617,20 +58481,6 @@ popoverWidth: draftPopoverWidth,
 });
 },
 });
-const multiSessionToggle = SegmentedControl({
-ariaLabel: t('settings.str.multiToggle'),
-modelValue: draftTopbarMultiSessionMode,
-options: getMultiSessionModeOptions(),
-onUpdateModelValue:(val)=>{
-const nextMode = normalizeClientTopbarMultiSessionMode(val);
-draftTopbarMultiSessionMode = nextMode;
-syncMountSectionMeta();
-void persistStructurePatch(mountSection,{
-topbarMultiSessionMode: nextMode,
-showTopbarMultiSession: nextMode !== 'hide',
-});
-},
-});
 const contextAgentModeToggle = SegmentedControl({
 ariaLabel: t('settings.str.contextAgentModeLabel'),
 modelValue: draftContextAgentMode,
@@ -52646,6 +58496,41 @@ contextAgentMode: nextMode,
 });
 },
 });
+const capsuleHoverModeToggle = SegmentedControl({
+ariaLabel: t('settings.str.capsuleHoverModeLabel'),
+modelValue: draftCapsuleHoverMode,
+options: getCapsuleHoverModeOptions(),
+onUpdateModelValue:(val)=>{
+draftCapsuleHoverMode = normalizeCapsuleHoverMode(val);
+sharedStyleBus?.markCustomMutated?.();
+if(draftCapsuleHoverMode === 'off')hideMountLiveHover();
+syncMountSectionMeta();
+onLayoutChange?.();
+void persistStructurePatch(mountSection,{capsuleHoverMode: draftCapsuleHoverMode});
+},
+});
+const hoverInteractiveToggle = ToggleSwitch({
+ariaLabelKey: 'settings.str.hoverInteractiveLabel',
+preset: 'enable',
+modelValue: draftHoverInteractive ? 'on' : 'off',
+onUpdateModelValue:(val)=>{
+draftHoverInteractive = val !== 'off';
+sharedStyleBus?.markCustomMutated?.();
+syncMountSectionMeta();
+void persistStructurePatch(mountSection,{hoverInteractive: draftHoverInteractive});
+},
+});
+const capsuleClickActionToggle = SegmentedControl({
+ariaLabel: t('settings.str.capsuleClickActionLabel'),
+modelValue: draftCapsuleClickAction,
+options: getCapsuleClickActionOptions(),
+onUpdateModelValue:(val)=>{
+draftCapsuleClickAction = normalizeCapsuleClickAction(val);
+sharedStyleBus?.markCustomMutated?.();
+syncMountSectionMeta();
+void persistStructurePatch(mountSection,{capsuleClickAction: draftCapsuleClickAction});
+},
+});
 const mountBridgeNotice = BridgeStatusNotice({});
 const mountSection = CollapsibleSection({
 collapsible: false,
@@ -52654,6 +58539,7 @@ title: t('settings.str.mountSection'),
 badgeText: t('settings.str.mountBadge',{count: draftTopbarSlots.length}),
 onReset:()=>{
 closeCanvasMenu();
+hideMountLiveHover();
 const vsCodeHost = isVsCodeExtensionHost();
 const forceTopbar = vsCodeHost && isForceTopbarOverlay();
 draftWindowMountMode = vsCodeHost ?(forceTopbar ? 'dual' : 'composer'): 'dual';
@@ -52661,8 +58547,13 @@ draftPopoverWidthMode = 'auto';
 draftPopoverWidth = DEFAULT_CLIENT_POPOVER_WIDTH;
 popoverWidthStepper.setProps({modelValue: DEFAULT_CLIENT_POPOVER_WIDTH});
 draftTopbarMultiSessionMode = DEFAULT_CLIENT_TOPBAR_MULTI_SESSION_MODE;
+draftMultiSessionCapsuleStyle = DEFAULT_MULTI_SESSION_CAPSULE_STYLE;
 draftContextAgentMode = DEFAULT_CLIENT_CONTEXT_AGENT_MODE;
 draftTopbarSlots =[...DEFAULT_CLIENT_TOPBAR_SLOTS];
+draftCapsuleHoverMode = DEFAULT_CAPSULE_HOVER_MODE;
+draftHoverInteractive = DEFAULT_HOVER_INTERACTIVE;
+draftCapsuleClickAction = DEFAULT_CAPSULE_CLICK_ACTION;
+draftCapsuleSlotConfigs ={};
 uiStore.setState({ctxInspectorAgentId: DEFAULT_CLIENT_CONTEXT_AGENT_MODE});
 syncMountSectionMeta();
 onLayoutChange?.();
@@ -52678,8 +58569,13 @@ popoverWidthMode: 'auto',
 popoverWidth: DEFAULT_CLIENT_POPOVER_WIDTH,
 topbarMultiSessionMode: DEFAULT_CLIENT_TOPBAR_MULTI_SESSION_MODE,
 showTopbarMultiSession: true,
+multiSessionCapsuleStyle: DEFAULT_MULTI_SESSION_CAPSULE_STYLE,
 contextAgentMode: DEFAULT_CLIENT_CONTEXT_AGENT_MODE,
 topbarCapsuleSlots:[...DEFAULT_CLIENT_TOPBAR_SLOTS],
+capsuleHoverMode: DEFAULT_CAPSULE_HOVER_MODE,
+hoverInteractive: DEFAULT_HOVER_INTERACTIVE,
+capsuleClickAction: DEFAULT_CAPSULE_CLICK_ACTION,
+capsuleSlotConfigs:{},
 },
 'settings.resetDone'
 );
@@ -52689,16 +58585,24 @@ mountPreviewCanvas,
 h('div',{className: 'settings-divider'}),
 h('div',{className: 'form-row'},[mountModeLabelEl,windowMountSelect.el]),
 mountBridgeNotice.el,
+h('div',{className: 'settings-inline-row is-wrap-narrow'},[
+capsuleHoverModeLabelEl,
+capsuleHoverModeToggle.el,
+]),
+h('div',{className: 'settings-inline-row'},[
+hoverInteractiveLabelEl,
+hoverInteractiveToggle.el,
+]),
+h('div',{className: 'settings-inline-row is-wrap-narrow'},[
+capsuleClickActionLabelEl,
+capsuleClickActionToggle.el,
+]),
 h('div',{className: 'settings-inline-row'},[
 popoverWidthLabelEl,
 h('div',{className: 'settings-inline-controls'},[
 popoverWidthModeToggle.el,
 popoverWidthNumWrap,
 ]),
-]),
-h('div',{className: 'settings-inline-row'},[
-multiToggleLabelEl,
-multiSessionToggle.el,
 ]),
 h('div',{className: 'settings-inline-row'},[
 contextAgentModeLabelEl,
@@ -52708,9 +58612,16 @@ contextAgentModeToggle.el,
 });
 function refreshMountPreview(){
 if(!isStructureVisible()|| !visible)return;
-const mockData = buildDraftTelemetry();
+const mockData = buildPreviewDraftTelemetry();
 capsulePreviewWidget.refs.update({data: mockData});
 refreshCliPreview(mockData);
+const activePreviewSlot =
+hoverOptionPreview?.overrideSlotKey ||
+hoveredSlotKey ||
+(editingSlotKey && canvasMenu.isOpen?.()? editingSlotKey : '');
+if(activePreviewSlot &&(!liveHoverHostEl.hasAttribute('hidden')|| editingSlotKey)){
+renderMountLiveHover(activePreviewSlot,mockData);
+}
 }
 function syncMountSectionMeta(){
 const vsCodeHost = isVsCodeExtensionHost();
@@ -52736,15 +58647,23 @@ modelValue: draftPopoverWidth,
 ariaLabel: t('settings.str.popoverWidthLabel'),
 });
 }
-multiSessionToggle.setProps({
-modelValue: draftTopbarMultiSessionMode,
-options: getMultiSessionModeOptions(),
-ariaLabel: t('settings.str.multiToggle'),
-});
 contextAgentModeToggle.setProps({
 modelValue: draftContextAgentMode,
 options: getContextAgentModeOptions(),
 ariaLabel: t('settings.str.contextAgentModeLabel'),
+});
+capsuleHoverModeToggle.setProps({
+modelValue: draftCapsuleHoverMode,
+options: getCapsuleHoverModeOptions(),
+ariaLabel: t('settings.str.capsuleHoverModeLabel'),
+});
+hoverInteractiveToggle.setProps({
+modelValue: draftHoverInteractive ? 'on' : 'off',
+});
+capsuleClickActionToggle.setProps({
+modelValue: draftCapsuleClickAction,
+options: getCapsuleClickActionOptions(),
+ariaLabel: t('settings.str.capsuleClickActionLabel'),
 });
 const capsuleOptions = getCapsuleMetricOptions({
 quotas: latestQuotas,
@@ -52764,7 +58683,12 @@ effectiveDraftMountMode === expectedDefaultMount &&
 draftPopoverWidthMode === 'auto' &&
 draftPopoverWidth === DEFAULT_CLIENT_POPOVER_WIDTH &&
 draftTopbarMultiSessionMode === DEFAULT_CLIENT_TOPBAR_MULTI_SESSION_MODE &&
+draftMultiSessionCapsuleStyle === DEFAULT_MULTI_SESSION_CAPSULE_STYLE &&
 draftContextAgentMode === DEFAULT_CLIENT_CONTEXT_AGENT_MODE &&
+draftCapsuleHoverMode === DEFAULT_CAPSULE_HOVER_MODE &&
+draftHoverInteractive === DEFAULT_HOVER_INTERACTIVE &&
+draftCapsuleClickAction === DEFAULT_CAPSULE_CLICK_ACTION &&
+Object.keys(draftCapsuleSlotConfigs).length === 0 &&
 isSameList(draftTopbarSlots,DEFAULT_CLIENT_TOPBAR_SLOTS);
 mountSection.refs.setResetDisabled(isDefault);
 refreshMountPreview();
@@ -52774,9 +58698,17 @@ const vsCodeHost = isVsCodeExtensionHost();
 return{
 ...(vsCodeHost ?{vsCodeMountMode: normalizeClientVsCodeMountMode(draftWindowMountMode)}
 :{windowMountMode: draftWindowMountMode,enableWindowOverlay: draftWindowMountMode !== 'sidebar'}),
-popoverWidthMode: draftPopoverWidthMode,popoverWidth: draftPopoverWidth,
-topbarMultiSessionMode: draftTopbarMultiSessionMode,showTopbarMultiSession: draftTopbarMultiSessionMode !== 'hide',
-contextAgentMode: draftContextAgentMode,topbarCapsuleSlots: draftTopbarSlots,
+popoverWidthMode: draftPopoverWidthMode,
+popoverWidth: draftPopoverWidth,
+topbarMultiSessionMode: draftTopbarMultiSessionMode,
+showTopbarMultiSession: draftTopbarMultiSessionMode !== 'hide',
+multiSessionCapsuleStyle: draftMultiSessionCapsuleStyle,
+contextAgentMode: draftContextAgentMode,
+topbarCapsuleSlots: draftTopbarSlots,
+capsuleHoverMode: draftCapsuleHoverMode,
+hoverInteractive: draftHoverInteractive,
+capsuleClickAction: draftCapsuleClickAction,
+capsuleSlotConfigs: draftCapsuleSlotConfigs,
 };
 }
 function renderSettings(settings,{windowBridge,hostPlatform,quotas}){
@@ -52797,35 +58729,68 @@ draftTopbarMultiSessionMode = normalizeClientTopbarMultiSessionMode(
 settings.topbarMultiSessionMode,
 settings.showTopbarMultiSession
 );
+draftMultiSessionCapsuleStyle = normalizeMultiSessionCapsuleStyle(
+settings.multiSessionCapsuleStyle
+);
 draftContextAgentMode = normalizeClientContextAgentMode(settings.contextAgentMode);
 draftTopbarSlots = normalizeClientTopbarSlots(settings.topbarCapsuleSlots);
+draftCapsuleHoverMode = normalizeCapsuleHoverMode(settings.capsuleHoverMode);
+draftHoverInteractive = normalizeHoverInteractive(settings.hoverInteractive);
+draftCapsuleClickAction = normalizeCapsuleClickAction(settings.capsuleClickAction);
+draftCapsuleSlotConfigs = normalizeCapsuleSlotConfigs(settings.capsuleSlotConfigs);
 }
 function refreshLabels(){
 mountSection.refs.setTitle(t('settings.str.mountSection'));
 mountSection.refs.setResetLabel(t('settings.resetBtn'));
 patchText(mountModeLabelEl,t('settings.str.mountMode'));
+patchText(capsuleHoverModeLabelEl,t('settings.str.capsuleHoverModeLabel'));
+patchText(hoverInteractiveLabelEl,t('settings.str.hoverInteractiveLabel'));
+patchText(capsuleClickActionLabelEl,t('settings.str.capsuleClickActionLabel'));
 patchText(popoverWidthLabelEl,t('settings.str.popoverWidthLabel'));
 popoverWidthStepper.setProps({ariaLabel: t('settings.str.popoverWidthLabel')});
-patchText(multiToggleLabelEl,t('settings.str.multiToggle'));
 patchText(contextAgentModeLabelEl,t('settings.str.contextAgentModeLabel'));
 }
 function setVisible(next){
 visible = next;
+if(!next)hideMountLiveHover();
 patchAttr(mountSection.el,'hidden',!next);
 }
 function destroy(){
+cancelMountHoverHide();
+destroyLiveHoverWidget();
 mountBridgeNotice.destroy();
 capsulePreviewWidget.destroy();
+capsuleHoverModeToggle.destroy();
+hoverInteractiveToggle.destroy();
+capsuleClickActionToggle.destroy();
 windowMountSelect.destroy();
 popoverWidthStepper.destroy();
 popoverWidthModeToggle.destroy();
-multiSessionToggle.destroy();
 contextAgentModeToggle.destroy();
 mountSection.destroy();
 }
-return{el: mountSection.el,section: mountSection,getDraftSettings,renderSettings,refreshLabels,setVisible,destroy,
-sync: syncMountSectionMeta,refreshPreview: refreshMountPreview,
-refs:{capsulePreviewWidget,mountAddSlot,mountBridgeNotice,windowMountSelect,multiSessionToggle,contextAgentModeToggle}};
+return{
+el: mountSection.el,
+section: mountSection,
+getDraftSettings,
+renderSettings,
+refreshLabels,
+setVisible,
+destroy,
+sync: syncMountSectionMeta,
+refreshPreview: refreshMountPreview,
+refs:{
+capsulePreviewWidget,
+mountAddSlot,
+mountBridgeNotice,
+windowMountSelect,
+contextAgentModeToggle,
+capsuleHoverModeToggle,
+hoverInteractiveToggle,
+capsuleClickActionToggle,
+liveHoverHostEl,
+},
+};
 }
 return { MountSettingsSection };
 })();
@@ -52852,6 +58817,10 @@ let latestWindowBridge = null;
 let latestCliStatusLine = null;
 let latestHostPlatform = 'win32';
 let latestQuotas = null;
+let draftMetricStageRules ={};
+let draftContextChannelColors ={};
+let draftStructurePresets =[];
+let activePresetId = '';
 let rootEl = null;
 const canvasMenu = CanvasSlotMenu({
 getHostEl:()=> rootEl,
@@ -52863,15 +58832,18 @@ return getVisibleMonitorView(st)=== 'settings' && st.settingsSubTab === 'structu
 }
 function buildDraftTelemetry(){
 const mountDraft = mountSettings.getDraftSettings();
+const cliDraft = cliSettings.getDraftSettings();
 const effectiveCliSlots = cliSettings.getEffectiveSlots();
 const includeArgonPool = hasArgonWeeklyQuotaPool(latestQuotas)||
 mountDraft.topbarCapsuleSlots.includes('argon_weekly')|| effectiveCliSlots.includes('argon_weekly');
 return buildStructurePreviewTelemetry(latestSettings,{
 ...mountDraft,
-enableCliStatusLine: cliSettings.getDraftSettings().enableCliStatusLine,
+...cliDraft,
 ...hoverSettings.getDraftSettings(),
 ...overviewSettings.getDraftSettings(),
 ...stepColumns.getDraftSettings(),
+metricStageRules: draftMetricStageRules,
+contextChannelColors: draftContextChannelColors,
 },{includeArgonPool});
 }
 const sectionSaveEpochs = new WeakMap();
@@ -52957,13 +58929,111 @@ Math.max(
 STRUCTURE_THIRD_TABS.findIndex((it)=> it.key === activeThirdTab)
 )
 );
+function syncAllStructureSections(){
+syncMountSectionMeta();
+syncCliSectionMeta();
+syncHoverSectionMeta();
+syncOverviewSectionMeta();
+syncStepsSectionMeta();
+}
+function getActiveFeedbackSection(){
+if(activeThirdTab === 'hover')return hoverSection;
+if(activeThirdTab === 'overview')return overviewSection;
+if(activeThirdTab === 'steps')return stepsSection;
+return mountSection;
+}
+const presetBar = StructurePresetBar({
+activePresetId,
+customPresets: draftStructurePresets,
+onApplyPreset:(preset)=>{
+closeCanvasMenu();
+const snap = normalizeStructurePresetSnapshot(preset?.snapshot ||{});
+const patch ={
+...snap,
+showTopbarMultiSession: snap.topbarMultiSessionMode !== 'hide',
+overviewMetricStyle: deriveMetricCardStyleFromLayout(
+snap.overviewMetricRows,
+snap.overviewMetrics,
+snap.overviewMetricSizes
+),
+hoverMetricStyle: deriveMetricCardStyleFromLayout(
+snap.hoverMetricRows,
+snap.hoverMetrics,
+snap.hoverMetricSizes
+),
+};
+activePresetId = String(preset?.id || '');
+renderSettings({...(latestSettings ||{}),...patch});
+presetBar.setProps({activePresetId,customPresets: draftStructurePresets});
+props.onLayoutChange?.();
+void persistStructurePatch(getActiveFeedbackSection(),patch);
+},
+onSavePreset:(name)=>{
+const snapshot = normalizeStructurePresetSnapshot({
+...mountSettings.getDraftSettings(),
+...cliSettings.getDraftSettings(),
+...hoverSettings.getDraftSettings(),
+...overviewSettings.getDraftSettings(),
+...stepColumns.getDraftSettings(),
+metricStageRules: draftMetricStageRules,
+contextChannelColors: draftContextChannelColors,
+});
+const id = `custom_${Date.now().toString(36)}`;
+draftStructurePresets = normalizeStructurePresets([
+...draftStructurePresets,
+{id,name,snapshot},
+]);
+activePresetId = id;
+presetBar.setProps({activePresetId,customPresets: draftStructurePresets});
+void persistStructurePatch(getActiveFeedbackSection(),{
+structurePresets: draftStructurePresets,
+});
+},
+onDeletePreset:(id)=>{
+draftStructurePresets = draftStructurePresets.filter((p)=> p.id !== id);
+if(activePresetId === id)activePresetId = '';
+presetBar.setProps({activePresetId,customPresets: draftStructurePresets});
+void persistStructurePatch(getActiveFeedbackSection(),{
+structurePresets: draftStructurePresets,
+});
+},
+});
+const sharedStyleBus ={
+getMetricStageRules:()=> draftMetricStageRules,
+getContextChannelColors:()=> draftContextChannelColors,
+markCustomMutated:()=>{
+if(activePresetId){
+activePresetId = '';
+presetBar.setProps({activePresetId});
+}
+},
+commitMetricStageRules:(sectionComp,nextRules)=>{
+draftMetricStageRules = normalizeMetricStageRules(nextRules);
+activePresetId = '';
+presetBar.setProps({activePresetId});
+syncAllStructureSections();
+props.onLayoutChange?.();
+void persistStructurePatch(sectionComp,{metricStageRules: draftMetricStageRules});
+},
+commitContextChannelColors:(sectionComp,nextColors)=>{
+draftContextChannelColors = normalizeContextChannelColors(nextColors);
+activePresetId = '';
+presetBar.setProps({activePresetId});
+syncAllStructureSections();
+props.onLayoutChange?.();
+void persistStructurePatch(sectionComp,{
+contextChannelColors: draftContextChannelColors,
+});
+},
+};
 const mountSettings = MountSettingsSection({
 canvasMenu,closeCanvasMenu,buildDraftTelemetry,isStructureVisible,persistStructurePatch,
 onLayoutChange: props.onLayoutChange,
 refreshCliPreview:(data)=> cliSettings.refreshPreview(data),
+sharedStyleBus,
 });
 const mountSection = mountSettings.section;
-const{capsulePreviewWidget,mountAddSlot,mountBridgeNotice,windowMountSelect,multiSessionToggle,contextAgentModeToggle} = mountSettings.refs;
+const{capsulePreviewWidget,mountAddSlot,mountBridgeNotice,windowMountSelect,capsuleHoverModeToggle,contextAgentModeToggle} = mountSettings.refs;
 const refreshMountPreview = mountSettings.refreshPreview;
 const syncMountSectionMeta = mountSettings.sync;
 const cliSettings = CliStatuslineSection({
@@ -52975,6 +59045,7 @@ onStatusResult:(result)=>{
 if(result?.cliStatusLine)latestCliStatusLine = result.cliStatusLine;
 if(result?.settings)latestSettings ={...latestSettings,...result.settings};
 },
+sharedStyleBus,
 });
 const cliSection = cliSettings.section;
 const{cliCapsuleToggle,cliStatusGroupEl,cliStatusDetailEl,cliPreviewEl,cliAddSlot,cliStatusFooterEl,cliStatusHintEl,cliStatusActionBtn} = cliSettings.refs;
@@ -52988,6 +59059,7 @@ isHoverFollowing:()=> hoverSettings.isFollowing(),
 syncHoverSectionMeta:()=> hoverSettings.sync(),
 syncHoverOverflowStrip:()=> hoverSettings.syncOverflow(),
 refreshHoverPreview:()=> hoverSettings.refreshPreview(),
+sharedStyleBus,
 });
 const overviewSection = overviewSettings.section;
 const{
@@ -53006,6 +59078,7 @@ const hoverSettings = HoverSettingsSection({
 canvasMenu,closeCanvasMenu,buildDraftTelemetry,isStructureVisible,persistStructurePatch,
 onLayoutChange: props.onLayoutChange,overviewSettings,
 getContextAgentMode:()=> mountSettings.getDraftSettings().contextAgentMode,
+sharedStyleBus,
 });
 const hoverSection = hoverSettings.section;
 const{hoverPreviewHost,hoverMetricOverflowStrip,hoverModuleAddSlot,hoverMetricRowsSwitch,hoverMetricTextModeSwitch,hoverSyncOverviewToggle} = hoverSettings.refs;
@@ -53014,9 +59087,10 @@ const refreshHoverPreview = hoverSettings.refreshPreview;
 const stepColumns = StepColumnsSection({
 canvasMenu,closeCanvasMenu,buildDraftTelemetry,isStructureVisible,persistStructurePatch,
 onLayoutChange: props.onLayoutChange,
+sharedStyleBus,
 });
 const stepsSection = stepColumns.section;
-const{stepTablePreview,stepColAddSlot,stepTurnRailToggle,stepAgentBadgeToggle,stepSpeedColorToggle,stepFilterToolbarToggle,stepSafetyReviewToggle} = stepColumns.refs;
+const{stepTablePreview,stepColAddSlot,stepTurnRailToggle,stepAgentBadgeToggle,stepFilterToolbarToggle,stepSafetyReviewToggle} = stepColumns.refs;
 const refreshStepsPreview = stepColumns.refreshPreview;
 const syncStepsSectionMeta = stepColumns.sync;
 function syncPreviewTickers(){
@@ -53058,6 +59132,7 @@ syncPreviewTickers();
 props.onLayoutChange?.();
 }
 rootEl = h('div',{className: 'settings-tab-stack settings-structure-stack'},[
+presetBar.el,
 mountSection.el,
 cliSection.el,
 hoverSection.el,
@@ -53078,17 +59153,17 @@ if(windowBridge !== undefined)latestWindowBridge = windowBridge;
 if(hostPlatform)latestHostPlatform = hostPlatform;
 if(cliStatusLine !== undefined)latestCliStatusLine = cliStatusLine;
 if(quotas !== undefined)latestQuotas = quotas;
+draftMetricStageRules = normalizeMetricStageRules(settings.metricStageRules);
+draftContextChannelColors = normalizeContextChannelColors(settings.contextChannelColors);
+draftStructurePresets = normalizeStructurePresets(settings.structurePresets);
+presetBar.setProps({activePresetId,customPresets: draftStructurePresets});
 
 mountSettings.renderSettings(settings,{windowBridge: latestWindowBridge,hostPlatform: latestHostPlatform,quotas: latestQuotas});
 cliSettings.renderSettings(settings,{cliStatusLine: latestCliStatusLine,quotas: latestQuotas});
 overviewSettings.renderSettings(settings);
 hoverSettings.renderSettings(settings);
 stepColumns.renderSettings(settings);
-syncMountSectionMeta();
-syncCliSectionMeta();
-syncHoverSectionMeta();
-syncOverviewSectionMeta();
-syncStepsSectionMeta();
+syncAllStructureSections();
 }
 function refreshLabels(){
 closeCanvasMenu();
@@ -53141,6 +59216,7 @@ applyActiveThirdTab(activeThirdTab);
 onCleanup(()=>{
 disposed = true;
 unsubUi();
+presetBar.destroy();
 canvasMenu.destroy();
 stepColumns.destroy();
 overviewSettings.destroy();
@@ -53152,6 +59228,7 @@ return{
 el: rootEl,
 refs:{
 thirdNavBar,
+presetBar,
 canvasMenu,
 capsulePreviewWidget,
 mountAddSlot,
@@ -53165,7 +59242,7 @@ overviewMetricOverflowStrip,
 stepTablePreview,
 stepColAddSlot,
 windowMountSelect,
-multiSessionToggle,
+capsuleHoverModeToggle,
 contextAgentModeToggle,
 cliCapsuleToggle,
 cliSection,
@@ -53186,7 +59263,6 @@ quotaResetTimeFormatToggle,
 quotaPaceMarkerToggle,
 stepTurnRailToggle,
 stepAgentBadgeToggle,
-stepSpeedColorToggle,
 stepFilterToolbarToggle,
 stepSafetyReviewToggle,
 mountSection,
@@ -60078,6 +66154,8 @@ slice.modelDisplayMode,
 slice.showUpstreamModel
 ),
 showUpstreamModel: Boolean(slice.showUpstreamModel),
+metricStageRules: slice.metricStageRules,
+stepColumnConfigs: slice.stepColumnConfigs,
 };
 const showAgentPrefix = isMergedMultiAgents;
 const showModels = uiSt.stepsSubTab === 'models';
@@ -60180,7 +66258,7 @@ if(stepQuickChip && stepQuickChip !== 'anomaly'){
 stepQuickChip = '';
 }
 }
-const chipCounts = computeStepQuickChipCounts(modelFilteredSteps);
+const chipCounts = computeStepQuickChipCounts(modelFilteredSteps,displaySettings);
 const effectiveQuickChip = onlyAnomalies
 ? 'anomaly'
 : filterToolbarEnabled
@@ -60346,6 +66424,8 @@ stepTokenComboFormat: normalizeClientStepTokenComboFormat(
 st.telemetry?.settings?.stepTokenComboFormat
 ),
 stepTableColumns: st.telemetry?.settings?.stepTableColumns,
+stepColumnConfigs: st.telemetry?.settings?.stepColumnConfigs,
+metricStageRules: st.telemetry?.settings?.metricStageRules,
 fontScale: normalizeClientFontScale(st.telemetry?.settings?.fontScale),
 experimentalModernUi: resolveSettingsModernUi(st.telemetry?.settings),
 }),
@@ -60721,7 +66801,7 @@ otherTab,
 viewScrollbar,
 
 windowMountSelect: structureTab.refs.windowMountSelect,
-multiSessionToggle: structureTab.refs.multiSessionToggle,
+capsuleHoverModeToggle: structureTab.refs.capsuleHoverModeToggle,
 canvasMenu: structureTab.refs.canvasMenu,
 sessionMigrationCard: sessionsTab.refs.sessionMigrationCard,
 stepModelSelect: otherTab.refs.stepModelSelect,
@@ -62285,6 +68365,13 @@ hoverTipEl.style.maxHeight = `${Math.max(240,vh - top - 12)}px`;
 }
 patchClasses(hoverTipEl,{'is-above': openTipAbove});
 let left = Math.round(rightAnchorEdge - tipW);
+if(panels.isSingleSlotHover?.()){
+const slotEl = panels.getHoverAnchorEl?.();
+const sRect = slotEl?.getBoundingClientRect?.();
+if(sRect && sRect.width > 0){
+left = Math.round(sRect.left + sRect.width / 2 - tipW / 2);
+}
+}
 left = Math.min(left,vw - tipW - 12);
 left = Math.max(minLeft,left);
 hoverTipEl.style.top = `${top}px`;
@@ -62480,6 +68567,44 @@ let multiOpen = false;
 let multiPinned = false;
 let hoverLeaveTimer = null;
 let multiLeaveTimer = null;
+let activeHoverSlotKey = '';
+let activeHoverSlotEl = null;
+let highlightedSlotEl = null;
+let singleSlotKind = '';
+let singleSlotWidget = null;
+let hoverCtxAgentOverride = null;
+let lastHoverCascadeId = '';
+function syncActiveSlotHighlight(){
+const nextEl =
+tooltipOpen && getEffectiveCapsuleHoverMode()=== 'slot' ? activeHoverSlotEl : null;
+if(highlightedSlotEl === nextEl)return;
+if(highlightedSlotEl){
+patchAttr(highlightedSlotEl,'data-slot-active',null);
+}
+highlightedSlotEl = nextEl;
+if(highlightedSlotEl){
+patchAttr(highlightedSlotEl,'data-slot-active','1');
+}
+}
+function resolveHoverCtxAgentId(){
+const telemetry = telemetryStore.getState().telemetry;
+const curCascadeId = telemetry?.activeConversation?.cascadeId || '';
+if(curCascadeId !== lastHoverCascadeId){
+lastHoverCascadeId = curCascadeId;
+hoverCtxAgentOverride = null;
+}
+if(hoverCtxAgentOverride){
+return hoverCtxAgentOverride;
+}
+return resolveOverlayCtxInspectorAgentId(telemetry,uiStore.getState().ctxInspectorAgentId);
+}
+function handleHoverCtxAgentSelect(nextId){
+hoverCtxAgentOverride = String(nextId || 'auto');
+if(tooltipOpen && !isDisposed()){
+renderHoverWidgets();
+positionFloatingElements();
+}
+}
 let hasPointerCoords = Boolean(
 carryOverPointer &&
 Number.isFinite(carryOverPointer.x)&&
@@ -62494,7 +68619,37 @@ lastPointerY = e.clientY;
 hasPointerCoords = true;
 }
 }
-function isPointerStillInCapsule(){
+function getEffectiveCapsuleHoverMode(){
+return normalizeCapsuleHoverMode(telemetryStore.getState().telemetry?.settings?.capsuleHoverMode);
+}
+function isHoverInteractiveEnabled(){
+return normalizeHoverInteractive(telemetryStore.getState().telemetry?.settings?.hoverInteractive);
+}
+function resolveSlotHoverKind(slotKey){
+if(!slotKey)return '';
+if(slotKey === 'context')return 'ctx';
+if(
+slotKey === 'quota_auto' ||
+slotKey === 'gemini_5h' ||
+slotKey === 'gemini_weekly' ||
+slotKey === 'argon_weekly' ||
+slotKey === 'claude_5h' ||
+slotKey === 'claude_weekly'
+){
+return 'quota';
+}
+return 'metric';
+}
+function mapSlotToQuotaFamily(slotKey){
+if(slotKey === 'gemini_5h' || slotKey === 'gemini_weekly')return 'gemini';
+if(slotKey === 'claude_5h' || slotKey === 'claude_weekly')return 'claude';
+if(slotKey === 'argon_weekly')return 'argon';
+return '';
+}
+function mapSlotToMetricKey(slotKey){
+return slotKey === 'cost' ? 'step_cost' : slotKey;
+}
+function isPointerStillInCapsule(bridgePad = 1){
 if(!hasPointerCoords || document.hidden || !capsuleBtn.getBoundingClientRect){
 return false;
 }
@@ -62510,9 +68665,29 @@ rightBound = Math.max(rightBound,ur.right);
 return(
 lastPointerX >= r.left - 1 &&
 lastPointerX <= rightBound + 1 &&
-lastPointerY >= r.top - 1 &&
-lastPointerY <= r.bottom + 1
+lastPointerY >= r.top - bridgePad &&
+lastPointerY <= r.bottom + bridgePad
 );
+}
+function isPointerInHoverZone(){
+const interactive = isHoverInteractiveEnabled();
+if(isPointerStillInCapsule(tooltipOpen && interactive ? 12 : 1)){
+return true;
+}
+if(tooltipOpen && interactive && hasPointerCoords && !document.hidden && hoverTipEl.getBoundingClientRect){
+const hr = hoverTipEl.getBoundingClientRect();
+if(
+hr.width > 0 &&
+hr.height > 0 &&
+lastPointerX >= hr.left - 4 &&
+lastPointerX <= hr.right + 4 &&
+lastPointerY >= hr.top - 12 &&
+lastPointerY <= hr.bottom + 12
+){
+return true;
+}
+}
+return false;
 }
 function isPointerInMultiZone(){
 if(!hasPointerCoords || document.hidden || multiBtn.hasAttribute('hidden')){
@@ -62584,25 +68759,73 @@ hoverUpdateHintText,
 ]
 );
 const hoverWidgetsContainer = h('div',{className: 'wm-hover-widgets'});
+const singleSlotContainer = h('div',{className: 'wm-hover-widgets wm-hover-single-slot',hidden: true});
 const hoverWidgetHost = createDynamicWidgetHost({
 containerEl: hoverWidgetsContainer,
 mode: 'hover',
+hoverInteractive: true,
 isVisibleFn:()=> Boolean(tooltipOpen && !isDisposed()),
 initialModuleKeys: DEFAULT_CLIENT_HOVER_MODULES,
-getCtxAgentId:()=>
-resolveOverlayCtxInspectorAgentId(
-telemetryStore.getState().telemetry,
-uiStore.getState().ctxInspectorAgentId
-),
+getCtxAgentId: resolveHoverCtxAgentId,
+setCtxAgentId: handleHoverCtxAgentSelect,
+onLayoutChange:()=>{
+if(tooltipOpen && !isDisposed()){
+positionFloatingElements();
+}
+},
 });
 const hoverTipEl = h(
 'div',
 {
 className: 'wm-hover-tip',
 hidden: true,
+onMouseenter:(e)=>{
+recordPointerCoords(e);
+if(isHoverInteractiveEnabled()){
+cancelHoverClose();
+}
+},
+onMouseleave:(e)=>{
+recordPointerCoords(e);
+if(isHoverInteractiveEnabled()){
+scheduleHoverClose();
+}
+},
 },
 [hoverUpdateBar,hoverWidgetsContainer]
 );
+function ensureSingleSlotContainerAttached(attached){
+if(attached){
+if(singleSlotContainer.parentNode !== hoverTipEl){
+hoverTipEl.appendChild(singleSlotContainer);
+}
+patchAttr(singleSlotContainer,'hidden',false);
+} else{
+patchAttr(singleSlotContainer,'hidden',true);
+if(singleSlotContainer.parentNode === hoverTipEl){
+hoverTipEl.removeChild(singleSlotContainer);
+}
+}
+}
+function destroySingleSlotWidget(){
+if(singleSlotWidget){
+singleSlotWidget.destroy?.();
+singleSlotWidget = null;
+}
+singleSlotKind = '';
+singleSlotContainer.textContent = '';
+}
+function setHoveredSlot(slotKey,slotEl = null){
+const nextKey = String(slotKey || '').trim();
+const changed = activeHoverSlotKey !== nextKey || activeHoverSlotEl !==(slotEl || null);
+activeHoverSlotKey = nextKey;
+activeHoverSlotEl = slotEl || null;
+syncActiveSlotHighlight();
+if(changed && tooltipOpen && getEffectiveCapsuleHoverMode()=== 'slot'){
+renderHoverWidgets();
+positionFloatingElements();
+}
+}
 
 const multiPinBadge = h('span',{
 className: 'wm-pin-badge',
@@ -62780,12 +69003,15 @@ multiRunningWidget.refs.pauseTicker();
 }
 function canOpenHoverTooltip(){
 const curTel = telemetryStore.getState().telemetry;
+const hoverMode = normalizeCapsuleHoverMode(curTel?.settings?.capsuleHoverMode);
 const hoverMods = normalizeClientHoverModules(curTel?.settings?.hoverModules);
 const curUpdateMode = normalizeClientUpdateMode(
 curTel?.settings?.pluginUpdateMode,
 curTel?.settings?.autoUpdatePlugin
 );
 const hasUpd = Boolean(curTel?.cloudStatus?.updateAvailable)&& curUpdateMode !== 'off';
+if(hoverMode === 'off')return hasUpd;
+if(hoverMode === 'slot')return Boolean(activeHoverSlotKey)|| hasUpd;
 return hoverMods.length > 0 || hasUpd;
 }
 function setTooltipOpen(nextOpen,{instant = false} ={}){
@@ -62809,11 +69035,14 @@ hoverLeaveTimer = null;
 patchClasses(hoverTipEl,{'is-instant': Boolean(instant && targetOpen)});
 patchAttr(hoverTipEl,'hidden',!tooltipOpen);
 if(tooltipOpen){
+syncActiveSlotHighlight();
 renderHoverWidgets();
 hoverWidgetHost.resumeTickers();
 positionFloatingElements();
 queueLayoutSync();
 } else{
+hoverCtxAgentOverride = null;
+syncActiveSlotHighlight();
 hoverWidgetHost.pauseTickers();
 }
 }
@@ -62887,29 +69116,103 @@ positionFloatingElements();
 }
 function renderHoverWidgets(){
 const{telemetry,minuteTick} = telemetryStore.getState();
+const tick = Number(minuteTick || Math.floor(Date.now()/ 30000));
+const hoverMode = getEffectiveCapsuleHoverMode();
+const interactive = isHoverInteractiveEnabled();
+patchClasses(hoverTipEl,{
+'is-interactive': interactive,
+'is-single-slot': hoverMode === 'slot' && Boolean(activeHoverSlotKey),
+});
+if(hoverMode === 'slot' && activeHoverSlotKey){
+const targetKind = resolveSlotHoverKind(activeHoverSlotKey);
+patchAttr(hoverWidgetsContainer,'hidden',true);
+ensureSingleSlotContainerAttached(true);
+hoverWidgetHost.pauseTickers();
+if(singleSlotKind !== targetKind){
+destroySingleSlotWidget();
+singleSlotKind = targetKind;
+if(targetKind === 'ctx'){
+singleSlotWidget = ContextWindowWidget({
+mode: 'hover',
+interactiveInspector: false,
+hoverInteractive: true,
+isVisibleFn:()=> Boolean(tooltipOpen && !isDisposed()),
+getCtxAgentId: resolveHoverCtxAgentId,
+setCtxAgentId: handleHoverCtxAgentSelect,
+onLayoutChange:()=>{
+if(tooltipOpen && !isDisposed()){
+positionFloatingElements();
+}
+},
+});
+singleSlotContainer.appendChild(singleSlotWidget.el);
+} else if(targetKind === 'quota'){
+singleSlotWidget = QuotaPoolsWidget({
+mode: 'hover',
+compactHover: true,
+hoverInteractive: true,
+filterPoolFamily: mapSlotToQuotaFamily(activeHoverSlotKey),
+});
+singleSlotContainer.appendChild(singleSlotWidget.el);
+} else{
+singleSlotWidget = MetricMatrixWidget({
+mode: 'hover',
+singleMetricKey: mapSlotToMetricKey(activeHoverSlotKey),
+});
+singleSlotContainer.appendChild(singleSlotWidget.el);
+}
+}
+if(targetKind === 'quota'){
+singleSlotWidget?.refs?.setFilterPoolFamily?.(mapSlotToQuotaFamily(activeHoverSlotKey));
+} else if(targetKind === 'metric'){
+singleSlotWidget?.refs?.setSingleMetricKey?.(mapSlotToMetricKey(activeHoverSlotKey));
+}
+patchClasses(hoverTipEl,{'is-single-metric': targetKind === 'metric'});
+singleSlotWidget?.refs?.update?.({data: telemetry,minuteTick: tick});
+return;
+}
+patchClasses(hoverTipEl,{'is-single-metric': false});
+ensureSingleSlotContainerAttached(false);
+if(hoverMode === 'off'){
+patchAttr(hoverWidgetsContainer,'hidden',true);
+hoverWidgetHost.pauseTickers();
+return;
+}
+const keys = normalizeClientHoverModules(telemetry?.settings?.hoverModules);
+patchAttr(hoverWidgetsContainer,'hidden',keys.length === 0);
 hoverWidgetHost.update({
-moduleKeys: normalizeClientHoverModules(telemetry?.settings?.hoverModules),
+moduleKeys: keys,
 data: telemetry,
-minuteTick: Number(minuteTick || Math.floor(Date.now()/ 30000)),
+minuteTick: tick,
 });
 }
 function cancelHoverClose(){if(hoverLeaveTimer)clearTimeout(hoverLeaveTimer);hoverLeaveTimer = null;}
 function cancelMultiClose(){if(multiLeaveTimer)clearTimeout(multiLeaveTimer);multiLeaveTimer = null;}
 function scheduleHoverClose(){
 cancelHoverClose();
+const interactive = isHoverInteractiveEnabled();
 hoverLeaveTimer = setTimeout(()=>{
 hoverLeaveTimer = null;
 if(isDisposed()|| popoverOpen)return;
-const nativeHover = Boolean(capsuleBtn.matches?.(':hover')|| topbarUpdateBtn.matches?.(':hover'));
-if(nativeHover || isPointerStillInCapsule())return;
+const nativeHover = Boolean(
+capsuleBtn.matches?.(':hover')||
+topbarUpdateBtn.matches?.(':hover')||
+(interactive && hoverTipEl.matches?.(':hover'))
+);
+if(nativeHover || isPointerInHoverZone())return;
 setTooltipOpen(false);
-},40);
+},interactive ? 90 : 40);
 }
 function renderLoadingMulti(){
 patchClasses(multiPanelEl,{'is-empty': true});
 patchAttr(multiRunningMetaEl,'hidden',false);
 patchText(multiRunningMetaEl,t('multi.loading'));
 patchAttr(multiEmptyEl,'hidden',false);
+hoverCtxAgentOverride = null;
+if(highlightedSlotEl){
+patchAttr(highlightedSlotEl,'data-slot-active',null);
+highlightedSlotEl = null;
+}
 multiRunningWidget.refs.stopLiveTicker();
 }
 function updateNotice(showUpdatePrompt,latestVer,isComposerDock){
@@ -62933,6 +69236,20 @@ latestVer
 );
 }
 function syncHoverAvailability(keys,showUpdatePrompt){
+const hoverMode = getEffectiveCapsuleHoverMode();
+if(hoverMode === 'off'){
+patchAttr(hoverWidgetsContainer,'hidden',true);
+ensureSingleSlotContainerAttached(false);
+if(!showUpdatePrompt && tooltipOpen)setTooltipOpen(false);
+return;
+}
+if(hoverMode === 'slot'){
+patchAttr(hoverWidgetsContainer,'hidden',true);
+ensureSingleSlotContainerAttached(Boolean(activeHoverSlotKey));
+if(!activeHoverSlotKey && !showUpdatePrompt && tooltipOpen)setTooltipOpen(false);
+return;
+}
+ensureSingleSlotContainerAttached(false);
 patchAttr(hoverWidgetsContainer,'hidden',keys.length === 0);
 if(keys.length === 0 && !showUpdatePrompt && tooltipOpen)setTooltipOpen(false);
 }
@@ -62950,19 +69267,29 @@ for(const frameId of layoutFrames)cancelAnimationFrame(frameId);
 layoutFrames.clear();
 cancelHoverClose();
 cancelMultiClose();
+hoverCtxAgentOverride = null;
+if(highlightedSlotEl){
+patchAttr(highlightedSlotEl,'data-slot-active',null);
+highlightedSlotEl = null;
+}
 multiRunningWidget.refs.stopLiveTicker();
 }
 scope.add(stopInteraction);
 scope.add(()=> popoverEl.removeEventListener('animationend',onPopoverAnimationEnd));
 scope.add(()=> multiRunningWidget.destroy());
 scope.add(()=> hoverWidgetHost.destroy());
+scope.add(()=> destroySingleSlotWidget());
 scope.add(()=> appInstance?.destroy());
 return{
 elements:{popoverEl,hoverTipEl,multiPanelEl},
 get popoverOpen(){return popoverOpen;},get tooltipOpen(){return tooltipOpen;},
 get multiOpen(){return multiOpen;},get multiPinned(){return multiPinned;},
-setPopoverOpen,setTooltipOpen,setMultiOpen,recordPointerCoords,scheduleMultiHoverClose,
-isPointerInMultiZone,isPointerStillInCapsule,refreshActiveViewScrollbars,schedulePopoverLayoutSync,
+setPopoverOpen,setTooltipOpen,setMultiOpen,setHoveredSlot,recordPointerCoords,scheduleMultiHoverClose,
+isPointerInMultiZone,isPointerStillInCapsule,isPointerInHoverZone,
+isHoverInteractive: isHoverInteractiveEnabled,
+isSingleSlotHover:()=> getEffectiveCapsuleHoverMode()=== 'slot' && Boolean(activeHoverSlotKey),
+getHoverAnchorEl:()=> activeHoverSlotEl,
+refreshActiveViewScrollbars,schedulePopoverLayoutSync,
 renderMultiRunningPanel,renderHoverWidgets,renderLoadingMulti,updateNotice,syncHoverAvailability,refreshLocale,
 scheduleHoverClose,cancelHoverClose,cancelMultiClose,stopInteraction,queueLayoutSync,
 clearPointer:()=>{hasPointerCoords = false;},
@@ -63586,6 +69913,33 @@ panels.scheduleHoverClose();
 },
 [topbarUpdateIcon,topbarUpdateLabel]
 );
+function findClickedCapsuleSlotKey(e){
+const path = typeof e?.composedPath === 'function' ? e.composedPath():[];
+for(const node of path){
+if(node?.classList?.contains?.('wm-cap-slot')){
+const metric = node.getAttribute?.('data-metric');
+if(metric && metric !== 'none')return metric;
+}
+}
+const closest = e?.target?.closest?.('.wm-cap-slot[data-metric]');
+const fallback = closest?.getAttribute?.('data-metric')|| '';
+return fallback && fallback !== 'none' ? fallback : '';
+}
+function resolveTargetViewForCapsuleSlot(slotKey){
+if(!slotKey)return '';
+if(slotKey === 'cost' || slotKey === 'session_cost')return 'consumption';
+if(
+slotKey === 'tps' ||
+slotKey === 'stream_tps' ||
+slotKey === 'avg_tps' ||
+slotKey === 'ttft' ||
+slotKey === 'cache_hit' ||
+slotKey === 'session_tokens'
+){
+return 'steps';
+}
+return 'overview';
+}
 const capsuleBtn = h(
 'button',
 {
@@ -63595,6 +69949,23 @@ className: 'wm-capsule-btn',
 'aria-expanded': 'false',
 onClick:(e)=>{
 e.stopPropagation();
+const clickAction = normalizeCapsuleClickAction(
+telemetryStore.getState().telemetry?.settings?.capsuleClickAction
+);
+if(clickAction === 'none')return;
+if(clickAction === 'slot_target'){
+const slotKey = findClickedCapsuleSlotKey(e);
+const targetView = resolveTargetViewForCapsuleSlot(slotKey);
+if(targetView){
+if(panels.popoverOpen && uiStore.getState().activeView === targetView){
+setPopoverOpen(false);
+} else{
+uiStore.setState({activeView: targetView});
+setPopoverOpen(true);
+}
+return;
+}
+}
 setPopoverOpen(!panels.popoverOpen);
 },
 onContextmenu:(e)=>{
@@ -63604,6 +69975,24 @@ void fetchTelemetry({force: true});
 },
 onMouseenter:(e)=>{
 recordPointerCoords(e);
+const hoverMode = normalizeCapsuleHoverMode(
+telemetryStore.getState().telemetry?.settings?.capsuleHoverMode
+);
+const hoveredSlotEl = e?.target?.closest?.('.wm-cap-slot[data-metric]')|| null;
+const hoveredKey = hoveredSlotEl?.getAttribute?.('data-metric')|| '';
+if(hoveredKey && hoveredKey !== 'none'){
+panels.setHoveredSlot(hoveredKey,hoveredSlotEl);
+} else if(hoverMode === 'slot'){
+panels.cancelHoverClose();
+return;
+} else{
+const firstVisibleSlot = capsuleSlots.find(
+(s)=> !s.el.hasAttribute('hidden')&& s.el.getAttribute('data-metric')&& s.el.getAttribute('data-metric')!== 'none'
+);
+if(firstVisibleSlot){
+panels.setHoveredSlot(firstVisibleSlot.el.getAttribute('data-metric'),firstVisibleSlot.el);
+}
+}
 panels.cancelHoverClose();
 if(!panels.popoverOpen && !panels.multiPinned){
 if(panels.multiOpen){
@@ -63630,6 +70019,25 @@ capsuleSlots[4].el,
 updateDot,
 ]
 );
+for(let i = 0;i < capsuleSlots.length;i += 1){
+const slotNode = capsuleSlots[i];
+const onSlotEnter =(e)=>{
+recordPointerCoords(e);
+const metricKey = slotNode.el.getAttribute('data-metric')|| '';
+if(metricKey && metricKey !== 'none'){
+panels.setHoveredSlot(metricKey,slotNode.el);
+}
+panels.cancelHoverClose();
+if(!panels.popoverOpen && !panels.multiPinned){
+if(panels.multiOpen){
+setMultiOpen(false);
+}
+setTooltipOpen(true);
+}
+};
+slotNode.el.addEventListener?.('mouseenter',onSlotEnter);
+scope.add(()=> slotNode.el.removeEventListener?.('mouseenter',onSlotEnter));
+}
 capsuleShadow.appendChild(multiBtn);
 capsuleShadow.appendChild(capsuleBtn);
 capsuleShadow.appendChild(topbarUpdateBtn);
@@ -63738,11 +70146,22 @@ lastShowMulti = showMulti;
 lastSlotCount = slotKeys.length;
 updateResponsiveLayout();
 }
+const multiStyle = normalizeMultiSessionCapsuleStyle(
+telemetry.settings?.multiSessionCapsuleStyle
+);
 patchClasses(multiBtn,{
 'is-running': runningCount > 0 && !hasWaiting,
 'is-waiting': runningCount > 0 && hasWaiting,
+'is-compact-count': multiStyle === 'compact_count',
+'is-dot-only': multiStyle === 'dot_only',
 });
-patchCapsuleOdometerText(multiLabel,multiBtnText,{resetKey: 'multi'});
+if(multiStyle !== 'dot_only'){
+patchCapsuleOdometerText(
+multiLabel,
+multiStyle === 'compact_count' ? String(runningCount): multiBtnText,
+{resetKey: `multi:${multiStyle}`}
+);
+}
 renderMultiRunningPanel(
 rawRunningList,
 runningCount,
@@ -63750,7 +70169,12 @@ runningSubCount,
 telSt.hostRouteConversationId,
 runningSwarmCount
 );
-patchClasses(capsuleBtn,{'is-running': slotCtx.isRunning});
+const isSlotHoverMode =
+normalizeCapsuleHoverMode(telemetry.settings?.capsuleHoverMode)=== 'slot';
+patchClasses(capsuleBtn,{
+'is-running': slotCtx.isRunning,
+'is-slot-hover-mode': isSlotHoverMode,
+});
 applyCapsuleSlots(slotKeys,slotCtx);
 const updateMode = normalizeClientUpdateMode(
 telemetry.settings?.pluginUpdateMode,
@@ -63853,7 +70277,11 @@ setPopoverOpen(false);
 if(panels.multiOpen && !isEventInside(e,multiPanelEl)&& !isEventInside(e,capsuleHost)){
 setMultiOpen(false);
 }
-if(panels.tooltipOpen && !isEventInside(e,capsuleHost)){
+if(
+panels.tooltipOpen &&
+!isEventInside(e,capsuleHost)&&
+!(panels.isHoverInteractive()&& isEventInside(e,hoverTipEl))
+){
 setTooltipOpen(false);
 }
 };
@@ -63873,7 +70301,7 @@ setTooltipOpen(false);
 const onWindowPointerMove =(e)=>{
 recordPointerCoords(e);
 
-if(panels.tooltipOpen && !isPointerStillInCapsule()){
+if(panels.tooltipOpen && !panels.isPointerInHoverZone()){
 setTooltipOpen(false);
 }
 if(panels.multiOpen && !panels.multiPinned && !panels.hasPendingMultiClose()&& !isPointerInMultiZone()){

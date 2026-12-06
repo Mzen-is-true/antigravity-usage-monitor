@@ -13,12 +13,20 @@ import {
   setTranslate3d,
   startLinearDragReorder,
 } from '../../core/drag.js';
-import { h, patchAttr, patchClasses, patchStyleVar, patchText } from '../../core/domPatch.js';
+import {
+  applyStageColorVars,
+  h,
+  patchAttr,
+  patchClasses,
+  patchStyleVar,
+  patchText,
+} from '../../core/domPatch.js';
 import { t } from '../../i18n/index.js';
 import { createSvgIcon, SVG_NS } from '../../icons/SvgIcon.js';
 import { resolveCapsuleMetricPresentation } from '../../registries/metricRegistry.js';
 import {
   isTopbarMultiSessionVisible as isClientTopbarMultiSessionVisible,
+  normalizeMultiSessionCapsuleStyle,
   normalizeTopbarMultiSessionMode as normalizeClientTopbarMultiSessionMode,
   normalizeTopbarCapsuleSlots as normalizeClientTopbarSlots,
   normalizeWindowMountMode as normalizeClientWindowMountMode,
@@ -267,6 +275,7 @@ export function buildCapsuleSlotContext(
 
   return {
     hasTelemetry: true,
+    settings: data.settings || {},
     conversationKey,
     stepCount,
     usedPct,
@@ -321,7 +330,8 @@ export function resolveMultiSessionCapsuleState(
   );
   const isPureSwarmSubs = runningSubCount > 0 && runningSwarmCount === runningSubCount;
   const hasWaiting = rawRunningList.some((item) => item.mainActivity?.phase === 'waiting');
-  const multiBtnText =
+  const multiStyle = normalizeMultiSessionCapsuleStyle(data?.settings?.multiSessionCapsuleStyle);
+  const fullText =
     runningCount > 0
       ? runningSubCount > 0
         ? t(isPureSwarmSubs ? 'capsule.multiRunningWithSwarm' : 'capsule.multiRunningWithSubs', {
@@ -330,12 +340,19 @@ export function resolveMultiSessionCapsuleState(
           })
         : t('capsule.multiRunning', { count: runningCount })
       : t('capsule.multiZero');
+  const multiBtnText =
+    multiStyle === 'dot_only'
+      ? ''
+      : multiStyle === 'compact_count'
+        ? String(runningCount)
+        : fullText;
   return {
     rawRunningList,
     runningCount,
     runningSubCount,
     runningSwarmCount,
     hasWaiting,
+    multiStyle,
     multiBtnText,
   };
 }
@@ -365,6 +382,9 @@ export function createCapsuleSlotNode(slotIndex, initialMetric) {
 
   ringSvg.appendChild(ringTrack);
   ringSvg.appendChild(ringFill);
+
+  const miniBarFill = h('span', { className: 'wm-mini-bar-fill' });
+  const miniBarEl = h('span', { className: 'wm-mini-bar', 'aria-hidden': 'true' }, [miniBarFill]);
 
   const isNone = initialMetric === 'none';
   const isCtx = initialMetric === 'context';
@@ -405,9 +425,12 @@ export function createCapsuleSlotNode(slotIndex, initialMetric) {
     el,
     ringSvg,
     ringFill,
+    miniBarEl,
+    miniBarFill,
     prefixSpan,
     textSpan,
     ringMounted: isCtx,
+    barMounted: false,
     prefixMounted: false,
     heldTtft: null,
   };
@@ -461,7 +484,15 @@ export function syncCapsuleSlotNodes(capsuleSlots, capsuleSeps, slotKeys, slotCt
       slot.ringMounted = false;
     }
 
-    const prefixText = String(pres.prefix || '');
+    if (pres.showBar && !slot.barMounted) {
+      slot.el.insertBefore(slot.miniBarEl, slot.el.firstChild || slot.textSpan);
+      slot.barMounted = true;
+    } else if (!pres.showBar && slot.barMounted) {
+      slot.miniBarEl.remove();
+      slot.barMounted = false;
+    }
+
+    const prefixText = pres.hideText ? '' : String(pres.prefix || '');
     if (prefixText) {
       patchText(slot.prefixSpan, prefixText);
       if (!slot.prefixMounted) {
@@ -477,18 +508,46 @@ export function syncCapsuleSlotNodes(capsuleSlots, capsuleSeps, slotKeys, slotCt
       pres.toneClass || (pres.danger ? 'tone-danger' : pres.warn ? 'tone-warn' : '');
     const fullSegClass = `${pres.segClass}${pres.running ? ' state-running' : ''}${toneCls ? ` ${toneCls}` : ''}`;
     patchAttr(slot.el, 'class', fullSegClass);
+    applyStageColorVars(slot.el, pres.customHex);
+
     const fullTextClass = `${pres.textClass}${toneCls ? ` ${toneCls}` : ''}`;
     patchAttr(slot.textSpan, 'class', fullTextClass);
-    patchCapsuleOdometerText(slot.textSpan, pres.text, { resetKey: pres.metric });
+    patchAttr(slot.textSpan, 'hidden', Boolean(pres.hideText));
+    if (!pres.hideText) {
+      patchCapsuleOdometerText(slot.textSpan, pres.text, { resetKey: pres.metric });
+    }
 
     if (pres.showRing) {
       slot.ringFill.setAttribute('stroke-dashoffset', String(pres.dashOffset));
       patchClasses(slot.ringFill, {
         'is-quota': pres.ringKind === 'quota',
         'is-empty': pres.ringEmpty === true,
-        'tone-warn': pres.warn,
-        'tone-danger': pres.danger,
+        'tone-good': toneCls === 'tone-good',
+        'tone-info': toneCls === 'tone-info',
+        'tone-warn': toneCls === 'tone-warn' || pres.warn,
+        'tone-danger': toneCls === 'tone-danger' || pres.danger,
+        'tone-accent': toneCls === 'tone-accent',
+        'tone-violet': toneCls === 'tone-violet',
+        'tone-rose': toneCls === 'tone-rose',
       });
+      applyStageColorVars(slot.ringFill, pres.customHex);
+    }
+
+    if (pres.showBar) {
+      const clampedBar = Math.max(0, Math.min(100, Number(pres.barPct || 0)));
+      patchStyleVar(slot.miniBarFill, '--bar-pct', `${clampedBar}%`);
+      patchClasses(slot.miniBarFill, {
+        'is-quota': pres.ringKind === 'quota',
+        'is-empty': pres.ringEmpty === true,
+        'tone-good': toneCls === 'tone-good',
+        'tone-info': toneCls === 'tone-info',
+        'tone-warn': toneCls === 'tone-warn' || pres.warn,
+        'tone-danger': toneCls === 'tone-danger' || pres.danger,
+        'tone-accent': toneCls === 'tone-accent',
+        'tone-violet': toneCls === 'tone-violet',
+        'tone-rose': toneCls === 'tone-rose',
+      });
+      applyStageColorVars(slot.miniBarFill, pres.customHex);
     }
   }
 
@@ -513,11 +572,15 @@ export const CapsuleBarWidget = defineComponent({
     const hasReorderCallbacks =
       typeof props?.onReorderSlots === 'function' || typeof props?.onPreviewSlots === 'function';
     const hasClickCallback = typeof props?.onClickSlot === 'function';
+    const hasMultiClickCallback = typeof props?.onClickMulti === 'function';
+    const hasMultiRestoreCallback = typeof props?.onRestoreMulti === 'function';
+    const hasHoverSlotCallback = typeof props?.onHoverSlot === 'function';
     const isEditable = hasReorderCallbacks || hasClickCallback;
     let currentSlotKeys = ['tps', 'ttft', 'context'];
     let lastUpdatePayload = null;
     let pendingUpdatePayload = null;
     let activeDrag = null;
+    let previewLayoutMode = String(props?.previewLayoutMode || 'wide');
     const settleAnimator = createDropSettleAnimator('is-settling', ' scale(1.04)');
     const clickSuppressor = createClickSuppressor();
 
@@ -530,11 +593,32 @@ export const CapsuleBarWidget = defineComponent({
       'button',
       {
         type: 'button',
-        className: 'wm-multi-btn',
-        tabindex: '-1',
-        'aria-hidden': 'true',
+        className: hasMultiClickCallback ? 'wm-multi-btn is-multi-editable' : 'wm-multi-btn',
+        tabindex: hasMultiClickCallback ? '0' : '-1',
+        ...(hasMultiClickCallback
+          ? {
+              onClick: (e) => {
+                e?.stopPropagation?.();
+                props?.onClickMulti?.(multiBtn);
+              },
+            }
+          : { 'aria-hidden': 'true' }),
       },
       [multiDot, multiLabel]
+    );
+    const multiRestoreLabel = h('span', { text: t('settings.str.restoreMultiBadge') });
+    const multiRestoreChip = h(
+      'button',
+      {
+        type: 'button',
+        className: 'preview-multi-restore-chip',
+        hidden: true,
+        onClick: (e) => {
+          e?.stopPropagation?.();
+          props?.onRestoreMulti?.();
+        },
+      },
+      [createSvgIcon('plus', { size: 10 }), multiRestoreLabel]
     );
 
     const capsuleSlots = [
@@ -573,6 +657,7 @@ export const CapsuleBarWidget = defineComponent({
     );
 
     const capsuleCluster = h('div', { className: 'preview-capsule-cluster' }, [
+      multiRestoreChip,
       multiBtn,
       capsuleBtn,
     ]);
@@ -756,7 +841,7 @@ export const CapsuleBarWidget = defineComponent({
     }
 
     const slotPointerCleanups = [];
-    if (isEditable) {
+    if (isEditable || hasHoverSlotCallback) {
       for (let i = 0; i < capsuleSlots.length; i += 1) {
         const slotEl = capsuleSlots[i].el;
         if (hasReorderCallbacks) {
@@ -778,6 +863,25 @@ export const CapsuleBarWidget = defineComponent({
             slotEl.removeEventListener?.('click', onSlotClick);
           });
         }
+        if (hasHoverSlotCallback) {
+          const onSlotEnter = () => {
+            if (activeDrag || i < 0 || i >= currentSlotKeys.length) return;
+            props?.onHoverSlot?.(i, currentSlotKeys[i], slotEl);
+          };
+          slotEl.addEventListener?.('mouseenter', onSlotEnter);
+          slotPointerCleanups.push(() => {
+            slotEl.removeEventListener?.('mouseenter', onSlotEnter);
+          });
+        }
+      }
+      if (hasHoverSlotCallback) {
+        const onCapLeave = () => {
+          props?.onLeaveCapsule?.();
+        };
+        capsuleBtn.addEventListener?.('mouseleave', onCapLeave);
+        slotPointerCleanups.push(() => {
+          capsuleBtn.removeEventListener?.('mouseleave', onCapLeave);
+        });
       }
     }
 
@@ -798,6 +902,7 @@ export const CapsuleBarWidget = defineComponent({
       const isComposer = mountMode === 'composer';
       const isSidebar = mountMode === 'sidebar';
       patchAttr(hostBarEl, 'data-mount-mode', mountMode);
+      patchAttr(hostBarEl, 'data-preview-layout', previewLayoutMode);
       patchClasses(hostBarEl, {
         'is-composer': isComposer,
         'is-sidebar-only': isSidebar,
@@ -808,12 +913,20 @@ export const CapsuleBarWidget = defineComponent({
       patchAttr(composerSendMock, 'hidden', !isComposer);
       patchAttr(sidebarHintEl, 'hidden', !isSidebar);
       patchText(sidebarHintEl, t('settings.str.previewMountSidebarHint'));
+      patchText(multiRestoreLabel, t('settings.str.restoreMultiBadge'));
 
       if (!data) {
-        patchAttr(multiBtn, 'hidden', !isClientTopbarMultiSessionVisible(multiMode, 0));
-        patchClasses(multiBtn, { 'is-running': false, 'is-waiting': false });
+        const showMulti = isClientTopbarMultiSessionVisible(multiMode, 0);
+        patchAttr(multiBtn, 'hidden', !showMulti);
+        patchAttr(multiRestoreChip, 'hidden', !(hasMultiRestoreCallback && !showMulti));
+        patchClasses(multiBtn, {
+          'is-running': false,
+          'is-waiting': false,
+          'is-compact-count': false,
+          'is-dot-only': false,
+        });
         patchCapsuleOdometerText(multiLabel, t('capsule.multiZero'), { resetKey: 'multi' });
-        syncCapsuleSlotNodes(capsuleSlots, capsuleSeps, slotKeys, { hasTelemetry: false });
+        syncCapsuleSlotNodes(capsuleSlots, capsuleSeps, slotKeys, { hasTelemetry: false, settings });
         syncSlotDragAffordances(slotKeys.length);
         return;
       }
@@ -824,22 +937,33 @@ export const CapsuleBarWidget = defineComponent({
         resolveOverlayCtxInspectorAgentId(data, 'auto')
       );
       const slotCtx = buildCapsuleSlotContext(data, { scopedConv, ctxAgent, aggregated });
-      const { runningCount, hasWaiting, multiBtnText } = resolveMultiSessionCapsuleState(data, {
+      const { runningCount, hasWaiting, multiStyle, multiBtnText } = resolveMultiSessionCapsuleState(data, {
         agents,
         aggregated,
         contextUsedPct: slotCtx.usedPct,
       });
 
-      patchAttr(multiBtn, 'hidden', !isClientTopbarMultiSessionVisible(multiMode, runningCount));
+      const showMulti = isClientTopbarMultiSessionVisible(multiMode, runningCount);
+      patchAttr(multiBtn, 'hidden', !showMulti);
+      patchAttr(multiRestoreChip, 'hidden', !(hasMultiRestoreCallback && !showMulti));
       patchClasses(multiBtn, {
         'is-running': runningCount > 0 && !hasWaiting,
         'is-waiting': runningCount > 0 && hasWaiting,
+        'is-compact-count': multiStyle === 'compact_count',
+        'is-dot-only': multiStyle === 'dot_only',
       });
-      patchCapsuleOdometerText(multiLabel, multiBtnText, { resetKey: 'multi' });
+      if (multiStyle !== 'dot_only') {
+        patchCapsuleOdometerText(multiLabel, multiBtnText, { resetKey: `multi:${multiStyle}` });
+      }
 
       patchClasses(capsuleBtn, { 'is-running': slotCtx.isRunning });
       syncCapsuleSlotNodes(capsuleSlots, capsuleSeps, slotKeys, slotCtx);
       syncSlotDragAffordances(slotKeys.length);
+    }
+
+    function setPreviewLayoutMode(nextMode) {
+      previewLayoutMode = String(nextMode || 'wide');
+      patchAttr(hostBarEl, 'data-preview-layout', previewLayoutMode);
     }
 
     function update(payload = {}) {
@@ -864,7 +988,9 @@ export const CapsuleBarWidget = defineComponent({
       el: rootEl,
       refs: {
         update,
+        setPreviewLayoutMode,
         multiBtn,
+        multiRestoreChip,
         capsuleBtn,
         capsuleSlots,
         capsuleSeps,
