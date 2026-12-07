@@ -48,6 +48,7 @@ import { isPlainObject, readLocalAsync } from '../core/http-helpers.mjs';
 import { loadSettings } from '../settings/store.mjs';
 import { lsRuntimeEndpoint } from '../core/environment.mjs';
 import {
+  cleanupStaleUpdateStagingDirs,
   performPluginUpdate,
   scheduleSidecarRestart,
   setSidecarRestartHandler,
@@ -270,6 +271,10 @@ export function bootWindowBridgeRuntime({
 } = {}) {
   if (lsRuntimeEndpoint.addr === 'test.invalid') return null;
   if (!allowDynamicLs && !lsRuntimeEndpoint.addr) return null;
+
+  setTimeout(() => {
+    cleanupStaleUpdateStagingDirs({ scheduleFollowUp: true });
+  }, 1500).unref?.();
 
   const bootSettings = loadSettings();
   if (isInitialBoot && lsRuntimeEndpoint.addr) {

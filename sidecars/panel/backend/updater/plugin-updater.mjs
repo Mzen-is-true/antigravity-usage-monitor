@@ -40,13 +40,15 @@ import {
   lsRuntimeEndpoint,
 } from '../core/environment.mjs';
 import { PLUGIN_ROOT } from '../core/paths.mjs';
-import { basename, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import {
   cpSync,
   existsSync,
   mkdirSync,
   readdirSync,
+  readFileSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from 'node:fs';
 import { execFile } from 'node:child_process';
@@ -277,6 +279,176 @@ function pruneExtraneousFiles(targetDir, referenceDir) {
       pruneExtraneousFiles(targetChild, refChild);
     }
   }
+}
+
+/**
+ * 宿主进程（如 `language_server`）可能监听插件清单或入口文件变更并在毫秒内重启 Sidecar。
+ * 将这些触发文件延后至全量文件复制、旧文件裁剪与临时解压产物清理之后再按序落盘（`plugin.json` 置于最后），
+ * 防止复制半途被宿主强杀造成文件残缺或跳过旧文件裁剪。
+ */
+const DEFERRED_UPDATE_TRIGGER_FILES = Object.freeze([
+  join('sidecars', 'panel', 'main.mjs'),
+  join('sidecars', 'panel', 'sidecar.json'),
+  'mcp_config.json',
+  'plugin.json',
+]);
+
+const STALE_UPDATE_STAGING_MAX_AGE_MS = 2 * 60 * 1000;
+
+function normalizeUpdatePathKey(p) {
+  return String(p || '')
+    .replace(/\\/g, '/')
+    .replace(/\/+$/, '')
+    .toLowerCase();
+}
+
+/**
+ * 安全应用解压后的 ZIP 更新包到 `pluginRoot`：
+ * 1. 先全量备份 `pluginRoot` 至 `backupDir`；
+ * 2. 先复制除宿主热重载触发文件外的全部文件并执行 `pruneExtraneousFiles` 裁剪废弃旧文件；
+ * 3. 在写入触发文件前先移除体积最大的 `bundle.zip` 与 `extracted/`，保留 `backupDir` 保障完整回滚；
+ * 4. 最后按序写入触发文件（`plugin.json` 压轴），再清理剩余 `stagingDir`；任意阶段异常自动完整回滚。
+ *
+ * @param {{
+ *   extractedRoot: string,
+ *   pluginRoot: string,
+ *   backupDir: string,
+ *   stagingDir?: string,
+ *   zipFile?: string,
+ *   extractDir?: string,
+ *   onBeforeWriteFile?: (relPath: string) => void,
+ * }} opts
+ */
+export function applyExtractedPluginUpdate({
+  extractedRoot,
+  pluginRoot,
+  backupDir,
+  stagingDir = '',
+  zipFile = '',
+  extractDir = '',
+  onBeforeWriteFile = null,
+}) {
+  const deferredFiles = [];
+  for (const rel of DEFERRED_UPDATE_TRIGGER_FILES) {
+    const srcPath = join(extractedRoot, rel);
+    if (!existsSync(srcPath)) continue;
+    deferredFiles.push({
+      rel: rel.replace(/\\/g, '/'),
+      srcPath,
+      srcKey: normalizeUpdatePathKey(srcPath),
+      targetPath: join(pluginRoot, rel),
+      content: readFileSync(srcPath),
+    });
+  }
+  const deferredSrcKeys = new Set(deferredFiles.map((item) => item.srcKey));
+
+  mkdirSync(backupDir, { recursive: true });
+  cpSync(pluginRoot, backupDir, { recursive: true, force: true, filter: isSafeCopyPath });
+  try {
+    cpSync(extractedRoot, pluginRoot, {
+      recursive: true,
+      force: true,
+      filter: (srcPath) =>
+        isSafeCopyPath(srcPath) && !deferredSrcKeys.has(normalizeUpdatePathKey(srcPath)),
+    });
+    pruneExtraneousFiles(pluginRoot, extractedRoot);
+
+    // 保留 backupDir 支撑触发文件写入期回滚，提前清理大体积压缩包和解压目录以缩短收尾清理耗时
+    for (const tempPath of [zipFile, extractDir]) {
+      if (!tempPath) continue;
+      try {
+        rmSync(tempPath, { recursive: true, force: true });
+      } catch {
+        // 忽略临时清理错误
+      }
+    }
+
+    for (const item of deferredFiles) {
+      if (typeof onBeforeWriteFile === 'function') {
+        onBeforeWriteFile(item.rel);
+      }
+      mkdirSync(dirname(item.targetPath), { recursive: true });
+      writeFileSync(item.targetPath, item.content);
+    }
+  } catch (copyErr) {
+    try {
+      cpSync(backupDir, pluginRoot, {
+        recursive: true,
+        force: true,
+        filter: isSafeCopyPath,
+      });
+      pruneExtraneousFiles(pluginRoot, backupDir);
+    } catch {
+      // 忽略回滚二级异常
+    }
+    throw copyErr;
+  }
+
+  if (stagingDir) {
+    try {
+      rmSync(stagingDir, { recursive: true, force: true });
+    } catch {
+      // 忽略临时目录清理错误（若此时恰好被宿主重启，由新进程启动扫尾清理）
+    }
+  }
+}
+
+/**
+ * 清理 `DATA_DIR` 中因跨版本热更新被宿主提前重启而遗留的过期 `.update-staging-*` 目录。
+ * 仅清理超过安全宽限期且当前无在途更新的目录，避免误删并发更新进程正在使用的临时目录。
+ *
+ * @param {{ dataDir?: string, maxAgeMs?: number, nowMs?: number, scheduleFollowUp?: boolean }} [options]
+ * @returns {{ removed: string[], deferredDelayMs: number }}
+ */
+export function cleanupStaleUpdateStagingDirs({
+  dataDir = DATA_DIR,
+  maxAgeMs = STALE_UPDATE_STAGING_MAX_AGE_MS,
+  nowMs = Date.now(),
+  scheduleFollowUp = false,
+} = {}) {
+  const removed = [];
+  let minRemainingMs = 0;
+  if (pluginUpdateState.isUpdating || !dataDir || !existsSync(dataDir)) {
+    return { removed, deferredDelayMs: 0 };
+  }
+  let names = [];
+  try {
+    names = readdirSync(dataDir);
+  } catch {
+    return { removed, deferredDelayMs: 0 };
+  }
+  for (const name of names) {
+    if (!String(name).toLowerCase().startsWith('.update-staging-')) continue;
+    const fullPath = join(dataDir, name);
+    const tsMatch = /^\.update-staging-(\d+)$/i.exec(name);
+    const parsedTs = tsMatch ? Number(tsMatch[1]) : 0;
+    let mtimeMs = 0;
+    try {
+      mtimeMs = Number(statSync(fullPath)?.mtimeMs || 0);
+    } catch {
+      continue;
+    }
+    const refMs = Math.max(Number.isFinite(parsedTs) ? parsedTs : 0, mtimeMs);
+    const ageMs = nowMs - refMs;
+    if (refMs > 0 && ageMs < maxAgeMs) {
+      const remaining = Math.max(1000, maxAgeMs - ageMs + 1000);
+      minRemainingMs = minRemainingMs > 0 ? Math.min(minRemainingMs, remaining) : remaining;
+      continue;
+    }
+    try {
+      rmSync(fullPath, { recursive: true, force: true });
+      removed.push(name);
+    } catch {
+      // 忽略清理异常
+    }
+  }
+  if (scheduleFollowUp && minRemainingMs > 0) {
+    const timer = setTimeout(() => {
+      cleanupStaleUpdateStagingDirs({ dataDir, maxAgeMs, scheduleFollowUp: false });
+    }, minRemainingMs);
+    timer.unref?.();
+  }
+  return { removed, deferredDelayMs: minRemainingMs };
 }
 
 /**
@@ -698,35 +870,15 @@ export async function performPluginUpdate({ isAuto = false } = {}) {
           // 覆盖前先对解压目录执行 JS 语法预检，防止损坏代码覆盖现有安装
           await verifyPluginJsSyntax(extractedRoot);
 
-          // 备份当前插件根目录关键文件，覆盖后清理已废弃旧文件；若覆盖途中异常则完整回滚并移除残留新文件
-          mkdirSync(backupDir, { recursive: true });
-          cpSync(PLUGIN_ROOT, backupDir, { recursive: true, force: true, filter: isSafeCopyPath });
-          try {
-            cpSync(extractedRoot, PLUGIN_ROOT, {
-              recursive: true,
-              force: true,
-              filter: isSafeCopyPath,
-            });
-            pruneExtraneousFiles(PLUGIN_ROOT, extractedRoot);
-          } catch (copyErr) {
-            try {
-              cpSync(backupDir, PLUGIN_ROOT, {
-                recursive: true,
-                force: true,
-                filter: isSafeCopyPath,
-              });
-              pruneExtraneousFiles(PLUGIN_ROOT, backupDir);
-            } catch {
-              // 忽略回滚二级异常
-            }
-            throw copyErr;
-          }
-
-          try {
-            rmSync(stagingDir, { recursive: true, force: true });
-          } catch {
-            // 忽略临时目录清理错误
-          }
+          // 备份当前插件根目录关键文件，先覆盖非触发文件并裁剪已废弃旧文件，最后落盘 plugin.json；异常自动完整回滚
+          applyExtractedPluginUpdate({
+            extractedRoot,
+            pluginRoot: PLUGIN_ROOT,
+            backupDir,
+            stagingDir,
+            zipFile,
+            extractDir,
+          });
 
           rebuildActiveCatalog();
           const currentVersion = readInstalledPluginVersion();
