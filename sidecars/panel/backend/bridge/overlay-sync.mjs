@@ -18,10 +18,16 @@ import { LOCAL_ENDPOINT_ID, WINDOW_BRIDGE_ENDPOINT_KEY, WINDOW_BRIDGE_ROUTE_KEY 
 const IDE_ROUTE_PROBE_MAX_TIMEOUT_MS = 1000;
 const LOCAL_CLI_WORKSPACE_SQLITE_OPTS = Object.freeze({ busyTimeoutMs: 150, maxAttempts: 1 });
 
-export function createWindowOverlayDisposer(injectedChatFrameWsUrls, evaluateOnTarget, disposeExpr) {
+export function createWindowOverlayDisposer(
+  injectedChatFrameWsUrls,
+  evaluateOnTarget,
+  disposeExpr,
+  activeOverlayWsUrls = null
+) {
   async function disposeSingleTarget(wsUrl) {
       if (!wsUrl) return false;
       injectedChatFrameWsUrls.delete(wsUrl);
+      activeOverlayWsUrls?.delete(wsUrl);
       try {
         const res = await evaluateOnTarget(wsUrl, disposeExpr);
         return res?.result?.result?.value === true;
@@ -214,6 +220,12 @@ export function createWindowOverlayPass({
     let relayedRpcCount = 0;
     let sawCdpTransport = false;
     let sawVisibleCdpTransport = false;
+    const seenAliveWsUrls = new Set();
+    const recordAliveOverlayWsUrl = (wsUrl) => {
+      if (!wsUrl) return;
+      seenAliveWsUrls.add(wsUrl);
+      attachmentState.activeOverlayWsUrls?.add(wsUrl);
+    };
 
     function recordTargetInjectFailure(wsUrl, scopeKey = '') {
       if (!wsUrl) return;
@@ -280,6 +292,7 @@ export function createWindowOverlayPass({
           if (snapVerNum > 0 && curVerNum > 0 && snapVerNum > curVerNum) {
             onVersionDrift?.();
             aliveCount += 1;
+            recordAliveOverlayWsUrl(wsUrl);
             return {
               alive: true,
               dockKind: String(snap.dockKind || ''),
@@ -317,6 +330,7 @@ export function createWindowOverlayPass({
               await evaluateOnTarget(wsUrl, routeSyncExpr);
             }
             aliveCount += 1;
+            recordAliveOverlayWsUrl(wsUrl);
             if (isIdeChatFrame) {
               injectedChatFrameWsUrls.add(wsUrl);
             } else {
@@ -416,6 +430,7 @@ export function createWindowOverlayPass({
         clearTargetInjectBackoff(wsUrl);
         injected += 1;
         aliveCount += 1;
+        recordAliveOverlayWsUrl(wsUrl);
         if (targetForceCdpTransport) {
           sawCdpTransport = true;
           if (!(typeof evalVal === 'object' && evalVal && evalVal.visible === false)) {
@@ -565,6 +580,11 @@ export function createWindowOverlayPass({
     }
     if (!keptAnyRouteWatcher) {
       attachmentState.hadRouteWatchers = false;
+    }
+    if (attachmentState.activeOverlayWsUrls instanceof Set) {
+      for (const ws of Array.from(attachmentState.activeOverlayWsUrls)) {
+        if (!seenAliveWsUrls.has(ws)) attachmentState.activeOverlayWsUrls.delete(ws);
+      }
     }
 
 

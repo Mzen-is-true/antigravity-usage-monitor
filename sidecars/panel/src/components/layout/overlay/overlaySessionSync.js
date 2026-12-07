@@ -5,6 +5,7 @@
 import { LOCAL_ENDPOINT_ID, WINDOW_BRIDGE_ENDPOINT_KEY, WINDOW_BRIDGE_KEY, isForceTopbarOverlay, isVsCodeExtensionHost, readInjectedWindowBridge, resolveClientEffectiveOverlayMountMode } from '../../../../shared/window-bridge-protocol.mjs';
 import { normalizeVsCodeMountMode as normalizeClientVsCodeMountMode, normalizeWindowMountMode as normalizeClientWindowMountMode } from '../../../../shared/settings-normalization.mjs';
 import { extractHostRouteCascadeId } from '../../../core/hostRoute.js';
+import { applyExternalSettingsPush } from '../../../store/settingsTransactions.js';
 import { fetchTelemetry, resetTelemetryForEndpointSwitch, selectConversation } from '../../../store/telemetryActions.js';
 import { getDefaultCtxInspectorAgentId, resolveHostRouteMatch } from '../../../domain/telemetrySelectors.js';
 import { telemetryStore } from '../../../store/telemetryState.js';
@@ -169,6 +170,35 @@ export function createOverlaySessionSync({ isDisposed, ensureCapsuleDocked }) {
       lastAppliedMountMode = normalized;
       return ensureCapsuleDocked();
   }
+  function applySettings(nextSettings) {
+      if (isDisposed() || !nextSettings || typeof nextSettings !== 'object') return false;
+      const curTel = telemetryStore.getState().telemetry;
+      const bridgeConfig = readInjectedWindowBridge();
+      if (!curTel) {
+        const nextMode = resolveClientEffectiveOverlayMountMode(nextSettings, bridgeConfig);
+        if (bridgeConfig && !isForceTopbarOverlay(bridgeConfig)) {
+          bridgeConfig.mountMode = nextMode;
+        }
+        lastAppliedMountMode = nextMode;
+        void fetchTelemetry({ force: false });
+        return true;
+      }
+      const mergedSettings = applyExternalSettingsPush(curTel.settings, nextSettings);
+      const nextMode = resolveClientEffectiveOverlayMountMode(mergedSettings, bridgeConfig);
+      if (bridgeConfig && !isForceTopbarOverlay(bridgeConfig)) {
+        bridgeConfig.mountMode = nextMode;
+      }
+      telemetryStore.setState(
+        {
+          telemetry: {
+            ...curTel,
+            settings: mergedSettings,
+          },
+        },
+        { sync: true }
+      );
+      return true;
+  }
 
-  return { syncHostRouteIfChanged, updateBridge, applyMountMode, getMountMode: () => lastAppliedMountMode, setMountMode: mode => { lastAppliedMountMode = mode; } };
+  return { syncHostRouteIfChanged, updateBridge, applyMountMode, applySettings, getMountMode: () => lastAppliedMountMode, setMountMode: mode => { lastAppliedMountMode = mode; } };
 }

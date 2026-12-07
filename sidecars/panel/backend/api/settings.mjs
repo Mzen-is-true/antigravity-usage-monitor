@@ -15,6 +15,7 @@ import {
   getDefaultWindowBridgeStatus,
   notifyHostI18nChanged,
   notifyModelContextWindowsChanged,
+  notifyOverlaySettingsChanged,
   notifyWindowOverlaySetting,
 } from '../bridge/controller.mjs';
 import {
@@ -194,10 +195,6 @@ export function executeSettingsAction(data) {
     updated.weeklyTokenBudget !== current.weeklyTokenBudget ||
     updated.weeklyCostBudget !== current.weeklyCostBudget ||
     (updated.detectExternalQuotaUsage === true) !== (current.detectExternalQuotaUsage === true) ||
-    updated.enableWindowOverlay !== (current.enableWindowOverlay !== false) ||
-    updated.windowMountMode !== prevMountMode ||
-    updated.vsCodeMountMode !== prevVsCodeMountMode ||
-    bridgeAuxChanged ||
     riskyGateChanged ||
     contextWindowScopeChanged ||
     networkProxyChanged ||
@@ -209,13 +206,14 @@ export function executeSettingsAction(data) {
   if (affectsBackendTelemetry) {
     clearTelemetryBuilderMemo();
   }
+  void notifyOverlaySettingsChanged(updated);
   if (
     updated.enableWindowOverlay !== (current.enableWindowOverlay !== false) ||
     updated.windowMountMode !== prevMountMode ||
     updated.vsCodeMountMode !== prevVsCodeMountMode ||
     bridgeAuxChanged
   ) {
-    void notifyWindowOverlaySetting(updated.enableWindowOverlay);
+    void notifyWindowOverlaySetting(updated.enableWindowOverlay, { bridgeAuxChanged });
   } else if (contextWindowScopeChanged) {
     void notifyModelContextWindowsChanged();
   }
@@ -348,13 +346,14 @@ export function executeResetSettingsAction() {
   const bridgeAuxChanged =
     (updated.autoConfigureLaunch !== false) !== (current.autoConfigureLaunch !== false) ||
     (updated.enableRemoteSshTelemetry !== false) !== (current.enableRemoteSshTelemetry !== false);
+  void notifyOverlaySettingsChanged(updated);
   if (
     updated.enableWindowOverlay !== (current.enableWindowOverlay !== false) ||
     updated.windowMountMode !== prevMountMode ||
     updated.vsCodeMountMode !== prevVsCodeMountMode ||
     bridgeAuxChanged
   ) {
-    void notifyWindowOverlaySetting(updated.enableWindowOverlay);
+    void notifyWindowOverlaySetting(updated.enableWindowOverlay, { bridgeAuxChanged });
   } else if (
     isContextWindowFeatureActive(current) ||
     Object.keys(current.modelContextWindows).length ||

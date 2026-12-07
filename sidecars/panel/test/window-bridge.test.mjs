@@ -9432,3 +9432,222 @@ test('Compiled app.js hot-reloads in-place inside SafeContentFrame without locat
     for (const id of activeIntervals) clearInterval(id);
   }
 });
+
+test('Instant overlay settings push: CDP direct applySettings, stale-poll protection, and cross-process settings.json watcher', async () => {
+  const {
+    applyExternalSettingsPush,
+    beginSettingsMutation,
+    getSettingsRevision,
+    reconcileIncomingTelemetrySettings,
+    rollbackSettingsMutation,
+  } = await import('../src/store/settingsTransactions.js');
+
+  // 1. Race protection: stale in-flight telemetry cannot revert an external push, while local pending edits stay intact
+  const staleReqRev = getSettingsRevision();
+  const localTx = beginSettingsMutation(
+    { themeAccent: 'cyan' },
+    { themeAccent: 'host', topbarCapsuleSlots: ['tps', 'ttft', 'context'] }
+  );
+  try {
+    const mergedAfterPush = applyExternalSettingsPush(
+      { themeAccent: 'cyan', topbarCapsuleSlots: ['tps', 'ttft', 'context'] },
+      { themeAccent: 'rose', topbarCapsuleSlots: ['tps', 'ttft', 'cache_hit', 'context'] }
+    );
+    assert.deepEqual(mergedAfterPush.topbarCapsuleSlots, ['tps', 'ttft', 'cache_hit', 'context']);
+    assert.equal(mergedAfterPush.themeAccent, 'cyan', 'in-flight local optimistic edit is preserved');
+    assert.equal(localTx.previousValues.get('themeAccent'), 'rose', 'rollback baseline updates to pushed value');
+
+    const reconciledStale = reconcileIncomingTelemetrySettings(
+      { settings: { themeAccent: 'host', topbarCapsuleSlots: ['tps', 'ttft', 'context'] } },
+      staleReqRev
+    );
+    assert.deepEqual(
+      reconciledStale.settings.topbarCapsuleSlots,
+      ['tps', 'ttft', 'cache_hit', 'context'],
+      'stale in-flight /api/telemetry cannot revert pushed capsule slots'
+    );
+  } finally {
+    rollbackSettingsMutation(localTx);
+  }
+
+  // 2. Direct parallel CDP push + cross-process settings.json watcher on leader
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ag-wm-settings-push-'));
+  const portFile = path.join(tmpDir, 'DevToolsActivePort');
+  const settingsFile = path.join(tmpDir, 'settings.json');
+  const initialDiskSettings = {
+    enableWindowOverlay: true,
+    windowMountMode: 'dual',
+    topbarCapsuleSlots: ['tps', 'ttft', 'context'],
+  };
+  fs.writeFileSync(settingsFile, JSON.stringify(initialDiskSettings), 'utf8');
+
+  const windowContexts = new Map();
+  for (const id of ['winA', 'winB']) {
+    const winObj = { __appliedSettingsLog: [], __appliedMountModes: [] };
+    winObj.window = winObj;
+    winObj.globalThis = winObj;
+    windowContexts.set(id, vm.createContext(winObj));
+  }
+
+  class MockPushCdpWebSocket {
+    constructor(url) {
+      this.url = url;
+      this.targetId = url.split('/').pop();
+      this.listeners = new Map();
+      queueMicrotask(() => this._emit('open', {}));
+    }
+    addEventListener(type, fn) {
+      if (!this.listeners.has(type)) this.listeners.set(type, []);
+      this.listeners.get(type).push(fn);
+    }
+    send(raw) {
+      const msg = JSON.parse(raw);
+      if (msg.method === 'Runtime.evaluate') {
+        const ctx = windowContexts.get(this.targetId);
+        const value = vm.runInContext(msg.params.expression, ctx);
+        Promise.resolve(value).then((result) =>
+          this._emit('message', {
+            data: JSON.stringify({ id: msg.id, result: { result: { value: result } } }),
+          })
+        );
+      }
+    }
+    close() {}
+    _emit(type, ev) {
+      for (const fn of this.listeners.get(type) || []) fn(ev);
+    }
+  }
+
+  let jsonListCalls = 0;
+  const cdpHttpServer = http.createServer((req, res) => {
+    if (req.url === '/json/list') {
+      jsonListCalls += 1;
+      const cdpPort = cdpHttpServer.address().port;
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(
+        JSON.stringify([
+          {
+            id: 'winA',
+            type: 'page',
+            url: 'https://127.0.0.1:61011/c/11111111-1111-1111-1111-111111111111',
+            webSocketDebuggerUrl: `ws://127.0.0.1:${cdpPort}/devtools/page/winA`,
+          },
+          {
+            id: 'winB',
+            type: 'page',
+            url: 'https://127.0.0.1:61012/c/22222222-2222-2222-2222-222222222222',
+            webSocketDebuggerUrl: `ws://127.0.0.1:${cdpPort}/devtools/page/winB`,
+          },
+        ])
+      );
+      return;
+    }
+    res.writeHead(404);
+    res.end();
+  });
+
+  await new Promise((resolve) => cdpHttpServer.listen(0, '127.0.0.1', resolve));
+  fs.writeFileSync(portFile, `${cdpHttpServer.address().port}\n/devtools/browser/mock`, 'utf8');
+
+  const mockAppJs = `
+    (() => {
+      window.__AGUsageMonitorOverlay?.dispose?.();
+      const br = window.__AGUsageMonitorBridge;
+      let alive = true;
+      let mode = br.mountMode || 'dual';
+      window.__AGUsageMonitorOverlay = {
+        bundleVersion: br.bundleVersion,
+        ensureAlive: () => alive,
+        getMountMode: () => mode,
+        getDockKind: () => (mode === 'composer' ? 'composer' : 'flow'),
+        applyMountMode: (nextMode) => {
+          mode = nextMode;
+          window.__appliedMountModes.push(nextMode);
+          return true;
+        },
+        applySettings: (nextSettings) => {
+          window.__appliedSettingsLog.push(nextSettings);
+          if (nextSettings?.windowMountMode) mode = nextSettings.windowMountMode;
+          return true;
+        },
+        dispose: () => { alive = false; },
+      };
+    })();
+  `;
+
+  const controller = createWindowBridgeController({
+    handleApiRequest: async () => ({ status: 200, body: '{}' }),
+    readAssetFn: async (rel) => (rel === 'styles.css' ? ':host{}' : mockAppJs),
+    getSettingsFn: () => JSON.parse(fs.readFileSync(settingsFile, 'utf8')),
+    getBundleVersionFn: () => 'bundle-push-v1',
+    env: { ANTIGRAVITY_DEVTOOLS_PORT_FILE: portFile },
+    pollIntervalMs: 60_000,
+    settingsFilePath: settingsFile,
+    settingsWatchDebounceMs: 20,
+    WebSocketImpl: MockPushCdpWebSocket,
+  });
+
+  try {
+    controller.start();
+    const first = await controller.syncAllWindows();
+    assert.equal(first.ok, true);
+    assert.equal(first.aliveCount, 2);
+    const listCallsBeforePush = jsonListCalls;
+
+    // 2a. Same-process notifySettingsChanged pushes directly to both mounted windows without /json/list
+    const updatedSlots = {
+      enableWindowOverlay: true,
+      windowMountMode: 'dual',
+      topbarCapsuleSlots: ['tps', 'ttft', 'cache_hit', 'context'],
+    };
+    fs.writeFileSync(settingsFile, JSON.stringify(updatedSlots), 'utf8');
+    const pushRes = await controller.notifySettingsChanged(updatedSlots);
+    assert.equal(pushRes.ok, true);
+    assert.equal(pushRes.pushed, 2);
+    assert.equal(jsonListCalls, listCallsBeforePush, 'direct settings push skips full CDP target scan');
+    assert.deepEqual(
+      Array.from(windowContexts.get('winA').__appliedSettingsLog.at(-1)?.topbarCapsuleSlots || []),
+      ['tps', 'ttft', 'cache_hit', 'context']
+    );
+    assert.deepEqual(
+      Array.from(windowContexts.get('winB').__appliedSettingsLog.at(-1)?.topbarCapsuleSlots || []),
+      ['tps', 'ttft', 'cache_hit', 'context']
+    );
+
+    // 2b. Cross-process write to settings.json (follower/Standalone Web) wakes leader watcher automatically
+    const externalWrite = {
+      enableWindowOverlay: true,
+      windowMountMode: 'composer',
+      topbarCapsuleSlots: ['tps', 'cache_hit', 'quota_auto', 'context'],
+    };
+    const tmpWrite = `${settingsFile}.tmp`;
+    fs.writeFileSync(tmpWrite, JSON.stringify(externalWrite), 'utf8');
+    fs.renameSync(tmpWrite, settingsFile);
+
+    const deadline = Date.now() + 2000;
+    while (
+      Date.now() < deadline &&
+      (windowContexts.get('winA').__appliedSettingsLog.length < 2 || jsonListCalls <= listCallsBeforePush)
+    ) {
+      await new Promise((r) => setTimeout(r, 25));
+    }
+    assert.deepEqual(
+      Array.from(windowContexts.get('winA').__appliedSettingsLog.at(-1)?.topbarCapsuleSlots || []),
+      ['tps', 'cache_hit', 'quota_auto', 'context'],
+      'external settings.json atomic write pushes instantly to winA'
+    );
+    assert.deepEqual(
+      Array.from(windowContexts.get('winB').__appliedSettingsLog.at(-1)?.topbarCapsuleSlots || []),
+      ['tps', 'cache_hit', 'quota_auto', 'context'],
+      'external settings.json atomic write pushes instantly to winB'
+    );
+    assert.ok(
+      jsonListCalls > listCallsBeforePush,
+      'external windowMountMode change also wakes leader CDP sync immediately'
+    );
+  } finally {
+    await controller.stop();
+    await new Promise((resolve) => cdpHttpServer.close(resolve));
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});

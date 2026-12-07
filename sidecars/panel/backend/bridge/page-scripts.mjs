@@ -579,6 +579,10 @@ export function buildOverlayMountModeExpression(targetMountMode) {
               })()`;
 }
 
+export function buildOverlayApplySettingsExpression(settingsObj) {
+  return `Boolean(${windowOverlayRef}?.[${overlayMethods.applySettings}]?.(${JSON.stringify(settingsObj)}))`;
+}
+
 export function buildOverlayHostRouteExpression(ideRouteId) {
   return `(() => {
                 const bridge = ${windowBridgeRef};

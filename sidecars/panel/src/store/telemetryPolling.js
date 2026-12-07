@@ -11,6 +11,7 @@ export function createTelemetryPolling({ runPoll, getContext, onStop }) {
   let loopActive = false;
   let loopIntervalMs = 2000;
   let loopTickFn = null;
+  let lastPollCompletedAtMs = 0;
   let removePollVisibilityListener = null;
 
   function resolveTelemetryPollDelay() {
@@ -53,20 +54,39 @@ export function createTelemetryPolling({ runPoll, getContext, onStop }) {
       if (loopTickFn !== tick) return;
       pollTimer = null;
       await runPoll();
+      lastPollCompletedAtMs = Date.now();
       if (loopTickFn === tick) scheduleNextTelemetryPoll();
     };
     loopTickFn = tick;
 
     if (typeof document !== 'undefined') {
       const ownerDocument = document;
+      const ownerWindow = typeof window !== 'undefined' ? window : null;
       const onVisibilityChange = () => {
         if (loopTickFn !== tick || ownerDocument.hidden || !pollTimer || getContext().activeForceCount > 0) return;
         clearTimeout(pollTimer);
+        pollTimer = null;
+        void tick();
+      };
+      const onWindowFocus = () => {
+        if (
+          loopTickFn !== tick ||
+          ownerDocument.hidden ||
+          !pollTimer ||
+          getContext().activeForceCount > 0 ||
+          Date.now() - lastPollCompletedAtMs < 1200
+        ) {
+          return;
+        }
+        clearTimeout(pollTimer);
+        pollTimer = null;
         void tick();
       };
       ownerDocument.addEventListener?.('visibilitychange', onVisibilityChange);
+      ownerWindow?.addEventListener?.('focus', onWindowFocus);
       removePollVisibilityListener = () => {
         ownerDocument.removeEventListener?.('visibilitychange', onVisibilityChange);
+        ownerWindow?.removeEventListener?.('focus', onWindowFocus);
       };
     }
 

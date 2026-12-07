@@ -13,7 +13,8 @@
 import { loadSettings } from '../settings/store.mjs';
 import { computeRuntimeCodeVersion } from '../core/runtime-version.mjs';
 import { homedir } from 'node:os';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, statSync, watch } from 'node:fs';
+import { basename, dirname } from 'node:path';
 import { getLocalHubPorts } from '../upstream/discovery.mjs';
 import { getHostI18nBridgeDescriptor } from '../host-i18n/service.mjs';
 import { getDefaultCloudCodeProxy } from './cloudcode-proxy.mjs';
@@ -36,11 +37,12 @@ import {
   isContextWindowFeatureActive,
   normalizeAutoConfigureLaunch,
   normalizeEnableRemoteSshTelemetry,
+  normalizeVsCodeMountMode,
   normalizeWindowMountMode,
 } from '../settings/schema.mjs';
-import { buildBridgeStopDisposeExpression } from './page-scripts.mjs';
+import { buildBridgeStopDisposeExpression, buildOverlayApplySettingsExpression } from './page-scripts.mjs';
 import { createHostI18nDisposeExpression } from '../host-i18n/runtime-translator.mjs';
-import { DATA_DIR, SHARED_BRIDGE_LEASE_FILE } from '../core/environment.mjs';
+import { DATA_DIR, SETTINGS_FILE, SHARED_BRIDGE_LEASE_FILE, lsRuntimeEndpoint } from '../core/environment.mjs';
 
 /**
  * 创建双栖模式桥接与 CDP 热挂载控制器实例。
@@ -92,6 +94,11 @@ export function createWindowBridgeController(options) {
     ideRemoteSshOptions = null,
     activeTransientMissTolerance = 2,
     overlayHeartbeatGraceMs = 15_000,
+    settingsFilePath =
+      options?.env === undefined && options?.homeDir === undefined && lsRuntimeEndpoint.addr !== 'test.invalid'
+        ? SETTINGS_FILE
+        : '',
+    settingsWatchDebounceMs = 40,
     getHostI18nDescriptorFn =
       options?.env === undefined && options?.homeDir === undefined
         ? getHostI18nBridgeDescriptor
@@ -129,12 +136,18 @@ export function createWindowBridgeController(options) {
   let pollTimer = null;
   let initialTimer = null;
   let routePingTimer = null;
+  let settingsWatcher = null;
+  let settingsWatchTimer = null;
+  let lastPushedSettingsJson = '';
+  let lastObservedBridgeSettingsSig = '';
+  let lastNotifiedOverlayEnabled = null;
   const lifecycleState = { stopped: false };
   lifecycleState.stopping = false;
   let syncInFlight = null;
   let pendingSyncOpts = null;
   let pendingSyncPromise = null;
   const attachmentState = { hadInjectedTargets: false };
+  attachmentState.activeOverlayWsUrls = new Set();
   const injectedChatFrameWsUrls = new Set();
   const rememberedVsCodePortFiles = new Set();
   const appliedContextWindowWsUrls = new Set();
@@ -692,9 +705,104 @@ export function createWindowBridgeController(options) {
     pollTimer.unref?.();
   }
 
+  function computeBridgeSettingsSig(cur) {
+    const mount = normalizeWindowMountMode(cur?.windowMountMode, cur?.enableWindowOverlay);
+    const vsMount = normalizeVsCodeMountMode(cur?.vsCodeMountMode);
+    const overlayOn = cur?.enableWindowOverlay !== false && mount !== 'sidebar' ? 1 : 0;
+    const autoLaunch = normalizeAutoConfigureLaunch(cur?.autoConfigureLaunch) ? 1 : 0;
+    const remoteSsh = normalizeEnableRemoteSshTelemetry(cur?.enableRemoteSshTelemetry) ? 1 : 0;
+    const ctxActive = isContextWindowFeatureActive(cur) ? 1 : 0;
+    const ctxJson = ctxActive ? JSON.stringify(cur?.modelContextWindows || {}) : '';
+    const auxPart = `${autoLaunch}|${remoteSsh}`;
+    const mountPart = `${overlayOn}|${mount}|${vsMount}|${auxPart}`;
+    return {
+      full: `${mountPart}|${ctxActive}|${cur?.contextWindowMainEnabled !== false ? 1 : 0}|${cur?.contextWindowSwarmEnabled === true ? 1 : 0}|${ctxJson}`,
+      mountPart,
+      auxPart,
+    };
+  }
+
+  async function pushSettingsToActiveOverlays(settingsObj) {
+    if (lifecycleState.stopped || lifecycleState.stopping || !settingsObj || typeof settingsObj !== 'object') {
+      return { ok: false, pushed: 0 };
+    }
+    lastPushedSettingsJson = JSON.stringify(settingsObj);
+    const wsUrls = Array.from(attachmentState.activeOverlayWsUrls);
+    if (wsUrls.length === 0) return { ok: true, pushed: 0 };
+    const expr = buildOverlayApplySettingsExpression(settingsObj);
+    const timeoutMs = Math.min(Number(cdpTimeoutMs) || 3500, 1200);
+    let pushed = 0;
+    await Promise.all(
+      wsUrls.map((wsUrl) =>
+        evaluateOnTarget(wsUrl, expr, timeoutMs)
+          .then((res) => {
+            if (res && !res.error && !res.result?.exceptionDetails && res.result?.result?.value === true) pushed += 1;
+          })
+          .catch(() => {})
+      )
+    );
+    return { ok: true, pushed };
+  }
+
+  function stopSettingsFileWatcher() {
+    if (settingsWatchTimer) { clearTimeout(settingsWatchTimer); settingsWatchTimer = null; }
+    if (settingsWatcher) {
+      try { settingsWatcher.close(); } catch {}
+      settingsWatcher = null;
+    }
+  }
+
+  function handleExternalSettingsFileChange() {
+    if (lifecycleState.stopped || lifecycleState.stopping) return;
+    const disk = getSettingsFn() || {};
+    if (JSON.stringify(disk) === lastPushedSettingsJson) return;
+    const prevSig = lastObservedBridgeSettingsSig;
+    const nextSig = computeBridgeSettingsSig(disk);
+    lastObservedBridgeSettingsSig = nextSig;
+    void pushSettingsToActiveOverlays(disk).catch(() => {});
+    if (prevSig && nextSig.full !== prevSig.full) {
+      if (nextSig.mountPart !== prevSig.mountPart) {
+        void notifySettingChanged(disk.enableWindowOverlay !== false, {
+          bridgeAuxChanged: nextSig.auxPart !== prevSig.auxPart,
+        });
+      } else {
+        void notifyContextWindowsChanged();
+      }
+    }
+  }
+
+  function startSettingsFileWatcher() {
+    stopSettingsFileWatcher();
+    const targetPath = String(settingsFilePath || '').trim();
+    if (!targetPath) return;
+    const watchDir = dirname(targetPath);
+    const targetName = basename(targetPath).toLowerCase();
+    if (!watchDir || !existsHostFn(watchDir)) return;
+    try {
+      settingsWatcher = watch(watchDir, { persistent: false }, (_eventType, filename) => {
+        if (lifecycleState.stopped || lifecycleState.stopping) return;
+        if (filename && String(filename).toLowerCase() !== targetName) return;
+        if (settingsWatchTimer) clearTimeout(settingsWatchTimer);
+        settingsWatchTimer = setTimeout(() => {
+          settingsWatchTimer = null;
+          handleExternalSettingsFileChange();
+        }, Math.max(10, Number(settingsWatchDebounceMs) || 40));
+        settingsWatchTimer.unref?.();
+      });
+      settingsWatcher.on?.('error', () => stopSettingsFileWatcher());
+    } catch {
+      settingsWatcher = null;
+    }
+  }
+
   function start() {
     lifecycleState.stopped = false;
     lifecycleState.stopping = false;
+    const bootSettings = getSettingsFn() || {};
+    lastPushedSettingsJson = JSON.stringify(bootSettings);
+    lastObservedBridgeSettingsSig = computeBridgeSettingsSig(bootSettings);
+    lastNotifiedOverlayEnabled = bootSettings.enableWindowOverlay !== false;
+    startSettingsFileWatcher();
     contextState.contextWindowBootId = `${process.pid}:${Date.now()}`;
     if (bindRemoteRpcInvoker) {
       setRemoteWindowRpcInvoker(invokeRemoteWindowRpc);
@@ -731,6 +839,7 @@ export function createWindowBridgeController(options) {
   async function stop({ disposeWindows = false } = {}) {
     lifecycleState.stopping = true;
     try {
+      stopSettingsFileWatcher();
       if (initialTimer) {
         clearTimeout(initialTimer);
         initialTimer = null;
@@ -812,6 +921,10 @@ export function createWindowBridgeController(options) {
       }
       lifecycleState.stopped = true;
       attachmentState.hadInjectedTargets = false;
+      attachmentState.activeOverlayWsUrls.clear();
+      lastPushedSettingsJson = '';
+      lastObservedBridgeSettingsSig = '';
+      lastNotifiedOverlayEnabled = null;
       injectedChatFrameWsUrls.clear();
       rememberedVsCodePortFiles.clear();
       appliedContextWindowWsUrls.clear();
@@ -887,8 +1000,17 @@ export function createWindowBridgeController(options) {
     );
   }
 
-  function notifySettingChanged(enabled) {
+  function notifySettingsChanged(updatedSettings = null) {
+    const next = updatedSettings && typeof updatedSettings === 'object' ? updatedSettings : getSettingsFn() || {};
+    lastObservedBridgeSettingsSig = computeBridgeSettingsSig(next);
+    return pushSettingsToActiveOverlays(next).catch(() => ({ ok: false, pushed: 0 }));
+  }
+
+  function notifySettingChanged(enabled, { bridgeAuxChanged = false } = {}) {
     const cur = getSettingsFn() || {};
+    const prevEnabled = lastNotifiedOverlayEnabled;
+    lastNotifiedOverlayEnabled = Boolean(enabled);
+    lastObservedBridgeSettingsSig = computeBridgeSettingsSig(cur);
     localVsCodeSupportCache.clear();
     if (!normalizeEnableRemoteSshTelemetry(cur.enableRemoteSshTelemetry)) {
       attachmentState.activeIdeSshHostKeys = new Set();
@@ -906,13 +1028,13 @@ export function createWindowBridgeController(options) {
       if (!hasCtx && !hasHostI18n) {
         stripManagedLaunchersWhenIdle(cur);
       }
-      if (normalizeAutoConfigureLaunch(cur.autoConfigureLaunch)) {
+      if (normalizeAutoConfigureLaunch(cur.autoConfigureLaunch) && bridgeAuxChanged) {
         launcherState.lastVsCodeLauncherProvisionAtMs = 0;
       }
     } else {
       if (!normalizeAutoConfigureLaunch(cur.autoConfigureLaunch)) {
         stripManagedLaunchersWhenIdle(cur);
-      } else {
+      } else if (bridgeAuxChanged || prevEnabled === false || !launcherState.launcherConfigured) {
         launcherState.lastLauncherProvisionAtMs = 0;
         launcherState.lastVsCodeLauncherProvisionAtMs = 0;
       }
@@ -969,6 +1091,7 @@ export function createWindowBridgeController(options) {
     ensureBridgeServer,
     syncAllWindows,
     invokeRemoteWindowRpc,
+    notifySettingsChanged,
     notifySettingChanged,
     notifyContextWindowsChanged,
     notifyHostI18nChanged,
@@ -1032,14 +1155,20 @@ export function startDefaultWindowBridge(options) {
   return defaultBridgeController;
 }
 
+export function notifyOverlaySettingsChanged(updatedSettings = null) {
+  if (!defaultBridgeController) return Promise.resolve({ ok: false, pushed: 0 });
+  return defaultBridgeController.notifySettingsChanged(updatedSettings);
+}
+
 /**
  * 在用户保存设置切换 `enableWindowOverlay` 时立即同步所有打开的主窗口挂载状态。
  *
  * @param {boolean} enabled
+ * @param {{ bridgeAuxChanged?: boolean }} [opts]
  */
-export function notifyWindowOverlaySetting(enabled) {
+export function notifyWindowOverlaySetting(enabled, opts = undefined) {
   if (!defaultBridgeController) return Promise.resolve({ ok: false });
-  return defaultBridgeController.notifySettingChanged(enabled);
+  return defaultBridgeController.notifySettingChanged(enabled, opts);
 }
 
 export function notifyModelContextWindowsChanged() {

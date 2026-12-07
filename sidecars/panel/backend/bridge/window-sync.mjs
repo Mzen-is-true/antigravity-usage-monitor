@@ -468,6 +468,7 @@ export function createWindowSyncRunner({
       launcherState.lastStalePortDetected = Boolean(antigravityStaleDetected || hasTransientTimeout);
       launcherState.lastTargetProduct = resolvePreferredTargetProduct(probeReport);
       attachmentState.activeIdeSshHostKeys = new Set();
+      attachmentState.activeOverlayWsUrls?.clear();
       pruneStaleRemoteEndpoints(new Set());
       ideSshCoordinator.pruneInactiveHosts(attachmentState.activeIdeSshHostKeys);
       for (const p of Array.from(rememberedVsCodePortFiles)) {
@@ -515,6 +516,7 @@ export function createWindowSyncRunner({
         };
       }
       attachmentState.activeIdeSshHostKeys = new Set();
+      attachmentState.activeOverlayWsUrls?.clear();
       pruneStaleRemoteEndpoints(new Set());
       ideSshCoordinator.pruneInactiveHosts(attachmentState.activeIdeSshHostKeys);
       for (const p of Array.from(rememberedVsCodePortFiles)) {
@@ -556,6 +558,7 @@ export function createWindowSyncRunner({
     }
     if (!targets.length && !hostI18nExtraWsUrls.length) {
       attachmentState.activeIdeSshHostKeys = new Set();
+      attachmentState.activeOverlayWsUrls?.clear();
       pruneStaleRemoteEndpoints(new Set());
       ideSshCoordinator.pruneInactiveHosts(attachmentState.activeIdeSshHostKeys);
       const noTargetsState = antigravityNeedsCdp
@@ -603,6 +606,7 @@ export function createWindowSyncRunner({
         }
       }
       attachmentState.activeIdeSshHostKeys = new Set();
+      attachmentState.activeOverlayWsUrls?.clear();
       pruneStaleRemoteEndpoints(new Set());
       ideSshCoordinator.pruneInactiveHosts(attachmentState.activeIdeSshHostKeys);
       updateBridgeStatus('disabled', {
@@ -933,7 +937,12 @@ export function createWindowSyncRunner({
 
     const disposeExpr = buildOverlayDisposeExpression();
 
-    const disposeSingleTarget = createWindowOverlayDisposer(injectedChatFrameWsUrls, evaluateOnTarget, disposeExpr);
+    const disposeSingleTarget = createWindowOverlayDisposer(
+      injectedChatFrameWsUrls,
+      evaluateOnTarget,
+      disposeExpr,
+      attachmentState.activeOverlayWsUrls
+    );
 
     const hasActiveVsCodeTarget = targets.some((t) => t.isVsCodeHost && !t.skipOverlayInjection);
     if (!enabled && !hasActiveVsCodeTarget) {
@@ -967,6 +976,7 @@ export function createWindowSyncRunner({
         if (await disposeSingleTarget(wsUrl)) removed += 1;
       }
       attachmentState.hadInjectedTargets = false;
+      attachmentState.activeOverlayWsUrls?.clear();
       injectedChatFrameWsUrls.clear();
       attachmentState.hadRouteWatchers = false;
       for (const p of Array.from(rememberedVsCodePortFiles)) {

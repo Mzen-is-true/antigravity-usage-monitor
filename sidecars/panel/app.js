@@ -2479,6 +2479,7 @@ getDockKind: 'getDockKind',
 getMountMode: 'getMountMode',
 updateBridge: 'updateBridge',
 applyMountMode: 'applyMountMode',
+applySettings: 'applySettings',
 syncHostRoute: 'syncHostRoute',
 deliverRpc: 'deliverRpc',
 dispose: 'dispose',
@@ -25144,7 +25145,7 @@ return { telemetryStore };
 })();
 
 // --- src/store/settingsTransactions.js ---
-const { getSettingsRevision, advanceSettingsRevision, beginSettingsMutation, rollbackSettingsMutation, commitSettingsMutation, mergeSettingsTransactionResult, commitContextWindow, commitSettingsReset, reconcileIncomingTelemetrySettings } = (() => {
+const { getSettingsRevision, advanceSettingsRevision, beginSettingsMutation, rollbackSettingsMutation, commitSettingsMutation, mergeSettingsTransactionResult, commitContextWindow, commitSettingsReset, applyExternalSettingsPush, reconcileIncomingTelemetrySettings } = (() => {
 let settingsRevision = 0;
 const pendingSettingsMutations = new Map();
 const recentCommittedSettings = new Map();
@@ -25212,6 +25213,24 @@ const merged ={...settings};
 for(const[key,entry]of pendingSettingsMutations)merged[key]= entry.value;
 return merged;
 }
+
+function applyExternalSettingsPush(currentSettings,pushedSettings){
+if(!pushedSettings || typeof pushedSettings !== 'object'){
+return currentSettings || null;
+}
+const committedRevision = ++settingsRevision;
+const merged ={...(currentSettings ||{}),...pushedSettings};
+for(const[key,value]of Object.entries(pushedSettings)){
+const pending = pendingSettingsMutations.get(key);
+if(pending){
+pending.previousValues.set(key,value);
+merged[key]= pending.value;
+} else{
+recentCommittedSettings.set(key,{rev: committedRevision,value});
+}
+}
+return merged;
+}
 function reconcileIncomingTelemetrySettings(payload,reqSettingsRev){
 if(!payload?.settings || typeof payload.settings !== 'object'){
 return payload;
@@ -25237,7 +25256,7 @@ merged[k]= entry.value;
 }
 return merged ?{...payload,settings: merged} : payload;
 }
-return { getSettingsRevision, advanceSettingsRevision, beginSettingsMutation, rollbackSettingsMutation, commitSettingsMutation, mergeSettingsTransactionResult, commitContextWindow, commitSettingsReset, reconcileIncomingTelemetrySettings };
+return { getSettingsRevision, advanceSettingsRevision, beginSettingsMutation, rollbackSettingsMutation, commitSettingsMutation, mergeSettingsTransactionResult, commitContextWindow, commitSettingsReset, applyExternalSettingsPush, reconcileIncomingTelemetrySettings };
 })();
 
 // --- src/store/telemetryCache.js ---
@@ -26729,6 +26748,7 @@ let pollDueAtMs = 0;
 let loopActive = false;
 let loopIntervalMs = 2000;
 let loopTickFn = null;
+let lastPollCompletedAtMs = 0;
 let removePollVisibilityListener = null;
 function resolveTelemetryPollDelay(){
 const{telemetry,consecutivePollFailures} = getContext();
@@ -26767,19 +26787,38 @@ const tick = async()=>{
 if(loopTickFn !== tick)return;
 pollTimer = null;
 await runPoll();
+lastPollCompletedAtMs = Date.now();
 if(loopTickFn === tick)scheduleNextTelemetryPoll();
 };
 loopTickFn = tick;
 if(typeof document !== 'undefined'){
 const ownerDocument = document;
+const ownerWindow = typeof window !== 'undefined' ? window : null;
 const onVisibilityChange =()=>{
 if(loopTickFn !== tick || ownerDocument.hidden || !pollTimer || getContext().activeForceCount > 0)return;
 clearTimeout(pollTimer);
+pollTimer = null;
+void tick();
+};
+const onWindowFocus =()=>{
+if(
+loopTickFn !== tick ||
+ownerDocument.hidden ||
+!pollTimer ||
+getContext().activeForceCount > 0 ||
+Date.now()- lastPollCompletedAtMs < 1200
+){
+return;
+}
+clearTimeout(pollTimer);
+pollTimer = null;
 void tick();
 };
 ownerDocument.addEventListener?.('visibilitychange',onVisibilityChange);
+ownerWindow?.addEventListener?.('focus',onWindowFocus);
 removePollVisibilityListener =()=>{
 ownerDocument.removeEventListener?.('visibilitychange',onVisibilityChange);
+ownerWindow?.removeEventListener?.('focus',onWindowFocus);
 };
 }
 void tick();
@@ -73529,7 +73568,36 @@ enableWindowOverlay: normalized !== 'sidebar',
 lastAppliedMountMode = normalized;
 return ensureCapsuleDocked();
 }
-return{syncHostRouteIfChanged,updateBridge,applyMountMode,getMountMode:()=> lastAppliedMountMode,setMountMode: mode =>{lastAppliedMountMode = mode;}};
+function applySettings(nextSettings){
+if(isDisposed()|| !nextSettings || typeof nextSettings !== 'object')return false;
+const curTel = telemetryStore.getState().telemetry;
+const bridgeConfig = readInjectedWindowBridge();
+if(!curTel){
+const nextMode = resolveClientEffectiveOverlayMountMode(nextSettings,bridgeConfig);
+if(bridgeConfig && !isForceTopbarOverlay(bridgeConfig)){
+bridgeConfig.mountMode = nextMode;
+}
+lastAppliedMountMode = nextMode;
+void fetchTelemetry({force: false});
+return true;
+}
+const mergedSettings = applyExternalSettingsPush(curTel.settings,nextSettings);
+const nextMode = resolveClientEffectiveOverlayMountMode(mergedSettings,bridgeConfig);
+if(bridgeConfig && !isForceTopbarOverlay(bridgeConfig)){
+bridgeConfig.mountMode = nextMode;
+}
+telemetryStore.setState(
+{
+telemetry:{
+...curTel,
+settings: mergedSettings,
+},
+},
+{sync: true}
+);
+return true;
+}
+return{syncHostRouteIfChanged,updateBridge,applyMountMode,applySettings,getMountMode:()=> lastAppliedMountMode,setMountMode: mode =>{lastAppliedMountMode = mode;}};
 }
 return { createOverlaySessionSync };
 })();
@@ -73684,6 +73752,7 @@ h('span',{className: 'wm-sep','data-sep-for-rank': '',hidden: true}),
 ];
 let lastSlotCount = 3;
 let lastShowMulti = true;
+let lastCapsuleLayoutSig = '';
 let lastRunningCount = 0;
 let lastShowUpdate = false;
 let isTopbarUpdating = false;
@@ -73987,16 +74056,21 @@ patchAttr(capsuleHost,'data-multi',showMulti ? 'on' : 'off');
 if(!showMulti && panels.multiOpen){
 setMultiOpen(false);
 }
-const layoutInputsChanged =
-showMulti !== lastShowMulti || slotKeys.length !== lastSlotCount;
-if(layoutInputsChanged){
-lastShowMulti = showMulti;
-lastSlotCount = slotKeys.length;
-updateResponsiveLayout();
-}
 const multiStyle = normalizeMultiSessionCapsuleStyle(
 telemetry.settings?.multiSessionCapsuleStyle
 );
+const slotCfgRaw = telemetry.settings?.capsuleSlotConfigs;
+const capsuleLayoutSig = `${showMulti ? 1 : 0}|${slotKeys.join(',')}|${multiStyle}|${String(telemetry.settings?.fontScale || '')}|${slotCfgRaw ? JSON.stringify(slotCfgRaw): ''}`;
+const layoutInputsChanged =
+showMulti !== lastShowMulti ||
+slotKeys.length !== lastSlotCount ||
+capsuleLayoutSig !== lastCapsuleLayoutSig;
+if(layoutInputsChanged){
+lastShowMulti = showMulti;
+lastSlotCount = slotKeys.length;
+lastCapsuleLayoutSig = capsuleLayoutSig;
+updateResponsiveLayout();
+}
 patchClasses(multiBtn,{
 'is-running': runningCount > 0 && !hasWaiting,
 'is-waiting': runningCount > 0 && hasWaiting,
@@ -74356,6 +74430,7 @@ getLayoutMode: placement.getLayoutMode,
 [WINDOW_OVERLAY_METHODS.getDockKind]:()=> String(capsuleHost.getAttribute('data-dock')|| ''),
 [WINDOW_OVERLAY_METHODS.getMountMode]:()=> sessionSync.getMountMode(),
 [WINDOW_OVERLAY_METHODS.applyMountMode]: sessionSync.applyMountMode,
+[WINDOW_OVERLAY_METHODS.applySettings]: sessionSync.applySettings,
 [WINDOW_OVERLAY_METHODS.dispose](){
 if(disposed)return;
 disposed = true;

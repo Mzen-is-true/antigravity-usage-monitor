@@ -197,6 +197,7 @@ export function mountWindowOverlay() {
     ];
     let lastSlotCount = 3;
     let lastShowMulti = true;
+    let lastCapsuleLayoutSig = '';
     let lastRunningCount = 0;
     let lastShowUpdate = false;
     let isTopbarUpdating = false;
@@ -520,17 +521,22 @@ export function mountWindowOverlay() {
         setMultiOpen(false);
       }
 
-      const layoutInputsChanged =
-        showMulti !== lastShowMulti || slotKeys.length !== lastSlotCount;
-      if (layoutInputsChanged) {
-        lastShowMulti = showMulti;
-        lastSlotCount = slotKeys.length;
-        updateResponsiveLayout();
-      }
-
       const multiStyle = normalizeMultiSessionCapsuleStyle(
         telemetry.settings?.multiSessionCapsuleStyle
       );
+      const slotCfgRaw = telemetry.settings?.capsuleSlotConfigs;
+      const capsuleLayoutSig = `${showMulti ? 1 : 0}|${slotKeys.join(',')}|${multiStyle}|${String(telemetry.settings?.fontScale || '')}|${slotCfgRaw ? JSON.stringify(slotCfgRaw) : ''}`;
+      const layoutInputsChanged =
+        showMulti !== lastShowMulti ||
+        slotKeys.length !== lastSlotCount ||
+        capsuleLayoutSig !== lastCapsuleLayoutSig;
+      if (layoutInputsChanged) {
+        lastShowMulti = showMulti;
+        lastSlotCount = slotKeys.length;
+        lastCapsuleLayoutSig = capsuleLayoutSig;
+        updateResponsiveLayout();
+      }
+
       patchClasses(multiBtn, {
         'is-running': runningCount > 0 && !hasWaiting,
         'is-waiting': runningCount > 0 && hasWaiting,
@@ -906,6 +912,7 @@ export function mountWindowOverlay() {
       [WINDOW_OVERLAY_METHODS.getDockKind]: () => String(capsuleHost.getAttribute('data-dock') || ''),
       [WINDOW_OVERLAY_METHODS.getMountMode]: () => sessionSync.getMountMode(),
       [WINDOW_OVERLAY_METHODS.applyMountMode]: sessionSync.applyMountMode,
+      [WINDOW_OVERLAY_METHODS.applySettings]: sessionSync.applySettings,
       [WINDOW_OVERLAY_METHODS.dispose]() {
         if (disposed) return;
         disposed = true;

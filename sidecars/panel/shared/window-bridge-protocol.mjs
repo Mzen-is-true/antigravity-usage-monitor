@@ -18,6 +18,7 @@ export const WINDOW_OVERLAY_METHODS = Object.freeze({
   getMountMode: 'getMountMode',
   updateBridge: 'updateBridge',
   applyMountMode: 'applyMountMode',
+  applySettings: 'applySettings',
   syncHostRoute: 'syncHostRoute',
   deliverRpc: 'deliverRpc',
   dispose: 'dispose',
