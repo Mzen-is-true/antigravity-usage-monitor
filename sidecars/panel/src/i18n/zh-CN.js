@@ -836,7 +836,7 @@ export const I18N_MESSAGES_ZH_CN = Object.freeze({
   'settings.gen.languageDesc': '切换监控插件面板的界面语言',
   'settings.gen.langAuto': '跟随系统',
   'settings.gen.currencyLabel': '参考货币',
-  'settings.gen.currencyDesc': '在美元主金额旁显示折算参考价，汇率自动更新',
+  'settings.gen.currencyDesc': '在美元主金额旁显示折算参考价',
   'settings.gen.currencyAuto': '跟随界面语言（{code} {symbol}）',
   'settings.gen.currencyAutoUsd': '跟随界面语言（仅 USD）',
   'settings.gen.currencyUsdOnly': '仅显示美元 (USD · 隐藏副标)',

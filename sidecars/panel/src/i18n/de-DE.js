@@ -801,7 +801,7 @@ export const I18N_MESSAGES_DE_DE = Object.freeze({
   "settings.gen.languageDesc": "Anzeigesprache der Monitor-Panel-Oberfläche",
   "settings.gen.langAuto": "System folgen",
   "settings.gen.currencyLabel": "Referenzwährung",
-  "settings.gen.currencyDesc": "Zeigt umgerechnete Beträge neben USD an; Kurse aktualisieren sich automatisch",
+  "settings.gen.currencyDesc": "Zeigt umgerechnete Beträge neben USD an",
   "settings.gen.currencyAuto": "UI-Sprache folgen ({code} {symbol})",
   "settings.gen.currencyAutoUsd": "UI-Sprache folgen (nur USD)",
   "settings.gen.currencyUsdOnly": "Nur USD (Umrechnung ausblenden)",

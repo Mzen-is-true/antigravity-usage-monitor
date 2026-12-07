@@ -836,7 +836,7 @@ export const I18N_MESSAGES_VI_VN = Object.freeze({
   'settings.gen.languageDesc': 'Ngôn ngữ hiển thị cho giao diện bảng theo dõi',
   'settings.gen.langAuto': 'Theo hệ thống',
   'settings.gen.currencyLabel': 'Tiền tệ hiển thị',
-  'settings.gen.currencyDesc': 'Hiển thị giá quy đổi cạnh USD; tỉ giá tự động cập nhật',
+  'settings.gen.currencyDesc': 'Hiển thị giá quy đổi cạnh USD',
   'settings.gen.currencyAuto': 'Theo ngôn ngữ ({code} {symbol})',
   'settings.gen.currencyAutoUsd': 'Theo ngôn ngữ (Chỉ USD)',
   'settings.gen.currencyUsdOnly': 'Chỉ USD (Ẩn quy đổi)',

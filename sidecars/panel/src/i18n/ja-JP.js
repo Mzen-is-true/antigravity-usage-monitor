@@ -801,7 +801,7 @@ export const I18N_MESSAGES_JA_JP = Object.freeze({
   "settings.gen.languageDesc": "モニターパネル UI の表示言語を切り替えます",
   "settings.gen.langAuto": "システムに合わせる",
   "settings.gen.currencyLabel": "参考通貨",
-  "settings.gen.currencyDesc": "USD の横に換算参考額を表示します（為替レート自動更新）",
+  "settings.gen.currencyDesc": "USD の横に換算参考額を表示します",
   "settings.gen.currencyAuto": "表示言語に合わせる（{code} {symbol}）",
   "settings.gen.currencyAutoUsd": "表示言語に合わせる（USD のみ）",
   "settings.gen.currencyUsdOnly": "USD のみ（換算表示を隠す）",

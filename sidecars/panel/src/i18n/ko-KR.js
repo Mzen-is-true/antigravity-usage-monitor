@@ -801,7 +801,7 @@ export const I18N_MESSAGES_KO_KR = Object.freeze({
   "settings.gen.languageDesc": "모니터 패널 UI의 표시 언어를 설정합니다",
   "settings.gen.langAuto": "시스템 설정 따르기",
   "settings.gen.currencyLabel": "참고 통화",
-  "settings.gen.currencyDesc": "USD 금액 옆에 환산 참고가를 표시하며 환율은 자동 갱신됩니다",
+  "settings.gen.currencyDesc": "USD 금액 옆에 환산 참고가를 표시합니다",
   "settings.gen.currencyAuto": "인터페이스 언어 따르기 ({code} {symbol})",
   "settings.gen.currencyAutoUsd": "인터페이스 언어 따르기 (USD만 표시)",
   "settings.gen.currencyUsdOnly": "USD만 표시 (보조 환산 숨김)",

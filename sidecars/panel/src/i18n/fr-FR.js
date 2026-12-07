@@ -801,7 +801,7 @@ export const I18N_MESSAGES_FR_FR = Object.freeze({
   "settings.gen.languageDesc": "Langue d’affichage du panneau de suivi",
   "settings.gen.langAuto": "Système",
   "settings.gen.currencyLabel": "Devise de référence",
-  "settings.gen.currencyDesc": "Affiche l’estimation convertie à côté de l’USD ; taux mis à jour automatiquement",
+  "settings.gen.currencyDesc": "Affiche l’estimation convertie à côté de l’USD",
   "settings.gen.currencyAuto": "Suivre la langue ({code} {symbol})",
   "settings.gen.currencyAutoUsd": "Suivre la langue (USD uniquement)",
   "settings.gen.currencyUsdOnly": "USD uniquement (masquer la conversion)",

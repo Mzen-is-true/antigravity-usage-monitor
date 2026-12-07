@@ -836,7 +836,7 @@ export const I18N_MESSAGES_EN_US = Object.freeze({
   'settings.gen.languageDesc': 'Display language for the monitor panel UI',
   'settings.gen.langAuto': 'Follow System',
   'settings.gen.currencyLabel': 'Display Currency',
-  'settings.gen.currencyDesc': 'Show converted cost next to USD; rates update automatically',
+  'settings.gen.currencyDesc': 'Show converted cost next to USD',
   'settings.gen.currencyAuto': 'Follow UI Language ({code} {symbol})',
   'settings.gen.currencyAutoUsd': 'Follow UI Language (USD Only)',
   'settings.gen.currencyUsdOnly': 'USD Only (Hide Secondary)',

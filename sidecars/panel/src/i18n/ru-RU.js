@@ -836,7 +836,7 @@ export const I18N_MESSAGES_RU_RU = Object.freeze({
   'settings.gen.languageDesc': 'Язык интерфейса панели мониторинга',
   'settings.gen.langAuto': 'Как в системе',
   'settings.gen.currencyLabel': 'Валюта отображения',
-  'settings.gen.currencyDesc': 'Показывать пересчёт рядом с USD; курсы обновляются автоматически',
+  'settings.gen.currencyDesc': 'Показывать пересчёт рядом с USD',
   'settings.gen.currencyAuto': 'По языку интерфейса ({code} {symbol})',
   'settings.gen.currencyAutoUsd': 'По языку интерфейса (только USD)',
   'settings.gen.currencyUsdOnly': 'Только USD (скрыть пересчёт)',

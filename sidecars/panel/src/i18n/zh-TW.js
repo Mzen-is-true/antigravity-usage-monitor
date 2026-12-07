@@ -801,7 +801,7 @@ export const I18N_MESSAGES_ZH_TW = Object.freeze({
   "settings.gen.languageDesc": "切換監控外掛面板的介面語言",
   "settings.gen.langAuto": "跟隨系統",
   "settings.gen.currencyLabel": "參考貨幣",
-  "settings.gen.currencyDesc": "在美元主金額旁顯示換算參考價，匯率自動更新",
+  "settings.gen.currencyDesc": "在美元主金額旁顯示換算參考價",
   "settings.gen.currencyAuto": "跟隨介面語言（{code} {symbol}）",
   "settings.gen.currencyAutoUsd": "跟隨介面語言（僅 USD）",
   "settings.gen.currencyUsdOnly": "僅顯示美元 (USD · 隱藏副標)",
