@@ -1136,3 +1136,114 @@ test('frontend:R03: a standalone session confirmation keeps its preview endpoint
   assert.equal(writes, 0);
   assert.equal(card.el.querySelector('.smgr-confirm-exec-btn'), null);
 });
+
+test('frontend: multi-session subagent expand/collapse avoids double-morph twitch below topbar and defers to outer morph when is-above', async (t) => {
+  const { document, restore } = installDom(t);
+  const rafQueue = [];
+  window.requestAnimationFrame = (fn) => {
+    rafQueue.push(fn);
+    return rafQueue.length;
+  };
+  window.cancelAnimationFrame = () => {};
+  window.getComputedStyle = () => ({ getPropertyValue: () => '' });
+  window.matchMedia = () => ({ matches: false });
+  const { createOverlayPanels } = await import('../src/components/layout/overlay/overlayPanels.js');
+  const capsuleBtn = document.createElement('button');
+  const multiBtn = document.createElement('button');
+  const topbarUpdateBtn = document.createElement('button');
+  topbarUpdateBtn.setAttribute('hidden', '');
+  capsuleBtn.getBoundingClientRect = () => ({ left: 820, right: 1080, top: 6, bottom: 32, width: 260, height: 26 });
+  multiBtn.getBoundingClientRect = () => ({ left: 740, right: 816, top: 6, bottom: 32, width: 76, height: 26 });
+
+  let panelHeight = 140;
+  let positionCalls = 0;
+  let panels;
+  panels = createOverlayPanels({
+    capsuleBtn,
+    multiBtn,
+    topbarUpdateBtn,
+    carryOverPointer: null,
+    isDisposed: () => false,
+    positionFloatingElements: () => {
+      positionCalls += 1;
+      const el = panels.elements.multiPanelEl;
+      el.style.left = '740px';
+      el.style.top = el.classList.contains('is-above') ? `${700 - panelHeight}px` : '38px';
+      panels.syncMultiStableRect();
+    },
+    renderCapsuleTelemetry: () => {},
+    inspectSessionInMonitor: () => {},
+  });
+  t.after(() => {
+    panels.destroy();
+    restore();
+  });
+
+  const { multiPanelEl } = panels.elements;
+  Object.defineProperty(multiPanelEl, 'offsetWidth', { configurable: true, get: () => 522 });
+  Object.defineProperty(multiPanelEl, 'offsetHeight', { configurable: true, get: () => panelHeight });
+  multiPanelEl.getBoundingClientRect = () => {
+    const left = parseFloat(multiPanelEl.style.left) || 740;
+    const top = parseFloat(multiPanelEl.style.top) || 38;
+    const h = parseFloat(multiPanelEl.style.height) || panelHeight;
+    return { left, top, right: left + 522, bottom: top + h, width: 522, height: h };
+  };
+
+  const runningItem = {
+    cascadeId: 'sess-sub-twitch',
+    title: 'Multi Subagent Test',
+    isMainRunning: true,
+    isRunning: true,
+    subagentCount: 1,
+    runningSubagentCount: 0,
+    mainActivity: { phase: 'thinking', actionKey: 'thinking', label: 'Thinking', startedAtMs: Date.now() - 1000, signature: 'main-1' },
+    subagents: [
+      { cascadeId: 'sub-1', index: 1, role: 'Helper', isRunning: false, stepCount: 3, lastModifiedMs: Date.now() - 500 },
+    ],
+  };
+
+  panels.setMultiOpen(true, { pinned: true, instant: true });
+  panels.renderMultiRunningPanel([runningItem], 1, 0, '');
+  const subToggleBtn = multiPanelEl.querySelector('.live-sub-toggle');
+  const subHost = multiPanelEl.querySelector('.live-sub-scroll-host');
+  assert.ok(subToggleBtn && subHost);
+
+  let subHostHeight = 0;
+  Object.defineProperty(subHost, 'offsetHeight', { configurable: true, get: () => subHostHeight });
+  Object.defineProperty(subHost, 'scrollHeight', { configurable: true, get: () => 120 });
+
+  // 1. Expand subagents below topbar: inner animation runs, finish does NOT trigger outer .is-morphing snap-back
+  subHostHeight = 120;
+  panelHeight = 260;
+  const posBeforeExpand = positionCalls;
+  subToggleBtn.onclick({ stopPropagation() {} });
+  assert.equal(subHost.classList.contains('is-sub-animating'), true);
+  assert.equal(multiPanelEl.classList.contains('is-morphing'), false);
+  subHost.ontransitionend({ target: subHost, propertyName: 'height' });
+  while (rafQueue.length) rafQueue.shift()(Date.now());
+  assert.equal(multiPanelEl.classList.contains('is-morphing'), false, 'Expand settle must not replay outer morph');
+  assert.equal(multiPanelEl.style.height, '', 'Multi panel height stays auto without snap-back');
+  assert.ok(positionCalls > posBeforeExpand, 'Expand settle refreshes bounds and stable rect');
+
+  // 2. Collapse subagents below topbar: inner collapse runs, finish does NOT trigger outer .is-morphing snap-back
+  subHostHeight = 120;
+  subToggleBtn.onclick({ stopPropagation() {} });
+  assert.equal(subHost.classList.contains('is-sub-animating'), true);
+  panelHeight = 140;
+  subHostHeight = 0;
+  subHost.ontransitionend({ target: subHost, propertyName: 'height' });
+  while (rafQueue.length) rafQueue.shift()(Date.now());
+  assert.equal(multiPanelEl.classList.contains('is-morphing'), false, 'Collapse settle must not replay outer morph');
+  assert.equal(multiPanelEl.style.height, '', 'Multi panel height stays auto after collapse');
+
+  // 3. Docked is-above (composer): defers to synchronized outer top+height morph instead of inner height animation
+  multiPanelEl.classList.add('is-above');
+  subHost.closest = (sel) => (String(sel).includes('.wm-multi-panel.is-above') ? multiPanelEl : null);
+  subHostHeight = 120;
+  panelHeight = 260;
+  subToggleBtn.onclick({ stopPropagation() {} });
+  assert.equal(subHost.classList.contains('is-sub-animating'), false, 'is-above skips competing inner animation');
+  while (rafQueue.length) rafQueue.shift()(Date.now());
+  assert.equal(multiPanelEl.classList.contains('is-morphing'), true, 'is-above uses single synchronized outer top+height morph');
+  assert.equal(multiPanelEl.style.height, '260px');
+});

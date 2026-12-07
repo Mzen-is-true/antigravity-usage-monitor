@@ -262,9 +262,9 @@ export function createOverlayPanels({ capsuleBtn, multiBtn, topbarUpdateBtn, car
     initialModuleKeys: DEFAULT_CLIENT_HOVER_MODULES,
     getCtxAgentId: resolveHoverCtxAgentId,
     setCtxAgentId: handleHoverCtxAgentSelect,
-    onLayoutChange: () => {
+    onLayoutChange: (meta) => {
       if (tooltipOpen && !isDisposed()) {
-        morphHoverLayoutChange();
+        morphHoverLayoutChange(meta);
       }
     },
   });
@@ -360,9 +360,9 @@ export function createOverlayPanels({ capsuleBtn, multiBtn, topbarUpdateBtn, car
     showSessionExtras: true,
     isVisibleFn: () => Boolean(multiOpen && !document.hidden && !isDisposed()),
     onSelectSession: inspectSessionInMonitor,
-    onLayoutChange: () => {
+    onLayoutChange: (meta) => {
       if (multiOpen && !isDisposed()) {
-        morphMultiLayoutChange();
+        morphMultiLayoutChange(meta);
       }
     },
   });
@@ -439,7 +439,20 @@ export function createOverlayPanels({ capsuleBtn, multiBtn, topbarUpdateBtn, car
     return getElementCenterX(capsuleBtn);
   }
 
-  function morphHoverLayoutChange() {
+  function morphHoverLayoutChange(meta = null) {
+    if (meta?.innerAnimStart) {
+      if (hoverMotion.isMorphing()) {
+        hoverMotion.cancelMorph();
+      }
+      return;
+    }
+    if (meta?.alreadyAnimated) {
+      if (hoverMotion.isMorphing()) {
+        hoverMotion.cancelMorph();
+      }
+      positionFloatingElements();
+      return;
+    }
     const fromRect = hoverMotion.isMorphing()
       ? hoverMotion.captureRect()
       : hoverMotion.getLastStableRect();
@@ -453,7 +466,20 @@ export function createOverlayPanels({ capsuleBtn, multiBtn, topbarUpdateBtn, car
     });
   }
 
-  function morphMultiLayoutChange() {
+  function morphMultiLayoutChange(meta = null) {
+    if (meta?.innerAnimStart) {
+      if (multiMotion.isMorphing()) {
+        multiMotion.cancelMorph();
+      }
+      return;
+    }
+    if (meta?.alreadyAnimated) {
+      if (multiMotion.isMorphing()) {
+        multiMotion.cancelMorph();
+      }
+      positionFloatingElements();
+      return;
+    }
     const fromRect = multiMotion.isMorphing()
       ? multiMotion.captureRect()
       : multiMotion.getLastStableRect();
@@ -828,9 +854,9 @@ export function createOverlayPanels({ capsuleBtn, multiBtn, topbarUpdateBtn, car
             isVisibleFn: () => Boolean(tooltipOpen && !isDisposed()),
             getCtxAgentId: resolveHoverCtxAgentId,
             setCtxAgentId: handleHoverCtxAgentSelect,
-            onLayoutChange: () => {
+            onLayoutChange: (meta) => {
               if (tooltipOpen && !isDisposed()) {
-                morphHoverLayoutChange();
+                morphHoverLayoutChange(meta);
               }
             },
           });

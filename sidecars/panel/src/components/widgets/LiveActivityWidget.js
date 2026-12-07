@@ -684,6 +684,9 @@ export const LiveActivityWidget = defineComponent({
                 const parentGap = readComputedPx(refs.cardEl, 'rowGap', 7);
                 const collapsedMarginTop = -Math.max(0, Math.round(parentGap));
                 const wasMidAnim = Boolean(refs.subAnimTimer);
+                const deferToOuterMorph = Boolean(
+                  host.closest?.('.wm-multi-panel.is-above, .wm-hover-tip.is-above')
+                );
                 clearSubExpandAnim(refs);
                 manualSubExpandMap.set(item.cascadeId, nextExpanded);
 
@@ -696,7 +699,8 @@ export const LiveActivityWidget = defineComponent({
                   const fromPadTop = wasMidAnim && curH > 0 ? curPadTop : 0;
                   const fromMarginTop = wasMidAnim && curH > 0 ? curMarginTop : collapsedMarginTop;
                   const fromOpacity = wasMidAnim && curH > 0 ? curOpacity : 0;
-                  if (endH > 0) {
+                  if (!deferToOuterMorph && endH > 0) {
+                    onLayoutChange?.({ innerAnimStart: true });
                     patchClasses(host, { 'is-sub-animating': true });
                     host.style.height = `${fromH}px`;
                     host.style.paddingTop = `${fromPadTop}px`;
@@ -713,7 +717,7 @@ export const LiveActivityWidget = defineComponent({
                     const finishExpand = () => {
                       clearSubExpandAnim(refs);
                       refs.subScroll.refresh();
-                      onLayoutChange?.();
+                      onLayoutChange?.({ alreadyAnimated: true });
                     };
                     host.ontransitionend = (ev) => {
                       if (
@@ -725,12 +729,14 @@ export const LiveActivityWidget = defineComponent({
                     };
                     refs.subAnimTimer = setTimeout(finishExpand, 260);
                   } else {
+                    refs.subScroll.refresh();
                     onLayoutChange?.();
                   }
                 } else {
                   patchClasses(refs.subToggleBtn, { 'is-expanded': false });
                   patchAttr(refs.subToggleBtn, 'title', t('live.subExpandTitle'));
-                  if (curH > 0) {
+                  if (!deferToOuterMorph && curH > 0) {
+                    onLayoutChange?.({ innerAnimStart: true });
                     refs.isCollapsingSubs = true;
                     patchClasses(host, { 'is-sub-animating': true });
                     host.style.height = `${curH}px`;
@@ -750,7 +756,7 @@ export const LiveActivityWidget = defineComponent({
                       patchAttr(host, 'hidden', true);
                       patchAttr(refs.subListEl, 'hidden', true);
                       if (latestUpdateArgs) update(latestUpdateArgs);
-                      onLayoutChange?.();
+                      onLayoutChange?.({ alreadyAnimated: true });
                     };
                     host.ontransitionend = (ev) => {
                       if (

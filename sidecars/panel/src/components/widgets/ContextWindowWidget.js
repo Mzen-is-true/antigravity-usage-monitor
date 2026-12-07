@@ -853,8 +853,11 @@ export const ContextWindowWidget = defineComponent({
               refs.btn.onclick = () => {
                 if (item.mode === 'toggle-expand') {
                   const startH = Number(ctxInspectorBar.offsetHeight || 0);
+                  const deferToOuterMorph = Boolean(
+                    ctxInspectorBar.closest?.('.wm-hover-tip.is-above')
+                  );
                   clearCtxExpandAnim();
-                  if (!(startH > 0)) {
+                  if (deferToOuterMorph || !(startH > 0)) {
                     ctxPillsExpanded = !ctxPillsExpanded;
                     if (latestData) update({ data: latestData });
                     onLayoutChange?.();
@@ -867,7 +870,6 @@ export const ContextWindowWidget = defineComponent({
                     );
                     ctxPillsExpanded = true;
                     if (latestData) update({ data: latestData });
-                    onLayoutChange?.();
                     const endH = Number(ctxPillGroup.offsetHeight || 0);
                     for (const child of ctxPillGroup.children) {
                       const k = child.getAttribute?.('data-pill-key') || '';
@@ -880,6 +882,7 @@ export const ContextWindowWidget = defineComponent({
                       }
                     }
                     if (endH > startH + 1) {
+                      onLayoutChange?.({ innerAnimStart: true });
                       ctxInspectorBar.style.height = `${startH}px`;
                       ctxInspectorBar.style.overflow = 'hidden';
                       void ctxInspectorBar.offsetHeight;
@@ -888,7 +891,7 @@ export const ContextWindowWidget = defineComponent({
                       ctxInspectorBar.style.height = `${endH}px`;
                       const finishExpand = () => {
                         clearCtxExpandAnim();
-                        onLayoutChange?.();
+                        onLayoutChange?.({ alreadyAnimated: true });
                       };
                       ctxInspectorBar.ontransitionend = (ev) => {
                         if (
@@ -899,6 +902,8 @@ export const ContextWindowWidget = defineComponent({
                         }
                       };
                       ctxCollapseTimer = setTimeout(finishExpand, 260);
+                    } else {
+                      onLayoutChange?.();
                     }
                   } else {
                     const firstPill = ctxPillGroup.children[0] || null;
@@ -912,6 +917,7 @@ export const ContextWindowWidget = defineComponent({
                       }
                     }
                     const targetH = Math.max(18, firstRowH);
+                    onLayoutChange?.({ innerAnimStart: true });
                     ctxPillsExpanded = false;
                     isCollapsingCtxPills = true;
                     patchClasses(refs.btn, { 'is-expanded': false });
@@ -929,7 +935,7 @@ export const ContextWindowWidget = defineComponent({
                     const finishCollapse = () => {
                       clearCtxExpandAnim();
                       if (latestData) update({ data: latestData });
-                      onLayoutChange?.();
+                      onLayoutChange?.({ alreadyAnimated: true });
                     };
                     ctxInspectorBar.ontransitionend = (ev) => {
                       if (
