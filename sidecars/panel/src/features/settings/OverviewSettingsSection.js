@@ -158,7 +158,9 @@ export function OverviewSettingsSection({
       contextChannelColors: sharedStyleBus?.getContextChannelColors?.() || {},
     }),
     commitModuleConfigs: commitOverviewModuleConfigs,
+    previewStageRule: (rules) => sharedStyleBus?.previewMetricStageRules?.(rules),
     commitStageRule: (rules) => sharedStyleBus?.commitMetricStageRules?.(overviewSection, rules),
+    previewChannelColor: (colors) => sharedStyleBus?.previewContextChannelColors?.(colors),
     commitChannelColor: (colors) =>
       sharedStyleBus?.commitContextChannelColors?.(overviewSection, colors),
     slotMenu: canvasMenu,
@@ -218,6 +220,12 @@ export function OverviewSettingsSection({
       const stageEd = StageRuleEditor({
         family: stageFamily,
         metricStageRules: sharedStyleBus.getMetricStageRules(),
+        onPreview: (nextRule) => {
+          const nextMap = { ...(sharedStyleBus.getMetricStageRules() || {}) };
+          if (!nextRule) delete nextMap[stageFamily];
+          else nextMap[stageFamily] = nextRule;
+          sharedStyleBus.previewMetricStageRules?.(nextMap);
+        },
         onChange: (nextRule) => {
           const nextMap = { ...(sharedStyleBus.getMetricStageRules() || {}) };
           if (!nextRule) delete nextMap[stageFamily];

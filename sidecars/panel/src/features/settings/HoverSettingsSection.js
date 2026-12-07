@@ -211,7 +211,9 @@ export function HoverSettingsSection({
       contextChannelColors: sharedStyleBus?.getContextChannelColors?.() || {},
     }),
     commitModuleConfigs: commitHoverModuleConfigs,
+    previewStageRule: (rules) => sharedStyleBus?.previewMetricStageRules?.(rules),
     commitStageRule: (rules) => sharedStyleBus?.commitMetricStageRules?.(hoverSection, rules),
+    previewChannelColor: (colors) => sharedStyleBus?.previewContextChannelColors?.(colors),
     commitChannelColor: (colors) =>
       sharedStyleBus?.commitContextChannelColors?.(hoverSection, colors),
     slotMenu: canvasMenu,
@@ -274,6 +276,12 @@ export function HoverSettingsSection({
       const stageEd = StageRuleEditor({
         family: stageFamily,
         metricStageRules: sharedStyleBus.getMetricStageRules(),
+        onPreview: (nextRule) => {
+          const nextMap = { ...(sharedStyleBus.getMetricStageRules() || {}) };
+          if (!nextRule) delete nextMap[stageFamily];
+          else nextMap[stageFamily] = nextRule;
+          sharedStyleBus.previewMetricStageRules?.(nextMap);
+        },
         onChange: (nextRule) => {
           const nextMap = { ...(sharedStyleBus.getMetricStageRules() || {}) };
           if (!nextRule) delete nextMap[stageFamily];

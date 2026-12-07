@@ -189,6 +189,12 @@ export function CliStatuslineSection({
       const stageEd = StageRuleEditor({
         family: stageFamily,
         metricStageRules: sharedStyleBus.getMetricStageRules(),
+        onPreview: (nextRule) => {
+          const nextMap = { ...(sharedStyleBus.getMetricStageRules() || {}) };
+          if (!nextRule) delete nextMap[stageFamily];
+          else nextMap[stageFamily] = nextRule;
+          sharedStyleBus.previewMetricStageRules?.(nextMap);
+        },
         onChange: (nextRule) => {
           const nextMap = { ...(sharedStyleBus.getMetricStageRules() || {}) };
           if (!nextRule) delete nextMap[stageFamily];

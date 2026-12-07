@@ -70,31 +70,83 @@ export const CustomColorPicker = defineComponent({
   name: 'CustomColorPicker',
   setup({ props, onCleanup }) {
     const onChange = typeof props?.onChange === 'function' ? props.onChange : () => {};
+    const onPreview = typeof props?.onPreview === 'function' ? props.onPreview : null;
     const initialHex = normalizeHexColor(props?.value) || '#38bdf8';
     let hsv = hexToHsv(initialHex);
     let currentHex = hsvToHex(hsv.h, hsv.s, hsv.v);
+    let lastCommittedHex = currentHex;
     let activeDragCleanup = null;
-    let throttleTimer = null;
-    let pendingEmitHex = '';
+    let dragDirty = false;
+    let previewRafId = 0;
+    let pendingPreviewHex = '';
 
-    function flushThrottledEmit(hexToEmit) {
-      if (throttleTimer) {
-        clearTimeout(throttleTimer);
-        throttleTimer = null;
+    function cancelScheduledPreview() {
+      if (previewRafId && typeof cancelAnimationFrame === 'function') {
+        cancelAnimationFrame(previewRafId);
       }
-      pendingEmitHex = '';
-      if (hexToEmit) onChange(hexToEmit);
+      previewRafId = 0;
+      pendingPreviewHex = '';
     }
 
-    function scheduleThrottledEmit(hex) {
-      pendingEmitHex = hex;
-      if (throttleTimer) return;
-      throttleTimer = setTimeout(() => {
-        throttleTimer = null;
-        const latest = pendingEmitHex;
-        pendingEmitHex = '';
-        if (latest) onChange(latest);
-      }, 72);
+    function emitPreview(hex) {
+      if (!onPreview || !hex) return;
+      pendingPreviewHex = hex;
+      if (typeof requestAnimationFrame !== 'function') {
+        const latest = pendingPreviewHex;
+        pendingPreviewHex = '';
+        onPreview(latest);
+        return;
+      }
+      if (previewRafId) return;
+      previewRafId = requestAnimationFrame(() => {
+        previewRafId = 0;
+        const latest = pendingPreviewHex;
+        pendingPreviewHex = '';
+        if (latest) onPreview(latest);
+      });
+    }
+
+    function commitHex(hexToCommit) {
+      cancelScheduledPreview();
+      dragDirty = false;
+      const clean = normalizeHexColor(hexToCommit);
+      if (!clean || clean === lastCommittedHex) return;
+      lastCommittedHex = clean;
+      onChange(clean);
+    }
+
+    function handlePadKeydown(e, kind) {
+      const step = e?.shiftKey ? 0.1 : 0.03;
+      let handled = false;
+      if (kind === 'sv') {
+        if (e.key === 'ArrowRight') {
+          hsv = { h: hsv.h, s: clamp01(hsv.s + step), v: hsv.v };
+          handled = true;
+        } else if (e.key === 'ArrowLeft') {
+          hsv = { h: hsv.h, s: clamp01(hsv.s - step), v: hsv.v };
+          handled = true;
+        } else if (e.key === 'ArrowUp') {
+          hsv = { h: hsv.h, s: hsv.s, v: clamp01(hsv.v + step) };
+          handled = true;
+        } else if (e.key === 'ArrowDown') {
+          hsv = { h: hsv.h, s: hsv.s, v: clamp01(hsv.v - step) };
+          handled = true;
+        }
+      } else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+        hsv = { h: (hsv.h + (e?.shiftKey ? 15 : 5)) % 360, s: hsv.s, v: hsv.v };
+        handled = true;
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+        hsv = { h: (hsv.h - (e?.shiftKey ? 15 : 5) + 360) % 360, s: hsv.s, v: hsv.v };
+        handled = true;
+      }
+      if (!handled) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const nextHex = hsvToHex(hsv.h, hsv.s, hsv.v);
+      currentHex = nextHex;
+      dragDirty = true;
+      syncVisuals();
+      emitPreview(nextHex);
     }
 
     const svThumbEl = h('span', { className: 'cp-sv-thumb', 'aria-hidden': 'true' });
@@ -106,6 +158,13 @@ export const CustomColorPicker = defineComponent({
         tabindex: '0',
         'aria-label': t('settings.str.stageCustomHex'),
         onPointerdown: (e) => startTrackDrag(e, 'sv'),
+        onKeydown: (e) => handlePadKeydown(e, 'sv'),
+        onKeyup: () => {
+          if (dragDirty) commitHex(currentHex);
+        },
+        onBlur: () => {
+          if (dragDirty) commitHex(currentHex);
+        },
       },
       [svThumbEl]
     );
@@ -119,6 +178,13 @@ export const CustomColorPicker = defineComponent({
         tabindex: '0',
         'aria-label': 'Hue',
         onPointerdown: (e) => startTrackDrag(e, 'hue'),
+        onKeydown: (e) => handlePadKeydown(e, 'hue'),
+        onKeyup: () => {
+          if (dragDirty) commitHex(currentHex);
+        },
+        onBlur: () => {
+          if (dragDirty) commitHex(currentHex);
+        },
       },
       [hueThumbEl]
     );
@@ -141,8 +207,22 @@ export const CustomColorPicker = defineComponent({
         if (!parsed) return;
         hsv = hexToHsv(parsed, hsv.h);
         currentHex = parsed;
+        dragDirty = true;
         syncVisuals({ skipInput: true });
-        flushThrottledEmit(parsed);
+        emitPreview(parsed);
+      },
+      onKeydown: (e) => {
+        if (e.key !== 'Enter') return;
+        e.stopPropagation();
+        const parsed = normalizeHexColor(hexInputEl.value);
+        if (!parsed) {
+          hexInputEl.value = currentHex;
+          return;
+        }
+        hsv = hexToHsv(parsed, hsv.h);
+        currentHex = parsed;
+        syncVisuals();
+        commitHex(parsed);
       },
       onChange: (e) => {
         e.stopPropagation();
@@ -154,7 +234,16 @@ export const CustomColorPicker = defineComponent({
         hsv = hexToHsv(parsed, hsv.h);
         currentHex = parsed;
         syncVisuals();
-        flushThrottledEmit(parsed);
+        commitHex(parsed);
+      },
+      onBlur: () => {
+        const parsed = normalizeHexColor(hexInputEl.value);
+        if (parsed && parsed !== lastCommittedHex) {
+          hsv = hexToHsv(parsed, hsv.h);
+          currentHex = parsed;
+          syncVisuals();
+          commitHex(parsed);
+        }
       },
     });
 
@@ -198,9 +287,12 @@ export const CustomColorPicker = defineComponent({
       currentHex = nextHex;
       syncVisuals();
       if (commitNow) {
-        flushThrottledEmit(nextHex);
-      } else if (changed) {
-        scheduleThrottledEmit(nextHex);
+        commitHex(nextHex);
+      } else {
+        dragDirty = true;
+        if (changed) {
+          emitPreview(nextHex);
+        }
       }
     }
 
@@ -217,6 +309,7 @@ export const CustomColorPicker = defineComponent({
       e?.preventDefault?.();
       e?.stopPropagation?.();
       stopActiveDrag();
+      dragDirty = true;
       applyPoint(kind, e?.clientX, e?.clientY, false);
 
       const onMove = (ev) => {
@@ -228,7 +321,7 @@ export const CustomColorPicker = defineComponent({
         if (ev && Number.isFinite(Number(ev.clientX))) {
           applyPoint(kind, ev.clientX, ev.clientY, true);
         } else {
-          flushThrottledEmit(currentHex);
+          commitHex(currentHex);
         }
       };
 
@@ -246,6 +339,8 @@ export const CustomColorPicker = defineComponent({
     function setValue(nextHex) {
       const clean = normalizeHexColor(nextHex);
       if (!clean) return;
+      if (activeDragCleanup || dragDirty) return;
+      lastCommittedHex = clean;
       if (clean === currentHex) {
         syncVisuals();
         return;
@@ -256,7 +351,12 @@ export const CustomColorPicker = defineComponent({
     }
 
     function setHidden(hidden) {
-      if (hidden) stopActiveDrag();
+      if (hidden) {
+        stopActiveDrag();
+        if (dragDirty) {
+          commitHex(currentHex);
+        }
+      }
       patchAttr(rootEl, 'hidden', Boolean(hidden));
     }
 
@@ -264,11 +364,10 @@ export const CustomColorPicker = defineComponent({
 
     onCleanup(() => {
       stopActiveDrag();
-      if (throttleTimer) {
-        clearTimeout(throttleTimer);
-        throttleTimer = null;
+      if (dragDirty) {
+        commitHex(currentHex);
       }
-      pendingEmitHex = '';
+      cancelScheduledPreview();
     });
 
     return {

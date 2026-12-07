@@ -114,7 +114,9 @@ export function createModuleSubEditor({
   mode = 'overview',
   getDraft,
   commitModuleConfigs,
+  previewStageRule = null,
   commitStageRule,
+  previewChannelColor = null,
   commitChannelColor,
   slotMenu,
 }) {
@@ -136,7 +138,7 @@ export function createModuleSubEditor({
     commitModuleConfigs(nextAll);
   }
 
-  function updateStageFamily(family, nextRuleOrNull) {
+  function updateStageFamily(family, nextRuleOrNull, { preview = false } = {}) {
     const draft = getDraft() || {};
     const nextRules = { ...(draft.metricStageRules || {}) };
     if (!nextRuleOrNull) {
@@ -144,10 +146,15 @@ export function createModuleSubEditor({
     } else {
       nextRules[family] = nextRuleOrNull;
     }
-    commitStageRule(normalizeMetricStageRules(nextRules));
+    const normalized = normalizeMetricStageRules(nextRules);
+    if (preview) {
+      previewStageRule?.(normalized);
+    } else {
+      commitStageRule(normalized);
+    }
   }
 
-  function updateChannelColor(channelKey, nextHexOrEmpty) {
+  function updateChannelColor(channelKey, nextHexOrEmpty, { preview = false } = {}) {
     const draft = getDraft() || {};
     const nextColors = { ...(draft.contextChannelColors || {}) };
     if (!nextHexOrEmpty) {
@@ -155,7 +162,12 @@ export function createModuleSubEditor({
     } else {
       nextColors[channelKey] = nextHexOrEmpty;
     }
-    commitChannelColor(normalizeContextChannelColors(nextColors));
+    const normalized = normalizeContextChannelColors(nextColors);
+    if (preview) {
+      previewChannelColor?.(normalized);
+    } else {
+      commitChannelColor(normalized);
+    }
   }
 
   function buildContextModuleControls(disposers) {
@@ -242,6 +254,7 @@ export function createModuleSubEditor({
       family: 'context',
       title: t('settings.str.stageContextTitle'),
       metricStageRules: getDraft()?.metricStageRules,
+      onPreview: (rule) => updateStageFamily('context', rule, { preview: true }),
       onChange: (rule) => updateStageFamily('context', rule),
       onResize: () => slotMenu.refreshLayout?.(),
     });
@@ -344,6 +357,7 @@ export function createModuleSubEditor({
       family: 'quota',
       title: t('settings.str.stageQuotaTitle'),
       metricStageRules: getDraft()?.metricStageRules,
+      onPreview: (rule) => updateStageFamily('quota', rule, { preview: true }),
       onChange: (rule) => updateStageFamily('quota', rule),
       onResize: () => slotMenu.refreshLayout?.(),
     });
@@ -454,6 +468,7 @@ export function createModuleSubEditor({
           standalone: true,
           title: t('settings.str.stageContextTitle'),
           metricStageRules: getDraft()?.metricStageRules,
+          onPreview: (rule) => updateStageFamily('context', rule, { preview: true }),
           onChange: (rule) => updateStageFamily('context', rule),
           onResize: () => slotMenu.refreshLayout?.(),
         });
@@ -494,6 +509,7 @@ export function createModuleSubEditor({
             standalone: true,
             title: t('settings.str.ctxColorTitle'),
             currentColor: getDraft()?.contextChannelColors?.[chKey] || '',
+            onPreview: (hex) => updateChannelColor(chKey, hex, { preview: true }),
             onChange: (hex) => updateChannelColor(chKey, hex),
             onResize: () => slotMenu.refreshLayout?.(),
           });
@@ -567,6 +583,7 @@ export function createModuleSubEditor({
           standalone: true,
           title: t('settings.str.stageQuotaTitle'),
           metricStageRules: getDraft()?.metricStageRules,
+          onPreview: (rule) => updateStageFamily('quota', rule, { preview: true }),
           onChange: (rule) => updateStageFamily('quota', rule),
           onResize: () => slotMenu.refreshLayout?.(),
         });

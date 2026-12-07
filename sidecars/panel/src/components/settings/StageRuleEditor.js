@@ -98,6 +98,7 @@ export const StageRuleEditor = defineComponent({
   setup({ props, onCleanup }) {
     const isChannelMode = Boolean(props?.channelKey);
     const onChange = typeof props?.onChange === 'function' ? props.onChange : () => {};
+    const onPreview = typeof props?.onPreview === 'function' ? props.onPreview : null;
     const onResize = typeof props?.onResize === 'function' ? props.onResize : () => {};
     const standalone = Boolean(props?.standalone);
 
@@ -182,6 +183,11 @@ export const StageRuleEditor = defineComponent({
       const customPicker = CustomColorPicker({
         value: currentHex || '#38bdf8',
         hidden: true,
+        onPreview: (hex) => {
+          currentHex = hex;
+          syncChannelUi();
+          onPreview?.(hex);
+        },
         onChange: (hex) => {
           currentHex = hex;
           syncChannelUi();
@@ -346,6 +352,15 @@ export const StageRuleEditor = defineComponent({
     const stageCustomPicker = CustomColorPicker({
       value: '#38bdf8',
       hidden: true,
+      onPreview: (hex) => {
+        if (activeStageIdx < 0 || activeStageIdx >= rule.colors.length) return;
+        const nextColors = [...rule.colors];
+        nextColors[activeStageIdx] = hex;
+        rule = normalizeSingleMetricStageRule(family, { ...rule, colors: nextColors });
+        syncRowDisplays();
+        syncSwatchPanel();
+        onPreview?.(rule);
+      },
       onChange: (hex) => {
         if (activeStageIdx < 0 || activeStageIdx >= rule.colors.length) return;
         const nextColors = [...rule.colors];
