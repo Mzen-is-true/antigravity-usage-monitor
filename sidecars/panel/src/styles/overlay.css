@@ -439,7 +439,10 @@
 .wm-cap-slot.wm-seg-cache.is-ring-slot .wm-cache-text,
 .wm-cap-slot.wm-seg-cache.is-bar-slot .wm-cache-text {
   width: auto;
-  min-width: 28px;
+  min-width: 36px;
+  max-width: none;
+  overflow: visible;
+  text-overflow: clip;
   text-align: left;
 }
 
@@ -558,13 +561,13 @@
   color: var(--text-primary);
 }
 
-/* 缓存命中率槽位（固定预占宽度 44px 居中对齐） */
+/* 缓存命中率槽位（固定预占宽度 48px 居中对齐，完整容纳 99.9% / 100%） */
 .wm-seg-cache {
-  width: 44px;
+  width: 48px;
 }
 
 .wm-cache-text {
-  width: 44px;
+  width: 48px;
   text-align: center;
 }
 

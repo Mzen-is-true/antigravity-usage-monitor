@@ -5,6 +5,7 @@ import {
   formatCompactCapsuleCost,
   formatCompactCapsuleTtft,
   formatCompactTokens,
+  formatPctNumber,
   hasAnyAvailableQuotaPool,
   hasArgonWeeklyQuotaPool,
   hasClaudeQuotaPool,
@@ -93,10 +94,11 @@ function cliBuildPillGauge(
     trackBg = SGR_BG_PILL_TRACK,
     trackLabelFg = SGR_FG_PILL_LABEL_TRACK,
     trackValFg = SGR_FG_PILL_VAL_TRACK,
+    valText: customValText = null,
   } = {}
 ) {
   const clamped = Math.max(0, Math.min(100, Number(pct) || 0));
-  const valStr = `${Math.round(clamped)}%`.padStart(3, ' ');
+  const valStr = customValText != null ? String(customValText) : `${Math.round(clamped)}%`.padStart(3, ' ');
   const prefixText = ` ${label} `;
   const valText = `${valStr} `;
 
@@ -153,7 +155,11 @@ const CLI_BAR_TRACK_GLYPH = '⢕';
 /**
  * 渲染零背景色的透明迷你进度条（如 `上下文 ██▌⢕⢕ 42%` / `G5h █████ 95%`），适配浅色/透明终端及老旧 SSH 复用器。
  */
-function cliBuildBarGauge(label, pct, { fillFg = SGR_FG_ACCENT, valFg = SGR_FG_BRIGHT, compactOnly = false } = {}) {
+function cliBuildBarGauge(
+  label,
+  pct,
+  { fillFg = SGR_FG_ACCENT, valFg = SGR_FG_BRIGHT, compactOnly = false, valText: customValText = null } = {}
+) {
   const clamped = Math.max(0, Math.min(100, Number(pct) || 0));
   const width = 5;
   const exactEighths = Math.round((clamped / 100) * width * 8);
@@ -167,7 +173,7 @@ function cliBuildBarGauge(label, pct, { fillFg = SGR_FG_ACCENT, valFg = SGR_FG_B
   if (compactOnly) {
     return `${fillFg}${filledPart}${emptyPart ? `${SGR_FG_DIM}${emptyPart}` : ''}${SGR_RESET}`;
   }
-  const valStr = `${Math.round(clamped)}%`.padStart(3, ' ');
+  const valStr = customValText != null ? String(customValText) : `${Math.round(clamped)}%`.padStart(3, ' ');
   return `${SGR_FG_MUTED}${label} ${fillFg}${filledPart}${emptyPart ? `${SGR_FG_DIM}${emptyPart}` : ''} ${valFg}${valStr}${SGR_RESET}`;
 }
 
@@ -387,9 +393,10 @@ function cliRenderSingleSlot(
   if (metricKey === 'cache_hit') {
     const valid =
       hasTelemetry && slotCtx.cacheHitPct != null && Number.isFinite(Number(slotCtx.cacheHitPct));
-    const numVal = valid ? Math.max(0, Math.min(100, Math.round(Number(slotCtx.cacheHitPct)))) : 0;
+    const numVal = valid ? Math.max(0, Math.min(100, Number(slotCtx.cacheHitPct))) : 0;
+    const pctText = valid ? formatPctNumber(numVal, { withSymbol: true }) : '--%';
     const stage = valid
-      ? evaluateMetricStage('cache', Number(slotCtx.cacheHitPct), settings, {
+      ? evaluateMetricStage('cache', numVal, settings, {
           promptTokens: slotCtx.latestPromptTokens,
         })
       : null;
@@ -402,24 +409,25 @@ function cliRenderSingleSlot(
       }
       if (resolvedStyle === 'pill') {
         const { fillBg, fillLabelFg } = stageToCliPillStyle(stage, SGR_BG_PILL_GREEN, SGR_FG_PILL_LABEL_GREEN);
-        return cliBuildPillGauge(copy.cache.trim(), numVal, { fillBg, fillLabelFg });
+        return cliBuildPillGauge(copy.cache.trim(), numVal, { fillBg, fillLabelFg, valText: pctText });
       }
       return cliBuildBarGauge(copy.cache.trim(), numVal, {
         fillFg: stageToCliFgSgr(stage, SGR_FG_GOOD),
         valFg: stageToCliFgSgr(stage, SGR_FG_BRIGHT),
+        valText: pctText,
       });
     }
     const prefix = isCompactSlot ? '' : copy.cache;
     const textVal = valid
       ? isCompactSlot
-        ? `${numVal}`
-        : `${prefix}${numVal}%`
+        ? formatPctNumber(numVal, { withSymbol: false })
+        : `${prefix}${pctText}`
       : isCompactSlot
         ? '--'
         : `${prefix}--%`;
     if (!useColor) return textVal;
     const color = valid
-      ? cliStatusCacheSgr(Number(slotCtx.cacheHitPct), slotCtx.latestPromptTokens, settings)
+      ? cliStatusCacheSgr(numVal, slotCtx.latestPromptTokens, settings)
       : SGR_FG_MUTED;
     return `${color}${textVal}${SGR_RESET}`;
   }

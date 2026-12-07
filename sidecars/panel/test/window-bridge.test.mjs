@@ -4842,10 +4842,35 @@ test('Step table semantic tone classes (speed/cache/ttft/cost) and domain-aligne
     resolveCapsuleMetricPresentation('avg_tps', capBaseCtx, 32.67).toneClass,
     'tone-info'
   );
+  const capCacheGood = resolveCapsuleMetricPresentation('cache_hit', capBaseCtx, 32.67);
   assert.equal(
-    resolveCapsuleMetricPresentation('cache_hit', capBaseCtx, 32.67).toneClass,
+    capCacheGood.toneClass,
     'tone-good',
     'Capsule cache_hit 98.5% matches hover card tone-good green'
+  );
+  assert.equal(
+    capCacheGood.text,
+    '98.5%',
+    'Issue #115: capsule cache_hit preserves 1 decimal place in full density'
+  );
+  assert.equal(
+    resolveCapsuleMetricPresentation('cache_hit', { ...capBaseCtx, cacheHitPct: 98.0 }, 32.67).text,
+    '98.0%'
+  );
+  assert.equal(
+    resolveCapsuleMetricPresentation('cache_hit', { ...capBaseCtx, cacheHitPct: 100 }, 32.67).text,
+    '100%'
+  );
+  assert.equal(
+    resolveCapsuleMetricPresentation('cache_hit', { ...capBaseCtx, cacheHitPct: 0 }, 32.67).text,
+    '0%'
+  );
+  assert.equal(
+    resolveCapsuleMetricPresentation('cache_hit', capBaseCtx, 32.67, {
+      slotConfig: { density: 'compact', graphic: 'text' },
+    }).text,
+    '98.5',
+    'Issue #115: compact capsule cache_hit strips % while keeping 1 decimal place'
   );
   assert.equal(
     resolveCapsuleMetricPresentation('cache_hit', { ...capBaseCtx, cacheHitPct: 77.6 }, 32.67).toneClass,

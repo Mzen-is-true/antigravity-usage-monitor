@@ -2787,6 +2787,33 @@ test('CLI statusLine v1.5.4 upgrades: /statusline inline flags, preserved manage
   assert.ok(narrow72.includes('上下文 34%'));
   assert.ok(narrow72.includes('48.2 t/s'));
 
+  const cliCacheWide = h.formatCliStatusLineCapsule(
+    {
+      hasTelemetry: true,
+      stepCount: 6,
+      runningCount: 1,
+      tps: 48.2,
+      ttft: 1.4,
+      cacheHitPct: 98.5,
+      sessionCost: 1.25,
+      usedPct: 34,
+      quotas: { activePool: { remainingPct: 88 } },
+    },
+    {
+      slots: ['tps', 'cache_hit', 'context'],
+      language: 'zh-CN',
+      color: false,
+      terminalWidth: 120,
+      cycleMode: 'auto',
+    }
+  );
+  assert.ok(cliCacheWide.includes('缓 98.5%'), `Expected 1-decimal cache_hit in CLI statusLine, got: ${cliCacheWide}`);
+  const cliCacheFull = h.formatCliStatusLineCapsule(
+    { hasTelemetry: true, stepCount: 2, cacheHitPct: 100 },
+    { slots: ['cache_hit'], language: 'zh-CN', color: false, terminalWidth: 120 }
+  );
+  assert.ok(cliCacheFull.includes('缓 100%'), `Expected 100% boundary collapse in CLI statusLine, got: ${cliCacheFull}`);
+
   // 8. Subprocess E2E: inline flags & --install preserving custom flags
   const tempRoot = mkdtempSync(fileURLToPath(new URL('./.cli-sl-flags-', import.meta.url)));
   try {

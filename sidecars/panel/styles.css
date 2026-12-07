@@ -12712,7 +12712,10 @@ html[data-standalone="true"] .app-shell {
 .wm-cap-slot.wm-seg-cache.is-ring-slot .wm-cache-text,
 .wm-cap-slot.wm-seg-cache.is-bar-slot .wm-cache-text {
   width: auto;
-  min-width: 28px;
+  min-width: 36px;
+  max-width: none;
+  overflow: visible;
+  text-overflow: clip;
   text-align: left;
 }
 
@@ -12827,11 +12830,11 @@ html[data-standalone="true"] .app-shell {
 }
 
 .wm-seg-cache {
-  width: 44px;
+  width: 48px;
 }
 
 .wm-cache-text {
-  width: 44px;
+  width: 48px;
   text-align: center;
 }
 

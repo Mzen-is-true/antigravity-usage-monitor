@@ -2135,7 +2135,7 @@ return { DEFAULT_DISPLAY_CURRENCY, LOCALE_DEFAULT_CURRENCY, CURRENCY_CATALOG, SU
 })();
 
 // --- shared/telemetry-display-rules.mjs ---
-const { THIRD_PARTY_POOL_RE, isThirdPartyPoolText, evaluateMetricStage, classifySpeedTier, classifyCacheTier, classifyStepCostTier, classifyTtftTier, formatCompactTokens, formatCompactCapsuleCost, formatCompactCapsuleTtft, stripMetricUnitText, hasAnyAvailableQuotaPool, hasClaudeQuotaPool, hasArgonWeeklyQuotaPool, resolveCapsuleQuotaSlotPct, scaleBucketsExact } = (() => {
+const { THIRD_PARTY_POOL_RE, isThirdPartyPoolText, evaluateMetricStage, classifySpeedTier, classifyCacheTier, classifyStepCostTier, classifyTtftTier, formatCompactTokens, formatCompactCapsuleCost, formatCompactCapsuleTtft, formatPctNumber, stripMetricUnitText, hasAnyAvailableQuotaPool, hasClaudeQuotaPool, hasArgonWeeklyQuotaPool, resolveCapsuleQuotaSlotPct, scaleBucketsExact } = (() => {
 const THIRD_PARTY_POOL_RE =
 /3p|claude|anthropic|fable|gpt|openai|oss|sonnet|opus|haiku|third[-_\s]?party/i;
 
@@ -2240,6 +2240,19 @@ const unit = stripUnit ? '' : 's';
 if(val < 0.995)return `${val.toFixed(2)}${unit}`;
 if(val < 99.95)return `${val.toFixed(1)}${unit}`;
 return `${Math.round(val)}${unit}`;
+}
+
+function formatPctNumber(value,{withSymbol = false} ={}){
+const num = Number(value);
+if(!Number.isFinite(num))return withSymbol ? '0%' : '0';
+const rounded = Math.round(num * 10)/ 10;
+const str =
+Math.abs(rounded)< 1e-9
+? '0'
+: Math.abs(rounded - 100)< 1e-9
+? '100'
+: rounded.toFixed(1);
+return withSymbol ? `${str}%` : str;
 }
 function stripMetricUnitText(rawText){
 const str = String(rawText ?? '').trim();
@@ -2447,7 +2460,7 @@ out[remainders[i % remainders.length].key]+= 1;
 }
 return out;
 }
-return { THIRD_PARTY_POOL_RE, isThirdPartyPoolText, evaluateMetricStage, classifySpeedTier, classifyCacheTier, classifyStepCostTier, classifyTtftTier, formatCompactTokens, formatCompactCapsuleCost, formatCompactCapsuleTtft, stripMetricUnitText, hasAnyAvailableQuotaPool, hasClaudeQuotaPool, hasArgonWeeklyQuotaPool, resolveCapsuleQuotaSlotPct, scaleBucketsExact };
+return { THIRD_PARTY_POOL_RE, isThirdPartyPoolText, evaluateMetricStage, classifySpeedTier, classifyCacheTier, classifyStepCostTier, classifyTtftTier, formatCompactTokens, formatCompactCapsuleCost, formatCompactCapsuleTtft, formatPctNumber, stripMetricUnitText, hasAnyAvailableQuotaPool, hasClaudeQuotaPool, hasArgonWeeklyQuotaPool, resolveCapsuleQuotaSlotPct, scaleBucketsExact };
 })();
 
 // --- shared/window-bridge-protocol.mjs ---
@@ -19288,7 +19301,7 @@ return { SettingRow };
 })();
 
 // --- src/core/formatters.js ---
-const { formatShortMonthName, formatShortWeekdayName, resolveFormatterLocale, formatMetric, formatSpeedMetric, formatCachePct, formatPctNumber, resolveMetricStageStyle, getSpeedToneClass, getCacheToneClass, getStepCostToneClass, getTtftToneClass, formatTokens, formatTokensPrecise, formatCompactBytes, formatCnyApprox, formatSecondaryCostApprox, formatFxRateCaption, formatDateSpanBadge, formatTrendSlotFullLabel, formatUsd, formatCountdown, formatAlternateResetTime, formatCompactDateTime, formatElapsedSec, formatCompactDurationMs, formatQuotaPoolLabel } = (() => {
+const { formatShortMonthName, formatShortWeekdayName, resolveFormatterLocale, formatMetric, formatSpeedMetric, formatCachePct, resolveMetricStageStyle, getSpeedToneClass, getCacheToneClass, getStepCostToneClass, getTtftToneClass, formatTokens, formatTokensPrecise, formatCompactBytes, formatCnyApprox, formatSecondaryCostApprox, formatFxRateCaption, formatDateSpanBadge, formatTrendSlotFullLabel, formatUsd, formatCountdown, formatAlternateResetTime, formatCompactDateTime, formatElapsedSec, formatCompactDurationMs, formatQuotaPoolLabel } = (() => {
 const LOCALE_MONTH_SHORT = Object.freeze({
 'en-US': Object.freeze(['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']),
 'vi-VN': Object.freeze(['Th1','Th2','Th3','Th4','Th5','Th6','Th7','Th8','Th9','Th10','Th11','Th12']),
@@ -19372,18 +19385,6 @@ const num = Math.max(0,Math.min(100,+Number(value).toFixed(1)));
 return `${num}%`;
 }
 
-function formatPctNumber(value,{withSymbol = false} ={}){
-const num = Number(value);
-if(!Number.isFinite(num))return withSymbol ? '0%' : '0';
-const rounded = Math.round(num * 10)/ 10;
-const str =
-Math.abs(rounded)< 1e-9
-? '0'
-: Math.abs(rounded - 100)< 1e-9
-? '100'
-: rounded.toFixed(1);
-return withSymbol ? `${str}%` : str;
-}
 function resolveMetricStageStyle(family,rawValue,settings = null,options ={}){
 return evaluateMetricStage(family,rawValue,settings,options);
 }
@@ -19673,7 +19674,7 @@ if(!text)return fallback || unknownText;
 if(text === '未知' || text.toLowerCase()=== 'unknown')return unknownText;
 return text;
 }
-return { formatShortMonthName, formatShortWeekdayName, resolveFormatterLocale, formatMetric, formatSpeedMetric, formatCachePct, formatPctNumber, resolveMetricStageStyle, getSpeedToneClass, getCacheToneClass, getStepCostToneClass, getTtftToneClass, formatTokens, formatTokensPrecise, formatCompactBytes, formatCnyApprox, formatSecondaryCostApprox, formatFxRateCaption, formatDateSpanBadge, formatTrendSlotFullLabel, formatUsd, formatCountdown, formatAlternateResetTime, formatCompactDateTime, formatElapsedSec, formatCompactDurationMs, formatQuotaPoolLabel };
+return { formatShortMonthName, formatShortWeekdayName, resolveFormatterLocale, formatMetric, formatSpeedMetric, formatCachePct, resolveMetricStageStyle, getSpeedToneClass, getCacheToneClass, getStepCostToneClass, getTtftToneClass, formatTokens, formatTokensPrecise, formatCompactBytes, formatCnyApprox, formatSecondaryCostApprox, formatFxRateCaption, formatDateSpanBadge, formatTrendSlotFullLabel, formatUsd, formatCountdown, formatAlternateResetTime, formatCompactDateTime, formatElapsedSec, formatCompactDurationMs, formatQuotaPoolLabel };
 })();
 
 // --- src/domain/modelPresentation.js ---
@@ -37811,7 +37812,7 @@ hideText,
 isCompact,
 graphic,
 dashOffset: cacheDashOffset,
-text: valid ?(isCompact ? String(Math.round(numVal)): `${Math.round(numVal)}%`): isCompact ? '--' : '--%',
+text: valid ? formatPctNumber(numVal,{withSymbol: !isCompact}): isCompact ? '--' : '--%',
 toneClass,
 customHex: stage?.customHex || '',
 running: false,

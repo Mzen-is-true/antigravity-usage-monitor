@@ -9,6 +9,7 @@ import { formatAgentBadgeText } from '../domain/agentPresentation.js';
 import {
   formatCachePct,
   formatMetric,
+  formatPctNumber,
   formatQuotaPoolLabel,
   formatTokens,
   formatUsd,
@@ -756,7 +757,7 @@ export function resolveCapsuleMetricPresentation(
       isCompact,
       graphic,
       dashOffset: cacheDashOffset,
-      text: valid ? (isCompact ? String(Math.round(numVal)) : `${Math.round(numVal)}%`) : isCompact ? '--' : '--%',
+      text: valid ? formatPctNumber(numVal, { withSymbol: !isCompact }) : isCompact ? '--' : '--%',
       toneClass,
       customHex: stage?.customHex || '',
       running: false,
