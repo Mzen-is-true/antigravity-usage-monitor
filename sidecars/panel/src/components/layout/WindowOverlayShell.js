@@ -772,6 +772,8 @@ export function mountWindowOverlay() {
       const dock = resolveRuntimeDockTarget();
       if (!isDockPlacementSynced(dock)) {
         scheduleDockSync();
+      } else {
+        placement.syncHostLayout();
       }
     }
     function scheduleHostDomMutationCheck() {

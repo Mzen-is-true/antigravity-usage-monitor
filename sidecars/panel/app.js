@@ -70955,7 +70955,7 @@ return { App };
 })();
 
 // --- src/components/layout/overlayHostAnchors.js ---
-const { CAPSULE_HOST_ID, PORTAL_HOST_ID, computeCapsuleLayoutMode, isImmediatelyBeforeNode, isIdeExtensionChatFrame, resolveActiveDockTarget, findNativeTopRightAnchor, getLeftSidebarRightEdge, getRightSidebarLeftEdge, attachShadowStyles } = (() => {
+const { CAPSULE_HOST_ID, PORTAL_HOST_ID, computeCapsuleLayoutMode, isImmediatelyBeforeNode, isIdeExtensionChatFrame, resolveActiveDockTarget, findNativeTopRightAnchor, getLeftSidebarRightEdge, getRightSidebarLayoutElements, getRightSidebarLeftEdge, attachShadowStyles } = (() => {
 const CAPSULE_HOST_ID = 'ag-usage-monitor-capsule';
 const PORTAL_HOST_ID = 'ag-usage-monitor-portal';
 
@@ -71710,25 +71710,16 @@ return Math.ceil(nr.right);
 }
 return 0;
 }
-
-function getRightSidebarLeftEdge(vw){
-if(typeof document === 'undefined' || typeof document.querySelector !== 'function'){
-return 0;
-}
-const safeVw = Number(vw || 0);
-if(!(safeVw > 320))return 0;
-const sashEl = document.querySelector('[data-testid="aux-pane-sash"]');
-if(sashEl && !isNodeHiddenByStyle(sashEl)&& sashEl.getBoundingClientRect){
-const sr = sashEl.getBoundingClientRect();
-if(
-(sr.width > 0 || sr.height > 0)&&
-sr.left > 240 &&
-sr.left < safeVw - 40
-){
-return Math.floor(sr.left);
-}
-}
-const auxSelectors =[
+const NATIVE_BROWSER_PANE_SELECTORS =[
+'[data-testid="builtin-browser-pane"]',
+'[data-testid="wcv-browser-proxy"]',
+];
+const RIGHT_SIDEBAR_SASH_SELECTORS =[
+'[data-testid="side-panel-sash"]',
+'[data-testid="aux-pane-sash"]',
+];
+const RIGHT_SIDEBAR_PANE_SELECTORS =[
+...NATIVE_BROWSER_PANE_SELECTORS,
 '.monaco-workbench .part.auxiliarybar',
 '.monaco-workbench .part.sidebar.right',
 '[data-testid="aux-pane"]',
@@ -71737,18 +71728,46 @@ const auxSelectors =[
 'iframe[src*="usage-monitor"]',
 'webview[src*="usage-monitor"]',
 ];
+function isNodeOrAncestorHidden(el){
+for(let node = el;node;node = node.parentElement){
+if(isNodeHiddenByStyle(node))return true;
+}
+return false;
+}
+
+function getRightSidebarLayoutElements(){
+return typeof document === 'undefined'
+?[]
+: querySimpleSelectorList(document,[
+...RIGHT_SIDEBAR_SASH_SELECTORS,
+...RIGHT_SIDEBAR_PANE_SELECTORS,
+]);
+}
+
+function getRightSidebarLeftEdge(vw,options = undefined){
+if(typeof document === 'undefined' || typeof document.querySelector !== 'function'){
+return 0;
+}
+const safeVw = Number(vw || 0);
+if(!(safeVw > 320))return 0;
+const nativeBrowserOnly = Boolean(options?.nativeBrowserOnly);
+const candidates = nativeBrowserOnly
+? querySimpleSelectorList(document,NATIVE_BROWSER_PANE_SELECTORS)
+: getRightSidebarLayoutElements();
 let minLeftEdge = 0;
-for(const sel of auxSelectors){
-const el = document.querySelector(sel);
+for(const el of candidates){
 if(!el || el.id === CAPSULE_HOST_ID || el.id === PORTAL_HOST_ID)continue;
-if(isNodeHiddenByStyle(el)|| !el.getBoundingClientRect)continue;
+if(isNodeOrAncestorHidden(el)|| !el.getBoundingClientRect)continue;
 const r = el.getBoundingClientRect();
+const isSash =
+!nativeBrowserOnly &&
+/^(?:side-panel|aux-pane)-sash$/.test(el.getAttribute?.('data-testid')|| '');
+const hasUsableBox = isSash ? r.width > 0 || r.height > 0 : r.width >= 120 && r.height > 0;
 if(
-r.width >= 120 &&
-r.height > 0 &&
-r.left > 240 &&
+hasUsableBox &&
+r.left > 24 &&
 r.left < safeVw - 40 &&
-r.right >= safeVw - 24
+(isSash || r.right >= safeVw - 24)
 ){
 const edge = Math.floor(r.left);
 if(minLeftEdge === 0 || edge < minLeftEdge){
@@ -71756,9 +71775,9 @@ minLeftEdge = edge;
 }
 }
 }
-if(minLeftEdge > 0)return minLeftEdge;
+if(minLeftEdge > 0 || nativeBrowserOnly)return minLeftEdge;
 const tbEl = findHostTitlebar();
-if(tbEl && !isNodeHiddenByStyle(tbEl)&& tbEl.getBoundingClientRect){
+if(tbEl && !isNodeOrAncestorHidden(tbEl)&& tbEl.getBoundingClientRect){
 const tr = tbEl.getBoundingClientRect();
 if(tr.width >= 300 && tr.height > 0 && tr.right > 300 && tr.right < safeVw - 160){
 return Math.floor(tr.right);
@@ -71819,7 +71838,7 @@ const styleEl = document.createElement('style');
 styleEl.textContent = slimCapsule ? buildSlimCapsuleCss(fullCss): fullCss;
 shadowRoot.appendChild(styleEl);
 }
-return { CAPSULE_HOST_ID, PORTAL_HOST_ID, computeCapsuleLayoutMode, isImmediatelyBeforeNode, isIdeExtensionChatFrame, resolveActiveDockTarget, findNativeTopRightAnchor, getLeftSidebarRightEdge, getRightSidebarLeftEdge, attachShadowStyles };
+return { CAPSULE_HOST_ID, PORTAL_HOST_ID, computeCapsuleLayoutMode, isImmediatelyBeforeNode, isIdeExtensionChatFrame, resolveActiveDockTarget, findNativeTopRightAnchor, getLeftSidebarRightEdge, getRightSidebarLayoutElements, getRightSidebarLeftEdge, attachShadowStyles };
 })();
 
 // --- src/components/layout/overlay/overlayPlacement.js ---
@@ -71840,6 +71859,8 @@ const{ensureWorkbenchThemeObserved} = theme;
 let layoutMode = 'wide';
 let observedTitlebar = null;
 let dockRafId = 0;
+let layoutRafId = 0;
+let lastHostBoundsSig = '';
 let patchedActionToolbar = null;
 let patchedActionToolbarPrevMargin = '';
 function restorePatchedActionToolbar(){
@@ -72045,14 +72066,44 @@ return window.innerWidth - 360;
 }
 return 320;
 }
+function resolveHorizontalBounds(vw,navRight,rightEdge){
+const maxRight = rightEdge > 0 ? Math.min(vw - 12,rightEdge - 10): vw - 12;
+
+const preferredMinLeft = navRight > 0 ? Math.max(12,navRight + 12): 12;
+const minLeft = Math.min(preferredMinLeft,Math.max(12,maxRight - 280));
+const availableWidth = Math.max(1,maxRight - minLeft);
+return{minLeft,maxRight,availableWidth};
+}
+function readHostBoundsSnapshot(){
+const vw = Number(window.innerWidth || 1280);
+const vh = Number(window.innerHeight || 800);
+const navRight = getLeftSidebarRightEdge(vw);
+const isIdeTitlebarDock = capsuleHost.getAttribute('data-dock')=== 'ide-titlebar';
+const multiRightEdge = getRightSidebarLeftEdge(vw);
+const panelRightEdge = isIdeTitlebarDock
+? getRightSidebarLeftEdge(vw,{nativeBrowserOnly: true})
+: multiRightEdge;
+return{
+vw,
+vh,
+navRight,
+multiRightEdge,
+panelRightEdge,
+sig: `${vw}|${vh}|${navRight}|${multiRightEdge}|${panelRightEdge}`,
+};
+}
 function positionFloatingElements(){
 if(isDisposed()|| !capsuleBtn.getBoundingClientRect)return;
 const bRect = capsuleBtn.getBoundingClientRect();
 if(bRect.width === 0 && bRect.height === 0)return;
-const vw = Number(window.innerWidth || 1280);
-const vh = Number(window.innerHeight || 800);
-const navRight = getLeftSidebarRightEdge(vw);
-const minLeft = navRight > 0 ? Math.max(12,navRight + 12): 12;
+const bounds = readHostBoundsSnapshot();
+const{vw,vh,navRight,multiRightEdge,panelRightEdge} = bounds;
+lastHostBoundsSig = bounds.sig;
+const multiBounds = resolveHorizontalBounds(vw,navRight,multiRightEdge);
+const panelBounds =
+panelRightEdge === multiRightEdge
+? multiBounds
+: resolveHorizontalBounds(vw,navRight,panelRightEdge);
 const curSettings = getTelemetry()?.settings;
 const panelScale =
 PANEL_SCALE_FACTORS[normalizeClientFontScale(curSettings?.fontScale)]?? 1;
@@ -72067,10 +72118,7 @@ panels.markMultiRelayout?.();
 } else{
 const mRect = multiBtn.getBoundingClientRect?.()|| bRect;
 const anchorRect = mRect.width > 0 || mRect.height > 0 ? mRect : bRect;
-const rightEdge = getRightSidebarLeftEdge(vw);
-const hasUsableRightBound = rightEdge > 0 && rightEdge - 10 - minLeft >= 240;
-const maxRight = hasUsableRightBound ? Math.min(vw - 12,rightEdge - 10): vw - 12;
-const availMultiW = Math.max(240,maxRight - minLeft);
+const availMultiW = multiBounds.availableWidth;
 const isEmptyMulti = Boolean(multiPanelEl.classList?.contains?.('is-empty'));
 const targetMultiW = Math.min(
 Math.round((isEmptyMulti ? MULTI_PANEL_EMPTY_WIDTH : MULTI_PANEL_WIDTH)* panelScale),
@@ -72105,8 +72153,8 @@ multiPanelEl.style.maxHeight = `${maxMultiH}px`;
 }
 patchClasses(multiPanelEl,{'is-above': openMultiAbove});
 let left = Math.round(anchorRect.left);
-left = Math.min(left,maxRight - panelW);
-left = Math.max(minLeft,left);
+left = Math.min(left,multiBounds.maxRight - panelW);
+left = Math.max(multiBounds.minLeft,left);
 multiPanelEl.style.top = `${top}px`;
 multiPanelEl.style.left = `${left}px`;
 panels.syncMultiStableRect?.();
@@ -72117,7 +72165,7 @@ const rightAnchorEdge =
 ? Math.max(bRect.right,topbarUpdateBtn.getBoundingClientRect().right || 0)
 : bRect.right;
 if(panels.popoverOpen){
-const maxPopCardW = Math.max(280,vw - minLeft - 12);
+const maxPopCardW = panelBounds.availableWidth;
 const popWidthMode = normalizeClientPopoverWidthMode(curSettings?.popoverWidthMode);
 let desiredPopW = Math.min(Math.round(POPOVER_BASE_WIDTH * panelScale),maxPopCardW);
 if(popWidthMode === 'custom'){
@@ -72228,8 +72276,8 @@ popoverEl.style.maxHeight = `${Math.max(240,vh - top - 12)}px`;
 }
 patchClasses(popoverEl,{'is-above': openPopAbove});
 let left = Math.round(rightAnchorEdge - panelW);
-left = Math.min(left,vw - panelW - 12);
-left = Math.max(minLeft,left);
+left = Math.min(left,panelBounds.maxRight - panelW);
+left = Math.max(panelBounds.minLeft,left);
 popoverEl.style.top = `${top}px`;
 popoverEl.style.left = `${left}px`;
 if(prevPopWidthStyle && prevPopWidthStyle !== nextPopWidthStyle){
@@ -72240,11 +72288,12 @@ if(panels.tooltipOpen && !panels.popoverOpen && !panels.multiOpen){
 if(panels.isHoverMorphing?.()){
 panels.markHoverRelayout?.();
 } else{
+hoverTipEl.style.maxWidth = `${panelBounds.availableWidth}px`;
 const rawW =
 Number(hoverTipEl.offsetWidth)||
 Number(hoverTipEl.getBoundingClientRect?.().width)||
 defaultCardW;
-const tipW = Math.min(rawW,Math.max(280,vw - minLeft - 12));
+const tipW = Math.min(rawW,panelBounds.availableWidth);
 const tipH =
 Number(hoverTipEl.offsetHeight)||
 Number(hoverTipEl.getBoundingClientRect?.().height)||
@@ -72273,8 +72322,8 @@ if(sRect && sRect.width > 0){
 left = Math.round(sRect.left + sRect.width / 2 - tipW / 2);
 }
 }
-left = Math.min(left,vw - tipW - 12);
-left = Math.max(minLeft,left);
+left = Math.min(left,panelBounds.maxRight - tipW);
+left = Math.max(panelBounds.minLeft,left);
 hoverTipEl.style.top = `${top}px`;
 hoverTipEl.style.left = `${left}px`;
 panels.syncHoverStableRect?.();
@@ -72283,6 +72332,7 @@ panels.syncHoverStableRect?.();
 }
 function updateResponsiveLayout(dockOverride = undefined){
 if(isDisposed())return;
+syncHostLayoutObservers();
 const dockTarget = dockOverride === undefined ? resolveRuntimeDockTarget(): dockOverride;
 const avail = measureAvailableTitlebarWidth(dockTarget);
 const curTel = getTelemetry();
@@ -72310,6 +72360,89 @@ positionFloatingElements();
 }
 }
 let resizeObserver = null;
+let layoutAttributeObserver = null;
+let observedResizeElements = new Set();
+let observedAttrElements = new Set();
+function setsEqual(nextSet,prevSet){
+if(nextSet.size !== prevSet.size)return false;
+for(const item of nextSet){
+if(!prevSet.has(item))return false;
+}
+return true;
+}
+function collectPaneAncestorWrappers(seedElements,targetSet){
+const bodyEl = document.body;
+const rootEl = document.documentElement;
+for(const seed of seedElements){
+if(!seed)continue;
+targetSet.add(seed);
+let parent = seed.parentElement;
+let depth = 0;
+while(parent && parent !== bodyEl && parent !== rootEl && depth < 8){
+targetSet.add(parent);
+parent = parent.parentElement;
+depth += 1;
+}
+}
+}
+function syncHostLayoutObservers(){
+if(!resizeObserver && !layoutAttributeObserver)return false;
+const navEl = document.querySelector?.('div[role="navigation"]')|| null;
+const rightSidebarEls = getRightSidebarLayoutElements();
+const nextResize = new Set();
+if(document.body)nextResize.add(document.body);
+if(observedTitlebar)nextResize.add(observedTitlebar);
+collectPaneAncestorWrappers([navEl,...rightSidebarEls],nextResize);
+const nextAttr = new Set();
+collectPaneAncestorWrappers([navEl,...rightSidebarEls],nextAttr);
+let changed = false;
+if(resizeObserver && !setsEqual(nextResize,observedResizeElements)){
+resizeObserver.disconnect();
+observedResizeElements = nextResize;
+for(const el of nextResize){
+resizeObserver.observe(el);
+}
+changed = true;
+}
+if(layoutAttributeObserver && !setsEqual(nextAttr,observedAttrElements)){
+layoutAttributeObserver.disconnect();
+observedAttrElements = nextAttr;
+for(const el of nextAttr){
+layoutAttributeObserver.observe(el,{
+attributes: true,
+attributeFilter:['style','class','hidden','aria-hidden'],
+});
+}
+changed = true;
+}
+return changed;
+}
+function scheduleLayoutSync(){
+if(isDisposed())return;
+if(typeof requestAnimationFrame === 'function'){
+if(layoutRafId)return;
+layoutRafId = requestAnimationFrame(()=>{
+layoutRafId = 0;
+updateResponsiveLayout();
+});
+} else{
+updateResponsiveLayout();
+}
+}
+function syncHostLayout(){
+if(isDisposed())return;
+const observersChanged = syncHostLayoutObservers();
+if(!(panels.popoverOpen || panels.tooltipOpen || panels.multiOpen)){
+lastHostBoundsSig = '';
+return;
+}
+const nextSig = readHostBoundsSnapshot().sig;
+if(!observersChanged && nextSig === lastHostBoundsSig){
+return;
+}
+lastHostBoundsSig = nextSig;
+positionFloatingElements();
+}
 function ensureCapsuleDocked(){
 if(isDisposed())return false;
 const bodyOrDoc = document.body || document.documentElement;
@@ -72393,11 +72526,6 @@ if(capsuleHost.style.top)capsuleHost.style.top = '';
 if(capsuleHost.style.right)capsuleHost.style.right = '';
 if(observedTitlebar !== titlebar){
 observedTitlebar = titlebar;
-if(resizeObserver){
-resizeObserver.disconnect();
-resizeObserver.observe(titlebar);
-if(document.body)resizeObserver.observe(document.body);
-}
 }
 } else if(isIdeExtensionChatFrame()){
 restorePatchedActionToolbar();
@@ -72439,19 +72567,32 @@ ensureCapsuleDocked();
 }
 function start(){
 if(typeof ResizeObserver !== 'undefined'){
-resizeObserver = new ResizeObserver(()=> updateResponsiveLayout());
-if(document.body)resizeObserver.observe(document.body);
+resizeObserver = new ResizeObserver(()=> scheduleLayoutSync());
 }
+if(typeof MutationObserver !== 'undefined'){
+layoutAttributeObserver = new MutationObserver(()=> scheduleLayoutSync());
+}
+syncHostLayoutObservers();
 }
 function stopScheduling(){
 if(dockRafId && typeof cancelAnimationFrame === 'function')cancelAnimationFrame(dockRafId);
 dockRafId = 0;
+if(layoutRafId && typeof cancelAnimationFrame === 'function')cancelAnimationFrame(layoutRafId);
+layoutRafId = 0;
 }
 const scope = createDisposableScope('OverlayPlacement');
 scope.add(stopScheduling);
-scope.add(()=> resizeObserver?.disconnect());
+scope.add(()=>{
+resizeObserver?.disconnect();
+observedResizeElements.clear();
+});
+scope.add(()=>{
+layoutAttributeObserver?.disconnect();
+observedAttrElements.clear();
+lastHostBoundsSig = '';
+});
 scope.add(restorePatchedActionToolbar);
-return{positionFloatingElements,updateResponsiveLayout,ensureCapsuleDocked,scheduleDockSync,resolveRuntimeDockTarget,isDockPlacementSynced,syncCapsuleOsAttr,start,stopScheduling,dispose: scope.dispose,getLayoutMode:()=> layoutMode};
+return{positionFloatingElements,updateResponsiveLayout,syncHostLayout,ensureCapsuleDocked,scheduleDockSync,resolveRuntimeDockTarget,isDockPlacementSynced,syncCapsuleOsAttr,start,stopScheduling,dispose: scope.dispose,getLayoutMode:()=> layoutMode};
 }
 return { createOverlayPlacement };
 })();
@@ -74892,6 +75033,8 @@ ensureWorkbenchThemeObserved();
 const dock = resolveRuntimeDockTarget();
 if(!isDockPlacementSynced(dock)){
 scheduleDockSync();
+} else{
+placement.syncHostLayout();
 }
 }
 function scheduleHostDomMutationCheck(){

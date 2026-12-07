@@ -822,54 +822,79 @@ export function getLeftSidebarRightEdge(vw) {
   return 0;
 }
 
+const NATIVE_BROWSER_PANE_SELECTORS = [
+  '[data-testid="builtin-browser-pane"]',
+  '[data-testid="wcv-browser-proxy"]',
+];
+const RIGHT_SIDEBAR_SASH_SELECTORS = [
+  '[data-testid="side-panel-sash"]',
+  '[data-testid="aux-pane-sash"]',
+];
+const RIGHT_SIDEBAR_PANE_SELECTORS = [
+  ...NATIVE_BROWSER_PANE_SELECTORS,
+  '.monaco-workbench .part.auxiliarybar',
+  '.monaco-workbench .part.sidebar.right',
+  '[data-testid="aux-pane"]',
+  '[data-testid="aux-sidebar"]',
+  'aside[data-side="right"]',
+  'iframe[src*="usage-monitor"]',
+  'webview[src*="usage-monitor"]',
+];
+
+function isNodeOrAncestorHidden(el) {
+  for (let node = el; node; node = node.parentElement) {
+    if (isNodeHiddenByStyle(node)) return true;
+  }
+  return false;
+}
+
+// Include hidden panes so their subsequent opening also triggers layout observation.
+export function getRightSidebarLayoutElements() {
+  return typeof document === 'undefined'
+    ? []
+    : querySimpleSelectorList(document, [
+        ...RIGHT_SIDEBAR_SASH_SELECTORS,
+        ...RIGHT_SIDEBAR_PANE_SELECTORS,
+      ]);
+}
+
 /**
- * 检测主窗口右侧辅助栏（Antigravity 2.0 `aux-pane` / `用量监控` 侧栏或 IDE `.part.auxiliarybar`）的左边界 X 坐标，
- * 供顶栏浮动面板（如 `.wm-multi-panel`）做右边界避让，防止跨过分栏线遮挡右侧栏内容。
- * 未展开右侧栏或边界不合理时返回 `0`。
+ * 检测主窗口内置浏览器、右侧辅助栏或 IDE `.part.auxiliarybar` 的左边界 X 坐标，
+ * 供顶栏浮动面板做右边界避让，避免被原生浏览器视图覆盖或跨过分栏线遮挡右侧栏内容。
+ * `nativeBrowserOnly` 仅检测会覆盖 DOM z-index 的原生浏览器容器，适用于 IDE 全宽标题栏下
+ * 避免普通 DOM `.part.auxiliarybar` 将右上角胶囊浮层挤偏。
+ * 未展开或边界不合理时返回 `0`。
  *
  * @param {number} vw
+ * @param {{ nativeBrowserOnly?: boolean }} [options]
  * @returns {number}
  */
-export function getRightSidebarLeftEdge(vw) {
+export function getRightSidebarLeftEdge(vw, options = undefined) {
   if (typeof document === 'undefined' || typeof document.querySelector !== 'function') {
     return 0;
   }
   const safeVw = Number(vw || 0);
   if (!(safeVw > 320)) return 0;
 
-  const sashEl = document.querySelector('[data-testid="aux-pane-sash"]');
-  if (sashEl && !isNodeHiddenByStyle(sashEl) && sashEl.getBoundingClientRect) {
-    const sr = sashEl.getBoundingClientRect();
-    if (
-      (sr.width > 0 || sr.height > 0) &&
-      sr.left > 240 &&
-      sr.left < safeVw - 40
-    ) {
-      return Math.floor(sr.left);
-    }
-  }
+  const nativeBrowserOnly = Boolean(options?.nativeBrowserOnly);
+  const candidates = nativeBrowserOnly
+    ? querySimpleSelectorList(document, NATIVE_BROWSER_PANE_SELECTORS)
+    : getRightSidebarLayoutElements();
 
-  const auxSelectors = [
-    '.monaco-workbench .part.auxiliarybar',
-    '.monaco-workbench .part.sidebar.right',
-    '[data-testid="aux-pane"]',
-    '[data-testid="aux-sidebar"]',
-    'aside[data-side="right"]',
-    'iframe[src*="usage-monitor"]',
-    'webview[src*="usage-monitor"]',
-  ];
   let minLeftEdge = 0;
-  for (const sel of auxSelectors) {
-    const el = document.querySelector(sel);
+  for (const el of candidates) {
     if (!el || el.id === CAPSULE_HOST_ID || el.id === PORTAL_HOST_ID) continue;
-    if (isNodeHiddenByStyle(el) || !el.getBoundingClientRect) continue;
+    if (isNodeOrAncestorHidden(el) || !el.getBoundingClientRect) continue;
     const r = el.getBoundingClientRect();
+    const isSash =
+      !nativeBrowserOnly &&
+      /^(?:side-panel|aux-pane)-sash$/.test(el.getAttribute?.('data-testid') || '');
+    const hasUsableBox = isSash ? r.width > 0 || r.height > 0 : r.width >= 120 && r.height > 0;
     if (
-      r.width >= 120 &&
-      r.height > 0 &&
-      r.left > 240 &&
+      hasUsableBox &&
+      r.left > 24 &&
       r.left < safeVw - 40 &&
-      r.right >= safeVw - 24
+      (isSash || r.right >= safeVw - 24)
     ) {
       const edge = Math.floor(r.left);
       if (minLeftEdge === 0 || edge < minLeftEdge) {
@@ -877,10 +902,10 @@ export function getRightSidebarLeftEdge(vw) {
       }
     }
   }
-  if (minLeftEdge > 0) return minLeftEdge;
+  if (minLeftEdge > 0 || nativeBrowserOnly) return minLeftEdge;
 
   const tbEl = findHostTitlebar();
-  if (tbEl && !isNodeHiddenByStyle(tbEl) && tbEl.getBoundingClientRect) {
+  if (tbEl && !isNodeOrAncestorHidden(tbEl) && tbEl.getBoundingClientRect) {
     const tr = tbEl.getBoundingClientRect();
     if (tr.width >= 300 && tr.height > 0 && tr.right > 300 && tr.right < safeVw - 160) {
       return Math.floor(tr.right);
