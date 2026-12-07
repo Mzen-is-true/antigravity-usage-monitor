@@ -3,7 +3,7 @@
  * 保持零 DOM 耦合和单遍 O(N) 高性能，供 `StepsDetailView` 及单元测试直接复用。
  */
 
-import { classifyTtftTier } from '../../shared/telemetry-display-rules.mjs';
+import { classifyTtftTier, evaluateMetricStage } from '../../shared/telemetry-display-rules.mjs';
 import { formatAnomalyKindLabel, formatTimingDetailSec, speedReasonText } from '../domain/stepDiagnostics.js';
 import { formatCompactDateTime, formatMetric, formatPctNumber, formatSpeedMetric, formatTokensPrecise, formatUsd } from './formatters.js';
 import { resolveModelDisplayInfo } from '../domain/modelPresentation.js';
@@ -29,7 +29,7 @@ export function getStepSelectionKey(st, fallbackCascadeId = '') {
   return `${agentKey}-${st.stepIndex}`;
 }
 
-export function isLowCacheStep(st) {
+export function isLowCacheStep(st, settings = null) {
   if (!st || st.isCompactionStep || st.isFailedAttemptStep) return false;
   const promptTok = Number(st.inputTokens || 0) + Number(st.cacheReadTokens || 0);
   if (promptTok < STEP_LOW_CACHE_MIN_PROMPT_TOKENS) return false;
@@ -39,11 +39,19 @@ export function isLowCacheStep(st) {
       : promptTok > 0
         ? (Number(st.cacheReadTokens || 0) / promptTok) * 100
         : 0;
+  if (settings?.metricStageRules?.cache) {
+    const stg = evaluateMetricStage('cache', pct, settings, { promptTokens: promptTok });
+    return stg.tier === 'danger' || stg.tier === 'warn';
+  }
   return pct < STEP_LOW_CACHE_MAX_PCT;
 }
 
-export function isSlowTtftStep(st) {
+export function isSlowTtftStep(st, settings = null) {
   if (!st || st.isCompactionStep || st.isFailedAttemptStep) return false;
+  if (settings?.metricStageRules?.ttft) {
+    const stg = evaluateMetricStage('ttft', st.ttftSec, settings);
+    return stg.tier === 'danger';
+  }
   return classifyTtftTier(st.ttftSec) === 'danger';
 }
 
@@ -51,9 +59,10 @@ export function isSlowTtftStep(st) {
  * 单遍 O(N) 统计当前步骤集中各诊断快捷筛选芯片的命中数量。
  *
  * @param {Array<object>} steps
+ * @param {object|null} [displaySettings]
  * @returns {{ anomaly: number, compaction: number, low_cache: number, slow_ttft: number }}
  */
-export function computeStepQuickChipCounts(steps) {
+export function computeStepQuickChipCounts(steps, displaySettings = null) {
   let anomaly = 0;
   let compaction = 0;
   let lowCache = 0;
@@ -64,8 +73,8 @@ export function computeStepQuickChipCounts(steps) {
       if (!st) continue;
       if (st.anomaly && Number(st.anomaly.count) > 0) anomaly += 1;
       if (st.isCompactionStep) compaction += 1;
-      if (isLowCacheStep(st)) lowCache += 1;
-      if (isSlowTtftStep(st)) slowTtft += 1;
+      if (isLowCacheStep(st, displaySettings)) lowCache += 1;
+      if (isSlowTtftStep(st, displaySettings)) slowTtft += 1;
     }
   }
   return {
@@ -112,9 +121,9 @@ export function filterStepsBySearchAndChip(
     } else if (chip === 'compaction') {
       if (!st.isCompactionStep) continue;
     } else if (chip === 'low_cache') {
-      if (!isLowCacheStep(st)) continue;
+      if (!isLowCacheStep(st, displaySettings)) continue;
     } else if (chip === 'slow_ttft') {
-      if (!isSlowTtftStep(st)) continue;
+      if (!isSlowTtftStep(st, displaySettings)) continue;
     }
 
     if (rawTerms.length > 0) {

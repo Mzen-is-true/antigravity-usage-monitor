@@ -4,25 +4,26 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync, spawn } from 'node:child_process';
-import {
-  IDE_SSH_REMOTE_PROBE_SH,
-  parseRemoteProbeStdout,
-} from '../backend/ide-remote-ssh.mjs';
+import { IDE_SSH_REMOTE_PROBE_SH, parseRemoteProbeStdout } from '../backend/remote/ssh-probe.mjs';
 import {
   createMacOsLaunchWrapper,
   inspectMacOsLaunchWrapperStatus,
   removeMacOsLaunchWrapper,
+} from '../backend/launcher/posix.mjs';
+import {
   resolveWindowsPowerShellExecutable,
+} from '../backend/launcher/common.mjs';
+import {
   triggerDesktopHostRelaunch,
-} from '../backend/desktop-launcher-config.mjs';
+} from '../backend/launcher/configure.mjs';
 import {
   DARWIN_SECURITY_STDIN_MAX_RAW_BYTES,
   GO_KEYRING_BASE64_PREFIX,
   decodeDarwinKeychainStdout,
-} from '../backend/account-keyring-store.mjs';
-import { detectUpstreamCloudCodeUrl } from '../backend/cloudcode-proxy.mjs';
-import { discoverSafetyMonitorLogSources } from '../backend/safety-monitor-scanner.mjs';
-import { parsePosixPsSnapshots } from '../backend/session-store.mjs';
+} from '../backend/accounts/credentials.mjs';
+import { detectUpstreamCloudCodeUrl } from '../backend/bridge/cloudcode-proxy.mjs';
+import { discoverSafetyMonitorLogSources } from '../backend/safety/log-reader.mjs';
+import { parsePosixPsSnapshots } from '../backend/sessions/storage/processes.mjs';
 
 function waitMs(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));

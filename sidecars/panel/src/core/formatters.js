@@ -19,7 +19,9 @@ import {
   classifySpeedTier,
   classifyStepCostTier,
   classifyTtftTier,
+  evaluateMetricStage,
   formatCompactTokens,
+  formatPctNumber,
 } from '../../shared/telemetry-display-rules.mjs';
 
 const LOCALE_MONTH_SHORT = Object.freeze({
@@ -28,6 +30,7 @@ const LOCALE_MONTH_SHORT = Object.freeze({
   'de-DE': Object.freeze(['Jan.', 'Feb.', 'Mär.', 'Apr.', 'Mai', 'Jun.', 'Jul.', 'Aug.', 'Sep.', 'Okt.', 'Nov.', 'Dez.']),
   'fr-FR': Object.freeze(['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.']),
   'ru-RU': Object.freeze(['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек']),
+  'it-IT': Object.freeze(['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic']),
 });
 
 const LOCALE_WEEKDAY_SHORT = Object.freeze({
@@ -40,6 +43,7 @@ const LOCALE_WEEKDAY_SHORT = Object.freeze({
   'de-DE': Object.freeze(['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa']),
   'fr-FR': Object.freeze(['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.']),
   'ru-RU': Object.freeze(['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб']),
+  'it-IT': Object.freeze(['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab']),
 });
 
 const MAX_INTL_LOCALE_CACHE = 64;
@@ -115,42 +119,31 @@ export function formatCachePct(value) {
   return `${num}%`;
 }
 
-/**
- * 格式化百分比数值文本：常规值保留 1 位小数，将边界值 `0.0` / `100.0` 收口为整数 `0` / `100`。
- *
- * @param {number|string|null|undefined} value
- * @param {{ withSymbol?: boolean }} [options]
- * @returns {string}
- */
-export function formatPctNumber(value, { withSymbol = false } = {}) {
-  const num = Number(value);
-  if (!Number.isFinite(num)) return withSymbol ? '0%' : '0';
-  const rounded = Math.round(num * 10) / 10;
-  const str =
-    Math.abs(rounded) < 1e-9
-      ? '0'
-      : Math.abs(rounded - 100) < 1e-9
-        ? '100'
-        : rounded.toFixed(1);
-  return withSymbol ? `${str}%` : str;
+export { formatPctNumber };
+
+export function resolveMetricStageStyle(family, rawValue, settings = null, options = {}) {
+  return evaluateMetricStage(family, rawValue, settings, options);
 }
 
-export function getSpeedToneClass(tokPerSec) {
-  return `tone-${classifySpeedTier(tokPerSec)}`;
+export function getSpeedToneClass(tokPerSec, settings = null) {
+  const stage = evaluateMetricStage('speed', tokPerSec, settings);
+  return stage.toneClass || (stage.stageIndex < 0 ? 'tone-muted' : '');
 }
 
-export function getCacheToneClass(cacheHitPct, promptTokens = null) {
-  return `tone-${classifyCacheTier(cacheHitPct, promptTokens)}`;
+export function getCacheToneClass(cacheHitPct, promptTokens = null, settings = null) {
+  const stage = evaluateMetricStage('cache', cacheHitPct, settings, { promptTokens });
+  return stage.toneClass || (stage.stageIndex < 0 ? 'tone-muted' : '');
 }
 
-export function getStepCostToneClass(costUsd) {
-  const tier = classifyStepCostTier(costUsd);
-  return tier ? `tone-${tier}` : '';
+export function getStepCostToneClass(costUsd, settings = null) {
+  const stage = evaluateMetricStage('cost', costUsd, settings);
+  return stage.stageIndex < 0 ? '' : stage.toneClass;
 }
 
-export function getTtftToneClass(ttftSec) {
-  const tier = classifyTtftTier(ttftSec);
-  return tier === 'warn' || tier === 'danger' ? `tone-${tier}` : '';
+export function getTtftToneClass(ttftSec, settings = null) {
+  const stage = evaluateMetricStage('ttft', ttftSec, settings);
+  if (stage.stageIndex < 0 || stage.tier === 'muted') return '';
+  return stage.toneClass;
 }
 
 export const formatTokens = formatCompactTokens;
@@ -253,7 +246,7 @@ function formatLocalizedDayDate(dateObj, locale, includeYear) {
   if (locale === 'de-DE') {
     return includeYear ? `${d}. ${mon} ${y}` : `${d}. ${mon}`;
   }
-  if (locale === 'fr-FR' || locale === 'vi-VN' || locale === 'ru-RU') {
+  if (locale === 'fr-FR' || locale === 'vi-VN' || locale === 'ru-RU' || locale === 'it-IT') {
     return includeYear ? `${d} ${mon} ${y}` : `${d} ${mon}`;
   }
   return includeYear ? `${mon} ${d}, ${y}` : `${mon} ${d}`;

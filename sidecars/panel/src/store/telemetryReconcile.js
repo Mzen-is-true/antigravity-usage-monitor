@@ -4,20 +4,24 @@
 
 import { getTaskStepsSignature } from '../domain/agentPresentation.js';
 import { normalizeDisplayCurrency } from '../../shared/currency-catalog.mjs';
-import { resolveSettingsModernUi } from '../core/appearance.js';
 import {
   DEFAULT_STEP_TOKEN_COMBO_FORMAT,
+  normalizeAccountAutoSwitchThreshold,
   normalizeAccountQuotaRefreshMinutes,
   normalizeAutoConfigureLaunch,
+  normalizeCapsuleClickAction,
+  normalizeCapsuleHoverMode,
   normalizeContextAgentMode,
   normalizeEnableRemoteSshTelemetry,
   normalizeExperimentalQuotaReservation,
+  normalizeHoverInteractive,
   normalizeHoverMetricRows,
   normalizeHoverMetricStyle,
   normalizeHoverMetricTextMode,
   normalizeHoverSyncOverviewMetrics,
   normalizeMetricCardSizes,
   normalizeModelDisplayMode,
+  normalizeMultiSessionCapsuleStyle,
   normalizeOverviewMetricRows,
   normalizeOverviewMetricStyle,
   normalizeOverviewMetricTextMode,
@@ -97,7 +101,6 @@ export function isEquivalentTelemetry(prev, next) {
   }
   if ((pSet?.themeAccent ?? 'host') !== (nSet?.themeAccent ?? 'host')) return false;
   if ((pSet?.fontScale ?? 'md') !== (nSet?.fontScale ?? 'md')) return false;
-  if (resolveSettingsModernUi(pSet) !== resolveSettingsModernUi(nSet)) return false;
   if ((prev.hostPlatform || '') !== (next.hostPlatform || '')) return false;
   if (getHostThemeSignature(prev.hostTheme) !== getHostThemeSignature(next.hostTheme)) return false;
   if (
@@ -127,6 +130,28 @@ export function isEquivalentTelemetry(prev, next) {
     Number(prev.cloudCodeProxy?.ruleCount || 0) !== Number(next.cloudCodeProxy?.ruleCount || 0) ||
     String(prev.cloudCodeProxy?.error || '') !== String(next.cloudCodeProxy?.error || '') ||
     Number(prev.cloudCodeProxy?.syncedAtMs || 0) !== Number(next.cloudCodeProxy?.syncedAtMs || 0)
+  ) {
+    return false;
+  }
+  if (
+    String(pSet?.networkProxyMode || 'off') !== String(nSet?.networkProxyMode || 'off') ||
+    String(pSet?.networkProxyUrl || '') !== String(nSet?.networkProxyUrl || '') ||
+    String(pSet?.networkProxyBypass || '') !== String(nSet?.networkProxyBypass || '') ||
+    Boolean(pSet?.networkProxyForceHttp1) !== Boolean(nSet?.networkProxyForceHttp1) ||
+    String(prev.networkProxy?.state || 'disabled') !== String(next.networkProxy?.state || 'disabled') ||
+    String(prev.networkProxy?.configuredUrl || '') !== String(next.networkProxy?.configuredUrl || '') ||
+    String(prev.networkProxy?.activeUrl || '') !== String(next.networkProxy?.activeUrl || '') ||
+    Boolean(prev.networkProxy?.activeForceHttp1) !== Boolean(next.networkProxy?.activeForceHttp1) ||
+    Boolean(prev.networkProxy?.canRelaunch) !== Boolean(next.networkProxy?.canRelaunch) ||
+    String(prev.networkProxy?.systemProxyDetected || '') !==
+      String(next.networkProxy?.systemProxyDetected || '') ||
+    Boolean(prev.networkProxy?.pluginActive) !== Boolean(next.networkProxy?.pluginActive) ||
+    String(prev.networkProxy?.pluginUrl || '') !== String(next.networkProxy?.pluginUrl || '') ||
+    String(prev.networkProxy?.pluginSource || '') !== String(next.networkProxy?.pluginSource || '') ||
+    Boolean(prev.networkProxy?.hostActive) !== Boolean(next.networkProxy?.hostActive) ||
+    String(prev.networkProxy?.hostUrl || '') !== String(next.networkProxy?.hostUrl || '') ||
+    String(prev.networkProxy?.hostState || '') !== String(next.networkProxy?.hostState || '') ||
+    Boolean(prev.networkProxy?.mismatch) !== Boolean(next.networkProxy?.mismatch)
   ) {
     return false;
   }
@@ -174,6 +199,9 @@ export function isEquivalentTelemetry(prev, next) {
   }
   if (pSet?.enableWindowOverlay !== nSet?.enableWindowOverlay) return false;
   if ((pSet?.enableCliStatusLine !== false) !== (nSet?.enableCliStatusLine !== false)) {
+    return false;
+  }
+  if ((pSet?.enableCliUsageHook === true) !== (nSet?.enableCliUsageHook === true)) {
     return false;
   }
   if (!sameArr(pSet?.cliStatusLineSlots, nSet?.cliStatusLineSlots)) return false;
@@ -240,6 +268,12 @@ export function isEquivalentTelemetry(prev, next) {
   if (
     normalizeAccountQuotaRefreshMinutes(pSet?.accountQuotaRefreshMinutes) !==
     normalizeAccountQuotaRefreshMinutes(nSet?.accountQuotaRefreshMinutes)
+  ) {
+    return false;
+  }
+  if (
+    normalizeAccountAutoSwitchThreshold(pSet?.accountAutoSwitchThreshold) !==
+    normalizeAccountAutoSwitchThreshold(nSet?.accountAutoSwitchThreshold)
   ) {
     return false;
   }
@@ -325,6 +359,43 @@ export function isEquivalentTelemetry(prev, next) {
   }
   if (!sameArr(pSet?.overviewMetrics, nSet?.overviewMetrics)) return false;
   if (!sameArr(pSet?.stepTableColumns, nSet?.stepTableColumns)) return false;
+  if (
+    normalizeCapsuleHoverMode(pSet?.capsuleHoverMode) !==
+    normalizeCapsuleHoverMode(nSet?.capsuleHoverMode)
+  ) {
+    return false;
+  }
+  if (
+    normalizeHoverInteractive(pSet?.hoverInteractive) !==
+    normalizeHoverInteractive(nSet?.hoverInteractive)
+  ) {
+    return false;
+  }
+  if (
+    normalizeCapsuleClickAction(pSet?.capsuleClickAction) !==
+    normalizeCapsuleClickAction(nSet?.capsuleClickAction)
+  ) {
+    return false;
+  }
+  if (
+    normalizeMultiSessionCapsuleStyle(pSet?.multiSessionCapsuleStyle) !==
+    normalizeMultiSessionCapsuleStyle(nSet?.multiSessionCapsuleStyle)
+  ) {
+    return false;
+  }
+  const sameJsonField = (a, b) => a === b || JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+  if (
+    !sameJsonField(pSet?.metricStageRules, nSet?.metricStageRules) ||
+    !sameJsonField(pSet?.contextChannelColors, nSet?.contextChannelColors) ||
+    !sameJsonField(pSet?.capsuleSlotConfigs, nSet?.capsuleSlotConfigs) ||
+    !sameJsonField(pSet?.cliSlotConfigs, nSet?.cliSlotConfigs) ||
+    !sameJsonField(pSet?.overviewModuleConfigs, nSet?.overviewModuleConfigs) ||
+    !sameJsonField(pSet?.hoverModuleConfigs, nSet?.hoverModuleConfigs) ||
+    !sameJsonField(pSet?.stepColumnConfigs, nSet?.stepColumnConfigs) ||
+    !sameJsonField(pSet?.structurePresets, nSet?.structurePresets)
+  ) {
+    return false;
+  }
 
   // 2. 比对云端状态与桥接健康度
   const pWb = prev.windowBridge;
@@ -353,6 +424,15 @@ export function isEquivalentTelemetry(prev, next) {
     Boolean(pCli?.preservedCustom) !== Boolean(nCli?.preservedCustom) ||
     String(pCli?.managedFlags || '') !== String(nCli?.managedFlags || '') ||
     String(pCli?.error || '') !== String(nCli?.error || '')
+  ) {
+    return false;
+  }
+  const pHook = prev.cliUsageHook;
+  const nHook = next.cliUsageHook;
+  if (
+    Boolean(pHook?.cliInstalled) !== Boolean(nHook?.cliInstalled) ||
+    Boolean(pHook?.configured) !== Boolean(nHook?.configured) ||
+    Boolean(pHook?.preservedCustom) !== Boolean(nHook?.preservedCustom)
   ) {
     return false;
   }

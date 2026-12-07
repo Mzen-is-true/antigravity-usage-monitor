@@ -18,6 +18,7 @@ export const WINDOW_OVERLAY_METHODS = Object.freeze({
   getMountMode: 'getMountMode',
   updateBridge: 'updateBridge',
   applyMountMode: 'applyMountMode',
+  applySettings: 'applySettings',
   syncHostRoute: 'syncHostRoute',
   deliverRpc: 'deliverRpc',
   dispose: 'dispose',
@@ -54,6 +55,9 @@ export const BRIDGE_API_ROUTE_DEFS = Object.freeze([
   }),
   Object.freeze({ path: '/api/host-i18n', method: 'GET', action: 'host_i18n_get' }),
   Object.freeze({ path: '/api/host-i18n', method: 'POST', action: 'host_i18n_action' }),
+  Object.freeze({ path: '/api/network-proxy', method: 'GET', action: 'network_proxy_get' }),
+  Object.freeze({ path: '/api/network-proxy', method: 'POST', action: 'network_proxy_action' }),
+  Object.freeze({ path: '/api/sessions/list', method: 'POST', action: 'sessions_list_page' }),
   Object.freeze({ path: '/api/sessions/list', method: 'GET', action: 'sessions_list' }),
   Object.freeze({
     path: '/api/sessions/cleanup-preview',
@@ -145,6 +149,28 @@ export function isVsCodeExtensionHost(bridge = readInjectedWindowBridge()) {
 
 export function isForceTopbarOverlay(bridge = readInjectedWindowBridge()) {
   return bridge?.forceTopbarMode === true;
+}
+
+const ANTIGRAVITY_IDE_WORKBENCH_URL_RE =
+  /^vscode-file:\/\/vscode-app\/.+\/workbench(?:\.esm|-jetski-agent)?\.html(?:[?#]|$)/i;
+const ANTIGRAVITY_DESKTOP_LOOPBACK_URL_RE =
+  /^https:\/\/(?:127\.0\.0\.1|localhost|\[::1\]):\d+(?:\/|$)/i;
+
+/**
+ * 在主窗口浮层模式下识别当前正在操作的 Antigravity 宿主产品（`'desktop'` 或 `'ide'`），
+ * 供「应用代理 → 重启宿主生效」精确重拉当前窗口对应的宿主进程（避免双装 Desktop + IDE 时误拉另一端）。
+ *
+ * @param {string} [rawHref]
+ * @returns {'desktop'|'ide'|'auto'}
+ */
+export function detectCurrentAntigravityHostProduct(rawHref = '') {
+  const href = String(
+    rawHref || (typeof window !== 'undefined' ? window.location?.href || '' : '')
+  ).trim();
+  if (!href || isVsCodeHostUrl(href)) return 'auto';
+  if (ANTIGRAVITY_IDE_WORKBENCH_URL_RE.test(href)) return 'ide';
+  if (ANTIGRAVITY_DESKTOP_LOOPBACK_URL_RE.test(href)) return 'desktop';
+  return 'auto';
 }
 
 /**

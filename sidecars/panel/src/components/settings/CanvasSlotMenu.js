@@ -60,10 +60,21 @@ export const CanvasSlotMenu = defineComponent({
     let activeConfig = null;
     let visibleOptions = [];
     let boundListeners = false;
+    let activeCloseCleanup = null;
 
     const headerTitleEl = h('span', { className: 'canvas-menu-title', text: '' });
     const headerEl = h('div', { className: 'canvas-menu-header', hidden: true }, [headerTitleEl]);
-    const optionsListEl = h('div', { className: 'select-options-list canvas-menu-options' });
+    const beforeSlotEl = h('div', { className: 'canvas-menu-before', hidden: true });
+    const optionsListEl = h('div', {
+      className: 'select-options-list canvas-menu-options',
+      onMouseleave: () => activeConfig?.onHoverOption?.(null),
+    });
+    const afterSlotEl = h('div', { className: 'canvas-menu-after', hidden: true });
+    const bodyScrollEl = h('div', { className: 'canvas-menu-body-scroll' }, [
+      beforeSlotEl,
+      optionsListEl,
+      afterSlotEl,
+    ]);
 
     const removeLabelEl = h('span', { className: 'canvas-menu-remove-label', text: '' });
     const removeMetaEl = h('span', {
@@ -97,7 +108,7 @@ export const CanvasSlotMenu = defineComponent({
         hidden: true,
         onKeydown: handleKeydown,
       },
-      [headerEl, optionsListEl, footerEl]
+      [headerEl, bodyScrollEl, footerEl]
     );
 
     function syncActiveAnchorClass(nextActive) {
@@ -107,6 +118,34 @@ export const CanvasSlotMenu = defineComponent({
       }
     }
 
+    function clearCustomSlots() {
+      if (typeof activeCloseCleanup === 'function') {
+        const cleanupFn = activeCloseCleanup;
+        activeCloseCleanup = null;
+        try {
+          cleanupFn();
+        } catch {
+          // ignore cleanup errors
+        }
+      }
+      beforeSlotEl.textContent = '';
+      afterSlotEl.textContent = '';
+      patchAttr(beforeSlotEl, 'hidden', true);
+      patchAttr(afterSlotEl, 'hidden', true);
+    }
+
+    function appendSlotContent(container, content) {
+      if (!content) return false;
+      const nodes = Array.isArray(content) ? content : [content];
+      let added = false;
+      for (const node of nodes) {
+        if (!node) continue;
+        container.appendChild(node);
+        added = true;
+      }
+      return added;
+    }
+
     function positionMenu() {
       if (!isOpen || !activeConfig?.anchorEl) return;
       const hostEl = getHostEl?.();
@@ -114,17 +153,21 @@ export const CanvasSlotMenu = defineComponent({
       positionFloatingPopup(hostEl, activeConfig.anchorEl, menuEl, {
         margin: 6,
         gap: 5,
-        maxHeight: 272,
+        maxHeight: activeConfig.wide ? 440 : 272,
         minFlipSpace: 140,
         align: activeConfig.align || 'left',
       });
+      activeConfig?.onLayout?.(menuEl);
     }
 
     function handleViewportChange(e) {
       if (!isOpen) return;
       if (
         e?.type === 'scroll' &&
-        (e.target === menuEl || e.target === optionsListEl)
+        (e.target === menuEl ||
+          e.target === optionsListEl ||
+          e.target === bodyScrollEl ||
+          isEventInside(e, menuEl))
       ) {
         return;
       }
@@ -135,6 +178,12 @@ export const CanvasSlotMenu = defineComponent({
       if (!isOpen) return;
       if (isEventInside(e, menuEl)) return;
       if (activeConfig?.anchorEl && isEventInside(e, activeConfig.anchorEl)) return;
+      if (
+        Array.isArray(activeConfig?.ignoreOutsideEls) &&
+        activeConfig.ignoreOutsideEls.some((el) => el && isEventInside(e, el))
+      ) {
+        return;
+      }
       close();
     }
 
@@ -174,11 +223,23 @@ export const CanvasSlotMenu = defineComponent({
 
     function renderOptions() {
       if (!activeConfig) return;
-      const mode = activeConfig.mode === 'add' ? 'add' : 'replace';
+      const mode =
+        activeConfig.mode === 'add'
+          ? 'add'
+          : activeConfig.mode === 'inspect'
+            ? 'inspect'
+            : 'replace';
       const currentValue = activeConfig.currentValue ?? null;
       const usedSet = new Set(Array.isArray(activeConfig.items) ? activeConfig.items : []);
       const rawOptions = Array.isArray(activeConfig.options) ? activeConfig.options : [];
       const swapTag = t('settings.str.canvasSwapMeta');
+
+      if (mode === 'inspect' && rawOptions.length === 0) {
+        visibleOptions = [];
+        patchAttr(optionsListEl, 'hidden', true);
+        return;
+      }
+      patchAttr(optionsListEl, 'hidden', false);
 
       visibleOptions =
         mode === 'add'
@@ -220,6 +281,10 @@ export const CanvasSlotMenu = defineComponent({
                 if (latestOpt.disabled && !latestOpt.isCurrent) return;
                 selectOption(latestOpt);
               },
+              onMouseenter: () => {
+                const val = btn.getAttribute('data-value');
+                if (val) activeConfig?.onHoverOption?.(val);
+              },
             },
             [bodyWrap, metaSpan, checkIcon]
           );
@@ -258,6 +323,11 @@ export const CanvasSlotMenu = defineComponent({
 
     function handleKeydown(e) {
       if (!isOpen) return;
+      const targetTag = String(e?.target?.tagName || '').toLowerCase();
+      const isTextControl = targetTag === 'input' || targetTag === 'textarea';
+      if (isTextControl && e.key !== 'Escape') {
+        return;
+      }
       if (e.key === 'ArrowDown') {
         if (!visibleOptions.length) return;
         e.preventDefault();
@@ -294,17 +364,31 @@ export const CanvasSlotMenu = defineComponent({
       }
       if (isOpen) {
         syncActiveAnchorClass(false);
+        clearCustomSlots();
       }
 
       activeConfig = { ...config };
       isOpen = true;
-      const mode = activeConfig.mode === 'add' ? 'add' : 'replace';
+      const mode =
+        activeConfig.mode === 'add'
+          ? 'add'
+          : activeConfig.mode === 'inspect'
+            ? 'inspect'
+            : 'replace';
 
       const title = String(activeConfig.title || '');
       patchText(headerTitleEl, title);
       patchAttr(headerEl, 'hidden', !title);
 
-      const showRemove = mode === 'replace' && typeof activeConfig.onRemove === 'function';
+      const hasBefore = appendSlotContent(beforeSlotEl, activeConfig.beforeContent);
+      const hasAfter = appendSlotContent(afterSlotEl, activeConfig.afterContent);
+      patchAttr(beforeSlotEl, 'hidden', !hasBefore);
+      patchAttr(afterSlotEl, 'hidden', !hasAfter);
+      activeCloseCleanup =
+        typeof activeConfig.onCloseCleanup === 'function' ? activeConfig.onCloseCleanup : null;
+
+      const showRemove =
+        (mode === 'replace' || mode === 'inspect') && typeof activeConfig.onRemove === 'function';
       const canRemove = activeConfig.canRemove !== false;
       patchAttr(footerEl, 'hidden', !showRemove);
       if (showRemove) {
@@ -319,7 +403,7 @@ export const CanvasSlotMenu = defineComponent({
 
       focusedIndex = -1;
       renderOptions();
-      if (mode === 'replace' && activeConfig.currentValue != null) {
+      if (mode === 'replace' && activeConfig.currentValue != null && visibleOptions.length > 0) {
         focusedIndex = Math.max(
           0,
           visibleOptions.findIndex((o) => o.value === activeConfig.currentValue)
@@ -332,7 +416,10 @@ export const CanvasSlotMenu = defineComponent({
 
       patchAttr(menuEl, 'data-menu-mode', mode);
       patchAttr(menuEl, 'hidden', false);
-      patchClasses(menuEl, { 'is-open': true });
+      patchClasses(menuEl, {
+        'is-open': true,
+        'is-wide-menu': Boolean(activeConfig.wide || hasBefore || hasAfter),
+      });
       syncActiveAnchorClass(true);
       setGlobalListeners(true);
       positionMenu();
@@ -342,12 +429,13 @@ export const CanvasSlotMenu = defineComponent({
     function close() {
       if (!isOpen) return;
       syncActiveAnchorClass(false);
+      clearCustomSlots();
       isOpen = false;
       activeConfig = null;
       visibleOptions = [];
       focusedIndex = -1;
       patchAttr(menuEl, 'hidden', true);
-      patchClasses(menuEl, { 'is-open': false, 'is-above': false });
+      patchClasses(menuEl, { 'is-open': false, 'is-above': false, 'is-wide-menu': false });
       setGlobalListeners(false);
     }
 
@@ -360,6 +448,8 @@ export const CanvasSlotMenu = defineComponent({
       refs: {
         menuEl,
         optionsListEl,
+        beforeSlotEl,
+        afterSlotEl,
         removeBtn,
         footerEl,
         headerEl,
@@ -367,6 +457,7 @@ export const CanvasSlotMenu = defineComponent({
       methods: {
         open,
         close,
+        refreshLayout: positionMenu,
         isOpen: () => isOpen,
         getAnchor: () => activeConfig?.anchorEl || null,
       },

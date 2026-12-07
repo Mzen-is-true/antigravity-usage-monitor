@@ -55,15 +55,43 @@ export function decodeWorkspaceFileUriToPath(rawUri) {
   return decoded.replace(/\\/g, '/').replace(/\/+$/, '');
 }
 
+const NON_LOCAL_WORKSPACE_SCHEME_RE =
+  /^(?:vscode-remote:\/\/|vscode-vfs:\/\/|https?:\/\/|ssh-remote\+|wsl\+|dev-container\+|codespaces\+|tunnel\+)/i;
+const WORKSPACE_FILE_EXT_RE = /\.code-workspace$/i;
+
+/**
+ * Returns `true` when `rawInput` looks like a local `file://` URI or filesystem folder path
+ * (excluding remote URI schemes and `.code-workspace` descriptor files).
+ *
+ * @param {unknown} rawInput
+ * @returns {boolean}
+ */
+export function isLocalWorkspaceUriOrPath(rawInput) {
+  const raw = String(rawInput || '').trim();
+  if (!raw) return false;
+  if (NON_LOCAL_WORKSPACE_SCHEME_RE.test(raw)) return false;
+  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(raw) && !/^file:\/\//i.test(raw)) {
+    return false;
+  }
+  const decoded = decodeWorkspaceFileUriToPath(raw);
+  if (!decoded || WORKSPACE_FILE_EXT_RE.test(decoded)) return false;
+  return true;
+}
+
 /**
  * Normalizes a workspace URI or local path for cross-platform equality comparison.
+ * Strips macOS `/private` symlink prefixes (`/private/tmp`, `/private/var`, `/private/etc`)
+ * and lowercases paths on Windows.
  *
  * @param {unknown} rawPath
  * @param {string} [platform=process.platform]
  * @returns {string}
  */
 export function normalizePathForWorkspaceMatch(rawPath, platform = process.platform) {
-  const clean = decodeWorkspaceFileUriToPath(rawPath).replace(/^\/+(?=[A-Za-z]:)/, '');
+  let clean = decodeWorkspaceFileUriToPath(rawPath).replace(/^\/+(?=[A-Za-z]:)/, '');
+  if (platform === 'darwin') {
+    clean = clean.replace(/^\/private(?=\/(?:tmp|var|etc)(?:\/|$))/, '');
+  }
   return platform === 'win32' ? clean.toLowerCase() : clean;
 }
 
@@ -352,5 +380,98 @@ export function parseIdeRemoteAuthority(rawInput) {
     sshDestination,
     stableHostKey,
     displayLabel,
+  };
+}
+
+const SAFE_WSL_DISTRO_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
+
+/**
+ * Parses a VS Code / Antigravity IDE `wsl+<distro>` authority or `vscode-remote://wsl+<distro>/...` URI.
+ * Strictly validates distro names against an allowlist to prevent `wsl.exe` argument injection.
+ *
+ * @param {unknown} rawInput
+ * @returns {{
+ *   isWslRemote: boolean,
+ *   rawAuthority: string,
+ *   distro: string,
+ *   stableHostKey: string,
+ *   displayLabel: string,
+ * }}
+ */
+export function parseIdeWslAuthority(rawInput) {
+  const empty = {
+    isWslRemote: false,
+    rawAuthority: '',
+    distro: '',
+    stableHostKey: '',
+    displayLabel: '',
+  };
+  const text = String(rawInput || '').trim();
+  if (!text) return empty;
+
+  let authority = text;
+  if (/^vscode-remote:\/\//i.test(authority)) {
+    const withoutScheme = authority.replace(/^vscode-remote:\/\//i, '');
+    const slashIdx = withoutScheme.indexOf('/');
+    authority = slashIdx >= 0 ? withoutScheme.slice(0, slashIdx) : withoutScheme;
+  } else {
+    const cdnMatch = authority.match(
+      /(?:^|\/\/)vscode-remote\+wsl\+([A-Za-z0-9._%-]+?)\.vscode-resource\./i
+    );
+    if (cdnMatch && cdnMatch[1]) {
+      const decodedCdnPayload = cdnMatch[1].replace(/-([0-9a-fA-F]{4})/g, (_, hex) =>
+        String.fromCharCode(Number.parseInt(hex, 16))
+      );
+      authority = `wsl+${decodedCdnPayload}`;
+    }
+  }
+
+  let decodedAuthority = authority;
+  try {
+    decodedAuthority = decodeURIComponent(authority);
+  } catch {
+    // Keep undecoded string if malformed percent sequence
+  }
+
+  let payload = '';
+  if (/^wsl\+/i.test(authority)) {
+    payload = authority.slice('wsl+'.length).trim();
+  } else if (/^wsl\+/i.test(decodedAuthority)) {
+    payload = decodedAuthority.slice('wsl+'.length).trim();
+  } else {
+    return empty;
+  }
+  if (!payload) return empty;
+
+  let distro = '';
+  const hexDecoded = decodeHexUtf8String(payload);
+  if (hexDecoded && hexDecoded.trim().startsWith('{')) {
+    try {
+      const obj = JSON.parse(hexDecoded);
+      if (obj && typeof obj === 'object' && !Array.isArray(obj)) {
+        distro = String(obj.distro || obj.distroName || obj.name || '').trim();
+      }
+    } catch {
+      return empty;
+    }
+  } else {
+    distro = payload;
+    try {
+      distro = decodeURIComponent(payload).trim();
+    } catch {
+      distro = payload.trim();
+    }
+  }
+
+  if (!distro || distro.includes('..') || !SAFE_WSL_DISTRO_RE.test(distro)) {
+    return empty;
+  }
+
+  return {
+    isWslRemote: true,
+    rawAuthority: `wsl+${distro}`,
+    distro,
+    stableHostKey: `wsl:${distro.toLowerCase()}`,
+    displayLabel: `WSL: ${distro}`,
   };
 }

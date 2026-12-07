@@ -214,8 +214,7 @@ export function checkFrontend(panelDir = PANEL_DIR) {
       if (pure(file)) {
         const importedNames = (named?.[1].split(',') || []).map(item => item.trim().split(/\s+as\s+/)[0]).filter(Boolean);
         const support = target === 'src/core/formatters.js' ||
-          (target === 'src/i18n/index.js' && importedNames.length > 0 && importedNames.every(name => ['t', 'tForLocale', 'getEffectiveLocale', 'isEnglishLocale'].includes(name))) ||
-          (target === 'src/core/appearance.js' && importedNames.length === 1 && importedNames[0] === 'resolveSettingsModernUi');
+          (target === 'src/i18n/index.js' && importedNames.length > 0 && importedNames.every(name => ['t', 'tForLocale', 'getEffectiveLocale', 'isEnglishLocale'].includes(name)));
         if (!pure(target) && !target.startsWith('shared/') && !support) fail(file, 'PURE', `pure calculation cannot import ${target}`);
       }
       if (!transport(file) && /\bcallSidecarApi(?:WithCompatibility)?\b/.test(binding)) fail(file, 'API', 'import business operations from src/api/');
@@ -238,7 +237,7 @@ export function checkFrontend(panelDir = PANEL_DIR) {
       const symbol = `${selector} | ${property}`;
       const valueCode = value.replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g, '');
       if (file !== 'src/styles/tokens.css' && hostColor.test(valueCode) && !exempt('HOST_COLOR', file, symbol)) fail(file, 'HOST_COLOR', symbol);
-      const paletteOwner = ['src/styles/tokens.css', 'src/styles/modern-ui.css'].includes(file);
+      const paletteOwner = ['src/styles/tokens.css'].includes(file);
       const literalColor = /#[\da-f]{3,8}\b|\b(?:rgb|hsl)a?\(/i.test(valueCode) ||
         (/color|background|border|shadow|fill|stroke/.test(property) && /\b(?:white|black|red|blue|green|yellow|orange|purple|gr[ae]y)\b/i.test(valueCode));
       if (!paletteOwner && literalColor && !exempt('HOST_COLOR', file, symbol)) fail(file, 'COLOR', `${symbol}: use a semantic token`);

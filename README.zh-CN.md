@@ -40,8 +40,8 @@ Google Antigravity 2.0、Antigravity IDE、VS Code（官方扩展）与 Antigrav
 - **历史用量、项目工作区归因及日历热力图**：按今天、1 天、7 天、14 天、30 天、全部或自定义时间窗统计总 Token、缓存节省金额、输出/思考拆分、平滑小时/日趋势折线（跨度 `>90` 天自动切换为每日日历热力图）、**模型 / 项目工作区 / 会话**三合一排行、客户端来源（App / IDE / CLI）及月度堆叠柱状图，均配备跟手悬浮明细卡。
 - **原生多表 `.xlsx` 报表导出及配置备份**：支持将用量统计及调用明细直接导出为多工作表双语 Excel（`.xlsx`）工作簿或复制 Markdown 汇总报告（落盘至 `~/Downloads` 并弹出「打开位置」定位提示），同时支持便携 JSON 偏好配置备份导入导出。
 - **跨客户端会话无损迁移**：在「偏好设置 → 其他」提供 `CLI ↔ 桌面端 / 新版 IDE` 及 `旧版 IDE (.db)` 按需会话迁移及克隆副本工具，自动重写独立 UUID 防止跨端镜像互删及重复计费。
-- **多端胶囊及 CLI `statusLine` 多模式**：支持 Antigravity 2.0 顶栏/输入框胶囊（含环形额度指示及主代理上下文锁定）及右侧辅助栏、Antigravity IDE 顶栏/输入框胶囊、Antigravity CLI（`agy`）单行 24-bit ANSI `statusLine`（支持 `--style pill|bar|compact`、`--preset compact|balanced|full` 及 `--json` 快照输出）以及独立 Web 页面。
-- **VS Code 官方扩展与 Remote-SSH 适配**：遵循启动参数自愈开关自动补齐 `~/.vscode/argv.json`，通过独立配置默认挂载在聊天输入框（可切换至顶部栏，不含「仅侧边栏」）；支持本地与 Remote-SSH 按主机端点隔离、实时会话跟随，并在仅安装 `agy` CLI 插件时自动固定挂载于顶部栏，未安装相关插件的窗口静默跳过。
+- **多端胶囊、CLI `statusLine` 与终端历史查账**：支持 Antigravity 2.0 顶栏/输入框胶囊（含环形额度指示及主代理上下文锁定）及右侧辅助栏、Antigravity IDE 顶栏/输入框胶囊、Antigravity CLI（`agy`）单行 24-bit ANSI `statusLine`（支持 `--style pill|bar|compact`、`--preset compact|balanced|full` 及 `--json`）、零守护独立终端历史与用量查询命令行（`cli-usage.mjs`，另提供可选 `#usage` / `#history` / `#models` / `#steps` / `#quota` 零配额本地拦截 Hook）以及独立 Web 页面。
+- **VS Code 官方扩展、Remote-SSH 与 Remote-WSL 适配**：遵循启动参数自愈开关自动补齐 `~/.vscode/argv.json`，通过独立配置默认挂载在聊天输入框（可切换至顶部栏，不含「仅侧边栏」）；支持本地、Remote-SSH 与 Windows Remote-WSL 按主机/发行版端点隔离、实时会话跟随，以及本地/远端 `agy` CLI 顶栏自动挂载，未安装相关插件的主机或发行版静默跳过。
 - **不修改 `app.asar` 及 Desktop 2.33.0+ 自动补齐**：桌面端和 IDE 的胶囊挂载及上下文改写均通过本地 CDP 内存注入完成；自动补齐 Desktop `2.33.0+` 用户快捷方式/启动项（支持面板内一键脱离作业树带参重拉）及 `~/.antigravity-ide/argv.json`，绝不触碰宿主安装包及 `app.asar`。
 - **按模型设置上下文窗口（主代理 + 子代理/Swarm）**：支持按模型系列指定上下文上限或跟随宿主默认，提供独立的主代理开关（CDP 请求钩子）及子代理 / Swarm Worker 同步开关（本机回环 CloudCode 透明反代），CLI 端通过 `AGY_CLI_AUTO_COMPACT_OVERRIDE` 控制。
 - **外观定制、离线读取及云端同步**：提供简体中文 / English / 跟随宿主语言、无边框 Modern UI、`sm / md / lg / xl` 字号、6 种主题强调色；离线直读 CLI SQLite + WAL、`annotations/*.pbtxt`、`transcript.jsonl` 及 `.deep_stats_cache.json`；内置 GitHub [`pricing-catalog.json`](pricing-catalog.json) 同步及面板内更新（手动 / 自动 / 关闭）。
@@ -109,7 +109,7 @@ Google Antigravity 2.0、Antigravity IDE、VS Code（官方扩展）与 Antigrav
 | :--- | :---: | :---: | :---: | :---: | :---: |
 | **Antigravity 2.0 桌面端** | 顶栏 / 输入框停靠 | 悬浮窗 + 右侧辅助栏 | 支持 | CDP 钩子 + 本机 CloudCode 反代 | 否 |
 | **Antigravity IDE** | 顶栏 / 输入框停靠 | 点击胶囊展开面板 | 支持 | CDP 钩子 + 本机 CloudCode 反代 | 否 |
-| **VS Code（扩展 / Remote-SSH）** | 输入框（默认）/ 顶部栏 | 点击胶囊展开面板 | 支持 | 按主机 / 端点隔离 | 否 |
+| **VS Code（扩展 / Remote-SSH / Remote-WSL）** | 输入框（默认）/ 顶部栏 | 点击胶囊展开面板 | 支持 | 按主机 / 发行版隔离 | 否 |
 | **Antigravity CLI (`agy`)** | 终端底栏 `statusLine` | 独立 Web (`--port`) | 支持（`node:sqlite` + `.pbtxt`） | `AGY_CLI_AUTO_COMPACT_OVERRIDE` | 否 |
 | **无头服务器 / SSH 远程** | 按端点胶囊 / ANSI `statusLine` | SSH 悬浮窗 / `--token` Web | 支持 | 按端点钩子 / 环境变量 | 否 |
 
@@ -165,11 +165,47 @@ git clone --filter=blob:none --single-branch https://github.com/yuhuan-dev/antig
    - 主窗口右上角挂载悬浮胶囊（**悬停**查看速览，**左键**打开四标签面板，**右键**强制刷新），同时可在右侧辅助栏打开「用量监控」。
 3. **Antigravity IDE**：
    - 首次启用后**重启一次 Antigravity IDE**，保持挂载方式为「双栖挂载」，点击顶栏胶囊即可打开面板。
-4. **VS Code（官方扩展 / Remote-SSH）**：
-   - 首次启用后**重启一次 VS Code**（开启启动自愈时自动补齐 `~/.vscode/argv.json`）；默认挂载在聊天**输入框**，可独立切换为**顶部栏**（不受桌面端挂载设置影响）。Remote-SSH 按远端主机隔离端点并实时跟随会话切换；未装 VS Code 扩展但已装 `agy` CLI 插件的本机或远端窗口自动挂载在顶部栏，两者均未安装时静默跳过。
-5. **Antigravity CLI (`agy`) 底部胶囊**：
-   - 检测到 `~/.gemini/antigravity-cli` 时自动写入原生 `statusLine` 配置（保留已有自定义 `statusLine.command`），在终端底栏单行显示当前活跃状态、输出速率、首字延迟与上下文占比（如 `● 1 运行中   38.1 t/s | 0.85s | ◎ 17%`）。
-   - 可在 `agy` 中通过 `/statusline` 或在面板 **偏好设置 → 界面编排 → 挂载胶囊** 开关及调整显示顺序。
+4. **VS Code（官方扩展 / Remote-SSH / Remote-WSL）**：
+   - 首次启用后**重启一次 VS Code**（开启启动自愈时自动补齐 `~/.vscode/argv.json`）；默认挂载在聊天**输入框**，可独立切换为**顶部栏**（不受桌面端挂载设置影响）。Remote-SSH 与 Windows Remote-WSL 按主机/发行版隔离端点并实时跟随会话切换；仅装 `agy` CLI 插件的本机、远端或 WSL 窗口自动挂载在顶部栏，两者均未安装时静默跳过。
+   - **未常驻运行 Windows 版 Antigravity 桌面端的纯 WSL 场景**：由于 VS Code 窗口运行在 Windows 侧、默认 WSL2 NAT 下 Linux 进程无法访问 Windows `127.0.0.1` 的 CDP 端口，在 Windows 终端轻量运行 `node ~/.gemini/config/plugins/usage-monitor/sidecars/panel/bridge-daemon.mjs --standalone` 即可托管 VS Code Remote-WSL 窗口胶囊。
+5. **Antigravity CLI (`agy`) 底部胶囊、独立终端查账与 `#usage` Hook**：
+   - **底部 `statusLine`**：检测到 `~/.gemini/antigravity-cli` 时自动写入原生 `statusLine` 配置（保留已有自定义 `statusLine.command`），在终端底栏单行显示当前活跃状态、输出速率、首字延迟与上下文占比（如 `● 1 运行中   38.1 t/s | 0.85s | ◎ 17%`）。可在 `agy` 中通过 `/statusline` 或在面板 **控制中心 → 结构 → CLI 终端状态栏** 开关及调整槽位。
+   - **独立终端历史与用量查询命令行 (`cli-usage.mjs`)**：零守护依赖、0 配额消耗，在任意终端中直接只读查询永久 SQLite 账本、跨端本地会话库与配额快照：
+
+```powershell
+# Windows PowerShell（macOS / Linux 将路径前缀替换为 ~/.gemini/...）
+# 1. 总览（当前/最近会话 + 今天/近7天/近30天/全部汇总 + 近14天趋势 + 模型分布 + 配额池）
+node "$env:USERPROFILE\.gemini\config\plugins\usage-monitor\sidecars\panel\cli-usage.mjs"
+
+# 2. 跨端历史会话（CLI / App / IDE / SSH，支持按来源、关键词、条数与已删会话过滤）
+node "$env:USERPROFILE\.gemini\config\plugins\usage-monitor\sidecars\panel\cli-usage.mjs" history -n 15
+node "$env:USERPROFILE\.gemini\config\plugins\usage-monitor\sidecars\panel\cli-usage.mjs" history --source cli --search refactor
+
+# 3. 模型分布 / 单会话步骤明细（支持 UUID 或前 8 位短前缀）/ 配额池
+node "$env:USERPROFILE\.gemini\config\plugins\usage-monitor\sidecars\panel\cli-usage.mjs" models --range 30d
+node "$env:USERPROFILE\.gemini\config\plugins\usage-monitor\sidecars\panel\cli-usage.mjs" --session <会话UUID或前8位>
+node "$env:USERPROFILE\.gemini\config\plugins\usage-monitor\sidecars\panel\cli-usage.mjs" quota
+
+# 4. 实时定时刷新（--watch）或结构化 JSON 输出（--json）
+node "$env:USERPROFILE\.gemini\config\plugins\usage-monitor\sidecars\panel\cli-usage.mjs" overview --watch 3
+node "$env:USERPROFILE\.gemini\config\plugins\usage-monitor\sidecars\panel\cli-usage.mjs" overview --json
+```
+
+<details>
+<summary>可选 <code>agy</code> 内联 <code>#usage</code> / <code>#history</code> / <code>#models</code> / <code>#steps</code> / <code>#quota</code> 零配额 Hook 教程</summary>
+
+- **开启方式**：因 `~/.gemini/config/hooks.json` 属于全局 `PreInvocation` Hook，该功能**默认关闭**。检测到本机已安装 Antigravity CLI（`~/.gemini/antigravity-cli`）后，可在面板 **控制中心 → 其他 → 运行设置** 中开启 **「启用 `#usage` 终端查用量」**；或在终端运行以下命令一键安装/卸载（仅托管 `usage-monitor-cli-usage` 条目，不覆盖其他 Hook）：
+  - 安装：`node "$env:USERPROFILE\.gemini\config\plugins\usage-monitor\sidecars\panel\cli-usage.mjs" --install-hook`
+  - 卸载：`node "$env:USERPROFILE\.gemini\config\plugins\usage-monitor\sidecars\panel\cli-usage.mjs" --uninstall-hook`
+- **使用方法**：开启后退出并**重开一次 `agy`**，直接在对话框输入以下指令即可本地秒回（**0 模型请求、0 配额消耗**，支持中文与全角井号 `＃`）：
+  - `#usage` / `#u` / `#用量`（支持附带周期/来源/语言参数，如 `#usage 30d`、`#用量 cli`、`#usage en`）— 综合总览
+  - `#history` / `#h` / `#历史`（如 `#history 10`、`#历史 cli 8`）— 最近历史会话
+  - `#models` / `#模型`（如 `#models 30d`）— 按模型统计调用数、Token、缓存、TPS 与费用占比
+  - `#steps` / `#明细`（如 `#steps 15`）— 当前会话最近步骤明细
+  - `#quota` / `#额度` — 缓存的 5h 与周配额池状态
+- **安全与防误拦**：仅当整条消息严格符合 1–3 词触发语法且来自 `antigravity-cli` 会话时拦截；普通提问（如 `#usage of Promise.all`）、工具循环子调用（`invocationNum > 0`）以及 Desktop App / IDE 会话一律毫秒放行。
+
+</details>
 6. **独立 Web 服务（纯终端 / 远程服务器）**：
 
 ```bash

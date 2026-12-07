@@ -22,12 +22,12 @@ import {
   discoverLocalAntigravitySources,
   runHostStringExtraction,
 } from './extract-host-strings.mjs';
-import { compileHostI18nRuntimePayload } from '../../sidecars/panel/backend/host-i18n/pack-manager.mjs';
+import { compileHostI18nRuntimePayload } from '../../sidecars/panel/backend/host-i18n/rules.mjs';
 import { createHostI18nCollectExpression } from '../../sidecars/panel/backend/host-i18n/runtime-translator.mjs';
 import {
   isSwarmBoardTarget,
   resolveDevToolsPortCandidates,
-} from '../../sidecars/panel/backend/window-bridge.mjs';
+} from '../../sidecars/panel/backend/bridge/targets.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 export const HOST_I18N_ROOT = resolve(__dirname, '..');

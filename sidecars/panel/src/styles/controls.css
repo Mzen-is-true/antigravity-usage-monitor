@@ -13,8 +13,9 @@
   justify-content: space-between;
   gap: var(--space-2);
   padding: 5px var(--space-3);
-  background: var(--surface-panel);
-  border: 1px solid var(--border-hairline);
+  background: var(--modern-surface-card);
+  border: none;
+  box-shadow: var(--modern-card-shadow);
   border-radius: var(--radius-sm);
 }
 
@@ -75,7 +76,7 @@
   line-height: 1.2;
   letter-spacing: 0.02em;
   border-radius: var(--radius-xs);
-  border: 1px solid var(--accent-primary-border);
+  border: none;
   background: var(--accent-primary-soft);
   color: var(--accent-primary);
   white-space: nowrap;
@@ -90,7 +91,7 @@
   font-size: var(--fs-md);
   font-weight: 600;
   border-radius: var(--radius-xs);
-  border: 1px solid color-mix(in srgb, var(--metric-ok) 32%, var(--border-hairline));
+  border: none;
   background: var(--metric-ok-soft);
   color: var(--metric-ok);
 }
@@ -98,19 +99,16 @@
 .status-tag.state-running {
   color: var(--metric-speed);
   background: var(--metric-speed-soft);
-  border-color: color-mix(in srgb, var(--metric-speed) 35%, var(--border-hairline));
 }
 
 .status-tag.state-synced {
   color: var(--accent-primary);
   background: var(--accent-primary-soft);
-  border-color: var(--accent-primary-border);
 }
 
 .status-tag.state-warn {
   color: var(--metric-warn);
   background: var(--metric-warn-soft);
-  border-color: color-mix(in srgb, var(--metric-warn) 35%, var(--border-hairline));
 }
 
 /* --- 7. 独立槽位自定义滚动条 (Bespoke Custom Scrollbar) --- */
@@ -205,6 +203,41 @@
 .settings-inline-row.is-wrap-narrow {
   flex-wrap: wrap;
   row-gap: 6px;
+}
+
+.settings-inline-row > .form-label {
+  flex-shrink: 0;
+}
+
+.settings-inline-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 120px;
+}
+
+.settings-inline-row.has-subtitle {
+  padding-top: 2px;
+}
+
+.settings-inline-row > .custom-select,
+.settings-inline-row > .structure-preset-select {
+  flex: 0 1 auto;
+  min-width: 152px;
+  max-width: 76%;
+}
+
+.settings-inline-row > .custom-select > .select-menu,
+.settings-inline-row > .structure-preset-select > .select-menu {
+  left: auto;
+  right: 0;
+  min-width: max(100%, 248px);
+  max-width: min(360px, calc(100vw - 28px));
+}
+
+.settings-inline-row > .theme-color-picker {
+  justify-content: flex-end;
 }
 
 .slot-index-badge {

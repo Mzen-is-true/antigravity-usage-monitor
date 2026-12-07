@@ -27,7 +27,16 @@ import {
   syncCapsuleSlotNodes,
 } from '../widgets/CapsuleBarWidget.js';
 
-import { isTopbarMultiSessionVisible as isClientTopbarMultiSessionVisible, normalizeHoverModules as normalizeClientHoverModules, normalizeTopbarMultiSessionMode as normalizeClientTopbarMultiSessionMode, normalizeTopbarCapsuleSlots as normalizeClientTopbarSlots, normalizePluginUpdateMode as normalizeClientUpdateMode } from '../../../shared/settings-normalization.mjs';
+import {
+  isTopbarMultiSessionVisible as isClientTopbarMultiSessionVisible,
+  normalizeCapsuleClickAction,
+  normalizeCapsuleHoverMode,
+  normalizeHoverModules as normalizeClientHoverModules,
+  normalizeMultiSessionCapsuleStyle,
+  normalizeTopbarMultiSessionMode as normalizeClientTopbarMultiSessionMode,
+  normalizeTopbarCapsuleSlots as normalizeClientTopbarSlots,
+  normalizePluginUpdateMode as normalizeClientUpdateMode,
+} from '../../../shared/settings-normalization.mjs';
 
 import { fetchTelemetry, selectConversation, setOverlayStepsDemand, startAsyncTelemetryLoop } from '../../store/telemetryActions.js';
 import { getDefaultCtxInspectorAgentId, resolveOverlayCtxInspectorAgentId, resolveScopedConversation } from '../../domain/telemetrySelectors.js';
@@ -188,6 +197,7 @@ export function mountWindowOverlay() {
     ];
     let lastSlotCount = 3;
     let lastShowMulti = true;
+    let lastCapsuleLayoutSig = '';
     let lastRunningCount = 0;
     let lastShowUpdate = false;
     let isTopbarUpdating = false;
@@ -268,6 +278,35 @@ export function mountWindowOverlay() {
       [topbarUpdateIcon, topbarUpdateLabel]
     );
 
+    function findClickedCapsuleSlotKey(e) {
+      const path = typeof e?.composedPath === 'function' ? e.composedPath() : [];
+      for (const node of path) {
+        if (node?.classList?.contains?.('wm-cap-slot')) {
+          const metric = node.getAttribute?.('data-metric');
+          if (metric && metric !== 'none') return metric;
+        }
+      }
+      const closest = e?.target?.closest?.('.wm-cap-slot[data-metric]');
+      const fallback = closest?.getAttribute?.('data-metric') || '';
+      return fallback && fallback !== 'none' ? fallback : '';
+    }
+
+    function resolveTargetViewForCapsuleSlot(slotKey) {
+      if (!slotKey) return '';
+      if (slotKey === 'cost' || slotKey === 'session_cost') return 'consumption';
+      if (
+        slotKey === 'tps' ||
+        slotKey === 'stream_tps' ||
+        slotKey === 'avg_tps' ||
+        slotKey === 'ttft' ||
+        slotKey === 'cache_hit' ||
+        slotKey === 'session_tokens'
+      ) {
+        return 'steps';
+      }
+      return 'overview';
+    }
+
     const capsuleBtn = h(
       'button',
       {
@@ -277,6 +316,23 @@ export function mountWindowOverlay() {
         'aria-expanded': 'false',
         onClick: (e) => {
           e.stopPropagation();
+          const clickAction = normalizeCapsuleClickAction(
+            telemetryStore.getState().telemetry?.settings?.capsuleClickAction
+          );
+          if (clickAction === 'none') return;
+          if (clickAction === 'slot_target') {
+            const slotKey = findClickedCapsuleSlotKey(e);
+            const targetView = resolveTargetViewForCapsuleSlot(slotKey);
+            if (targetView) {
+              if (panels.popoverOpen && uiStore.getState().activeView === targetView) {
+                setPopoverOpen(false);
+              } else {
+                uiStore.setState({ activeView: targetView });
+                setPopoverOpen(true);
+              }
+              return;
+            }
+          }
           setPopoverOpen(!panels.popoverOpen);
         },
         onContextmenu: (e) => {
@@ -286,6 +342,24 @@ export function mountWindowOverlay() {
         },
         onMouseenter: (e) => {
           recordPointerCoords(e);
+          const hoverMode = normalizeCapsuleHoverMode(
+            telemetryStore.getState().telemetry?.settings?.capsuleHoverMode
+          );
+          const hoveredSlotEl = e?.target?.closest?.('.wm-cap-slot[data-metric]') || null;
+          const hoveredKey = hoveredSlotEl?.getAttribute?.('data-metric') || '';
+          if (hoveredKey && hoveredKey !== 'none') {
+            panels.setHoveredSlot(hoveredKey, hoveredSlotEl);
+          } else if (hoverMode === 'slot') {
+            panels.cancelHoverClose();
+            return;
+          } else {
+            const firstVisibleSlot = capsuleSlots.find(
+              (s) => !s.el.hasAttribute('hidden') && s.el.getAttribute('data-metric') && s.el.getAttribute('data-metric') !== 'none'
+            );
+            if (firstVisibleSlot) {
+              panels.setHoveredSlot(firstVisibleSlot.el.getAttribute('data-metric'), firstVisibleSlot.el);
+            }
+          }
           panels.cancelHoverClose();
           if (!panels.popoverOpen && !panels.multiPinned) {
             if (panels.multiOpen) {
@@ -312,6 +386,25 @@ export function mountWindowOverlay() {
         updateDot,
       ]
     );
+    for (let i = 0; i < capsuleSlots.length; i += 1) {
+      const slotNode = capsuleSlots[i];
+      const onSlotEnter = (e) => {
+        recordPointerCoords(e);
+        const metricKey = slotNode.el.getAttribute('data-metric') || '';
+        if (metricKey && metricKey !== 'none') {
+          panels.setHoveredSlot(metricKey, slotNode.el);
+        }
+        panels.cancelHoverClose();
+        if (!panels.popoverOpen && !panels.multiPinned) {
+          if (panels.multiOpen) {
+            setMultiOpen(false);
+          }
+          setTooltipOpen(true);
+        }
+      };
+      slotNode.el.addEventListener?.('mouseenter', onSlotEnter);
+      scope.add(() => slotNode.el.removeEventListener?.('mouseenter', onSlotEnter));
+    }
     capsuleShadow.appendChild(multiBtn);
     capsuleShadow.appendChild(capsuleBtn);
     capsuleShadow.appendChild(topbarUpdateBtn);
@@ -425,22 +518,38 @@ export function mountWindowOverlay() {
       patchAttr(multiBtn, 'hidden', !showMulti);
       patchAttr(capsuleHost, 'data-multi', showMulti ? 'on' : 'off');
       if (!showMulti && panels.multiOpen) {
-        setMultiOpen(false);
+        setMultiOpen(false, { immediate: true, skipRecordClosed: true });
       }
 
+      const multiStyle = normalizeMultiSessionCapsuleStyle(
+        telemetry.settings?.multiSessionCapsuleStyle
+      );
+      const slotCfgRaw = telemetry.settings?.capsuleSlotConfigs;
+      const capsuleLayoutSig = `${showMulti ? 1 : 0}|${slotKeys.join(',')}|${multiStyle}|${String(telemetry.settings?.fontScale || '')}|${slotCfgRaw ? JSON.stringify(slotCfgRaw) : ''}`;
       const layoutInputsChanged =
-        showMulti !== lastShowMulti || slotKeys.length !== lastSlotCount;
+        showMulti !== lastShowMulti ||
+        slotKeys.length !== lastSlotCount ||
+        capsuleLayoutSig !== lastCapsuleLayoutSig;
       if (layoutInputsChanged) {
         lastShowMulti = showMulti;
         lastSlotCount = slotKeys.length;
+        lastCapsuleLayoutSig = capsuleLayoutSig;
         updateResponsiveLayout();
       }
 
       patchClasses(multiBtn, {
         'is-running': runningCount > 0 && !hasWaiting,
         'is-waiting': runningCount > 0 && hasWaiting,
+        'is-compact-count': multiStyle === 'compact_count',
+        'is-dot-only': multiStyle === 'dot_only',
       });
-      patchCapsuleOdometerText(multiLabel, multiBtnText, { resetKey: 'multi' });
+      if (multiStyle !== 'dot_only') {
+        patchCapsuleOdometerText(
+          multiLabel,
+          multiStyle === 'compact_count' ? String(runningCount) : multiBtnText,
+          { resetKey: `multi:${multiStyle}` }
+        );
+      }
 
       renderMultiRunningPanel(
         rawRunningList,
@@ -450,7 +559,12 @@ export function mountWindowOverlay() {
         runningSwarmCount
       );
 
-      patchClasses(capsuleBtn, { 'is-running': slotCtx.isRunning });
+      const isSlotHoverMode =
+        normalizeCapsuleHoverMode(telemetry.settings?.capsuleHoverMode) === 'slot';
+      patchClasses(capsuleBtn, {
+        'is-running': slotCtx.isRunning,
+        'is-slot-hover-mode': isSlotHoverMode,
+      });
       applyCapsuleSlots(slotKeys, slotCtx);
 
       const updateMode = normalizeClientUpdateMode(
@@ -501,8 +615,8 @@ export function mountWindowOverlay() {
           (slice.telemetry?.settings?.enableWindowOverlay === false || nextMountMode === 'sidebar')
         ) {
           if (panels.popoverOpen) setPopoverOpen(false);
-          if (panels.multiOpen) setMultiOpen(false);
-          if (panels.tooltipOpen) setTooltipOpen(false);
+          if (panels.multiOpen) setMultiOpen(false, { immediate: true, skipRecordClosed: true });
+          if (panels.tooltipOpen) setTooltipOpen(false, { immediate: true, skipRecordClosed: true });
         } else if (nextMountMode !== sessionSync.getMountMode()) {
           sessionSync.setMountMode(nextMountMode);
           ensureCapsuleDocked();
@@ -560,7 +674,11 @@ export function mountWindowOverlay() {
       if (panels.multiOpen && !isEventInside(e, multiPanelEl) && !isEventInside(e, capsuleHost)) {
         setMultiOpen(false);
       }
-      if (panels.tooltipOpen && !isEventInside(e, capsuleHost)) {
+      if (
+        panels.tooltipOpen &&
+        !isEventInside(e, capsuleHost) &&
+        !(panels.isHoverInteractive() && isEventInside(e, hoverTipEl))
+      ) {
         setTooltipOpen(false);
       }
     };
@@ -582,7 +700,7 @@ export function mountWindowOverlay() {
     const onWindowPointerMove = (e) => {
       recordPointerCoords(e);
       // 悬停态自愈：未收到胶囊 mouseleave（如指针掠入系统菜单栏后返回）时，按实时坐标兜底关闭
-      if (panels.tooltipOpen && !isPointerStillInCapsule()) {
+      if (panels.tooltipOpen && !panels.isPointerInHoverZone()) {
         setTooltipOpen(false);
       }
       if (panels.multiOpen && !panels.multiPinned && !panels.hasPendingMultiClose() && !isPointerInMultiZone()) {
@@ -654,6 +772,8 @@ export function mountWindowOverlay() {
       const dock = resolveRuntimeDockTarget();
       if (!isDockPlacementSynced(dock)) {
         scheduleDockSync();
+      } else {
+        placement.syncHostLayout();
       }
     }
     function scheduleHostDomMutationCheck() {
@@ -794,6 +914,7 @@ export function mountWindowOverlay() {
       [WINDOW_OVERLAY_METHODS.getDockKind]: () => String(capsuleHost.getAttribute('data-dock') || ''),
       [WINDOW_OVERLAY_METHODS.getMountMode]: () => sessionSync.getMountMode(),
       [WINDOW_OVERLAY_METHODS.applyMountMode]: sessionSync.applyMountMode,
+      [WINDOW_OVERLAY_METHODS.applySettings]: sessionSync.applySettings,
       [WINDOW_OVERLAY_METHODS.dispose]() {
         if (disposed) return;
         disposed = true;

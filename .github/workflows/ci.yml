@@ -31,6 +31,9 @@ jobs:
       - name: Check frontend boundaries
         run: npm --prefix sidecars/panel run check:frontend
 
+      - name: Check backend boundaries
+        run: npm --prefix sidecars/panel run check:backend
+
       - name: Check committed bundle without writing
         run: npm --prefix sidecars/panel run check:bundle
 

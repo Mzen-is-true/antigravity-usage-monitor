@@ -6,15 +6,15 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   extractLiveActivity,
-  extractModelSteps,
   isParkedOnSwarmWait,
   parseSwarmWorkerRole,
-  summarizeToolCall,
-} from '../trajectory-metrics.mjs';
-import {
-  readLocalSqliteTrajectory,
-  readLocalSummarySnapshot,
-} from '../backend/cli-sqlite-reader.mjs';
+} from '../backend/metrics/activity.mjs';
+import { extractModelSteps } from '../backend/metrics/model-steps.mjs';
+import { summarizeToolCall } from '../backend/metrics/tool-summary.mjs';
+import { readLocalSqliteTrajectory } from '../backend/storage/sqlite/native-trajectory.mjs';
+import { readLocalSummarySnapshot } from '../backend/storage/sqlite/native-summary.mjs';
+import { createTrajectoryCacheStore } from '../backend/storage/cache/store.mjs';
+import { buildRunningConversationViews } from '../backend/telemetry/views.mjs';
 import { backendHarness } from './backend-harness.mjs';
 import { createMockDom } from './mock-dom.mjs';
 import { i18nStore, setI18nLanguage } from '../src/i18n/index.js';
@@ -1286,4 +1286,101 @@ test('Frontend Swarm formatters, bilingual i18n, LiveActivityWidget priority sor
   await Promise.resolve();
   assert.equal(uiStore.getState().selectedAgentScope, 'all');
   assert.equal(uiStore.getState().ctxInspectorAgentId, 'main');
+});
+
+test('Pending swarm_add and invoke_subagent spawns increment runCounters ordinals cleanly without ReferenceError', () => {
+  const emptyCache = createTrajectoryCacheStore({ enableSqlite: false });
+  const dummyQuickStats = () => ({
+    modelShort: 'Gemini 2.5 Pro',
+    modelUpstream: 'gemini-2.5-pro',
+    latestTokPerSec: 80,
+    contextUsedPct: 12,
+    sessionCostUsd: 0.05,
+    sessionUnpricedCalls: 0,
+  });
+
+  const running = buildRunningConversationViews({
+    activeCascadeId: 'root-swarm',
+    cacheStore: emptyCache,
+    getConversationQuickStats: dummyQuickStats,
+    conversations: [
+      {
+        cascadeId: 'root-swarm',
+        title: 'Swarm Coordinator',
+        status: 'CASCADE_RUN_STATUS_RUNNING',
+        stepCount: 4,
+        totalStepCount: 8,
+        lastModifiedMs: 1_796_000_005_000,
+        liveActivity: {
+          phase: 'tool',
+          actionKey: 'swarm_add',
+          toolName: 'swarm',
+          detail: '@worker-2',
+          startedAtMs: 1_796_000_004_000,
+          signature: 'tool:swarm_add',
+        },
+        subagents: [
+          {
+            cascadeId: 'worker-1',
+            status: 'CASCADE_RUN_STATUS_IDLE',
+            stepCount: 4,
+            lastModifiedMs: 1_796_000_003_000,
+            isSwarmWorker: true,
+            swarmMemberName: 'worker-1',
+          },
+        ],
+      },
+      {
+        cascadeId: 'root-normal',
+        title: 'Main Task',
+        status: 'CASCADE_RUN_STATUS_RUNNING',
+        stepCount: 3,
+        totalStepCount: 5,
+        lastModifiedMs: 1_796_000_006_000,
+        liveActivity: {
+          phase: 'tool',
+          actionKey: 'invoke_subagent',
+          toolName: 'invoke_subagent',
+          detail: 'Database Debugger',
+          startedAtMs: 1_796_000_005_500,
+          signature: 'tool:invoke_subagent',
+        },
+        subagents: [
+          {
+            cascadeId: 'sub-1',
+            status: 'CASCADE_RUN_STATUS_IDLE',
+            stepCount: 2,
+            lastModifiedMs: 1_796_000_002_000,
+            subagentSpec: { role: 'Codebase Researcher', typeName: 'research' },
+          },
+        ],
+      },
+    ],
+  });
+
+  assert.equal(running.length, 2);
+
+  const swarmView = running.find((c) => c.cascadeId === 'root-swarm');
+  assert.ok(swarmView);
+  assert.equal(swarmView.subagents.length, 2);
+  const pendingSwarm = swarmView.subagents[1];
+  assert.equal(pendingSwarm.cascadeId, 'root-swarm:pending-swarm-2');
+  assert.equal(pendingSwarm.agentKind, 'swarm_worker');
+  assert.equal(pendingSwarm.agentOrdinal, 2);
+  assert.equal(pendingSwarm.badgeText, '蜂2');
+  assert.equal(pendingSwarm.shortLabel, '蜂群 #2');
+  assert.equal(pendingSwarm.role, '@worker-2');
+  assert.equal(pendingSwarm.isRunning, true);
+
+  const normalView = running.find((c) => c.cascadeId === 'root-normal');
+  assert.ok(normalView);
+  assert.equal(normalView.subagents.length, 2);
+  const pendingSub = normalView.subagents[1];
+  assert.equal(pendingSub.cascadeId, 'root-normal:pending-sub-2');
+  assert.equal(pendingSub.agentKind, 'subagent');
+  assert.equal(pendingSub.agentOrdinal, 2);
+  assert.equal(pendingSub.badgeText, '子2');
+  assert.equal(pendingSub.shortLabel, '子代理 #2');
+  assert.equal(pendingSub.role, 'Database Debugger');
+  assert.equal(pendingSub.isRunning, true);
 });

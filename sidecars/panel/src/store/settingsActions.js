@@ -5,11 +5,11 @@
 import { normalizeI18nLanguage } from '../i18n/index.js';
 import {
   normalizeClientFontScale,
-  normalizeClientModernUi,
   normalizeClientThemeAccent,
 } from '../core/appearance.js';
 import {
   deriveMetricCardStyleFromLayout,
+  normalizeAccountAutoSwitchThreshold,
   normalizeAccountQuotaRefreshMinutes,
   normalizeAutoConfigureLaunch,
   normalizeCliStatusLineSlots,
@@ -25,6 +25,10 @@ import {
   normalizeHoverModules,
   normalizeHoverSyncOverviewMetrics,
   normalizeModelDisplayMode,
+  normalizeNetworkProxyBypass,
+  normalizeNetworkProxyForceHttp1,
+  normalizeNetworkProxyMode,
+  normalizeNetworkProxyUrl,
   normalizeOverviewMetricRows,
   normalizeOverviewMetricSizes,
   normalizeOverviewMetricStyle,
@@ -64,7 +68,11 @@ import {
   commitContextWindow,
   commitSettingsReset,
 } from './settingsTransactions.js';
-let settingsWriteChain = Promise.resolve();
+let activeSettingsWrite = null;
+let pendingSettingsBatch = null;
+let pendingBatchTimer = null;
+let settingsBarrierChain = Promise.resolve();
+let unloadFlushBound = false;
 
 const TELEMETRY_RECOMPUTE_SETTING_KEYS = new Set([
   'weeklyLimitMode',
@@ -79,13 +87,203 @@ const TELEMETRY_RECOMPUTE_SETTING_KEYS = new Set([
   'showStepSafetyReview',
   'developerModeEnabled',
   'riskyFeaturesEnabled',
+  'networkProxyMode',
+  'networkProxyUrl',
+  'networkProxyBypass',
+  'networkProxyForceHttp1',
   'contextWindowRiskAccepted',
   'contextWindowMainEnabled',
   'contextWindowSwarmEnabled',
 ]);
-function enqueueSettingsWrite(task) {
-  const run = settingsWriteChain.then(task, task);
-  settingsWriteChain = run.catch(() => {});
+
+const IMMEDIATE_BARRIER_SETTING_KEYS = new Set([
+  'developerModeEnabled',
+  'riskyFeaturesEnabled',
+  'accountSwitchRiskAccepted',
+  'contextWindowRiskAccepted',
+]);
+
+function areSettingValuesEqual(a, b) {
+  if (Object.is(a, b)) return true;
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  if (Array.isArray(a)) {
+    if (a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i += 1) {
+      if (!areSettingValuesEqual(a[i], b[i])) return false;
+    }
+    return true;
+  }
+  const keysA = Object.keys(a);
+  const keysB = Object.keys(b);
+  if (keysA.length !== keysB.length) return false;
+  for (let i = 0; i < keysA.length; i += 1) {
+    const k = keysA[i];
+    if (!Object.prototype.hasOwnProperty.call(b, k)) return false;
+    if (!areSettingValuesEqual(a[k], b[k])) return false;
+  }
+  return true;
+}
+
+function clearPendingBatchTimer() {
+  if (pendingBatchTimer !== null) {
+    clearTimeout(pendingBatchTimer);
+    pendingBatchTimer = null;
+  }
+}
+
+function ensureUnloadFlushHook() {
+  if (unloadFlushBound || typeof window === 'undefined' || typeof window.addEventListener !== 'function') {
+    return;
+  }
+  unloadFlushBound = true;
+  const flushSoon = () => {
+    void flushPendingSettingsWrites();
+  };
+  window.addEventListener('pagehide', flushSoon);
+  window.addEventListener('beforeunload', flushSoon);
+}
+
+function rollbackBatchTransactions(batch) {
+  const rollbackTargets = new Map();
+  for (let i = batch.transactions.length - 1; i >= 0; i -= 1) {
+    const tx = batch.transactions[i];
+    const rolledKeys = rollbackSettingsMutation(tx);
+    for (const key of rolledKeys) {
+      if (!rollbackTargets.has(key)) {
+        rollbackTargets.set(key, tx.previousValues.get(key));
+      }
+    }
+  }
+  if (rollbackTargets.size > 0) {
+    const curTelemetry = telemetryStore.getState().telemetry;
+    if (
+      batch.baseTelemetry?.settings &&
+      curTelemetry === batch.optimisticTelemetry &&
+      rollbackTargets.size === Object.keys(batch.patch).length
+    ) {
+      let baseMatchesRollback = true;
+      for (const [key, prevVal] of rollbackTargets.entries()) {
+        if (!Object.is(batch.baseTelemetry.settings[key], prevVal)) {
+          baseMatchesRollback = false;
+          break;
+        }
+      }
+      if (baseMatchesRollback) {
+        telemetryStore.setState({ telemetry: batch.baseTelemetry });
+        return;
+      }
+    }
+    if (curTelemetry?.settings) {
+      const rolledBackSettings = { ...curTelemetry.settings };
+      for (const [key, prevVal] of rollbackTargets.entries()) {
+        rolledBackSettings[key] = prevVal;
+      }
+      telemetryStore.setState({
+        telemetry: { ...curTelemetry, settings: rolledBackSettings },
+      });
+    }
+  }
+}
+
+function finalizeCommittedBatch(batch, res) {
+  const serverSettings = extractReturnedSettings(res);
+  let committedRev = 0;
+  for (let i = 0; i < batch.transactions.length; i += 1) {
+    committedRev = commitSettingsMutation(batch.transactions[i], serverSettings);
+  }
+
+  const curTelemetry = telemetryStore.getState().telemetry;
+  if (curTelemetry?.settings) {
+    const nextSettings = mergeSettingsTransactionResult(
+      curTelemetry.settings,
+      { ...batch.patch, ...serverSettings },
+      committedRev
+    );
+    telemetryStore.setState({
+      telemetry: { ...curTelemetry, settings: nextSettings },
+    });
+  }
+
+  const patchKeys = Object.keys(batch.patch);
+  const needsTelemetryRecompute = patchKeys.some((k) => TELEMETRY_RECOMPUTE_SETTING_KEYS.has(k));
+  if (
+    Object.prototype.hasOwnProperty.call(batch.patch, 'weeklyLimitMode') ||
+    Object.prototype.hasOwnProperty.call(batch.patch, 'weeklyTokenBudget') ||
+    Object.prototype.hasOwnProperty.call(batch.patch, 'weeklyCostBudget')
+  ) {
+    clearConsumptionRangeCache();
+    clearConversationViewCache();
+  } else if (Object.prototype.hasOwnProperty.call(batch.patch, 'showStepSafetyReview')) {
+    clearConversationViewCache();
+  }
+  if (needsTelemetryRecompute) {
+    invalidateTelemetryPoll();
+    void fetchTelemetry({ force: false });
+  }
+  return serverSettings || batch.patch;
+}
+
+function pumpSettingsWriteQueue({ forceFlushTimer = false } = {}) {
+  if (activeSettingsWrite || !pendingSettingsBatch) return;
+  if (pendingBatchTimer !== null) {
+    if (!forceFlushTimer) return;
+    clearPendingBatchTimer();
+  }
+  const batch = pendingSettingsBatch;
+  pendingSettingsBatch = null;
+
+  const run = (async () => {
+    let res = null;
+    try {
+      res = await postSettingsPatch(batch.patch);
+    } catch (err) {
+      rollbackBatchTransactions(batch);
+      batch.reject(err);
+      return;
+    }
+    const result = finalizeCommittedBatch(batch, res);
+    batch.resolve(result);
+  })();
+
+  const tracked = run.finally(() => {
+    if (activeSettingsWrite === tracked) {
+      activeSettingsWrite = null;
+    }
+    if (pendingSettingsBatch && pendingBatchTimer === null) {
+      pumpSettingsWriteQueue();
+    }
+  });
+  activeSettingsWrite = tracked;
+}
+
+export async function flushPendingSettingsWrites() {
+  clearPendingBatchTimer();
+  if (!activeSettingsWrite && pendingSettingsBatch) {
+    pumpSettingsWriteQueue({ forceFlushTimer: true });
+  }
+  while (activeSettingsWrite || pendingSettingsBatch) {
+    if (activeSettingsWrite) {
+      await activeSettingsWrite.catch(() => {});
+    }
+    if (!activeSettingsWrite && pendingSettingsBatch) {
+      pumpSettingsWriteQueue({ forceFlushTimer: true });
+    }
+  }
+}
+
+function enqueueSettingsBarrier(task) {
+  const run = settingsBarrierChain.then(
+    async () => {
+      await flushPendingSettingsWrites();
+      return task();
+    },
+    async () => {
+      await flushPendingSettingsWrites();
+      return task();
+    }
+  );
+  settingsBarrierChain = run.catch(() => {});
   return run;
 }
 
@@ -103,7 +301,7 @@ function extractReturnedSettings(res) {
   }
   return null;
 }
-export async function saveSettingsPatch(patch) {
+export async function saveSettingsPatch(patch, { debounceMs = 0, immediate = false } = {}) {
   const safePatch = patch && typeof patch === 'object' ? { ...patch } : {};
   if (Object.prototype.hasOwnProperty.call(safePatch, 'language')) {
     safePatch.language = normalizeI18nLanguage(safePatch.language);
@@ -114,18 +312,14 @@ export async function saveSettingsPatch(patch) {
   if (Object.prototype.hasOwnProperty.call(safePatch, 'fontScale')) {
     safePatch.fontScale = normalizeClientFontScale(safePatch.fontScale);
   }
-  if (Object.prototype.hasOwnProperty.call(safePatch, 'modernUi')) {
-    const normModern = normalizeClientModernUi(safePatch.modernUi);
-    safePatch.modernUi = normModern;
-    safePatch.experimentalModernUi = normModern;
-  } else if (Object.prototype.hasOwnProperty.call(safePatch, 'experimentalModernUi')) {
-    safePatch.experimentalModernUi = normalizeClientModernUi(safePatch.experimentalModernUi);
-  }
   if (Object.prototype.hasOwnProperty.call(safePatch, 'weeklyLimitMode')) {
     safePatch.weeklyLimitMode = normalizeWeeklyLimitMode(safePatch.weeklyLimitMode);
   }
   if (Object.prototype.hasOwnProperty.call(safePatch, 'enableCliStatusLine')) {
     safePatch.enableCliStatusLine = Boolean(safePatch.enableCliStatusLine);
+  }
+  if (Object.prototype.hasOwnProperty.call(safePatch, 'enableCliUsageHook')) {
+    safePatch.enableCliUsageHook = Boolean(safePatch.enableCliUsageHook);
   }
   if (Object.prototype.hasOwnProperty.call(safePatch, 'topbarMultiSessionMode')) {
     const normMultiMode = normalizeTopbarMultiSessionMode(
@@ -176,14 +370,34 @@ export async function saveSettingsPatch(patch) {
       safePatch.accountQuotaRefreshMinutes
     );
   }
+  if (Object.prototype.hasOwnProperty.call(safePatch, 'accountAutoSwitchThreshold')) {
+    safePatch.accountAutoSwitchThreshold = normalizeAccountAutoSwitchThreshold(
+      safePatch.accountAutoSwitchThreshold
+    );
+  }
   if (Object.prototype.hasOwnProperty.call(safePatch, 'developerModeEnabled')) {
     safePatch.developerModeEnabled = normalizeDeveloperModeEnabled(safePatch.developerModeEnabled);
     if (!safePatch.developerModeEnabled) {
       safePatch.riskyFeaturesEnabled = false;
       safePatch.accountSwitchRiskAccepted = false;
+      safePatch.accountAutoSwitchThreshold = 0;
       safePatch.contextWindowRiskAccepted = false;
       safePatch.contextWindowSwarmEnabled = false;
     }
+  }
+  if (Object.prototype.hasOwnProperty.call(safePatch, 'networkProxyMode')) {
+    safePatch.networkProxyMode = normalizeNetworkProxyMode(safePatch.networkProxyMode);
+  }
+  if (Object.prototype.hasOwnProperty.call(safePatch, 'networkProxyUrl')) {
+    safePatch.networkProxyUrl = normalizeNetworkProxyUrl(safePatch.networkProxyUrl);
+  }
+  if (Object.prototype.hasOwnProperty.call(safePatch, 'networkProxyBypass')) {
+    safePatch.networkProxyBypass = normalizeNetworkProxyBypass(safePatch.networkProxyBypass);
+  }
+  if (Object.prototype.hasOwnProperty.call(safePatch, 'networkProxyForceHttp1')) {
+    safePatch.networkProxyForceHttp1 = normalizeNetworkProxyForceHttp1(
+      safePatch.networkProxyForceHttp1
+    );
   }
   if (Object.prototype.hasOwnProperty.call(safePatch, 'riskyFeaturesEnabled')) {
     const effectiveDevMode = Object.prototype.hasOwnProperty.call(safePatch, 'developerModeEnabled')
@@ -195,12 +409,16 @@ export async function saveSettingsPatch(patch) {
     );
     if (!safePatch.riskyFeaturesEnabled) {
       safePatch.accountSwitchRiskAccepted = false;
+      safePatch.accountAutoSwitchThreshold = 0;
       safePatch.contextWindowRiskAccepted = false;
       safePatch.contextWindowSwarmEnabled = false;
     }
   }
   if (Object.prototype.hasOwnProperty.call(safePatch, 'accountSwitchRiskAccepted')) {
     safePatch.accountSwitchRiskAccepted = Boolean(safePatch.accountSwitchRiskAccepted);
+    if (!safePatch.accountSwitchRiskAccepted) {
+      safePatch.accountAutoSwitchThreshold = 0;
+    }
   }
   if (Object.prototype.hasOwnProperty.call(safePatch, 'topbarCapsuleSlots')) {
     safePatch.topbarCapsuleSlots = normalizeTopbarCapsuleSlots(safePatch.topbarCapsuleSlots);
@@ -385,80 +603,87 @@ export async function saveSettingsPatch(patch) {
   if (Object.prototype.hasOwnProperty.call(safePatch, 'vsCodeMountMode')) {
     safePatch.vsCodeMountMode = normalizeVsCodeMountMode(safePatch.vsCodeMountMode);
   }
+  const patchKeys = Object.keys(safePatch);
+  if (patchKeys.length === 0) {
+    return telemetryStore.getState().telemetry?.settings || {};
+  }
   const prevTelemetry = telemetryStore.getState().telemetry;
-  const transaction = beginSettingsMutation(safePatch, prevTelemetry?.settings);
-  const patchKeys = transaction.keys;
-  const prevKeyValues = transaction.previousValues;
+  const currentSettingsObj = prevTelemetry?.settings || null;
+  if (currentSettingsObj && !immediate) {
+    const isNoop = patchKeys.every((key) => {
+      const baselineVal =
+        pendingSettingsBatch && Object.prototype.hasOwnProperty.call(pendingSettingsBatch.patch, key)
+          ? pendingSettingsBatch.patch[key]
+          : currentSettingsObj[key];
+      return areSettingValuesEqual(baselineVal, safePatch[key]);
+    });
+    if (isNoop) {
+      if (pendingSettingsBatch) return pendingSettingsBatch.promise;
+      if (activeSettingsWrite) {
+        await activeSettingsWrite.catch(() => {});
+      }
+      return telemetryStore.getState().telemetry?.settings || safePatch;
+    }
+  }
+
+  ensureUnloadFlushHook();
+  const transaction = beginSettingsMutation(safePatch, currentSettingsObj);
   let optimisticTelemetry = null;
   if (prevTelemetry?.settings) {
     optimisticTelemetry = {
       ...prevTelemetry,
       settings: { ...prevTelemetry.settings, ...safePatch },
     };
-    telemetryStore.setState({ telemetry: optimisticTelemetry });
-  }
-  let res = null;
-  try {
-    res = await enqueueSettingsWrite(() =>
-      postSettingsPatch(safePatch)
-    );
-  } catch (err) {
-    const rollbackKeys = rollbackSettingsMutation(transaction);
-    if (rollbackKeys.length > 0) {
-      const curTelemetry = telemetryStore.getState().telemetry;
-      if (
-        optimisticTelemetry &&
-        curTelemetry === optimisticTelemetry &&
-        rollbackKeys.length === patchKeys.length &&
-        rollbackKeys.every((key) => Object.is(prevTelemetry.settings[key], prevKeyValues.get(key)))
-      ) {
-        telemetryStore.setState({ telemetry: prevTelemetry });
-      } else if (curTelemetry?.settings) {
-        const rolledBackSettings = { ...curTelemetry.settings };
-        for (const key of rollbackKeys) {
-          rolledBackSettings[key] = prevKeyValues.get(key);
-        }
-        telemetryStore.setState({
-          telemetry: { ...curTelemetry, settings: rolledBackSettings },
-        });
-      }
-    }
-    throw err;
-  }
-
-  const serverSettings = extractReturnedSettings(res);
-  const committedRev = commitSettingsMutation(transaction, serverSettings);
-
-  const curTelemetry = telemetryStore.getState().telemetry;
-  if (curTelemetry?.settings) {
-    const nextSettings = mergeSettingsTransactionResult(curTelemetry.settings, { ...safePatch, ...serverSettings }, committedRev);
     telemetryStore.setState({
-      telemetry: { ...curTelemetry, settings: nextSettings },
+      telemetry: optimisticTelemetry,
     });
   }
 
-  const needsTelemetryRecompute = patchKeys.some((k) => TELEMETRY_RECOMPUTE_SETTING_KEYS.has(k));
-  if (
-    Object.prototype.hasOwnProperty.call(safePatch, 'weeklyLimitMode') ||
-    Object.prototype.hasOwnProperty.call(safePatch, 'weeklyTokenBudget') ||
-    Object.prototype.hasOwnProperty.call(safePatch, 'weeklyCostBudget')
-  ) {
-    clearConsumptionRangeCache();
-    clearConversationViewCache();
-  } else if (Object.prototype.hasOwnProperty.call(safePatch, 'showStepSafetyReview')) {
-    clearConversationViewCache();
+  if (!pendingSettingsBatch) {
+    let resolveBatch;
+    let rejectBatch;
+    const promise = new Promise((resolve, reject) => {
+      resolveBatch = resolve;
+      rejectBatch = reject;
+    });
+    pendingSettingsBatch = {
+      patch: {},
+      transactions: [],
+      baseTelemetry: prevTelemetry,
+      optimisticTelemetry,
+      promise,
+      resolve: resolveBatch,
+      reject: rejectBatch,
+    };
+  } else {
+    pendingSettingsBatch.optimisticTelemetry = optimisticTelemetry;
   }
-  if (needsTelemetryRecompute) {
-    invalidateTelemetryPoll();
-    void fetchTelemetry({ force: false });
+  Object.assign(pendingSettingsBatch.patch, safePatch);
+  pendingSettingsBatch.transactions.push(transaction);
+  const batchPromise = pendingSettingsBatch.promise;
+
+  const hasBarrierKey = patchKeys.some((k) => IMMEDIATE_BARRIER_SETTING_KEYS.has(k));
+  const effectiveDebounceMs =
+    immediate || hasBarrierKey ? 0 : Math.max(0, Number(debounceMs) || 0);
+
+  if (effectiveDebounceMs > 0) {
+    clearPendingBatchTimer();
+    pendingBatchTimer = setTimeout(() => {
+      pendingBatchTimer = null;
+      pumpSettingsWriteQueue();
+    }, effectiveDebounceMs);
+  } else {
+    clearPendingBatchTimer();
+    pumpSettingsWriteQueue({ forceFlushTimer: true });
   }
-  return res;
+
+  return batchPromise;
 }
 
 export async function saveModelContextWindow(modelId, option) {
   const myRev = advanceSettingsRevision();
   const context = captureEndpointContext();
-  const result = await enqueueSettingsWrite(() => postModelContextWindow(modelId, option, context));
+  const result = await enqueueSettingsBarrier(() => postModelContextWindow(modelId, option, context));
   assertRequestContext(context);
   if (Object.prototype.hasOwnProperty.call(result || {}, 'modelContextWindows')) {
     commitContextWindow(myRev, result.modelContextWindows);
@@ -480,7 +705,7 @@ export async function saveModelContextWindow(modelId, option) {
 
 export async function resetAllSettings() {
   const myRev = advanceSettingsRevision();
-  const res = await enqueueSettingsWrite(() =>
+  const res = await enqueueSettingsBarrier(() =>
     postSettingsReset()
   );
   const serverSettings = extractReturnedSettings(res);

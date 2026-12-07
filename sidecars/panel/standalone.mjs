@@ -8,8 +8,7 @@
  * - `node sidecars/panel/standalone.mjs --host 0.0.0.0 --port 8787 --token <secret>`（带访问令牌保护）
  */
 
-import { resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { isDirectEntryScript } from './backend/core/paths.mjs';
 
 function applyPreImportEnvOverrides(argv) {
   for (let i = 0; i < argv.length; i++) {
@@ -51,9 +50,9 @@ export async function runStandaloneCli(argv = process.argv.slice(2)) {
     createStandaloneWebServer,
     formatStandaloneHelpText,
     parseStandaloneCliArgs,
-  } = await import('./backend/standalone-server.mjs');
-  const { DATA_DIR, lsRuntimeEndpoint } = await import('./backend/config.mjs');
-  const { ensureLsEndpointDiscovered } = await import('./backend/ls-discovery.mjs');
+  } = await import('./backend/runtime/standalone-server.mjs');
+  const { DATA_DIR, lsRuntimeEndpoint } = await import('./backend/core/environment.mjs');
+  const { ensureLsEndpointDiscovered } = await import('./backend/upstream/discovery.mjs');
 
   let parsed;
   try {
@@ -117,7 +116,6 @@ export async function runStandaloneCli(argv = process.argv.slice(2)) {
   return controller;
 }
 
-const invokedPath = process.argv[1] ? resolve(process.argv[1]) : '';
-if (invokedPath && invokedPath === fileURLToPath(import.meta.url)) {
+if (isDirectEntryScript(import.meta.url)) {
   void runStandaloneCli();
 }

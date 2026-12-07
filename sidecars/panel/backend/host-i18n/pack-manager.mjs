@@ -9,9 +9,10 @@
  * - `packs/<locale>.json` ：通过 SHA-256 校验后的单语言分层语言包本体
  */
 
-import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { OFFICIAL_GITHUB_REPO, compareSemver, detectCustomGitForkRepo, isValidSemver } from '../pricing/catalog.mjs';
+import { DATA_DIR } from '../core/environment.mjs';
 import { join } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import {
   HOST_I18N_DEFAULT_DEPTH,
   HOST_I18N_OFF_LOCALE,
@@ -19,22 +20,13 @@ import {
   normalizeHostI18nDepth,
   normalizeHostI18nLocale,
 } from '../../shared/host-i18n-protocol.mjs';
-import { DATA_DIR, OFFICIAL_GITHUB_REPO, detectCustomGitForkRepo } from '../config.mjs';
-import { writeJsonAtomicSync, writeTextFileAtomicSync } from '../fs-atomic.mjs';
-import { isPlainObject } from '../http-helpers.mjs';
-import { compareSemver, isValidSemver } from '../pricing-catalog.mjs';
+import { writeJsonAtomicSync, writeTextFileAtomicSync } from '../core/fs-atomic.mjs';
+import { isPlainObject } from '../core/http-helpers.mjs';
+import { compileHostI18nRuntimePayload, hostI18nSha256, sanitizeHostI18nManifest, sanitizeHostI18nPack } from './rules.mjs';
 import { fetchHostI18nTextWithFallback } from './http-fetch.mjs';
 
 export const DEFAULT_HOST_I18N_REF = 'main';
 export const HOST_I18N_MANIFEST_TTL_MS = 6 * 3600 * 1000;
-const HOST_I18N_SHA256_RE = /^[a-f0-9]{64}$/i;
-const HOST_I18N_ALLOWED_REGEX_FLAGS_RE = /^[i]?$/;
-const HOST_I18N_UNSAFE_REGEX_RE = /\([^)]*[+*][^)]*\)[+*{]/;
-
-function hostI18nSha256(text) {
-  return createHash('sha256').update(String(text || ''), 'utf8').digest('hex');
-}
-
 /**
  * 按 SemVer 2.0 判断远端语言包版本是否严格高于本地已安装版本，防止旧版远端清单触发降级覆盖。
  *
@@ -95,231 +87,6 @@ export function buildHostI18nAssetUrls(relPath, options = {}) {
     `https://raw.githubusercontent.com/${repo}/${ref}/host-i18n/dist/${cleanRel}`,
     `https://cdn.jsdelivr.net/gh/${repo}@${ref}/host-i18n/dist/${cleanRel}`,
   ];
-}
-
-function sanitizeHostI18nExactMap(rawMap) {
-  const out = {};
-  if (!isPlainObject(rawMap)) return out;
-  for (const [k, v] of Object.entries(rawMap)) {
-    const key = String(k || '').replace(/\r\n/g, '\n').trim();
-    const val = typeof v === 'string' ? v.replace(/\r\n/g, '\n').trim() : '';
-    if (!key || !val || key.length > 1000 || val.length > 1500) continue;
-    out[key] = val;
-  }
-  return out;
-}
-
-function sanitizeHostI18nPatterns(rawList) {
-  const out = [];
-  if (!Array.isArray(rawList)) return out;
-  for (const item of rawList) {
-    if (!isPlainObject(item)) continue;
-    const source = typeof item.source === 'string' ? item.source : '';
-    const flags = typeof item.flags === 'string' ? item.flags : '';
-    const replace = typeof item.replace === 'string' ? item.replace : '';
-    const hint = typeof item.hint === 'string' ? item.hint.trim() : '';
-    if (!source || source.length > 360 || !source.startsWith('^') || !source.endsWith('$')) {
-      continue;
-    }
-    if (!HOST_I18N_ALLOWED_REGEX_FLAGS_RE.test(flags) || HOST_I18N_UNSAFE_REGEX_RE.test(source)) {
-      continue;
-    }
-    if (!replace || replace.length > 800) continue;
-    try {
-      // 校验正则可合法编译
-      // eslint-disable-next-line no-new
-      new RegExp(source, flags);
-    } catch {
-      continue;
-    }
-    out.push(hint ? { source, flags, replace, hint } : { source, flags, replace });
-  }
-  return out;
-}
-
-/**
- * 校验并规范化远端或本地的 `manifest.json` 载荷。
- *
- * @param {unknown} raw
- * @returns {{ schemaVersion: number, packs: Array<object> }}
- */
-export function sanitizeHostI18nManifest(raw) {
-  if (!isPlainObject(raw)) {
-    throw new Error('Invalid host-i18n manifest payload');
-  }
-  const schemaVersion = Number(raw.schemaVersion || 0);
-  if (schemaVersion !== HOST_I18N_SCHEMA_VERSION) {
-    throw new Error(`Unsupported host-i18n manifest schemaVersion: ${schemaVersion}`);
-  }
-  const rawPacks = Array.isArray(raw.packs) ? raw.packs : [];
-  const packs = [];
-  const seen = new Set();
-  for (const item of rawPacks) {
-    if (!isPlainObject(item)) continue;
-    const locale = normalizeHostI18nLocale(item.locale);
-    if (locale === HOST_I18N_OFF_LOCALE || seen.has(locale)) continue;
-    const sha256 = String(item.sha256 || '').trim().toLowerCase();
-    const version = String(item.version || '').trim();
-    const file = String(item.file || `packs/${locale}.json`)
-      .replace(/\\/g, '/')
-      .replace(/^\/+/, '');
-    if (!HOST_I18N_SHA256_RE.test(sha256) || !version || file.includes('..') || !file.endsWith('.json')) {
-      continue;
-    }
-    seen.add(locale);
-    packs.push({
-      locale,
-      name: String(item.name || locale).trim(),
-      nativeName: String(item.nativeName || item.name || locale).trim(),
-      version,
-      file,
-      sha256,
-      bytes: Math.max(0, Number(item.bytes || 0) || 0),
-      depths: Array.isArray(item.depths)
-        ? item.depths.map((d) => normalizeHostI18nDepth(d)).filter((v, i, a) => a.indexOf(v) === i)
-        : ['light', 'deep'],
-      stats: isPlainObject(item.stats)
-        ? {
-            baseExact: Number(item.stats.baseExact || 0) || 0,
-            lightExact: Number(item.stats.lightExact || 0) || 0,
-            deepExact: Number(item.stats.deepExact || 0) || 0,
-            basePatterns: Number(item.stats.basePatterns || 0) || 0,
-            lightPatterns: Number(item.stats.lightPatterns || 0) || 0,
-            deepPatterns: Number(item.stats.deepPatterns || 0) || 0,
-          }
-        : null,
-    });
-  }
-  return { schemaVersion, packs };
-}
-
-/**
- * 校验并规范化单个语言包 JSON 内容。
- *
- * @param {unknown} raw
- * @param {string} expectedLocale
- */
-export function sanitizeHostI18nPack(raw, expectedLocale = '') {
-  if (!isPlainObject(raw)) {
-    throw new Error('Invalid host-i18n pack payload');
-  }
-  const schemaVersion = Number(raw.schemaVersion || 0);
-  if (schemaVersion !== HOST_I18N_SCHEMA_VERSION) {
-    throw new Error(`Unsupported host-i18n pack schemaVersion: ${schemaVersion}`);
-  }
-  const locale = normalizeHostI18nLocale(raw.locale);
-  if (locale === HOST_I18N_OFF_LOCALE) {
-    throw new Error('Invalid locale in host-i18n pack');
-  }
-  if (expectedLocale && locale !== normalizeHostI18nLocale(expectedLocale)) {
-    throw new Error(`Pack locale mismatch: expected ${expectedLocale}, got ${locale}`);
-  }
-  const version = String(raw.version || '').trim();
-  if (!version) {
-    throw new Error('Missing version in host-i18n pack');
-  }
-  const baseExact = sanitizeHostI18nExactMap(raw.base?.exact);
-  const basePatterns = sanitizeHostI18nPatterns(raw.base?.patterns);
-  const lightExact = sanitizeHostI18nExactMap(raw.modes?.light?.exact);
-  const lightPatterns = sanitizeHostI18nPatterns(raw.modes?.light?.patterns);
-  const deepExact = sanitizeHostI18nExactMap(raw.modes?.deep?.exact);
-  const deepPatterns = sanitizeHostI18nPatterns(raw.modes?.deep?.patterns);
-
-  return {
-    schemaVersion,
-    locale,
-    name: String(raw.name || locale).trim(),
-    nativeName: String(raw.nativeName || raw.name || locale).trim(),
-    version,
-    base: { exact: baseExact, patterns: basePatterns },
-    modes: {
-      light: { exact: lightExact, patterns: lightPatterns },
-      deep: { exact: deepExact, patterns: deepPatterns },
-    },
-  };
-}
-
-function hostI18nPatternSpecificityScore(source) {
-  const s = String(source || '');
-  let literalChars = 0;
-  let parenDepth = 0;
-  let inCharClass = false;
-  for (let i = 0; i < s.length; i += 1) {
-    const ch = s[i];
-    if (ch === '\\' && i + 1 < s.length) {
-      const next = s[i + 1];
-      if (parenDepth === 0 && !inCharClass && !/[dDwWsSbB]/.test(next)) {
-        literalChars += 1;
-      }
-      i += 1;
-      continue;
-    }
-    if (ch === '[' && !inCharClass) {
-      inCharClass = true;
-      continue;
-    }
-    if (ch === ']' && inCharClass) {
-      inCharClass = false;
-      continue;
-    }
-    if (inCharClass) continue;
-    if (ch === '(') {
-      parenDepth += 1;
-      continue;
-    }
-    if (ch === ')') {
-      if (parenDepth > 0) parenDepth -= 1;
-      continue;
-    }
-    if (parenDepth === 0 && !'^$.*+?{}|'.includes(ch)) {
-      literalChars += 1;
-    }
-  }
-  const looseWildcards = (s.match(/\(\.\+\?\)|\(\.\*\?\)/g) || []).length;
-  const typedCaptures = (s.match(/\\d\+/g) || []).length;
-  return literalChars * 4 + typedCaptures * 3 - looseWildcards * 6;
-}
-
-/**
- * 根据语言包与深/浅档位合成运行期单层查找载荷。
- *
- * @param {object} pack
- * @param {'light'|'deep'} depth
- * @param {string} sha256
- */
-export function compileHostI18nRuntimePayload(pack, depth, sha256 = '') {
-  const safeDepth = normalizeHostI18nDepth(depth);
-  const modeBucket = safeDepth === 'deep' ? pack?.modes?.deep : pack?.modes?.light;
-  const exact = {
-    ...(pack?.base?.exact || {}),
-    ...(modeBucket?.exact || {}),
-  };
-  const taggedPatterns = [
-    ...(Array.isArray(pack?.base?.patterns)
-      ? pack.base.patterns.map((rule) => ({ rule, tierRank: 0 }))
-      : []),
-    ...(Array.isArray(modeBucket?.patterns)
-      ? modeBucket.patterns.map((rule) => ({ rule, tierRank: 1 }))
-      : []),
-  ];
-  taggedPatterns.sort((a, b) => {
-    const scoreDiff =
-      hostI18nPatternSpecificityScore(b.rule?.source) -
-      hostI18nPatternSpecificityScore(a.rule?.source);
-    if (scoreDiff !== 0) return scoreDiff;
-    if (b.tierRank !== a.tierRank) return b.tierRank - a.tierRank;
-    return String(b.rule?.source || '').length - String(a.rule?.source || '').length;
-  });
-  const patterns = taggedPatterns.map((entry) => entry.rule);
-  const hashTag = String(sha256 || hostI18nSha256(JSON.stringify(exact))).slice(0, 12);
-  return {
-    locale: pack.locale,
-    depth: safeDepth,
-    version: pack.version,
-    revision: `${pack.locale}:${safeDepth}:${pack.version}:${hashTag}`,
-    exact,
-    patterns,
-  };
 }
 
 /**

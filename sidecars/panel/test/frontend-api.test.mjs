@@ -5,7 +5,13 @@ import { saveSettingsPatch, resetAllSettings } from '../src/store/settingsAction
 import { telemetryStore } from '../src/store/telemetryState.js';
 import { captureEndpointContext, resetTelemetryForEndpointSwitch, stopAsyncTelemetryLoop, fetchTelemetry, prefetchConsumptionPresets, selectConsumptionTimeRange } from '../src/store/telemetryActions.js';
 import { recordConsumptionSliceToCache, recordConversationViewToCache, getConsumptionRangeCacheEntry, getConversationViewCacheEntry } from '../src/store/telemetryCache.js';
-import { callSidecarApi, deliverCdpBridgeResponses } from '../src/core/httpClient.js';
+import { callSidecarApi, canSafelyReloadSidecarWindow, deliverCdpBridgeResponses } from '../src/core/httpClient.js';
+import {
+  SIDEBAR_HOT_RELOAD_ATTR,
+  SIDEBAR_HOT_RELOAD_RUNTIME_KEY,
+  reloadSidecarBundleInPlace,
+  resetSidebarHotReloadState,
+} from '../src/core/sidebarHotReload.js';
 import { requestSessionMigration } from '../src/api/sessionApi.js';
 import { submitAccountAction } from '../src/api/accountApi.js';
 import { WINDOW_BRIDGE_KEY } from '../shared/window-bridge-protocol.mjs';
@@ -649,4 +655,271 @@ test('frontend:R15: CDP terminal errors retain the HTTP network error alongside 
   bridge.rpcPending.get(request.id).reject(last);
   bridge.rpcPending.delete(request.id);
   await rejected;
+});
+
+test('frontend:SafeContentFrame: skips location.reload in blob or host-injected frames and reloads standard http pages', async (t) => {
+  restoreTelemetry(t);
+  let reloads = 0;
+  const makeLocation = (overrides = {}) => ({
+    protocol: 'http:',
+    href: 'http://127.0.0.1:29230/?token=test',
+    search: '?token=test',
+    reload: () => { reloads += 1; },
+    ...overrides,
+  });
+
+  // 1. SafeContentFrame blob: document with host-injected sidecar config
+  installWindow(t, {
+    sidecar: { fetch: async () => response({ ok: true }) },
+    __ANTIGRAVITY_SIDECAR_CONFIG__: { token: 'host-token' },
+    location: makeLocation({ protocol: 'blob:', href: 'blob:http://localhost:29230/uuid-1', search: '' }),
+  });
+  assert.equal(canSafelyReloadSidecarWindow(), false);
+
+  // 2. Host-injected config with empty query string even under http:
+  globalThis.window.location = makeLocation({ protocol: 'http:', href: 'http://localhost:29230/', search: '' });
+  assert.equal(canSafelyReloadSidecarWindow(), false);
+
+  // 3. about:srcdoc / data: / blob: href fallback
+  globalThis.window.__ANTIGRAVITY_SIDECAR_CONFIG__ = undefined;
+  globalThis.window.location = makeLocation({ protocol: '', href: 'blob:https://example.invalid/abc', search: '' });
+  assert.equal(canSafelyReloadSidecarWindow(), false);
+  globalThis.window.location = makeLocation({ protocol: 'about:', href: 'about:srcdoc', search: '' });
+  assert.equal(canSafelyReloadSidecarWindow(), false);
+
+  // 4. Overlay mode never reloads host window
+  globalThis.window = {
+    [WINDOW_BRIDGE_KEY]: { port: 12345, token: 'bridge-token' },
+    location: makeLocation(),
+  };
+  assert.equal(canSafelyReloadSidecarWindow(), false);
+
+  // 5. fetchTelemetry skips reload inside SafeContentFrame when uiBundleVersion changes, then commits state
+  let bundleVer = 1001;
+  let nextEmail = 'first@example.test';
+  globalThis.window = {
+    sidecar: { fetch: async () => response({ uiBundleVersion: bundleVer, account: { email: nextEmail }, settings: {} }) },
+    __ANTIGRAVITY_SIDECAR_CONFIG__: { token: 'host-token' },
+    location: makeLocation({ protocol: 'blob:', href: 'blob:http://localhost:29230/uuid-2', search: '' }),
+  };
+  await fetchTelemetry();
+  bundleVer = 1002;
+  nextEmail = 'second@example.test';
+  await fetchTelemetry();
+  assert.equal(reloads, 0);
+  assert.equal(telemetryStore.getState().telemetry.account.email, 'second@example.test');
+
+  // 6. Standard http: page with token query still reloads on uiBundleVersion change
+  globalThis.window.__ANTIGRAVITY_SIDECAR_CONFIG__ = undefined;
+  globalThis.window.location = makeLocation();
+  assert.equal(canSafelyReloadSidecarWindow(), true);
+  bundleVer = 1003;
+  await fetchTelemetry();
+  assert.equal(reloads, 1);
+});
+
+test('frontend:SafeContentFrame: in-place hot-reload swaps styles/app atomically with fetch fallback and failure safety', async (t) => {
+  const { createMockDom } = await import('./mock-dom.mjs');
+  resetSidebarHotReloadState();
+  t.after(() => resetSidebarHotReloadState());
+
+  const prevDoc = globalThis.document;
+  const prevBlob = globalThis.Blob;
+  const prevCreateObjUrl = URL.createObjectURL;
+  const prevRevokeObjUrl = URL.revokeObjectURL;
+  t.after(() => {
+    globalThis.document = prevDoc;
+    globalThis.Blob = prevBlob;
+    URL.createObjectURL = prevCreateObjUrl;
+    URL.revokeObjectURL = prevRevokeObjUrl;
+  });
+
+  // Case 1: Primary <link> + <script> hot-swap inside blob: SafeContentFrame preserves nonce and removes stale tags
+  {
+    const { document, makeElement } = createMockDom();
+    document.baseURI = 'http://127.0.0.1:29230/';
+    const origLink = makeElement('link');
+    origLink.rel = 'stylesheet';
+    origLink.href = 'http://127.0.0.1:29230/styles.css?v=100';
+    origLink.setAttribute('nonce', 'csp-nonce-1');
+    document.head.appendChild(origLink);
+
+    const origScript = makeElement('script');
+    origScript.src = 'http://127.0.0.1:29230/app.js?v=100';
+    origScript.setAttribute('nonce', 'csp-nonce-1');
+    document.body.appendChild(origScript);
+
+    let disposedOld = 0;
+    let reloads = 0;
+    let observedPendingVersion = '';
+    const win = {
+      sidecar: { fetch: async () => response({ ok: true }) },
+      __ANTIGRAVITY_SIDECAR_CONFIG__: { token: 'tok' },
+      location: { protocol: 'blob:', href: 'blob:http://localhost:29230/u-1', search: '', reload: () => { reloads += 1; } },
+    };
+    win[SIDEBAR_HOT_RELOAD_RUNTIME_KEY] = {
+      generation: 1,
+      pendingTargetBundleVersion: '',
+      dispose: () => { disposedOld += 1; },
+      captureState: () => ({ ui: { activeView: 'settings', settingsSubTab: 'other' } }),
+    };
+    installWindow(t, win);
+    globalThis.document = document;
+
+    const origHeadAppend = document.head.appendChild.bind(document.head);
+    document.head.appendChild = (node) => {
+      origHeadAppend(node);
+      if (node.tagName === 'LINK') queueMicrotask(() => node.onload?.());
+      return node;
+    };
+    const origBodyAppend = document.body.appendChild.bind(document.body);
+    document.body.appendChild = (node) => {
+      origBodyAppend(node);
+      if (node.tagName === 'SCRIPT') {
+        queueMicrotask(() => {
+          const prev = win[SIDEBAR_HOT_RELOAD_RUNTIME_KEY];
+          observedPendingVersion = prev.pendingTargetBundleVersion;
+          prev.dispose();
+          win[SIDEBAR_HOT_RELOAD_RUNTIME_KEY] = { generation: 2, dispose() {}, captureState: () => null };
+          node.onload?.();
+        });
+      }
+      return node;
+    };
+
+    const ok = await reloadSidecarBundleInPlace('200-abc');
+    assert.equal(ok, true);
+    assert.equal(reloads, 0);
+    assert.equal(disposedOld, 1);
+    assert.equal(observedPendingVersion, '200-abc');
+    const links = document.querySelectorAll('link');
+    const scripts = document.querySelectorAll('script');
+    assert.equal(links.length, 1);
+    assert.equal(links[0].href, 'http://127.0.0.1:29230/styles.css?v=200-abc');
+    assert.equal(links[0].getAttribute('nonce'), 'csp-nonce-1');
+    assert.equal(scripts.length, 1);
+    assert.equal(scripts[0].src, 'http://127.0.0.1:29230/app.js?v=200-abc');
+    assert.equal(scripts[0].getAttribute('nonce'), 'csp-nonce-1');
+  }
+
+  // Case 2: Primary <link>/<script> failure falls back to sidecar.fetch -> <style> + blob: script
+  {
+    resetSidebarHotReloadState();
+    const { document, makeElement } = createMockDom();
+    document.baseURI = 'http://127.0.0.1:29230/';
+    const origLink = makeElement('link');
+    origLink.rel = 'stylesheet';
+    origLink.href = '/styles.css?v=200';
+    document.head.appendChild(origLink);
+    const origScript = makeElement('script');
+    origScript.src = '/app.js?v=200';
+    document.body.appendChild(origScript);
+
+    const revoked = [];
+    URL.createObjectURL = () => 'blob:http://127.0.0.1:29230/hot-js-1';
+    URL.revokeObjectURL = (u) => revoked.push(u);
+
+    const fetchedUrls = [];
+    const win = {
+      sidecar: {
+        fetch: async (url) => {
+          fetchedUrls.push(String(url));
+          if (String(url).includes('styles.css')) return { ok: true, status: 200, text: async () => 'body { color: inherit; }' };
+          if (String(url).includes('app.js')) return { ok: true, status: 200, text: async () => '(() => {})();' };
+          return { ok: false, status: 404, text: async () => '' };
+        },
+      },
+      __ANTIGRAVITY_SIDECAR_CONFIG__: { token: 'tok' },
+      location: { protocol: 'blob:', href: 'blob:http://localhost:29230/u-2', search: '' },
+    };
+    win[SIDEBAR_HOT_RELOAD_RUNTIME_KEY] = { generation: 2, pendingTargetBundleVersion: '', dispose() {}, captureState: () => null };
+    installWindow(t, win);
+    globalThis.document = document;
+
+    const origHeadAppend = document.head.appendChild.bind(document.head);
+    document.head.appendChild = (node) => {
+      origHeadAppend(node);
+      if (node.tagName === 'LINK') queueMicrotask(() => node.onerror?.());
+      return node;
+    };
+    const origBodyAppend = document.body.appendChild.bind(document.body);
+    document.body.appendChild = (node) => {
+      origBodyAppend(node);
+      if (node.tagName === 'SCRIPT') {
+        queueMicrotask(() => {
+          if (String(node.src || '').startsWith('blob:')) {
+            win[SIDEBAR_HOT_RELOAD_RUNTIME_KEY] = { generation: 3, dispose() {}, captureState: () => null };
+            node.onload?.();
+          } else {
+            node.onerror?.();
+          }
+        });
+      }
+      return node;
+    };
+
+    const ok = await reloadSidecarBundleInPlace('300-def');
+    assert.equal(ok, true);
+    assert.equal(fetchedUrls.length, 2);
+    assert.deepEqual(revoked, ['blob:http://127.0.0.1:29230/hot-js-1']);
+    assert.equal(document.querySelectorAll('link').length, 0);
+    const hotStyles = document.querySelectorAll(`style[${SIDEBAR_HOT_RELOAD_ATTR}="css"]`);
+    assert.equal(hotStyles.length, 1);
+    assert.equal(hotStyles[0].textContent, 'body { color: inherit; }');
+  }
+
+  // Case 3: Script load/handoff failure keeps live runtime intact (zero blank screen) and enforces failure cooldown
+  {
+    resetSidebarHotReloadState();
+    const { document, makeElement } = createMockDom();
+    document.baseURI = 'http://127.0.0.1:29230/';
+    const origLink = makeElement('link');
+    origLink.rel = 'stylesheet';
+    origLink.href = '/styles.css?v=300';
+    document.head.appendChild(origLink);
+    const origScript = makeElement('script');
+    origScript.src = '/app.js?v=300';
+    document.body.appendChild(origScript);
+
+    let disposedOld = 0;
+    const win = {
+      sidecar: { fetch: async () => ({ ok: false, status: 503, text: async () => '' }) },
+      __ANTIGRAVITY_SIDECAR_CONFIG__: { token: 'tok' },
+      location: { protocol: 'blob:', href: 'blob:http://localhost:29230/u-3', search: '' },
+    };
+    const liveHandle = { generation: 3, pendingTargetBundleVersion: '', dispose: () => { disposedOld += 1; } };
+    win[SIDEBAR_HOT_RELOAD_RUNTIME_KEY] = liveHandle;
+    installWindow(t, win);
+    globalThis.document = document;
+
+    const origHeadAppend = document.head.appendChild.bind(document.head);
+    document.head.appendChild = (node) => {
+      origHeadAppend(node);
+      if (node.tagName === 'LINK') queueMicrotask(() => node.onload?.());
+      return node;
+    };
+    let scriptAppends = 0;
+    const origBodyAppend = document.body.appendChild.bind(document.body);
+    document.body.appendChild = (node) => {
+      origBodyAppend(node);
+      if (node.tagName === 'SCRIPT') {
+        scriptAppends += 1;
+        queueMicrotask(() => node.onerror?.());
+      }
+      return node;
+    };
+
+    const first = await reloadSidecarBundleInPlace('400-fail', { nowMs: 50_000 });
+    assert.equal(first, false);
+    assert.equal(disposedOld, 0);
+    assert.equal(win[SIDEBAR_HOT_RELOAD_RUNTIME_KEY], liveHandle);
+    assert.equal(liveHandle.pendingTargetBundleVersion, '');
+    assert.equal(document.querySelectorAll('script').length, 1);
+    assert.equal(document.querySelectorAll('script')[0], origScript);
+
+    // Same version within cooldown is skipped without re-inserting scripts
+    const skipped = await reloadSidecarBundleInPlace('400-fail', { nowMs: 52_000 });
+    assert.equal(skipped, false);
+    assert.equal(scriptAppends, 1);
+  }
 });

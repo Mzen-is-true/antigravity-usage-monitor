@@ -8,15 +8,29 @@ import { getStepColumnOptions } from '../../registries/stepColumnRegistry.js';
 import {
   DEFAULT_STEP_TABLE_COLUMNS as DEFAULT_CLIENT_STEP_COLUMNS,
   DEFAULT_STEP_TOKEN_COMBO_FORMAT as DEFAULT_CLIENT_STEP_TOKEN_COMBO_FORMAT,
+  STEP_COLORABLE_COLUMN_KEYS,
+  STEP_UNIT_COLUMN_KEYS,
+  normalizeStepColumnConfigs,
   normalizeStepTableColumns as normalizeClientStepColumns,
   normalizeStepTokenComboFormat as normalizeClientStepTokenComboFormat,
+  resolveMetricStageFamilyForKey,
 } from '../../../shared/settings-normalization.mjs';
 import { applyCanvasSlotSelection } from '../../components/settings/CanvasSlotMenu.js';
 import { CollapsibleSection } from '../../components/settings/CollapsibleSection.js';
+import { StageRuleEditor } from '../../components/settings/StageRuleEditor.js';
+import { SegmentedControl } from '../../components/ui/SegmentedControl.js';
 import { ToggleSwitch } from '../../components/ui/ToggleSwitch.js';
 import { StepTableWidget } from '../../components/widgets/StepTableWidget.js';
 
-export function StepColumnsSection({ canvasMenu, closeCanvasMenu, buildDraftTelemetry, isStructureVisible, persistStructurePatch, onLayoutChange }) {
+export function StepColumnsSection({
+  canvasMenu,
+  closeCanvasMenu,
+  buildDraftTelemetry,
+  isStructureVisible,
+  persistStructurePatch,
+  onLayoutChange,
+  sharedStyleBus = null,
+}) {
   let visible = false;
   let draftShowStepTurnRail = false;
   let draftShowStepAgentBadge = true;
@@ -26,23 +40,122 @@ export function StepColumnsSection({ canvasMenu, closeCanvasMenu, buildDraftTele
   let draftStepTokenComboFormat = DEFAULT_CLIENT_STEP_TOKEN_COMBO_FORMAT;
   let rawStepTokenComboText = DEFAULT_CLIENT_STEP_TOKEN_COMBO_FORMAT;
   let draftStepColumns = [...DEFAULT_CLIENT_STEP_COLUMNS];
+  let draftStepColumnConfigs = {};
   // --- Pane 4: 调用明细字段 (`steps`) ---
   function commitStepColumns(nextCols) {
     draftStepColumns = normalizeClientStepColumns(nextCols);
+    sharedStyleBus?.markCustomMutated?.();
     syncStepsSectionMeta();
     onLayoutChange?.();
     void persistStructurePatch(stepsSection, { stepTableColumns: draftStepColumns });
   }
 
+  function commitStepColumnConfig(colKey, partial) {
+    const prev = draftStepColumnConfigs[colKey] || {};
+    const nextEntry = { ...prev, ...partial };
+    if (nextEntry.density !== 'compact') delete nextEntry.density;
+    if (typeof nextEntry.color !== 'boolean') delete nextEntry.color;
+    const nextMap = { ...draftStepColumnConfigs };
+    if (Object.keys(nextEntry).length === 0) delete nextMap[colKey];
+    else nextMap[colKey] = nextEntry;
+    draftStepColumnConfigs = normalizeStepColumnConfigs(nextMap);
+    sharedStyleBus?.markCustomMutated?.();
+    syncStepsSectionMeta();
+    onLayoutChange?.();
+    void persistStructurePatch(stepsSection, { stepColumnConfigs: draftStepColumnConfigs });
+  }
+
   function openStepColumnMenu(colIdx, colKey, thEl) {
     const options = getStepColumnOptions(draftStepTokenComboFormat);
+    const disposers = [];
+    const afterContent = [];
+    const colCfg = draftStepColumnConfigs[colKey] || {};
+    const canColor = STEP_COLORABLE_COLUMN_KEYS.includes(colKey);
+    const canUnit = STEP_UNIT_COLUMN_KEYS.includes(colKey);
+    const stageFamily = resolveMetricStageFamilyForKey(colKey);
+
+    if (canColor || canUnit) {
+      const styleRows = [];
+      if (canColor) {
+        const isSpeedCol = colKey === 'tps' || colKey === 'stream_tps';
+        const isColorOn =
+          typeof colCfg.color === 'boolean'
+            ? colCfg.color
+            : isSpeedCol
+              ? draftShowStepSpeedColor || Boolean(sharedStyleBus?.getMetricStageRules?.()?.speed)
+              : true;
+        const colorSw = ToggleSwitch({
+          preset: 'enable',
+          ariaLabel: t('settings.str.stepColColorLabel'),
+          modelValue: isColorOn ? 'on' : 'off',
+          onUpdateModelValue: (val) => commitStepColumnConfig(colKey, { color: val !== 'off' }),
+        });
+        disposers.push(() => colorSw.destroy());
+        styleRows.push(
+          h('div', { className: 'canvas-menu-section-row' }, [
+            h('span', {
+              className: 'canvas-menu-section-label',
+              text: t('settings.str.stepColColorLabel'),
+            }),
+            colorSw.el,
+          ])
+        );
+      }
+      if (canUnit) {
+        const unitSeg = SegmentedControl({
+          ariaLabel: t('settings.str.stepColDensityLabel'),
+          modelValue: colCfg.density === 'compact' ? 'compact' : 'full',
+          options: [
+            { value: 'full', label: t('settings.str.densityFull') },
+            { value: 'compact', label: t('settings.str.densityCompact') },
+          ],
+          onUpdateModelValue: (val) => commitStepColumnConfig(colKey, { density: val }),
+        });
+        disposers.push(() => unitSeg.destroy());
+        styleRows.push(
+          h('div', { className: 'canvas-menu-section-row' }, [
+            h('span', {
+              className: 'canvas-menu-section-label',
+              text: t('settings.str.stepColDensityLabel'),
+            }),
+            unitSeg.el,
+          ])
+        );
+      }
+      afterContent.push(h('div', { className: 'canvas-menu-section' }, styleRows));
+    }
+
+    if (stageFamily && sharedStyleBus) {
+      const stageEd = StageRuleEditor({
+        family: stageFamily,
+        metricStageRules: sharedStyleBus.getMetricStageRules(),
+        onPreview: (nextRule) => {
+          const nextMap = { ...(sharedStyleBus.getMetricStageRules() || {}) };
+          if (!nextRule) delete nextMap[stageFamily];
+          else nextMap[stageFamily] = nextRule;
+          sharedStyleBus.previewMetricStageRules?.(nextMap);
+        },
+        onChange: (nextRule) => {
+          const nextMap = { ...(sharedStyleBus.getMetricStageRules() || {}) };
+          if (!nextRule) delete nextMap[stageFamily];
+          else nextMap[stageFamily] = nextRule;
+          sharedStyleBus.commitMetricStageRules(stepsSection, nextMap);
+        },
+        onResize: () => canvasMenu.refreshLayout?.(),
+      });
+      disposers.push(() => stageEd.destroy());
+      afterContent.push(stageEd.el);
+    }
+
     canvasMenu.open({
       anchorEl: thEl,
       mode: 'replace',
+      wide: afterContent.length > 0,
       title: t('settings.str.canvasSwitchColTitle'),
       currentValue: colKey,
       items: draftStepColumns,
       options,
+      afterContent: afterContent.length > 0 ? afterContent : null,
       canRemove: draftStepColumns.length > 2,
       minRemoveHint: t('settings.slot.minReached', { min: 2 }),
       onSelect: (nextVal) => {
@@ -52,6 +165,9 @@ export function StepColumnsSection({ canvasMenu, closeCanvasMenu, buildDraftTele
       onRemove: () => {
         if (draftStepColumns.length <= 2) return;
         commitStepColumns(draftStepColumns.filter((_, idx) => idx !== colIdx));
+      },
+      onCloseCleanup: () => {
+        for (const fn of disposers) fn();
       },
     });
   }
@@ -100,10 +216,6 @@ export function StepColumnsSection({ canvasMenu, closeCanvasMenu, buildDraftTele
     className: 'form-label',
     text: t('settings.str.stepAgentBadgeToggle'),
   });
-  const stepSpeedColorLabelEl = h('span', {
-    className: 'form-label',
-    text: t('settings.str.stepSpeedColorToggle'),
-  });
   const stepFilterToolbarLabelEl = h('span', {
     className: 'form-label',
     text: t('settings.str.stepFilterToolbarToggle'),
@@ -147,19 +259,6 @@ export function StepColumnsSection({ canvasMenu, closeCanvasMenu, buildDraftTele
       syncStepsSectionMeta();
       void persistStructurePatch(stepsSection, {
         showStepAgentBadge: draftShowStepAgentBadge,
-      });
-    },
-  });
-
-  const stepSpeedColorToggle = ToggleSwitch({
-    ariaLabelKey: 'settings.str.stepSpeedColorToggle',
-    preset: 'enable',
-    modelValue: 'off',
-    onUpdateModelValue: (val) => {
-      draftShowStepSpeedColor = val !== 'off';
-      syncStepsSectionMeta();
-      void persistStructurePatch(stepsSection, {
-        showStepSpeedColor: draftShowStepSpeedColor,
       });
     },
   });
@@ -255,6 +354,7 @@ export function StepColumnsSection({ canvasMenu, closeCanvasMenu, buildDraftTele
       rawStepTokenComboText = DEFAULT_CLIENT_STEP_TOKEN_COMBO_FORMAT;
       stepTokenComboInput.value = DEFAULT_CLIENT_STEP_TOKEN_COMBO_FORMAT;
       draftStepColumns = [...DEFAULT_CLIENT_STEP_COLUMNS];
+      draftStepColumnConfigs = {};
       syncStepsSectionMeta();
       onLayoutChange?.();
       void persistStructurePatch(
@@ -267,7 +367,8 @@ export function StepColumnsSection({ canvasMenu, closeCanvasMenu, buildDraftTele
           showStepSafetyReview: false,
           stepTokenComboFormat: DEFAULT_CLIENT_STEP_TOKEN_COMBO_FORMAT,
           stepTableColumns: [...DEFAULT_CLIENT_STEP_COLUMNS],
-      },
+          stepColumnConfigs: {},
+        },
         'settings.resetDone'
       );
     },
@@ -281,10 +382,6 @@ export function StepColumnsSection({ canvasMenu, closeCanvasMenu, buildDraftTele
       h('div', { className: 'settings-inline-row' }, [
         stepAgentBadgeLabelEl,
         stepAgentBadgeToggle.el,
-      ]),
-      h('div', { className: 'settings-inline-row' }, [
-        stepSpeedColorLabelEl,
-        stepSpeedColorToggle.el,
       ]),
       h('div', { className: 'settings-inline-row' }, [
         stepFilterToolbarLabelEl,
@@ -346,9 +443,6 @@ export function StepColumnsSection({ canvasMenu, closeCanvasMenu, buildDraftTele
     stepAgentBadgeToggle.setProps({
       modelValue: draftShowStepAgentBadge ? 'show' : 'hide',
     });
-    stepSpeedColorToggle.setProps({
-      modelValue: draftShowStepSpeedColor ? 'on' : 'off',
-    });
     stepFilterToolbarToggle.setProps({
       modelValue: draftShowStepFilterToolbar ? 'on' : 'off',
     });
@@ -372,6 +466,7 @@ export function StepColumnsSection({ canvasMenu, closeCanvasMenu, buildDraftTele
       draftShowStepFilterToolbar === false &&
       draftShowStepSafetyReview === false &&
       draftStepTokenComboFormat === DEFAULT_CLIENT_STEP_TOKEN_COMBO_FORMAT &&
+      Object.keys(draftStepColumnConfigs).length === 0 &&
       isSameList(draftStepColumns, DEFAULT_CLIENT_STEP_COLUMNS);
     stepsSection.refs.setResetDisabled(isDefault);
     refreshStepsPreview();
@@ -381,7 +476,7 @@ export function StepColumnsSection({ canvasMenu, closeCanvasMenu, buildDraftTele
     return { showStepTurnRail: draftShowStepTurnRail, showStepAgentBadge: draftShowStepAgentBadge,
       showStepSpeedColor: draftShowStepSpeedColor, showStepFilterToolbar: draftShowStepFilterToolbar,
       showStepSafetyReview: draftShowStepSafetyReview, stepTokenComboFormat: draftStepTokenComboFormat,
-      stepTableColumns: draftStepColumns };
+      stepTableColumns: draftStepColumns, stepColumnConfigs: draftStepColumnConfigs };
   }
 
   function renderSettings(settings) {
@@ -395,6 +490,7 @@ export function StepColumnsSection({ canvasMenu, closeCanvasMenu, buildDraftTele
     );
     rawStepTokenComboText = draftStepTokenComboFormat;
     draftStepColumns = normalizeClientStepColumns(settings.stepTableColumns);
+    draftStepColumnConfigs = normalizeStepColumnConfigs(settings.stepColumnConfigs);
   }
 
   function refreshLabels() {
@@ -402,7 +498,6 @@ export function StepColumnsSection({ canvasMenu, closeCanvasMenu, buildDraftTele
     stepsSection.refs.setResetLabel(t('settings.resetBtn'));
     patchText(stepTurnRailLabelEl, t('settings.str.stepTurnRailToggle'));
     patchText(stepAgentBadgeLabelEl, t('settings.str.stepAgentBadgeToggle'));
-    patchText(stepSpeedColorLabelEl, t('settings.str.stepSpeedColorToggle'));
     patchText(stepFilterToolbarLabelEl, t('settings.str.stepFilterToolbarToggle'));
     stepFilterToolbarToggle.setProps({ ariaLabel: t('settings.str.stepFilterToolbarToggle') });
     patchText(stepSafetyReviewLabelEl, t('settings.str.stepSafetyReviewToggle'));
@@ -423,7 +518,6 @@ export function StepColumnsSection({ canvasMenu, closeCanvasMenu, buildDraftTele
     stepTablePreview.destroy();
     stepTurnRailToggle.destroy();
     stepAgentBadgeToggle.destroy();
-    stepSpeedColorToggle.destroy();
     stepFilterToolbarToggle.destroy();
     stepSafetyReviewToggle.destroy();
     stepsSection.destroy();
@@ -432,5 +526,5 @@ export function StepColumnsSection({ canvasMenu, closeCanvasMenu, buildDraftTele
   return { el: stepsSection.el, section: stepsSection, renderSettings, refreshLabels, setVisible, getDraftSettings,
     refreshPreview: refreshStepsPreview, sync: syncStepsSectionMeta, destroy,
     pause: () => stepTablePreview.refs.hideTurnTip(),
-    refs: { stepTablePreview, stepColAddSlot, stepTurnRailToggle, stepAgentBadgeToggle, stepSpeedColorToggle, stepFilterToolbarToggle, stepSafetyReviewToggle } };
+    refs: { stepTablePreview, stepColAddSlot, stepTurnRailToggle, stepAgentBadgeToggle, stepFilterToolbarToggle, stepSafetyReviewToggle } };
 }

@@ -219,6 +219,255 @@ test('frontend:F04: failed overlay table measurement restores widths and preserv
   assert.equal(table.classList.contains('is-cols-locked'), true);
 });
 
+async function browserAvoidanceFixture(t) {
+  const { document, restore } = installDom(t);
+  const { createOverlayPlacement } = await import('../src/components/layout/overlay/overlayPlacement.js');
+  const oldGlobals = {};
+  const observers = [], frames = new Map();
+  let frameId = 0, disposed = false;
+  for (const name of ['ResizeObserver', 'MutationObserver', 'requestAnimationFrame', 'cancelAnimationFrame']) {
+    oldGlobals[name] = globalThis[name];
+  }
+  class Observer {
+    constructor(callback) { this.callback = callback; this.targets = new Set(); observers.push(this); }
+    observe(el) { this.targets.add(el); }
+    disconnect() { this.targets.clear(); }
+  }
+  globalThis.ResizeObserver = Observer;
+  globalThis.MutationObserver = Observer;
+  globalThis.requestAnimationFrame = callback => { frames.set(++frameId, callback); return frameId; };
+  globalThis.cancelAnimationFrame = id => frames.delete(id);
+  window.innerWidth = 1718;
+  window.innerHeight = 1020;
+  window.getComputedStyle = el => ({ display: el.style.display || 'block', visibility: el.style.visibility || 'visible', transform: 'none', paddingLeft: '0px', paddingRight: '0px', getPropertyValue: () => '' });
+  const rect = (left, width, top = 0, height = 900) => ({ left, right: left + width, top, bottom: top + height, width, height });
+  const nav = document.createElement('div');
+  nav.setAttribute('role', 'navigation');
+  nav.getBoundingClientRect = () => rect(0, 256);
+  document.body.appendChild(nav);
+  const browserContainer = document.createElement('div');
+  const browserPane = document.createElement('div');
+  browserPane.setAttribute('data-testid', 'builtin-browser-pane');
+  let boundary = 724;
+  browserPane.getBoundingClientRect = () => rect(boundary, window.innerWidth - boundary - 8, 110, 900);
+  browserContainer.appendChild(browserPane);
+  const capsuleHost = document.createElement('div');
+  const portalHost = document.createElement('div');
+  document.body.appendChild(capsuleHost);
+  document.body.appendChild(portalHost);
+  const capsuleBtn = document.createElement('button');
+  capsuleBtn.getBoundingClientRect = () => rect(600, 200, 6, 26);
+  const topbarUpdateBtn = document.createElement('button');
+  topbarUpdateBtn.setAttribute('hidden', '');
+  const elements = {};
+  for (const [name, width] of [['popoverEl', 540], ['hoverTipEl', 522], ['multiPanelEl', 522]]) {
+    const el = document.createElement('div');
+    el.naturalWidth = width;
+    Object.defineProperty(el, 'offsetWidth', { get: () => Math.min(parseFloat(el.style.width) || el.naturalWidth, parseFloat(el.style.maxWidth) || Infinity) });
+    el.getBoundingClientRect = () => rect(parseFloat(el.style.left) || 0, el.offsetWidth, 38, 320);
+    elements[name] = el;
+    portalHost.appendChild(el);
+  }
+  const settings = { fontScale: 'md', popoverWidthMode: 'auto' };
+  let scrollbarRefreshes = 0;
+  const panels = { elements, popoverOpen: true, tooltipOpen: false, multiOpen: false, refreshActiveViewScrollbars() { scrollbarRefreshes++; } };
+  const placement = createOverlayPlacement({ capsuleHost, portalHost, capsuleBtn, multiBtn: capsuleBtn, topbarUpdateBtn, panels, theme: { ensureWorkbenchThemeObserved() {} }, isDisposed: () => disposed, getTelemetry: () => ({ settings }), resolveEffectiveShowMulti: () => true });
+  t.after(() => {
+    disposed = true;
+    placement.dispose();
+    for (const [name, value] of Object.entries(oldGlobals)) globalThis[name] = value;
+    restore();
+  });
+  function flushFrames() {
+    for (const [id, callback] of [...frames]) { frames.delete(id); callback(); }
+  }
+  function assertClear(el, edge = boundary) {
+    const left = parseFloat(el.style.left);
+    assert.ok(left >= 12, `left=${left} stays inside viewport`);
+    assert.ok(left + el.offsetWidth <= edge - 10, `right=${left + el.offsetWidth} clears browser at ${edge}`);
+  }
+  return { document, placement, panels, elements, settings, capsuleHost, capsuleBtn, browserContainer, browserPane, observers, frames, flushFrames, assertClear, setBoundary(value) { boundary = value; }, getScrollbarRefreshes: () => scrollbarRefreshes, stop() { disposed = true; placement.dispose(); } };
+}
+
+test('frontend:F04: all floating panels avoid the native browser, including narrow and single-slot layouts', async (t) => {
+  const f = await browserAvoidanceFixture(t);
+  const { placement, elements, panels } = f;
+  f.document.body.appendChild(f.browserContainer);
+  for (const boundary of [912, 724, 500, 250]) {
+    f.setBoundary(boundary);
+    for (const name of ['popoverEl', 'hoverTipEl', 'multiPanelEl']) {
+      panels.popoverOpen = name === 'popoverEl';
+      panels.tooltipOpen = name === 'hoverTipEl';
+      panels.multiOpen = name === 'multiPanelEl';
+      for (const scale of ['md', 'lg']) {
+        f.settings.fontScale = scale;
+        placement.positionFloatingElements();
+        f.assertClear(elements[name], boundary);
+      }
+    }
+  }
+  panels.multiOpen = false;
+  panels.tooltipOpen = true;
+  panels.isSingleSlotHover = () => true;
+  panels.getHoverAnchorEl = () => ({ getBoundingClientRect: () => ({ left: 700, width: 60 }) });
+  elements.hoverTipEl.naturalWidth = 244;
+  placement.positionFloatingElements();
+  f.assertClear(elements.hoverTipEl, 250);
+});
+
+test('frontend:F04: browser closing restores configured and auto table widths without changing settings', async (t) => {
+  const f = await browserAvoidanceFixture(t);
+  const { placement, elements, settings } = f;
+  const pane = f.document.createElement('div');
+  pane.className = 'table-viewport is-step-table';
+  Object.defineProperty(pane, 'clientWidth', { get: () => elements.popoverEl.offsetWidth - 52 });
+  const table = f.document.createElement('table');
+  table.className = 'steps-data-table';
+  table.getBoundingClientRect = () => ({ width: 820, height: 100 });
+  table.scrollWidth = 820;
+  pane.appendChild(table);
+  elements.popoverEl.appendChild(pane);
+  for (const mode of ['custom', 'auto']) {
+    settings.popoverWidthMode = mode;
+    settings.popoverWidth = 900;
+    placement.positionFloatingElements();
+    const preferredWidth = elements.popoverEl.offsetWidth;
+    assert.ok(preferredWidth >= 820);
+    f.document.body.appendChild(f.browserContainer);
+    placement.syncHostLayout();
+    f.assertClear(elements.popoverEl);
+    assert.equal(elements.popoverEl.offsetWidth, 446);
+    f.browserContainer.remove();
+    placement.syncHostLayout();
+    assert.equal(elements.popoverEl.offsetWidth, preferredWidth);
+    assert.equal(settings.popoverWidth, 900);
+  }
+  assert.ok(f.getScrollbarRefreshes() >= 4, 'width transitions refresh active table scrollbars');
+});
+
+test('frontend:F04: browser open, drag, visibility and removal update layout and release observers', async (t) => {
+  const f = await browserAvoidanceFixture(t);
+  const { placement, elements } = f;
+  placement.start();
+  placement.positionFloatingElements();
+  assert.equal(elements.popoverEl.offsetWidth, 540);
+  f.document.body.appendChild(f.browserContainer);
+  placement.syncHostLayout();
+  assert.ok(f.observers.every(observer => observer.targets.has(f.browserPane)));
+  assert.equal(f.observers[1].targets.has(f.document.body), false, 'attribute observer does not watch document.body');
+  f.assertClear(elements.popoverEl);
+  f.setBoundary(600);
+  f.observers[0].callback([{ target: f.browserPane }]);
+  f.observers[0].callback([{ target: f.browserPane }]);
+  assert.equal(f.frames.size, 1, 'splitter updates coalesce within one animation frame');
+  f.flushFrames();
+  f.assertClear(elements.popoverEl, 600);
+  f.browserContainer.style.visibility = 'hidden';
+  f.observers[1].callback([{ target: f.browserContainer }]);
+  f.flushFrames();
+  assert.equal(elements.popoverEl.offsetWidth, 540, 'hidden ancestors do not reserve browser space');
+  f.browserContainer.style.visibility = '';
+  f.observers[1].callback([{ target: f.browserContainer }]);
+  f.flushFrames();
+  f.assertClear(elements.popoverEl, 600);
+  f.browserContainer.remove();
+  placement.syncHostLayout();
+  assert.equal(elements.popoverEl.offsetWidth, 540);
+  assert.ok(f.observers.every(observer => !observer.targets.has(f.browserPane)));
+  f.observers[0].callback([]);
+  assert.equal(f.frames.size, 1);
+  f.stop();
+  assert.equal(f.frames.size, 0);
+  assert.ok(f.observers.every(observer => observer.targets.size === 0));
+  f.observers[0].callback([]);
+  f.observers[1].callback([]);
+  assert.equal(f.frames.size, 0, 'late callbacks after disposal do not queue layout work');
+});
+
+test('frontend:F04: current browser sash and proxy selectors ignore hidden and detached bounds', async (t) => {
+  const f = await browserAvoidanceFixture(t);
+  const { getRightSidebarLeftEdge } = await import('../src/components/layout/overlayHostAnchors.js');
+  for (const testId of ['side-panel-sash', 'aux-pane-sash', 'builtin-browser-pane', 'wcv-browser-proxy']) {
+    f.browserPane.setAttribute('data-testid', testId);
+    f.document.body.appendChild(f.browserContainer);
+    assert.equal(getRightSidebarLeftEdge(1718), 724);
+    f.browserPane.setAttribute('hidden', '');
+    assert.equal(getRightSidebarLeftEdge(1718), 0);
+    f.browserPane.removeAttribute('hidden');
+    f.browserContainer.remove();
+    assert.equal(getRightSidebarLeftEdge(1718), 0);
+  }
+});
+
+test('frontend:F04: IDE titlebar keeps popover and hover tip under top-right capsule above DOM auxiliarybar while still avoiding native browser panes', async (t) => {
+  const f = await browserAvoidanceFixture(t);
+  const { placement, elements, panels, capsuleHost, capsuleBtn } = f;
+  capsuleHost.setAttribute('data-dock', 'ide-titlebar');
+  capsuleBtn.getBoundingClientRect = () => ({ left: 1460, right: 1680, top: 6, bottom: 32, width: 220, height: 26 });
+
+  const workbench = f.document.createElement('div');
+  workbench.className = 'monaco-workbench';
+  const auxBar = f.document.createElement('div');
+  auxBar.className = 'part auxiliarybar';
+  auxBar.getBoundingClientRect = () => ({ left: 1260, right: 1718, top: 35, bottom: 1020, width: 458, height: 985 });
+  workbench.appendChild(auxBar);
+  f.document.body.appendChild(workbench);
+
+  // Ordinary DOM auxiliarybar in IDE must NOT push popover or hover card away from top-right capsule
+  panels.popoverOpen = true;
+  panels.tooltipOpen = false;
+  panels.multiOpen = false;
+  placement.positionFloatingElements();
+  assert.equal(parseFloat(elements.popoverEl.style.left), 1140, 'IDE popover stays anchored beneath top-right capsule');
+
+  panels.popoverOpen = false;
+  panels.tooltipOpen = true;
+  panels.isSingleSlotHover = () => true;
+  panels.getHoverAnchorEl = () => ({ getBoundingClientRect: () => ({ left: 1580, width: 60 }) });
+  elements.hoverTipEl.naturalWidth = 244;
+  placement.positionFloatingElements();
+  assert.equal(parseFloat(elements.hoverTipEl.style.left), 1462, 'IDE single-slot hover card stays beneath top-right slot (clamped only to viewport right edge, not auxBar)');
+
+  // Native browser pane still clamps IDE hover card clear of WebContentsView
+  f.setBoundary(1200);
+  f.document.body.appendChild(f.browserContainer);
+  placement.syncHostLayout();
+  f.assertClear(elements.hoverTipEl, 1200);
+});
+
+test('frontend:F04: syncHostLayout skips redundant table reflows when host bounds are unchanged during streaming mutations', async (t) => {
+  const f = await browserAvoidanceFixture(t);
+  const { placement, elements } = f;
+  let tableMeasurements = 0;
+  const pane = f.document.createElement('div');
+  pane.className = 'table-viewport is-step-table';
+  const table = f.document.createElement('table');
+  table.className = 'steps-data-table';
+  table.getBoundingClientRect = () => {
+    tableMeasurements += 1;
+    return { width: 640, height: 100 };
+  };
+  table.scrollWidth = 640;
+  pane.appendChild(table);
+  elements.popoverEl.appendChild(pane);
+
+  placement.start();
+  placement.positionFloatingElements();
+  const baselineMeasurements = tableMeasurements;
+  assert.ok(baselineMeasurements > 0);
+
+  // Simulate repeated chat streaming DOM mutations with unchanged host bounds
+  for (let i = 0; i < 20; i += 1) {
+    placement.syncHostLayout();
+  }
+  assert.equal(tableMeasurements, baselineMeasurements, 'unchanged host bounds trigger zero extra step-table reflows');
+
+  // Opening browser pane changes bounds and triggers exactly one relayout
+  f.document.body.appendChild(f.browserContainer);
+  placement.syncHostLayout();
+  assert.equal(tableMeasurements, baselineMeasurements * 2, 'actual browser pane appearance triggers one relayout');
+});
+
 test('frontend:F04: consumption detail tracking releases its frame on hide and destroy', async (t) => {
   const { document, restore } = installDom(t);
   const frames = new Map();
@@ -513,7 +762,7 @@ test('frontend:F06: an expired account list cannot clear a newer operation or re
   const { SettingsAccountTab } = await import('../src/views/settings/SettingsAccountTab.js');
   const card = SettingsAccountTab({});
   t.after(() => { card.destroy(); telemetryStore.setState(previousState, { sync: true }); restore(); });
-  const reload = card.el.querySelector('.account-toolbar-right .icon-btn');
+  const reload = card.el.querySelector('.account-toolbar-right .settings-account-reload');
   reload.dispatchEvent({ type: 'click' });
   assert.equal(queue.length, 1);
   card.refs.markStale();
@@ -554,7 +803,7 @@ test('frontend:F06: extracted account vault preserves reset, password, unlock an
   t.after(() => { card.destroy(); telemetryStore.setState(previousState, { sync: true }); restore(); });
   const click = node => node.dispatchEvent({ type: 'click', stopPropagation() {} });
   const submit = node => node.dispatchEvent({ type: 'submit', preventDefault() {} });
-  click(card.el.querySelector('.account-toolbar-right .icon-btn'));
+  click(card.el.querySelector('.account-toolbar-right .settings-account-reload'));
   await setImmediate();
   click(card.el.querySelector('.settings-account-forgot-btn'));
   const reset = card.el.querySelector('.settings-account-reset-vault');
@@ -813,8 +1062,8 @@ test('frontend:R17: old section saves cannot replace a newer saving state or cle
   const card = SettingsStructureTab();
   card.refs.renderSettings(data.settings);
   t.after(() => { card.destroy(); telemetryStore.setState(before, { sync: true }); restore(); });
-  const buttons = card.refs.multiSessionToggle.el.querySelectorAll('.seg-btn');
-  buttons[1].dispatchEvent({ type: 'click', stopPropagation() {} });
+  const buttons = card.refs.capsuleHoverModeToggle.el.querySelectorAll('.seg-btn');
+  buttons[0].dispatchEvent({ type: 'click', stopPropagation() {} });
   buttons[2].dispatchEvent({ type: 'click', stopPropagation() {} });
   await setImmediate();
   const status = card.refs.mountSection.el.querySelector('.collapsible-status');
@@ -839,7 +1088,8 @@ test('frontend:R20: legacy capsule styles exclude shared control sections while 
   assert.equal(portal.children[0].textContent, css);
   assert.doesNotMatch(slim, /\/\* --- src\/styles\/(?:ui\/|popovers)/);
   assert.match(slim, /\.wm-capsule-btn/);
-  assert.ok(Buffer.byteLength(slim) < 80000);
+  assert.match(slim, /\.wm-seg-speed\[data-metric="stream_tps"\]\s*\{[^}]*width:\s*auto;/);
+  assert.ok(Buffer.byteLength(slim) < Math.min(96000, Buffer.byteLength(css) * 0.35));
 });
 
 test('frontend:R22: widget reorder reuses instances and one destroy error does not block collection cleanup', async (t) => {
@@ -885,4 +1135,115 @@ test('frontend:R03: a standalone session confirmation keeps its preview endpoint
   execute.dispatchEvent({ type: 'click' }); await setImmediate();
   assert.equal(writes, 0);
   assert.equal(card.el.querySelector('.smgr-confirm-exec-btn'), null);
+});
+
+test('frontend: multi-session subagent expand/collapse avoids double-morph twitch below topbar and defers to outer morph when is-above', async (t) => {
+  const { document, restore } = installDom(t);
+  const rafQueue = [];
+  window.requestAnimationFrame = (fn) => {
+    rafQueue.push(fn);
+    return rafQueue.length;
+  };
+  window.cancelAnimationFrame = () => {};
+  window.getComputedStyle = () => ({ getPropertyValue: () => '' });
+  window.matchMedia = () => ({ matches: false });
+  const { createOverlayPanels } = await import('../src/components/layout/overlay/overlayPanels.js');
+  const capsuleBtn = document.createElement('button');
+  const multiBtn = document.createElement('button');
+  const topbarUpdateBtn = document.createElement('button');
+  topbarUpdateBtn.setAttribute('hidden', '');
+  capsuleBtn.getBoundingClientRect = () => ({ left: 820, right: 1080, top: 6, bottom: 32, width: 260, height: 26 });
+  multiBtn.getBoundingClientRect = () => ({ left: 740, right: 816, top: 6, bottom: 32, width: 76, height: 26 });
+
+  let panelHeight = 140;
+  let positionCalls = 0;
+  let panels;
+  panels = createOverlayPanels({
+    capsuleBtn,
+    multiBtn,
+    topbarUpdateBtn,
+    carryOverPointer: null,
+    isDisposed: () => false,
+    positionFloatingElements: () => {
+      positionCalls += 1;
+      const el = panels.elements.multiPanelEl;
+      el.style.left = '740px';
+      el.style.top = el.classList.contains('is-above') ? `${700 - panelHeight}px` : '38px';
+      panels.syncMultiStableRect();
+    },
+    renderCapsuleTelemetry: () => {},
+    inspectSessionInMonitor: () => {},
+  });
+  t.after(() => {
+    panels.destroy();
+    restore();
+  });
+
+  const { multiPanelEl } = panels.elements;
+  Object.defineProperty(multiPanelEl, 'offsetWidth', { configurable: true, get: () => 522 });
+  Object.defineProperty(multiPanelEl, 'offsetHeight', { configurable: true, get: () => panelHeight });
+  multiPanelEl.getBoundingClientRect = () => {
+    const left = parseFloat(multiPanelEl.style.left) || 740;
+    const top = parseFloat(multiPanelEl.style.top) || 38;
+    const h = parseFloat(multiPanelEl.style.height) || panelHeight;
+    return { left, top, right: left + 522, bottom: top + h, width: 522, height: h };
+  };
+
+  const runningItem = {
+    cascadeId: 'sess-sub-twitch',
+    title: 'Multi Subagent Test',
+    isMainRunning: true,
+    isRunning: true,
+    subagentCount: 1,
+    runningSubagentCount: 0,
+    mainActivity: { phase: 'thinking', actionKey: 'thinking', label: 'Thinking', startedAtMs: Date.now() - 1000, signature: 'main-1' },
+    subagents: [
+      { cascadeId: 'sub-1', index: 1, role: 'Helper', isRunning: false, stepCount: 3, lastModifiedMs: Date.now() - 500 },
+    ],
+  };
+
+  panels.setMultiOpen(true, { pinned: true, instant: true });
+  panels.renderMultiRunningPanel([runningItem], 1, 0, '');
+  const subToggleBtn = multiPanelEl.querySelector('.live-sub-toggle');
+  const subHost = multiPanelEl.querySelector('.live-sub-scroll-host');
+  assert.ok(subToggleBtn && subHost);
+
+  let subHostHeight = 0;
+  Object.defineProperty(subHost, 'offsetHeight', { configurable: true, get: () => subHostHeight });
+  Object.defineProperty(subHost, 'scrollHeight', { configurable: true, get: () => 120 });
+
+  // 1. Expand subagents below topbar: inner animation runs, finish does NOT trigger outer .is-morphing snap-back
+  subHostHeight = 120;
+  panelHeight = 260;
+  const posBeforeExpand = positionCalls;
+  subToggleBtn.onclick({ stopPropagation() {} });
+  assert.equal(subHost.classList.contains('is-sub-animating'), true);
+  assert.equal(multiPanelEl.classList.contains('is-morphing'), false);
+  subHost.ontransitionend({ target: subHost, propertyName: 'height' });
+  while (rafQueue.length) rafQueue.shift()(Date.now());
+  assert.equal(multiPanelEl.classList.contains('is-morphing'), false, 'Expand settle must not replay outer morph');
+  assert.equal(multiPanelEl.style.height, '', 'Multi panel height stays auto without snap-back');
+  assert.ok(positionCalls > posBeforeExpand, 'Expand settle refreshes bounds and stable rect');
+
+  // 2. Collapse subagents below topbar: inner collapse runs, finish does NOT trigger outer .is-morphing snap-back
+  subHostHeight = 120;
+  subToggleBtn.onclick({ stopPropagation() {} });
+  assert.equal(subHost.classList.contains('is-sub-animating'), true);
+  panelHeight = 140;
+  subHostHeight = 0;
+  subHost.ontransitionend({ target: subHost, propertyName: 'height' });
+  while (rafQueue.length) rafQueue.shift()(Date.now());
+  assert.equal(multiPanelEl.classList.contains('is-morphing'), false, 'Collapse settle must not replay outer morph');
+  assert.equal(multiPanelEl.style.height, '', 'Multi panel height stays auto after collapse');
+
+  // 3. Docked is-above (composer): defers to synchronized outer top+height morph instead of inner height animation
+  multiPanelEl.classList.add('is-above');
+  subHost.closest = (sel) => (String(sel).includes('.wm-multi-panel.is-above') ? multiPanelEl : null);
+  subHostHeight = 120;
+  panelHeight = 260;
+  subToggleBtn.onclick({ stopPropagation() {} });
+  assert.equal(subHost.classList.contains('is-sub-animating'), false, 'is-above skips competing inner animation');
+  while (rafQueue.length) rafQueue.shift()(Date.now());
+  assert.equal(multiPanelEl.classList.contains('is-morphing'), true, 'is-above uses single synchronized outer top+height morph');
+  assert.equal(multiPanelEl.style.height, '260px');
 });

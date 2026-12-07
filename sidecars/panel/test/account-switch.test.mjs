@@ -7,43 +7,54 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
   clearPosixKeyringRuntimeCaches,
-  extractHostCredentialEmail,
   runPosixCredentialStore,
-} from '../backend/account-keyring-store.mjs';
+} from '../backend/accounts/vault-store.mjs';
+import {
+  extractHostCredentialEmail,
+} from '../backend/accounts/credentials.mjs';
 import {
   classifyLinuxProcCandidate,
   inspectAndStopDarwinClients,
-} from '../backend/account-switch-posix-worker.mjs';
+} from '../backend/runtime/account-switch-posix-worker.mjs';
 import {
   createAccountLoginController,
   openGoogleAccountBrowser,
-} from '../backend/account-login.mjs';
+} from '../backend/accounts/login.mjs';
 import {
   buildGoogleAccountLoginUrl,
+  resolveGoogleCredential,
+  retrieveCredentialQuota,
+} from '../backend/accounts/oauth/requests.mjs';
+import {
   collectNativeOAuthBinaryCandidates,
   extractNativeOAuthClients,
   loadNativeOAuthClients,
-  resolveGoogleCredential,
-  retrieveCredentialQuota,
-} from '../backend/account-oauth.mjs';
+} from '../backend/accounts/oauth/native-clients.mjs';
 import {
   clearAccountVaultRuntimeState,
   handleAccountCredentialAction,
   normalizeAccountCredential,
   runWindowsCredentialStore,
   serializeVaultCredential,
-} from '../backend/account-switch.mjs';
+} from '../backend/accounts/actions.mjs';
 import {
   decryptVaultEntryCredential,
   issueAccountActionNonce,
+  mergeAccountQuotaSnapshots,
   resetVaultUnlockFailures,
+  resolveAutoSwitchTargetPool,
+  selectAutoSwitchCandidate,
   verifyAccountActionNonce,
-} from '../backend/account-vault-crypto.mjs';
+} from '../backend/accounts/credentials.mjs';
+import {
+  evaluateAndTriggerAccountAutoSwitch,
+  resetAccountAutoSwitchRuntimeState,
+} from '../backend/telemetry/service.mjs';
 import {
   createAccountQuotaHistoryTracker,
   sanitizeQuotaHistoryPoints,
-} from '../backend/account-quota-history.mjs';
-import { executeAccountCredentialAction } from '../backend/api-actions.mjs';
+} from '../backend/quota/account-history.mjs';
+import { executeAccountCredentialAction } from '../backend/api/accounts.mjs';
 import {
   buildQuotaWindowSeries,
   resolveQuotaWindowBounds,
@@ -1555,7 +1566,7 @@ test('cross-platform audit regressions: macOS 4095B security -i guard & hex deco
       }
     );
     const savedEntry = await wkStore({ action: 'read', email: 'wk@example.com' });
-    const workerScript = fileURLToPath(new URL('../backend/account-switch-posix-worker.mjs', import.meta.url));
+    const workerScript = fileURLToPath(new URL('../backend/runtime/account-switch-posix-worker.mjs', import.meta.url));
     const exitCode = await new Promise((resolveExit) => {
       const child = spawn(process.execPath, [workerScript], {
         stdio: ['pipe', 'ignore', 'ignore'],
@@ -2109,4 +2120,335 @@ test('quota history keeps both windows’ extrema and the recent tail within the
   for (const extreme of points.slice(10, 14)) assert.ok(retained.some((p) => p[0] === extreme[0]));
   assert.deepEqual(retained.slice(-1040), points.slice(-1040));
   assert.ok(retained.every((p, i) => !i || p[0] > retained[i - 1][0]));
+});
+
+test('account-history: records safe host latestSnapshot (pools + tier), cleans downgrade multiplier, avoids idle disk churn, and filters stale legacy pools', () => {
+  let savedPayload = null;
+  let saveCount = 0;
+  const T0 = Date.parse('2026-12-07T03:00:00Z');
+  const RESET_5H = new Date(T0 + 4 * 3600_000).toISOString();
+  const RESET_WK = new Date(T0 + 5 * 24 * 3600_000).toISOString();
+
+  const tracker = createAccountQuotaHistoryTracker({
+    loadState: () => ({
+      schemaVersion: 1,
+      accounts: {
+        'legacy@example.com': {
+          updatedAtMs: T0,
+          pools: {
+            Gemini: {
+              label: 'Gemini',
+              reset5hMs: Date.parse(RESET_5H),
+              resetWeeklyMs: Date.parse(RESET_WK),
+              points: [[T0, 91.5, 74.2]],
+            },
+            'Claude & GPT': {
+              label: 'Claude & GPT',
+              reset5hMs: T0 - 7 * 24 * 3600_000,
+              points: [[T0 - 7 * 24 * 3600_000, 100, 60]],
+            },
+          },
+        },
+      },
+    }),
+    saveState: (payload) => {
+      saveCount += 1;
+      savedPayload = JSON.parse(JSON.stringify(payload));
+    },
+  });
+
+  // 1. Legacy history without latestSnapshot synthesizes only recent owned pools (excludes 7-day ghost pool)
+  const legacySnaps = tracker.getLatestSnapshots({ allowedEmails: ['legacy@example.com'] });
+  assert.equal(legacySnaps['legacy@example.com']?.pools?.length, 1);
+  assert.equal(legacySnaps['legacy@example.com']?.pools[0]?.poolKey, 'Gemini');
+  assert.equal(legacySnaps['legacy@example.com']?.pools[0]?.remainingPct, 91.5);
+  assert.equal(legacySnaps['legacy@example.com']?.pools[0]?.weeklyRemainingPct, 74.2);
+
+  // 2. Live host snapshot captures exact pools + tier metadata
+  tracker.recordSnapshot(
+    'active@example.com',
+    [
+      {
+        poolKey: 'Gemini',
+        poolLabel: 'Gemini',
+        remainingPct: 83.4,
+        weeklyRemainingPct: 62.1,
+        resetTime: RESET_5H,
+        weeklyResetTime: RESET_WK,
+      },
+    ],
+    T0,
+    {
+      isActiveHost: true,
+      tierId: 'g1-ultra-lite-tier',
+      tierName: 'Google AI Ultra',
+      tierMultiplier: '5x',
+      planName: 'Ultra',
+    }
+  );
+  assert.equal(saveCount, 1);
+  const snap1 = tracker.getLatestSnapshots({ allowedEmails: ['active@example.com'] })['active@example.com'];
+  assert.equal(snap1.tierName, 'Google AI Ultra');
+  assert.equal(snap1.tierMultiplier, '5x');
+  assert.equal(snap1.pools.length, 1);
+  assert.equal(snap1.pools[0].remainingPct, 83.4);
+
+  // 3. Idle repeat poll with unchanged quota does NOT spam disk writes, but flush() persists updated fetchedAt
+  tracker.recordSnapshot(
+    'active@example.com',
+    [
+      {
+        poolKey: 'Gemini',
+        poolLabel: 'Gemini',
+        remainingPct: 83.4,
+        weeklyRemainingPct: 62.1,
+        resetTime: RESET_5H,
+        weeklyResetTime: RESET_WK,
+      },
+    ],
+    T0 + 60_000,
+    {
+      isActiveHost: true,
+      tierId: 'g1-ultra-lite-tier',
+      tierName: 'Google AI Ultra',
+      tierMultiplier: '5x',
+      planName: 'Ultra',
+    }
+  );
+  assert.equal(saveCount, 1, 'idle identical poll must not cause extra disk writes');
+  tracker.flush(T0 + 60_000);
+  assert.equal(saveCount, 2, 'explicit pre-switch flush persists touched fetchedAt');
+  assert.equal(savedPayload.accounts['active@example.com'].latestSnapshot.fetchedAt, T0 + 60_000);
+
+  // 4. Tier downgrade clears stale multiplier cleanly and survives disk reload
+  tracker.recordSnapshot(
+    'active@example.com',
+    [
+      {
+        poolKey: 'Gemini',
+        poolLabel: 'Gemini',
+        remainingPct: 80.0,
+        weeklyRemainingPct: 60.0,
+        resetTime: RESET_5H,
+        weeklyResetTime: RESET_WK,
+      },
+    ],
+    T0 + 120_000,
+    {
+      isActiveHost: true,
+      tierId: 'g1-pro-tier',
+      tierName: 'Google AI Pro',
+      tierMultiplier: '',
+      planName: 'Pro',
+    }
+  );
+  tracker.flush(T0 + 120_000);
+  const reloaded = createAccountQuotaHistoryTracker({ loadState: () => savedPayload });
+  const reloadedSnap = reloaded.getLatestSnapshots({ allowedEmails: ['active@example.com'] })['active@example.com'];
+  assert.equal(reloadedSnap.tierId, 'g1-pro-tier');
+  assert.equal(reloadedSnap.tierName, 'Google AI Pro');
+  assert.equal(reloadedSnap.tierMultiplier, undefined, 'stale 5x multiplier must not leak after downgrade to Pro');
+  assert.equal(reloadedSnap.pools[0].remainingPct, 80);
+});
+
+test('auto-switch: resolves active/rising breached pool (> threshold), picks best matching backup account, and skips switching when none eligible', async (t) => {
+  t.after(() => resetAccountAutoSwitchRuntimeState());
+  const T0 = Date.parse('2026-12-07T04:00:00Z');
+  const FUTURE_5H = new Date(T0 + 3 * 3600_000).toISOString();
+  const FUTURE_WK = new Date(T0 + 4 * 24 * 3600_000).toISOString();
+  const PAST_5H = new Date(T0 - 30 * 60_000).toISOString();
+
+  // 1. Target pool resolution: exact 98.0% does NOT trigger (> 98% required); untouched exhausted other pool does NOT trigger
+  const healthyGeminiAndDeadClaude = [
+    { poolKey: 'Gemini', has5h: true, hasWeekly: true, remainingFraction: 0.02, weeklyRemainingFraction: 0.5 }, // 98.0% used
+    { poolKey: 'Claude & GPT', has5h: true, hasWeekly: true, remainingFraction: 0, weeklyRemainingFraction: 0 }, // 100% untouched
+  ];
+  assert.equal(
+    resolveAutoSwitchTargetPool({
+      activePoolKey: 'Gemini',
+      sortedQuotaPools: healthyGeminiAndDeadClaude,
+      previousUsedByPool: new Map([
+        ['gemini', { used5h: 97.5, usedWk: 50 }],
+        ['claude & gpt', { used5h: 100, usedWk: 100 }],
+      ]),
+      threshold: 98,
+    }),
+    null,
+    'exact 98.0% on active pool and static 100% on untouched pool must not trigger'
+  );
+
+  // Active pool crossing > 98% (98.4% used on 5h) triggers for Gemini
+  const geminiBreached = [
+    { poolKey: 'Gemini', has5h: true, hasWeekly: true, remainingFraction: 0.016, weeklyRemainingFraction: 0.4 },
+    { poolKey: 'Claude & GPT', has5h: true, hasWeekly: true, remainingFraction: 0, weeklyRemainingFraction: 0 },
+  ];
+  const hitGemini = resolveAutoSwitchTargetPool({
+    activePoolKey: 'Gemini',
+    sortedQuotaPools: geminiBreached,
+    previousUsedByPool: new Map([['gemini', { used5h: 97.5, usedWk: 60 }]]),
+    threshold: 98,
+  });
+  assert.equal(hitGemini?.poolKey, 'Gemini');
+  assert.equal(hitGemini?.breachedWindow, '5h');
+
+  // Background pool actively rising past 95% triggers even if activePoolKey is another healthy pool
+  const claudeRising = [
+    { poolKey: 'Gemini', has5h: true, hasWeekly: true, remainingFraction: 0.8, weeklyRemainingFraction: 0.8 },
+    { poolKey: 'Claude & GPT', has5h: true, hasWeekly: true, remainingFraction: 0.4, weeklyRemainingFraction: 0.04 }, // 96% wk
+  ];
+  const hitClaude = resolveAutoSwitchTargetPool({
+    activePoolKey: 'Gemini',
+    sortedQuotaPools: claudeRising,
+    previousUsedByPool: new Map([
+      ['gemini', { used5h: 20, usedWk: 20 }],
+      ['claude & gpt', { used5h: 60, usedWk: 94.5 }],
+    ]),
+    threshold: 95,
+  });
+  assert.equal(hitClaude?.poolKey, 'Claude & GPT');
+  assert.equal(hitClaude?.breachedWindow, 'weekly');
+  assert.equal(hitClaude?.reason, 'rising_consumption');
+
+  // 2. Candidate selection: matches poolKey, checks BOTH 5h & weekly, treats expired resetTime as recovered, skips unknown/missing-pool
+  const quotas = mergeAccountQuotaSnapshots(
+    {
+      'exhausted@example.com': {
+        fetchedAt: T0,
+        pools: [{ poolKey: 'Gemini', remainingPct: 1.5, weeklyRemainingPct: 50, resetTime: FUTURE_5H, weeklyResetTime: FUTURE_WK }],
+      },
+      'wrong-pool@example.com': {
+        fetchedAt: T0,
+        pools: [{ poolKey: 'Claude & GPT', remainingPct: 90, weeklyRemainingPct: 90, resetTime: FUTURE_5H, weeklyResetTime: FUTURE_WK }],
+      },
+      'reset-passed@example.com': {
+        fetchedAt: T0 - 4 * 3600_000,
+        pools: [{ poolKey: 'Gemini', remainingPct: 0, weeklyRemainingPct: 40, resetTime: PAST_5H, weeklyResetTime: FUTURE_WK }],
+      },
+    },
+    {
+      'fresh-best@example.com': {
+        fetchedAt: T0 - 60_000,
+        pools: [{ poolKey: 'Gemini', remainingPct: 75, weeklyRemainingPct: 70, resetTime: FUTURE_5H, weeklyResetTime: FUTURE_WK }],
+      },
+    }
+  );
+  const picked = selectAutoSwitchCandidate({
+    activeEmail: 'active@example.com',
+    targetPoolKey: 'Gemini',
+    threshold: 98,
+    accounts: ['active@example.com', 'unknown@example.com', 'exhausted@example.com', 'wrong-pool@example.com', 'reset-passed@example.com', 'fresh-best@example.com'],
+    quotas,
+    nowMs: T0,
+  });
+  assert.equal(picked?.email, 'fresh-best@example.com', 'picks candidate with highest bottleneck remaining quota (70% > 40%)');
+
+  // When fresh-best is blocked, falls back to reset-passed (5h reset passed -> 100%, weekly 40% -> eligible!)
+  const pickedFallback = selectAutoSwitchCandidate({
+    activeEmail: 'active@example.com',
+    targetPoolKey: 'Gemini',
+    threshold: 98,
+    accounts: ['active@example.com', 'unknown@example.com', 'exhausted@example.com', 'wrong-pool@example.com', 'reset-passed@example.com', 'fresh-best@example.com'],
+    quotas,
+    nowMs: T0,
+    blockedEmails: new Set(['fresh-best@example.com']),
+  });
+  assert.equal(pickedFallback?.email, 'reset-passed@example.com');
+  assert.equal(pickedFallback?.inferredReset, true);
+
+  // When no eligible candidate exists -> returns null (never switches blindly to unknown or wrong-pool)
+  const noneEligible = selectAutoSwitchCandidate({
+    activeEmail: 'active@example.com',
+    targetPoolKey: 'Gemini',
+    threshold: 98,
+    accounts: ['active@example.com', 'unknown@example.com', 'exhausted@example.com', 'wrong-pool@example.com'],
+    quotas,
+    nowMs: T0,
+  });
+  assert.equal(noneEligible, null);
+
+  // 3. End-to-end orchestrator: respects risk gate, vault lock, no-candidate guard, pre-switch flush, immediate switch & cooldown
+  const baseSettings = {
+    developerModeEnabled: true,
+    riskyFeaturesEnabled: true,
+    accountSwitchRiskAccepted: true,
+    accountAutoSwitchThreshold: 98,
+  };
+  let flushCount = 0;
+  const switchCalls = [];
+
+  resetAccountAutoSwitchRuntimeState();
+  // Vault locked -> skips cleanly
+  const lockedRes = await evaluateAndTriggerAccountAutoSwitch({
+    settings: baseSettings,
+    accountStatus: 'signedIn',
+    activeEmail: 'active@example.com',
+    activePoolKey: 'Gemini',
+    sortedQuotaPools: geminiBreached,
+    officialQuotaInfo: { data: {}, isStale: false },
+    nowMs: T0,
+    platform: 'win32',
+    listAccountsFn: async () => ({
+      supported: true,
+      accounts: ['active@example.com', 'fresh-best@example.com'],
+      quotas: {},
+      security: { enabled: true, unlocked: false },
+    }),
+    getSafeSnapshotsFn: () => ({}),
+    flushHistoryFn: () => { flushCount += 1; },
+    switchAccountFn: async (req) => { switchCalls.push(req); return { restarting: true }; },
+  });
+  assert.equal(lockedRes.switched, false);
+  assert.equal(lockedRes.reason, 'vault_locked');
+  assert.equal(switchCalls.length, 0);
+
+  // Unlocked + eligible safe-snapshot candidate -> flushes history & switches immediately, then enters cooldown
+  resetAccountAutoSwitchRuntimeState();
+  const okRes = await evaluateAndTriggerAccountAutoSwitch({
+    settings: baseSettings,
+    accountStatus: 'signedIn',
+    activeEmail: 'active@example.com',
+    activePoolKey: 'Gemini',
+    sortedQuotaPools: geminiBreached,
+    officialQuotaInfo: { data: {}, isStale: false },
+    nowMs: T0,
+    platform: 'win32',
+    listAccountsFn: async () => ({
+      supported: true,
+      accounts: ['active@example.com', 'fresh-best@example.com'],
+      quotas: {},
+      security: { enabled: false, unlocked: true },
+    }),
+    getSafeSnapshotsFn: () => ({
+      'fresh-best@example.com': {
+        fetchedAt: T0 - 60_000,
+        pools: [{ poolKey: 'Gemini', remainingPct: 80, weeklyRemainingPct: 75, resetTime: FUTURE_5H, weeklyResetTime: FUTURE_WK }],
+      },
+    }),
+    flushHistoryFn: () => { flushCount += 1; },
+    switchAccountFn: async (req) => { switchCalls.push(req); return { restarting: true }; },
+  });
+  assert.equal(okRes.switched, true);
+  assert.equal(okRes.candidateEmail, 'fresh-best@example.com');
+  assert.equal(switchCalls.length, 1);
+  assert.deepEqual(switchCalls[0], { email: 'fresh-best@example.com', activeEmail: 'active@example.com' });
+  assert.ok(flushCount >= 2, 'flushes pre-switch safe quota history before & after scheduling switch');
+
+  // Immediate follow-up poll during cooldown does NOT double-trigger
+  const cooldownRes = await evaluateAndTriggerAccountAutoSwitch({
+    settings: baseSettings,
+    accountStatus: 'signedIn',
+    activeEmail: 'active@example.com',
+    activePoolKey: 'Gemini',
+    sortedQuotaPools: geminiBreached,
+    officialQuotaInfo: { data: {}, isStale: false },
+    nowMs: T0 + 10_000,
+    platform: 'win32',
+    listAccountsFn: async () => ({ supported: true, accounts: ['active@example.com', 'fresh-best@example.com'], quotas: {} }),
+    getSafeSnapshotsFn: () => ({}),
+    flushHistoryFn: () => {},
+    switchAccountFn: async (req) => { switchCalls.push(req); return { restarting: true }; },
+  });
+  assert.equal(cooldownRes.switched, false);
+  assert.equal(cooldownRes.reason, 'cooldown');
+  assert.equal(switchCalls.length, 1);
 });

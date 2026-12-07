@@ -21,12 +21,12 @@ import {
   parseErApiResponse,
   parseFrankfurterResponse,
   sanitizeFxRatesMap,
-} from '../backend/fx-rates.mjs';
+} from '../backend/pricing/fx-rates.mjs';
 import {
   createDefaultSettingsObject,
   normalizeFullSettings,
-} from '../backend/settings-schema.mjs';
-import { dispatchBridgeApiRequest } from '../backend/api-actions.mjs';
+} from '../backend/settings/schema.mjs';
+import { dispatchBridgeApiRequest } from '../backend/api/router.mjs';
 import {
   buildExportableSettingsJson,
   parseImportedSettingsJson,
@@ -72,6 +72,7 @@ test('currency catalog maps all supported locales automatically in auto mode, su
   assert.equal(resolveEffectiveCurrency('auto', 'fr-FR'), 'EUR');
   assert.equal(resolveEffectiveCurrency('auto', 'vi-VN'), 'VND');
   assert.equal(resolveEffectiveCurrency('auto', 'ru-RU'), 'USD');
+  assert.equal(resolveEffectiveCurrency('auto', 'it-IT'), 'EUR');
   for (const loc of SUPPORTED_LOCALES) {
     assert.equal(
       resolveEffectiveCurrency('auto', loc),
@@ -94,6 +95,7 @@ test('currency catalog maps all supported locales automatically in auto mode, su
   assert.equal(formatConvertedApprox(158.05, { displayCurrency: 'auto', locale: 'fr-FR' }), '≈ €145');
   assert.equal(formatConvertedApprox(158.05, { displayCurrency: 'auto', locale: 'vi-VN' }), '≈ ₫4,014,470');
   assert.equal(formatConvertedApprox(158.05, { displayCurrency: 'auto', locale: 'ru-RU' }), '');
+  assert.equal(formatConvertedApprox(158.05, { displayCurrency: 'auto', locale: 'it-IT' }), '≈ €145');
   assert.equal(formatConvertedApprox(158.05, { displayCurrency: 'MYR', locale: 'en-US' }), '≈ RM703');
   assert.equal(formatConvertedApprox(158.05, { displayCurrency: 'USD', locale: 'zh-CN' }), '');
 
@@ -146,6 +148,10 @@ test('formatSecondaryCostApprox and formatFxRateCaption react immediately to set
 
     setI18nLanguage('fr-FR');
     assert.equal(formatSecondaryCostApprox(158.05), '≈ €145');
+
+    setI18nLanguage('it-IT');
+    assert.equal(formatSecondaryCostApprox(158.05), '≈ €145');
+    assert.match(formatFxRateCaption(), /1 USD ≈ 0\.92 EUR/);
 
     setI18nLanguage('en-US');
     assert.equal(formatSecondaryCostApprox(158.05), '');

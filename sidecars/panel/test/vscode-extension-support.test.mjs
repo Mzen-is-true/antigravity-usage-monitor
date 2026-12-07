@@ -10,33 +10,34 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { runInNewContext } from 'node:vm';
 
-import { lsRuntimeEndpoint, setLsRuntimeEndpoint } from '../backend/config.mjs';
 import {
-  classifyDevToolsPortProduct,
-  createDevToolsPortProber,
-} from '../backend/devtools-port-probe.mjs';
+  lsRuntimeEndpoint,
+  setLsRuntimeEndpoint,
+} from '../backend/core/environment.mjs';
+import { classifyDevToolsPortProduct, createDevToolsPortProber } from '../backend/host/devtools-port-probe.mjs';
 import {
   clearRemoteEndpointRegistry,
   getRegisteredRemoteEndpoint,
   registerRemoteEndpoint,
   resolveEndpointContext,
   setRemoteWindowRpcInvoker,
-} from '../backend/endpoint-registry.mjs';
-import {
-  IDE_SSH_REMOTE_PROBE_SH,
-  createIdeRemoteSshCoordinator,
-  parseRemoteProbeCapabilities,
-} from '../backend/ide-remote-ssh.mjs';
-import { callLsRpc } from '../backend/ls-rpc.mjs';
-import { normalizeFullSettings } from '../backend/settings-schema.mjs';
-import { buildTelemetryPayloadInternal } from '../backend/telemetry-builder.mjs';
+} from '../backend/upstream/endpoints.mjs';
+import { IDE_SSH_REMOTE_PROBE_SH, parseRemoteProbeCapabilities } from '../backend/remote/ssh-probe.mjs';
+import { createIdeRemoteSshCoordinator } from '../backend/remote/ide-ssh.mjs';
+import { callLsRpc } from '../backend/upstream/rpc.mjs';
+import { normalizeFullSettings } from '../backend/settings/schema.mjs';
+import { buildTelemetryPayloadInternal } from '../backend/telemetry/service.mjs';
 import {
   createWindowBridgeController,
-  ensureVsCodeRemoteDebuggingArgv,
+} from '../backend/bridge/controller.mjs';
+import {
   hasLocalAgyCli,
   hasLocalAgyCliPlugin,
   resolveVsCodeDevToolsPortCandidates,
-} from '../backend/window-bridge.mjs';
+} from '../backend/host/vscode-support.mjs';
+import {
+  ensureVsCodeRemoteDebuggingArgv,
+} from '../backend/launcher/ide-argv.mjs';
 import {
   WINDOW_BRIDGE_KEY,
   isVsCodeExtensionHost,

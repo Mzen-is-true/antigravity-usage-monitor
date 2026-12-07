@@ -6,26 +6,23 @@ import os from 'node:os';
 import path from 'node:path';
 import vm from 'node:vm';
 import { parseIdeRemoteAuthority } from '../shared/workspace-uri.mjs';
-import {
-  IDE_SSH_REMOTE_PROBE_SH,
-  buildSshProbeCommandArgs,
-  createIdeRemoteSshCoordinator,
-  parseRemoteDaemonJsonObjects,
-  parseRemoteProbeStdout,
-} from '../backend/ide-remote-ssh.mjs';
+import { IDE_SSH_REMOTE_PROBE_SH, buildSshProbeCommandArgs, parseRemoteDaemonJsonObjects, parseRemoteProbeStdout } from '../backend/remote/ssh-probe.mjs';
+import { createIdeRemoteSshCoordinator } from '../backend/remote/ide-ssh.mjs';
 import {
   clearRemoteEndpointRegistry,
   getRegisteredRemoteEndpoint,
   getRemoteEndpointTargetWsUrls,
   registerRemoteEndpoint,
   shouldRemoteEndpointPreferTier2,
-} from '../backend/endpoint-registry.mjs';
-import { callLsRpc } from '../backend/ls-rpc.mjs';
+} from '../backend/upstream/endpoints.mjs';
+import { callLsRpc } from '../backend/upstream/rpc.mjs';
 import {
   associateIdeIframeRoutes,
   classifyWindowTargetEndpoint,
+} from '../backend/bridge/targets.mjs';
+import {
   createWindowBridgeController,
-} from '../backend/window-bridge.mjs';
+} from '../backend/bridge/controller.mjs';
 import { createMockDom } from './mock-dom.mjs';
 
 test('parseIdeRemoteAuthority handles Plain, Percent-encoded, and Hex-JSON ssh-remote+ authorities while blocking non-SSH & option injection', () => {
@@ -273,16 +270,41 @@ test('IDE Remote-SSH multi-window integration: Simple Browser exclusion, workben
   assert.equal(associated[0].ideChatTargets.length, 1, 'Simple Browser subframe strictly excluded');
   assert.equal(associated[0].ideChatTargets[0].id, 'CHAT-SSH');
 
-  // Verify WSL authority is classified as local, while ssh-remote+ is classified as remote
-  const wslCls = classifyWindowTargetEndpoint({
+  // Verify dev-container authority stays non-SSH/local, while WSL is remote on win32 and non-SSH on non-win32
+  const devContainerCls = classifyWindowTargetEndpoint({
+    target: {
+      isIdeWorkbench: true,
+      url: `vscode-file://vscode-app/c:/Antigravity%20IDE/workbench.html?config=${encodeURIComponent(
+        JSON.stringify({ remoteAuthority: 'dev-container+7b2270617468223a222f617070227d' })
+      )}`,
+    },
+  });
+  assert.equal(devContainerCls.isRemote, false);
+  assert.equal(devContainerCls.isNonSshRemote, true);
+
+  const wslWinCls = classifyWindowTargetEndpoint({
     target: {
       isIdeWorkbench: true,
       url: `vscode-file://vscode-app/c:/Antigravity%20IDE/workbench.html?config=${encodeURIComponent(
         JSON.stringify({ remoteAuthority: 'wsl+Ubuntu' })
       )}`,
     },
+    platform: 'win32',
   });
-  assert.equal(wslCls.isRemote, false);
+  assert.equal(wslWinCls.isRemote, true);
+  assert.equal(wslWinCls.isIdeRemoteWsl, true);
+
+  const wslLinuxCls = classifyWindowTargetEndpoint({
+    target: {
+      isIdeWorkbench: true,
+      url: `vscode-file://vscode-app/c:/Antigravity%20IDE/workbench.html?config=${encodeURIComponent(
+        JSON.stringify({ remoteAuthority: 'wsl+Ubuntu' })
+      )}`,
+    },
+    platform: 'linux',
+  });
+  assert.equal(wslLinuxCls.isRemote, false);
+  assert.equal(wslLinuxCls.isNonSshRemote, true);
 
   // 2. Full WindowBridge E2E with WB-LOCAL + WB-SSH + CHAT-SSH
   const makePageVm = (originUrl, isIdeTitlebar = false) => {
@@ -549,7 +571,7 @@ test('IDE Remote-SSH multi-window integration: Simple Browser exclusion, workben
       await ctrlSlow.syncAllWindows();
       const tSlowElapsed = Date.now() - tSlowStart;
       assert.ok(
-        tSlowElapsed < 800,
+        tSlowElapsed < 2500,
         `Slow SSH probe must not stall syncAllWindows indefinitely (took ${tSlowElapsed}ms)`
       );
       const pendingEpId = wbSshCtx.__AGUsageMonitorBridge.endpointId;

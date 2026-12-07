@@ -5,8 +5,8 @@
  * speed reason sub-lines, token combo tooltips, and high-cost highlights.
  */
 
-import { h, patchAttr, patchText } from '../core/domPatch.js';
-import { formatCachePct, formatMetric, formatSpeedMetric, formatTokens, formatUsd, getCacheToneClass, getSpeedToneClass, getStepCostToneClass, getTtftToneClass } from '../core/formatters.js';
+import { applyStageColorVars, h, patchAttr, patchText } from '../core/domPatch.js';
+import { formatCachePct, formatMetric, formatSpeedMetric, formatTokens, formatUsd, resolveMetricStageStyle } from '../core/formatters.js';
 import { resolveModelDisplayInfo } from '../domain/modelPresentation.js';
 import { formatStreamSpeedHoverTip, speedReasonText } from '../domain/stepDiagnostics.js';
 import { t } from '../i18n/index.js';
@@ -17,6 +17,17 @@ import {
   normalizeStepTokenComboFormat,
   parseStepTokenComboSegments,
 } from '../../shared/settings-normalization.mjs';
+import { stripMetricUnitText } from '../../shared/telemetry-display-rules.mjs';
+
+function buildStepColStageSig(ctx, colKey, family) {
+  const colCfg = ctx?.displaySettings?.stepColumnConfigs?.[colKey];
+  const rule = family ? ctx?.displaySettings?.metricStageRules?.[family] : null;
+  const colSig = colCfg ? `${colCfg.color ?? ''}:${colCfg.density || ''}` : '';
+  const ruleSig = rule
+    ? `${rule.stagesCount}:${rule.thresholds?.join(',')}:${rule.colors?.join(',')}`
+    : '';
+  return `${colSig}|${ruleSig}`;
+}
 
 export const STEP_COLUMN_KEYS = STEP_TABLE_COLUMN_KEYS;
 export const DEFAULT_STEP_COLUMN_KEYS = DEFAULT_STEP_TABLE_COLUMNS;
@@ -185,7 +196,7 @@ export const STEP_COLUMN_REGISTRY = Object.freeze({
     thLabel: () => t('stepCol.tps.th'),
     optLabel: () => t('stepCol.tps.opt'),
     sigPart: (st, ctx) =>
-      `${st.tokPerSec}:${st.selectedSpeedReason || ''}:${st.anomaly?.count ? 1 : 0}:${isCompactionStepItem(st) ? 1 : 0}:${ctx?.showStepSpeedColor === true ? 1 : 0}`,
+      `${st.tokPerSec}:${st.selectedSpeedReason || ''}:${st.anomaly?.count ? 1 : 0}:${isCompactionStepItem(st) ? 1 : 0}:${ctx?.showStepSpeedColor === true ? 1 : 0}:${buildStepColStageSig(ctx, 'tps', 'speed')}`,
     sortValue: (st) => finiteSortNum(st?.tokPerSec, { allowZero: false }),
     createCell: () => {
       const speedMain = h('strong', {
@@ -195,16 +206,25 @@ export const STEP_COLUMN_REGISTRY = Object.freeze({
       return { td, refs: { td, speedMain } };
     },
     updateCell: (refs, st, ctx) => {
-      patchText(refs.speedMain, formatSpeedMetric(st.tokPerSec, ' tok/s'));
+      const colCfg = ctx?.displaySettings?.stepColumnConfigs?.tps;
+      const rawText = formatSpeedMetric(st.tokPerSec, ' tok/s');
+      patchText(refs.speedMain, colCfg?.density === 'compact' ? stripMetricUnitText(rawText) : rawText);
       const hasValidSpeed =
         st.tokPerSec != null && Number.isFinite(Number(st.tokPerSec)) && Number(st.tokPerSec) > 0;
-      const toneCls =
-        ctx?.showStepSpeedColor === true
-          ? getSpeedToneClass(st.tokPerSec)
-          : hasValidSpeed
-            ? ''
-            : 'tone-muted';
+      const colorEnabled =
+        typeof colCfg?.color === 'boolean'
+          ? colCfg.color
+          : ctx?.showStepSpeedColor === true || Boolean(ctx?.displaySettings?.metricStageRules?.speed);
+      const stage = colorEnabled
+        ? resolveMetricStageStyle('speed', st.tokPerSec, ctx?.displaySettings)
+        : null;
+      const toneCls = colorEnabled
+        ? stage?.toneClass || (hasValidSpeed ? '' : 'tone-muted')
+        : hasValidSpeed
+          ? ''
+          : 'tone-muted';
       patchAttr(refs.speedMain, 'class', toneCls ? `cell-value step-cell-metric ${toneCls}` : 'cell-value step-cell-metric');
+      applyStageColorVars(refs.speedMain, colorEnabled ? stage?.customHex || '' : '');
       const hasCustomRowTip = Boolean(Number(st.anomaly?.count) > 0 || isCompactionStepItem(st));
       const reasonTip = !hasValidSpeed && !hasCustomRowTip ? speedReasonText(st.selectedSpeedReason) : '';
       patchAttr(refs.td, 'title', reasonTip || null);
@@ -216,7 +236,7 @@ export const STEP_COLUMN_REGISTRY = Object.freeze({
     thLabel: () => t('stepCol.stream_tps.th'),
     optLabel: () => t('stepCol.stream_tps.opt'),
     sigPart: (st, ctx) =>
-      `${st.streamTokPerSec}:${st.streamSpeedReason || ''}:${st.nativeStreamSec ?? ''}:${st.outputTokens ?? ''}:${st.thinkingTokens ?? ''}:${st.streamBufferedHint ? 1 : 0}:${ctx?.showStepSpeedColor === true ? 1 : 0}`,
+      `${st.streamTokPerSec}:${st.streamSpeedReason || ''}:${st.nativeStreamSec ?? ''}:${st.outputTokens ?? ''}:${st.thinkingTokens ?? ''}:${st.streamBufferedHint ? 1 : 0}:${ctx?.showStepSpeedColor === true ? 1 : 0}:${buildStepColStageSig(ctx, 'stream_tps', 'speed')}`,
     sortValue: (st) => finiteSortNum(st?.streamTokPerSec, { allowZero: false }),
     createCell: () => {
       const speedMain = h('strong', {
@@ -226,22 +246,31 @@ export const STEP_COLUMN_REGISTRY = Object.freeze({
       return { td, refs: { td, speedMain } };
     },
     updateCell: (refs, st, ctx) => {
-      patchText(refs.speedMain, formatSpeedMetric(st.streamTokPerSec, ' tok/s'));
+      const colCfg = ctx?.displaySettings?.stepColumnConfigs?.stream_tps;
+      const rawText = formatSpeedMetric(st.streamTokPerSec, ' tok/s');
+      patchText(refs.speedMain, colCfg?.density === 'compact' ? stripMetricUnitText(rawText) : rawText);
       const hasValidSpeed =
         st.streamTokPerSec != null &&
         Number.isFinite(Number(st.streamTokPerSec)) &&
         Number(st.streamTokPerSec) > 0;
-      const toneCls =
-        ctx?.showStepSpeedColor === true
-          ? getSpeedToneClass(st.streamTokPerSec)
-          : hasValidSpeed
-            ? ''
-            : 'tone-muted';
+      const colorEnabled =
+        typeof colCfg?.color === 'boolean'
+          ? colCfg.color
+          : ctx?.showStepSpeedColor === true || Boolean(ctx?.displaySettings?.metricStageRules?.speed);
+      const stage = colorEnabled
+        ? resolveMetricStageStyle('speed', st.streamTokPerSec, ctx?.displaySettings)
+        : null;
+      const toneCls = colorEnabled
+        ? stage?.toneClass || (hasValidSpeed ? '' : 'tone-muted')
+        : hasValidSpeed
+          ? ''
+          : 'tone-muted';
       patchAttr(
         refs.speedMain,
         'class',
         toneCls ? `cell-value step-cell-metric ${toneCls}` : 'cell-value step-cell-metric'
       );
+      applyStageColorVars(refs.speedMain, colorEnabled ? stage?.customHex || '' : '');
       const tip = formatStreamSpeedHoverTip({
         outputTokens: st.outputTokens,
         thinkingTokens: st.thinkingTokens,
@@ -257,18 +286,28 @@ export const STEP_COLUMN_REGISTRY = Object.freeze({
     key: 'ttft',
     thLabel: () => t('stepCol.ttft.th'),
     optLabel: () => t('stepCol.ttft.opt'),
-    sigPart: (st) =>
-      `${st.ttftSec ?? ''}:${st.totalDurationSec ?? ''}:${st.nativeStreamSec ?? ''}:${st.thinkingDurationSec ?? ''}:${st.hasToolCalls ? 1 : 0}`,
+    sigPart: (st, ctx) =>
+      `${st.ttftSec ?? ''}:${st.totalDurationSec ?? ''}:${st.nativeStreamSec ?? ''}:${st.thinkingDurationSec ?? ''}:${st.hasToolCalls ? 1 : 0}:${buildStepColStageSig(ctx, 'ttft', 'ttft')}`,
     sortValue: (st) => finiteSortNum(st?.ttftSec),
     createCell: () => {
       const valEl = h('span');
       const td = h('td', {}, [valEl]);
       return { td, refs: { td, valEl } };
     },
-    updateCell: (refs, st) => {
-      patchText(refs.valEl, formatMetric(st.ttftSec, 's'));
-      const tone = getTtftToneClass(st.ttftSec);
-      patchAttr(refs.valEl, 'class', tone || null);
+    updateCell: (refs, st, ctx) => {
+      const colCfg = ctx?.displaySettings?.stepColumnConfigs?.ttft;
+      const rawText = formatMetric(st.ttftSec, 's');
+      patchText(refs.valEl, colCfg?.density === 'compact' ? stripMetricUnitText(rawText) : rawText);
+      const colorEnabled = colCfg?.color !== false;
+      const stage = colorEnabled
+        ? resolveMetricStageStyle('ttft', st.ttftSec, ctx?.displaySettings)
+        : null;
+      const tone =
+        colorEnabled && stage && stage.stageIndex >= 0 && stage.tier !== 'muted'
+          ? stage.toneClass
+          : '';
+      patchAttr(refs.valEl, 'class', tone ? `step-cell-metric ${tone}` : null);
+      applyStageColorVars(refs.valEl, colorEnabled ? stage?.customHex || '' : '');
     },
   },
 
@@ -276,17 +315,19 @@ export const STEP_COLUMN_REGISTRY = Object.freeze({
     key: 'duration',
     thLabel: () => t('stepCol.duration.th'),
     optLabel: () => t('stepCol.duration.opt'),
-    sigPart: (st) =>
-      `${st.totalDurationSec ?? st.streamDurationSec ?? ''}:${st.ttftSec ?? ''}:${st.nativeStreamSec ?? ''}:${st.thinkingDurationSec ?? ''}:${st.hasToolCalls ? 1 : 0}`,
+    sigPart: (st, ctx) =>
+      `${st.totalDurationSec ?? st.streamDurationSec ?? ''}:${st.ttftSec ?? ''}:${st.nativeStreamSec ?? ''}:${st.thinkingDurationSec ?? ''}:${st.hasToolCalls ? 1 : 0}:${buildStepColStageSig(ctx, 'duration', '')}`,
     sortValue: (st) => finiteSortNum(st?.totalDurationSec ?? st?.streamDurationSec),
     createCell: () => {
       const valEl = h('span');
       const td = h('td', {}, [valEl]);
       return { td, refs: { td, valEl } };
     },
-    updateCell: (refs, st) => {
+    updateCell: (refs, st, ctx) => {
+      const colCfg = ctx?.displaySettings?.stepColumnConfigs?.duration;
       const dur = st.totalDurationSec ?? st.streamDurationSec ?? null;
-      patchText(refs.valEl, formatMetric(dur, 's'));
+      const rawText = formatMetric(dur, 's');
+      patchText(refs.valEl, colCfg?.density === 'compact' ? stripMetricUnitText(rawText) : rawText);
     },
   },
 
@@ -485,8 +526,8 @@ export const STEP_COLUMN_REGISTRY = Object.freeze({
     key: 'cache',
     thLabel: () => t('stepCol.cache.th'),
     optLabel: () => t('stepCol.cache.opt'),
-    sigPart: (st) =>
-      `${st.isFailedAttemptStep ? 1 : 0}:${st.cacheHitPct ?? ''}:${(st.inputTokens || 0) + (st.cacheReadTokens || 0) > 0 ? 1 : 0}`,
+    sigPart: (st, ctx) =>
+      `${st.isFailedAttemptStep ? 1 : 0}:${st.cacheHitPct ?? ''}:${(st.inputTokens || 0) + (st.cacheReadTokens || 0) > 0 ? 1 : 0}:${buildStepColStageSig(ctx, 'cache', 'cache')}`,
     sortValue: (st) => {
       if (st?.isFailedAttemptStep || st?.cacheHitPct == null) return null;
       const prompt = Number(st?.inputTokens || 0) + Number(st?.cacheReadTokens || 0);
@@ -499,19 +540,32 @@ export const STEP_COLUMN_REGISTRY = Object.freeze({
       const td = h('td', {}, [valEl]);
       return { td, refs: { td, valEl } };
     },
-    updateCell: (refs, st) => {
+    updateCell: (refs, st, ctx) => {
       if (st?.isFailedAttemptStep || st?.cacheHitPct == null) {
         patchText(refs.valEl, '—');
         patchAttr(refs.valEl, 'class', 'cell-value step-cell-metric tone-muted');
+        applyStageColorVars(refs.valEl, '');
         return;
       }
+      const colCfg = ctx?.displaySettings?.stepColumnConfigs?.cache;
       const promptTokens = Number(st.inputTokens || 0) + Number(st.cacheReadTokens || 0);
-      patchText(refs.valEl, formatCachePct(st.cacheHitPct ?? 0));
+      const rawText = formatCachePct(st.cacheHitPct ?? 0);
+      patchText(refs.valEl, colCfg?.density === 'compact' ? stripMetricUnitText(rawText) : rawText);
+      const colorEnabled = colCfg?.color !== false;
+      const stage = colorEnabled
+        ? resolveMetricStageStyle('cache', st.cacheHitPct ?? 0, ctx?.displaySettings, {
+            promptTokens,
+          })
+        : null;
+      const tone = colorEnabled
+        ? stage?.toneClass || (stage?.stageIndex < 0 ? 'tone-muted' : '')
+        : '';
       patchAttr(
         refs.valEl,
         'class',
-        `cell-value step-cell-metric ${getCacheToneClass(st.cacheHitPct ?? 0, promptTokens)}`
+        tone ? `cell-value step-cell-metric ${tone}` : 'cell-value step-cell-metric'
       );
+      applyStageColorVars(refs.valEl, colorEnabled ? stage?.customHex || '' : '');
     },
   },
 
@@ -519,23 +573,32 @@ export const STEP_COLUMN_REGISTRY = Object.freeze({
     key: 'cost',
     thLabel: () => t('stepCol.cost.th'),
     optLabel: () => t('stepCol.cost.opt'),
-    sigPart: (st) => `${st.isFailedAttemptStep ? 1 : 0}:${st.costUsd}`,
+    sigPart: (st, ctx) =>
+      `${st.isFailedAttemptStep ? 1 : 0}:${st.costUsd}:${buildStepColStageSig(ctx, 'cost', 'cost')}`,
     sortValue: (st) => (st?.isFailedAttemptStep ? null : finiteSortNum(st?.costUsd)),
     createCell: () => {
       const valEl = h('span', { className: 'step-cost-value' });
       const td = h('td', {}, [valEl]);
       return { td, refs: { td, valEl } };
     },
-    updateCell: (refs, st) => {
+    updateCell: (refs, st, ctx) => {
       if (st?.isFailedAttemptStep) {
         patchText(refs.valEl, '—');
         patchAttr(refs.valEl, 'class', 'step-cost-value tone-muted');
+        applyStageColorVars(refs.valEl, '');
         return;
       }
+      const colCfg = ctx?.displaySettings?.stepColumnConfigs?.cost;
       const costVal = st.costUsd;
-      patchText(refs.valEl, formatUsd(costVal, { precise: true }));
-      const tone = getStepCostToneClass(costVal);
+      const rawText = formatUsd(costVal, { precise: true });
+      patchText(refs.valEl, colCfg?.density === 'compact' ? stripMetricUnitText(rawText) : rawText);
+      const colorEnabled = colCfg?.color !== false;
+      const stage = colorEnabled
+        ? resolveMetricStageStyle('cost', costVal, ctx?.displaySettings)
+        : null;
+      const tone = colorEnabled && stage && stage.stageIndex >= 0 ? stage.toneClass : '';
       patchAttr(refs.valEl, 'class', `step-cost-value${tone ? ` ${tone}` : ''}`);
+      applyStageColorVars(refs.valEl, colorEnabled ? stage?.customHex || '' : '');
     },
   },
 });

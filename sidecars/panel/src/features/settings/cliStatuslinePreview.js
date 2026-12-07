@@ -1,13 +1,30 @@
 /**
  * @fileoverview CLI slot preview labels, percentages and semantic tones.
  */
-import { formatMetric, formatTokens, formatUsd } from '../../core/formatters.js';
+import {
+  formatMetric,
+  formatTokens,
+  formatUsd,
+  resolveMetricStageStyle,
+} from '../../core/formatters.js';
 import { resolveSpecificQuotaSlotSummary } from '../../registries/metricRegistry.js';
 import { t } from '../../i18n/index.js';
+import { resolveCliSlotConfig } from '../../../shared/settings-normalization.mjs';
+
+function stageToneForCli(stage, fallbackTone = 'normal') {
+  if (!stage || stage.stageIndex < 0) return { tone: fallbackTone, customHex: '' };
+  if (stage.customHex) return { tone: 'custom', customHex: stage.customHex };
+  if (stage.tier) return { tone: stage.tier, customHex: '' };
+  return { tone: 'normal', customHex: '' };
+}
 
 export function formatCliPreviewSlot(slotKey, slotCtx) {
   const safeCtx = slotCtx || {};
+  const settings = safeCtx.settings || null;
   const quotas = safeCtx.quotas || {};
+  const slotCfg = resolveCliSlotConfig(slotKey, settings);
+  const isCompact = slotCfg.density === 'compact';
+  const showBar = slotCfg.graphic === 'pill' || slotCfg.graphic === 'bar';
   const wkCompact = t('fmt.weekCompact');
   const quotaPct = (key, fallback) => {
     const summary = resolveSpecificQuotaSlotSummary(quotas, key);
@@ -15,110 +32,116 @@ export function formatCliPreviewSlot(slotKey, slotCtx) {
   };
   switch (slotKey) {
     case 'tps': {
-      const val = Number.isFinite(Number(safeCtx.tps)) ? Number(safeCtx.tps).toFixed(1) : '68.4';
-      return { prefix: '', text: `${val} t/s`, tone: 'good', pillPct: null };
+      const raw = Number.isFinite(Number(safeCtx.tps)) ? Number(safeCtx.tps) : 68.4;
+      const val = raw.toFixed(1);
+      const st = stageToneForCli(resolveMetricStageStyle('speed', raw, settings), 'good');
+      return { prefix: '', text: isCompact ? val : `${val} t/s`, ...st, pillPct: null };
     }
     case 'stream_tps': {
-      const val = Number.isFinite(Number(safeCtx.streamTps))
-        ? Number(safeCtx.streamTps).toFixed(1)
-        : '124.0';
+      const raw = Number.isFinite(Number(safeCtx.streamTps)) ? Number(safeCtx.streamTps) : 124.0;
+      const val = raw.toFixed(1);
+      const st = stageToneForCli(resolveMetricStageStyle('speed', raw, settings), 'good');
       return {
         prefix: '',
-        text: t('fmt.cliStream', { val }),
-        tone: 'good',
+        text: isCompact ? val : t('fmt.cliStream', { val }),
+        ...st,
         pillPct: null,
       };
     }
     case 'avg_tps': {
-      const val = Number.isFinite(Number(safeCtx.avgTps)) ? Number(safeCtx.avgTps).toFixed(1) : '59.6';
+      const raw = Number.isFinite(Number(safeCtx.avgTps)) ? Number(safeCtx.avgTps) : 59.6;
+      const val = raw.toFixed(1);
+      const st = stageToneForCli(resolveMetricStageStyle('speed', raw, settings), 'info');
       return {
         prefix: '',
-        text: t('fmt.cliAvg', { val }),
-        tone: 'info',
+        text: isCompact ? val : t('fmt.cliAvg', { val }),
+        ...st,
         pillPct: null,
       };
     }
     case 'ttft': {
-      const val = Number.isFinite(Number(safeCtx.ttft)) ? formatMetric(Number(safeCtx.ttft), 's') : '1.1s';
-      return { prefix: '', text: val, tone: 'good', pillPct: null };
+      const raw = Number.isFinite(Number(safeCtx.ttft)) ? Number(safeCtx.ttft) : 1.1;
+      const val = formatMetric(raw, isCompact ? '' : 's');
+      const st = stageToneForCli(resolveMetricStageStyle('ttft', raw, settings), 'normal');
+      return { prefix: '', text: val, ...st, pillPct: null };
     }
     case 'cost': {
       const num = Number.isFinite(Number(safeCtx.stepCost)) ? Number(safeCtx.stepCost) : 0.042;
-      return { prefix: '', text: `$${num.toFixed(3)}`, tone: 'normal', pillPct: null };
+      const st = stageToneForCli(resolveMetricStageStyle('cost', num, settings), 'normal');
+      return { prefix: '', text: isCompact ? num.toFixed(3) : `$${num.toFixed(3)}`, ...st, pillPct: null };
     }
     case 'session_cost': {
       const num = Number.isFinite(Number(safeCtx.sessionCost)) ? Number(safeCtx.sessionCost) : 1.28;
-      return { prefix: '', text: formatUsd(num), tone: 'normal', pillPct: null };
+      return {
+        prefix: '',
+        text: isCompact ? num.toFixed(2) : formatUsd(num),
+        tone: 'normal',
+        customHex: '',
+        pillPct: null,
+      };
     }
     case 'cache_hit': {
       const pct = Number.isFinite(Number(safeCtx.cacheHitPct))
         ? Math.round(Number(safeCtx.cacheHitPct))
         : 95;
+      const st = stageToneForCli(resolveMetricStageStyle('cache', pct, settings), 'good');
+      if (isCompact && showBar) {
+        return { prefix: '', text: '', ...st, pillPct: pct };
+      }
       return {
         prefix: '',
-        text: t('fmt.cliCache', { pct }),
-        tone: 'good',
-        pillPct: null,
+        text: isCompact ? String(pct) : t('fmt.cliCache', { pct }),
+        ...st,
+        pillPct: showBar ? pct : null,
       };
     }
     case 'session_tokens': {
       const tokStr = Number.isFinite(Number(safeCtx.sessionTokens))
         ? formatTokens(Number(safeCtx.sessionTokens))
         : '1.8M';
-      return { prefix: '', text: `${tokStr} tok`, tone: 'muted', pillPct: null };
-    }
-    case 'quota_auto': {
-      const pct = quotaPct('quota_auto', 64);
       return {
-        prefix: t('fmt.cliQuotaAuto'),
-        text: `${pct}%`,
-        tone: 'good',
-        pillPct: pct,
+        prefix: '',
+        text: isCompact ? tokStr : `${tokStr} tok`,
+        tone: 'muted',
+        customHex: '',
+        pillPct: null,
       };
     }
-    case 'gemini_5h': {
-      const pct = quotaPct('gemini_5h', 64);
-      return {
-        prefix: 'G5h ',
-        text: `${pct}%`,
-        tone: 'good',
-        pillPct: pct,
-      };
-    }
-    case 'gemini_weekly': {
-      const pct = quotaPct('gemini_weekly', 52);
-      return {
-        prefix: `G${wkCompact} `,
-        text: `${pct}%`,
-        tone: 'good',
-        pillPct: pct,
-      };
-    }
-    case 'argon_weekly': {
-      const pct = quotaPct('argon_weekly', 42);
-      return {
-        prefix: `A${wkCompact} `,
-        text: `${pct}%`,
-        tone: 'good',
-        pillPct: pct,
-      };
-    }
-    case 'claude_5h': {
-      const pct = quotaPct('claude_5h', 32);
-      return {
-        prefix: 'C5h ',
-        text: `${pct}%`,
-        tone: 'good',
-        pillPct: pct,
-      };
-    }
+    case 'quota_auto':
+    case 'gemini_5h':
+    case 'gemini_weekly':
+    case 'argon_weekly':
+    case 'claude_5h':
     case 'claude_weekly': {
-      const pct = quotaPct('claude_weekly', 59);
+      const fallbackMap = {
+        quota_auto: 64,
+        gemini_5h: 64,
+        gemini_weekly: 52,
+        argon_weekly: 42,
+        claude_5h: 32,
+        claude_weekly: 59,
+      };
+      const prefixMap = {
+        quota_auto: t('fmt.cliQuotaAuto'),
+        gemini_5h: 'G5h ',
+        gemini_weekly: `G${wkCompact} `,
+        argon_weekly: `A${wkCompact} `,
+        claude_5h: 'C5h ',
+        claude_weekly: `C${wkCompact} `,
+      };
+      const pct = quotaPct(slotKey, fallbackMap[slotKey] ?? 60);
+      const st = stageToneForCli(
+        resolveMetricStageStyle('quota', pct, settings, { isRemainingPct: true }),
+        'good'
+      );
+      if (isCompact && showBar) {
+        return { prefix: '', text: '', ...st, pillPct: pct };
+      }
       return {
-        prefix: `C${wkCompact} `,
-        text: `${pct}%`,
-        tone: 'good',
-        pillPct: pct,
+        prefix: isCompact ? '' : prefixMap[slotKey] || '',
+        text: isCompact ? String(pct) : `${pct}%`,
+        ...st,
+        pillPct: showBar ? pct : null,
       };
     }
     case 'context':
@@ -126,11 +149,15 @@ export function formatCliPreviewSlot(slotKey, slotCtx) {
       const pct = Number.isFinite(Number(safeCtx.usedPct))
         ? Math.round(Number(safeCtx.usedPct))
         : 56;
+      const st = stageToneForCli(resolveMetricStageStyle('context', pct, settings), 'accent');
+      if (isCompact && showBar) {
+        return { prefix: '', text: '', ...st, pillPct: pct };
+      }
       return {
-        prefix: t('fmt.cliCtx'),
-        text: `${pct}%`,
-        tone: 'accent',
-        pillPct: pct,
+        prefix: isCompact ? '' : t('fmt.cliCtx'),
+        text: isCompact ? String(pct) : `${pct}%`,
+        ...st,
+        pillPct: showBar ? pct : null,
       };
     }
   }

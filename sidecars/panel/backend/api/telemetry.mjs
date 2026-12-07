@@ -1,0 +1,538 @@
+/** @fileoverview API 遥测显示投影、首次加载版本、显示缓存和重建/配额日志动作。 */
+
+import { LOCAL_ENDPOINT_ID } from '../../shared/window-bridge-protocol.mjs';
+import {
+  buildEndpointErrorResponse,
+  clearRemoteEndpointCaches,
+  clearRuntimeCaches,
+  resolveActionEndpoint,
+  trackEndpointRequestEnd,
+  trackEndpointRequestStart,
+} from '../upstream/endpoints.mjs';
+import {
+  buildTelemetryPayload,
+  clearTelemetryBuilderMemo,
+  inFlightRequests,
+} from '../telemetry/service.mjs';
+import { clearScannerRuntimeMemos, collectAuthoritativeLiveCascadeIds } from '../scanner/scan-conversations.mjs';
+import { cloudSyncState } from '../pricing/catalog.mjs';
+import { computeRuntimeCodeVersion } from '../core/runtime-version.mjs';
+import { ensureLsEndpointDiscovered } from '../upstream/discovery.mjs';
+import { getQuotaReservationLogSnapshot } from '../quota/reservation-tracker.mjs';
+import { isDeepStrictEqual } from 'node:util';
+import { isLocalBackgroundRebuildActive } from '../scanner/background-drain.mjs';
+import { lsRuntimeEndpoint } from '../core/environment.mjs';
+import { randomUUID } from 'node:crypto';
+import { scheduleSidecarRestart, syncCloudCatalog } from '../updater/plugin-updater.mjs';
+import { syncFxRates } from '../pricing/fx-rates.mjs';
+
+export const bootBundleVersion = computeRuntimeCodeVersion();
+
+const MAX_SAFE_DATE_MS = 8_640_000_000_000_000;
+
+function sanitizePositiveFiniteMs(val) {
+  const num = Number(val);
+  return Number.isFinite(num) && num > 0 && num <= MAX_SAFE_DATE_MS ? Math.floor(num) : 0;
+}
+
+function projectDisplayStep(st) {
+  const {
+    stepIndex, createdAtMs, isCompactionStep, isImageGenStep, isFailedAttemptStep, isReverted, modelKey, modelShort, modelLabel,
+    modelUpstream, responseModel, modelSource, tokPerSec, streamTokPerSec, ttftSec, totalDurationSec,
+    nativeStreamSec, thinkingDurationSec, hasToolCalls, selectedSpeedReason, streamSpeedReason,
+    streamBufferedHint, anomaly, anomalySig,
+    safetyReview, safetyReviewSig,
+    contextTokens, inputTokens, cacheReadTokens,
+    outputTokens, thinkingTokens, responseTokens, cacheHitPct, costUsd, inCostUsd,
+    cacheCostUsd, outCostUsd, agentId, agentCascadeId, agentKind, agentOrdinal,
+    agentCustomRole, agentLabel, agentBadge, agentRole, agentIndex, isSubagent,
+    isSideQuestion, sideIndex, turnIndex, isTurnStart, isLatestTurn, turnPrompt,
+    turnPromptClean, turnHasMedia, turnMediaOnly, rootTurnIndex, isRootTurnStart,
+    isRootLatestTurn, rootTurnPrompt, rootTurnPromptClean, rootTurnHasMedia,
+    rootTurnMediaOnly,
+  } = st;
+  return {
+    stepIndex, createdAtMs, isCompactionStep, isImageGenStep,
+    ...(isFailedAttemptStep ? { isFailedAttemptStep: true } : {}),
+    ...(isReverted ? { isReverted: true } : {}),
+    modelKey, modelShort, modelLabel,
+    modelUpstream, responseModel, modelSource, tokPerSec, streamTokPerSec, ttftSec, totalDurationSec,
+    nativeStreamSec, thinkingDurationSec, hasToolCalls, selectedSpeedReason, streamSpeedReason,
+    ...(streamBufferedHint ? { streamBufferedHint: true } : {}),
+    ...(anomaly ? { anomaly, anomalySig } : {}),
+    ...(safetyReview ? { safetyReview, safetyReviewSig } : {}),
+    contextTokens, inputTokens, cacheReadTokens,
+    outputTokens, thinkingTokens, responseTokens, cacheHitPct, costUsd, inCostUsd,
+    cacheCostUsd, outCostUsd, agentId, agentCascadeId, agentKind, agentOrdinal,
+    agentCustomRole, agentLabel, agentBadge, agentRole, agentIndex, isSubagent,
+    isSideQuestion, sideIndex, turnIndex, isTurnStart, isLatestTurn, turnPrompt,
+    turnPromptClean, turnHasMedia, turnMediaOnly, rootTurnIndex, isRootTurnStart,
+    isRootLatestTurn, rootTurnPrompt, rootTurnPromptClean, rootTurnHasMedia,
+    rootTurnMediaOnly,
+  };
+}
+
+const MAX_DISPLAY_STEP_CACHE_ENTRIES = 8;
+const MAX_DISPLAY_STEP_CACHE_TOTAL_STEPS = 6000;
+const MAX_SLIM_SPARKLINE_STEPS = 64;
+const displayStepsCache = new Map();
+const displayConversationLists = new Map();
+
+function projectSparklineStep(st) {
+  if (!st || typeof st !== 'object') return null;
+  const out = {};
+  let hasMetric = false;
+  const tokPerSec = Number(st.tokPerSec);
+  if (Number.isFinite(tokPerSec) && tokPerSec > 0) {
+    out.tokPerSec = tokPerSec;
+    hasMetric = true;
+  }
+  const streamTokPerSec = Number(st.streamTokPerSec);
+  if (Number.isFinite(streamTokPerSec) && streamTokPerSec > 0) {
+    out.streamTokPerSec = streamTokPerSec;
+    hasMetric = true;
+  }
+  if (st.ttftSec != null) {
+    const ttftSec = Number(st.ttftSec);
+    if (Number.isFinite(ttftSec) && ttftSec >= 0) {
+      out.ttftSec = ttftSec;
+      hasMetric = true;
+    }
+  }
+  if (st.costUsd != null) {
+    const costUsd = Number(st.costUsd);
+    if (Number.isFinite(costUsd) && costUsd >= 0) {
+      out.costUsd = costUsd;
+      hasMetric = true;
+    }
+  }
+  if (st.cacheHitPct != null) {
+    const cacheHitPct = Number(st.cacheHitPct);
+    if (Number.isFinite(cacheHitPct) && cacheHitPct >= 0) {
+      out.cacheHitPct = cacheHitPct;
+      hasMetric = true;
+    }
+  }
+  const contextTokens = Number(st.contextTokens);
+  if (Number.isFinite(contextTokens) && contextTokens > 0) {
+    out.contextTokens = contextTokens;
+    hasMetric = true;
+  }
+  const inputTokens = Number(st.inputTokens);
+  if (Number.isFinite(inputTokens) && inputTokens > 0) {
+    out.inputTokens = inputTokens;
+    hasMetric = true;
+  }
+  const cacheReadTokens = Number(st.cacheReadTokens);
+  if (Number.isFinite(cacheReadTokens) && cacheReadTokens > 0) {
+    out.cacheReadTokens = cacheReadTokens;
+    hasMetric = true;
+  }
+  const outputTokens = Number(st.outputTokens);
+  if (Number.isFinite(outputTokens) && outputTokens > 0) {
+    out.outputTokens = outputTokens;
+    hasMetric = true;
+  }
+  return hasMetric ? out : null;
+}
+
+function isSparklineSourceStepNewer(a, b) {
+  const aMs = Number(a?.createdAtMs || 0);
+  const bMs = Number(b?.createdAtMs || 0);
+  if (aMs !== bMs) return aMs > bMs;
+  const aAg = Number(a?.agentIndex || 0);
+  const bAg = Number(b?.agentIndex || 0);
+  if (aAg !== bAg) return aAg > bAg;
+  return Number(a?.stepIndex || 0) > Number(b?.stepIndex || 0);
+}
+
+function buildSlimSparklineSteps(active, maxSteps = MAX_SLIM_SPARKLINE_STEPS) {
+  if (!active || typeof active !== 'object' || maxSteps <= 0) return [];
+  const agents = Array.isArray(active.agents) ? active.agents : [];
+  const hasSubagents = Boolean(active.hasSubagents && agents.length > 1);
+  if (!hasSubagents) {
+    const mainAgent = agents.find((ag) => ag?.isMain);
+    const source = Array.isArray(active.recentSteps)
+      ? active.recentSteps
+      : Array.isArray(mainAgent?.recentSteps)
+        ? mainAgent.recentSteps
+        : [];
+    const out = [];
+    for (let i = 0; i < source.length && out.length < maxSteps; i += 1) {
+      const projected = projectSparklineStep(source[i]);
+      if (projected) out.push(projected);
+    }
+    return out;
+  }
+
+  const lists = [];
+  const seenLists = new Set();
+  for (const ag of agents) {
+    const steps = ag?.isMain ? ag.recentSteps || active.recentSteps : ag?.recentSteps;
+    if (Array.isArray(steps) && steps.length > 0 && !seenLists.has(steps)) {
+      seenLists.add(steps);
+      lists.push(steps);
+    }
+  }
+  if (lists.length === 0) return [];
+  if (lists.length === 1) {
+    const out = [];
+    const list = lists[0];
+    for (let i = 0; i < list.length && out.length < maxSteps; i += 1) {
+      const projected = projectSparklineStep(list[i]);
+      if (projected) out.push(projected);
+    }
+    return out;
+  }
+
+  const cursors = new Array(lists.length).fill(0);
+  const out = [];
+  while (out.length < maxSteps) {
+    let bestListIdx = -1;
+    let bestStep = null;
+    for (let i = 0; i < lists.length; i += 1) {
+      const cursor = cursors[i];
+      if (cursor >= lists[i].length) continue;
+      const cand = lists[i][cursor];
+      if (bestListIdx < 0 || isSparklineSourceStepNewer(cand, bestStep)) {
+        bestListIdx = i;
+        bestStep = cand;
+      }
+    }
+    if (bestListIdx < 0) break;
+    cursors[bestListIdx] += 1;
+    const projected = projectSparklineStep(bestStep);
+    if (projected) out.push(projected);
+  }
+  return out;
+}
+
+function countProjectedDisplaySteps(stepLists) {
+  let total = 0;
+  for (const list of stepLists || []) {
+    if (Array.isArray(list)) total += list.length;
+  }
+  return total;
+}
+
+function pruneDisplayStepsCache() {
+  let totalSteps = 0;
+  for (const rec of displayStepsCache.values()) {
+    totalSteps += Number(rec?.stepCount || 0);
+  }
+  while (
+    displayStepsCache.size > MAX_DISPLAY_STEP_CACHE_ENTRIES ||
+    (displayStepsCache.size > 2 && totalSteps > MAX_DISPLAY_STEP_CACHE_TOTAL_STEPS)
+  ) {
+    const oldestKey = displayStepsCache.keys().next().value;
+    if (oldestKey === undefined) break;
+    const evicted = displayStepsCache.get(oldestKey);
+    displayStepsCache.delete(oldestKey);
+    totalSteps -= Number(evicted?.stepCount || 0);
+  }
+}
+const displayStepFields = Object.keys(
+  projectDisplayStep({
+    anomaly: true,
+    anomalySig: '',
+    safetyReview: true,
+    safetyReviewSig: '',
+    isReverted: true,
+  })
+).filter((k) => k !== 'anomaly' && k !== 'safetyReview');
+
+function haveSameDisplaySteps(previous, current) {
+  if (!previous || !current) return previous === current;
+  if (previous.length !== current.length) return false;
+  for (let i = 0; i < current.length; i++) {
+    const before = previous[i];
+    const after = current[i];
+    for (const key of displayStepFields) {
+      if (key === 'isReverted') {
+        if (Boolean(before[key]) !== Boolean(after[key])) return false;
+      } else if (key === 'anomalySig' || key === 'safetyReviewSig') {
+        if (String(before[key] || '') !== String(after[key] || '')) return false;
+      } else if (before[key] !== after[key]) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
+function projectDisplayTelemetry(payload, requestedRevision, { omitSteps = false } = {}) {
+  const active = payload?.activeConversation;
+  if (!active || typeof active !== 'object') {
+    return omitSteps ? { ...payload, stepsOmitted: true } : payload;
+  }
+  const agents = Array.isArray(active.agents) ? active.agents : [];
+  if (omitSteps) {
+    const sparklineSteps = buildSlimSparklineSteps(active);
+    return {
+      ...payload,
+      stepsOmitted: true,
+      activeConversation: {
+        ...active,
+        recentSteps: undefined,
+        ...(sparklineSteps.length > 0 ? { sparklineSteps } : {}),
+        agents: agents.map((agent) =>
+          Object.prototype.hasOwnProperty.call(agent, 'recentSteps')
+            ? { ...agent, recentSteps: undefined }
+            : agent
+        ),
+      },
+    };
+  }
+  const endpointKey = payload.endpoint?.id || LOCAL_ENDPOINT_ID;
+  const sourceSteps = [active.recentSteps, ...agents.map((agent) => agent.recentSteps)];
+  let projected;
+  let revision;
+  if (typeof requestedRevision === 'string') {
+    const cacheKey = `${endpointKey}::${active.cascadeId || '__empty__'}`;
+    const scope = [
+      endpointKey,
+      payload.account?.status,
+      payload.account?.email || payload.account?.name || '',
+      active.cascadeId,
+      ...agents.map((agent) => agent.agentId),
+    ];
+    const previous = displayStepsCache.get(cacheKey);
+    if (previous && isDeepStrictEqual(scope, previous.scope) &&
+        sourceSteps.every((steps, index) => (steps && previous.sources[index]?.deref() === steps) ||
+          haveSameDisplaySteps(previous.steps[index], steps))) {
+      ({ revision, steps: projected } = previous);
+      previous.sources = sourceSteps.map((steps) => steps ? new WeakRef(steps) : undefined);
+      displayStepsCache.delete(cacheKey);
+      displayStepsCache.set(cacheKey, previous);
+    } else {
+      revision = randomUUID();
+      projected = sourceSteps.map((steps) => steps?.map(projectDisplayStep));
+      displayStepsCache.delete(cacheKey);
+      displayStepsCache.set(cacheKey, {
+        scope,
+        steps: projected,
+        stepCount: countProjectedDisplaySteps(projected),
+        revision,
+        sources: sourceSteps.map((steps) => steps ? new WeakRef(steps) : undefined),
+      });
+      pruneDisplayStepsCache();
+    }
+  }
+  projected ||= sourceSteps.map((steps) => steps?.map(projectDisplayStep));
+  const stepsUnchanged = revision !== undefined && requestedRevision === revision;
+  return {
+    ...payload,
+    ...(revision ? { stepRevision: revision, stepsUnchanged } : {}),
+    activeConversation: {
+      ...active,
+      recentSteps: stepsUnchanged ? undefined : projected[0],
+      agents: agents.map((agent, index) => projected[index + 1]
+        ? { ...agent, recentSteps: stepsUnchanged ? undefined : projected[index + 1] }
+        : agent),
+    },
+  };
+}
+
+function serializeDisplayTelemetry(payload, requestedListRevision) {
+  if (typeof requestedListRevision !== 'string' || !Array.isArray(payload.conversations)) {
+    return JSON.stringify(payload);
+  }
+  const key = payload.endpoint?.id || LOCAL_ENDPOINT_ID;
+  const previous = displayConversationLists.get(key);
+  let list = previous;
+  if (!previous?.comparable || !isDeepStrictEqual(previous.conversations, payload.conversations)) {
+    const json = JSON.stringify(payload.conversations);
+    if (previous?.json !== json) {
+      // 以实际发给客户端的数据为比较基准，避免共享对象随后被修改。
+      const conversations = JSON.parse(json);
+      list = {
+        json,
+        revision: randomUUID(),
+        conversations,
+        comparable: isDeepStrictEqual(conversations, payload.conversations),
+      };
+    }
+  }
+  displayConversationLists.delete(key);
+  displayConversationLists.set(key, list);
+  if (displayConversationLists.size > MAX_DISPLAY_STEP_CACHE_ENTRIES) {
+    displayConversationLists.delete(displayConversationLists.keys().next().value);
+  }
+  const conversationsUnchanged = requestedListRevision === list.revision;
+  const body = JSON.stringify({
+    ...payload,
+    conversations: undefined,
+    conversationsRevision: list.revision,
+    conversationsUnchanged,
+  });
+  // 列表有变化时复用上面已序列化的数组，避免再遍历整份列表。
+  return conversationsUnchanged ? body : `${body.slice(0, -1)},"conversations":${list.json}}`;
+}
+
+export async function executeTelemetryAction(data, opts = {}) {
+  const { onRestart = null } = opts || {};
+  const epCtx = resolveActionEndpoint(data, opts);
+  if (!epCtx.ok) {
+    return buildEndpointErrorResponse(epCtx);
+  }
+  const isRemote = epCtx.isRemote;
+  const rawConvId = String(
+    data?.conversationId || (isRemote ? '' : process.env.ANTIGRAVITY_CONVERSATION_ID || '')
+  ).trim();
+  const convId = rawConvId && !/[\\/]|\.\./.test(rawConvId) ? rawConvId : '';
+  const force = data?.force === '1' || data?.force === true;
+  if (lsRuntimeEndpoint.addr !== 'test.invalid') {
+    if (!isRemote && !lsRuntimeEndpoint.baseUrl) {
+      await ensureLsEndpointDiscovered({ force: false });
+    }
+    if (isRemote || lsRuntimeEndpoint.baseUrl) {
+      if (force && Date.now() - cloudSyncState.lastAttemptMs > 15_000) {
+        await Promise.race([
+          syncCloudCatalog({ force: true }).catch(() => {}),
+          new Promise((r) => setTimeout(r, 1200)),
+        ]);
+      } else {
+        syncCloudCatalog({ force: false }).catch(() => {});
+      }
+      syncFxRates({ force: false }).catch(() => {});
+    }
+  }
+  const rawScope = String(data?.scope || '').trim();
+  const scope =
+    rawScope === 'consumption' ||
+    rawScope === 'consumption-presets' ||
+    rawScope === 'conversation'
+      ? rawScope
+      : '';
+  const rawPool = typeof data?.pool === 'string' ? data.pool.trim().slice(0, 48) : '';
+  const filterOpts = {
+    range: data?.range || 'all',
+    ...(rawPool ? { pool: rawPool } : {}),
+    startMs: sanitizePositiveFiniteMs(data?.startMs),
+    endMs: sanitizePositiveFiniteMs(data?.endMs),
+    ...(scope ? { scope } : {}),
+    ...(!isRemote &&
+    (scope === '' || scope === 'conversation' || isLocalBackgroundRebuildActive())
+      ? { progressiveLocalSync: true }
+      : {}),
+    endpoint: epCtx.endpoint,
+  };
+  let payload;
+  trackEndpointRequestStart(epCtx.endpoint);
+  try {
+    payload = await buildTelemetryPayload(convId, force, filterOpts);
+  } catch (err) {
+    if (
+      lsRuntimeEndpoint.addr !== 'test.invalid' &&
+      bootBundleVersion &&
+      String(computeRuntimeCodeVersion()) !== String(bootBundleVersion)
+    ) {
+      if (typeof onRestart === 'function') {
+        onRestart();
+      } else {
+        scheduleSidecarRestart(150);
+      }
+    }
+    throw err;
+  } finally {
+    trackEndpointRequestEnd(epCtx.endpoint);
+  }
+  if (
+    bootBundleVersion &&
+    payload?.uiBundleVersion &&
+    String(payload.uiBundleVersion) !== String(bootBundleVersion)
+  ) {
+    if (typeof onRestart === 'function') {
+      onRestart();
+    } else {
+      scheduleSidecarRestart(150);
+    }
+  }
+  const isScopedConsumptionPayload =
+    payload?.scope === 'consumption' || payload?.scope === 'consumption-presets';
+  const displayMode = !isScopedConsumptionPayload && data?.stepDetails === 'display';
+  const omitSteps =
+    !isScopedConsumptionPayload &&
+    (data?.includeSteps === '0' || data?.includeSteps === false);
+  const responsePayload = displayMode
+    ? projectDisplayTelemetry(payload, data.stepRevision, { omitSteps })
+    : omitSteps
+      ? projectDisplayTelemetry(payload, undefined, { omitSteps: true })
+      : payload;
+  return {
+    status: 200,
+    contentType: 'application/json',
+    headers: { 'Cache-Control': 'no-store' },
+    body: displayMode && !scope
+      ? serializeDisplayTelemetry(responsePayload, data?.conversationsRevision)
+      : JSON.stringify(responsePayload),
+  };
+}
+
+export function executeRebuildCacheAction(data = undefined, opts = {}) {
+  const epCtx = resolveActionEndpoint(data, opts);
+  if (!epCtx.ok) {
+    return buildEndpointErrorResponse(epCtx);
+  }
+  const liveCascadeIds = collectAuthoritativeLiveCascadeIds(
+    epCtx.isRemote ? epCtx.endpoint : null
+  );
+  const ok = epCtx.isRemote
+    ? clearRemoteEndpointCaches(epCtx.id, { liveCascadeIds })
+    : clearRuntimeCaches({ liveCascadeIds, preserveFreshSummaryMemo: true });
+  if (!ok) {
+    return {
+      ok: false,
+      status: 500,
+      contentType: 'application/json',
+      headers: { 'Cache-Control': 'no-store' },
+      body: JSON.stringify({ ok: false, error: 'Failed to clear trajectory cache' }),
+    };
+  }
+  inFlightRequests.clear();
+  displayConversationLists.delete(epCtx.id);
+  const cachePrefix = `${epCtx.id}::`;
+  for (const key of Array.from(displayStepsCache.keys())) {
+    if (key.startsWith(cachePrefix)) {
+      displayStepsCache.delete(key);
+    }
+  }
+  const liveCount = liveCascadeIds instanceof Set ? liveCascadeIds.size : 0;
+  clearScannerRuntimeMemos(epCtx.isRemote ? epCtx.id : null, {
+    totalHint: liveCount,
+    armed: !epCtx.isRemote && liveCount > 0,
+  });
+  clearTelemetryBuilderMemo(epCtx.id);
+  return {
+    ok: true,
+    status: 200,
+    contentType: 'application/json',
+    headers: { 'Cache-Control': 'no-store' },
+    body: JSON.stringify({
+      ok: true,
+      endpointId: epCtx.id,
+      clearedAt: Date.now(),
+      totalLive: liveCount,
+    }),
+  };
+}
+
+export function executeQuotaReservationLogAction() {
+  const snapshot = getQuotaReservationLogSnapshot();
+  return {
+    status: 200,
+    contentType: 'application/json',
+    headers: { 'Cache-Control': 'no-store' },
+    body: JSON.stringify({ ok: true, ...snapshot }),
+  };
+}
+
+export function invalidateLocalDisplayProjectionCaches() {
+  displayConversationLists.delete(LOCAL_ENDPOINT_ID);
+  const localPrefix = `${LOCAL_ENDPOINT_ID}::`;
+  for (const key of Array.from(displayStepsCache.keys())) {
+    if (key.startsWith(localPrefix)) {
+      displayStepsCache.delete(key);
+    }
+  }
+}

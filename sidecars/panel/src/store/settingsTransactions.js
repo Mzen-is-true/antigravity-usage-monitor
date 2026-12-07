@@ -71,6 +71,29 @@ export function commitSettingsReset(revision, settings) {
   return merged;
 }
 
+/**
+ * 接收来自桥接层主动推送的最新设置快照（跨窗口/侧栏实时同步）：
+ * - 推进本地设置版本号并将推送键记入 `recentCommittedSettings`，防止在途旧 `/api/telemetry` 响应回退新配置；
+ * - 若当前窗口存在尚未落盘的本地乐观修改，保留本地待提交值并同步更新其回滚基线。
+ */
+export function applyExternalSettingsPush(currentSettings, pushedSettings) {
+  if (!pushedSettings || typeof pushedSettings !== 'object') {
+    return currentSettings || null;
+  }
+  const committedRevision = ++settingsRevision;
+  const merged = { ...(currentSettings || {}), ...pushedSettings };
+  for (const [key, value] of Object.entries(pushedSettings)) {
+    const pending = pendingSettingsMutations.get(key);
+    if (pending) {
+      pending.previousValues.set(key, value);
+      merged[key] = pending.value;
+    } else {
+      recentCommittedSettings.set(key, { rev: committedRevision, value });
+    }
+  }
+  return merged;
+}
+
 export function reconcileIncomingTelemetrySettings(payload, reqSettingsRev) {
   if (!payload?.settings || typeof payload.settings !== 'object') {
     return payload;

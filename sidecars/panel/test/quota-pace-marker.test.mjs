@@ -5,7 +5,7 @@ import {
   QUOTA_PACE_MARKER_MODES,
   normalizeFullSettings,
   normalizeQuotaPaceMarker,
-} from '../backend/config.mjs';
+} from '../backend/settings/schema.mjs';
 import {
   buildExportableSettingsJson,
   parseImportedSettingsJson,
@@ -342,6 +342,7 @@ test('QuotaPoolsWidget supports off/overpace/weekly/all modes with over-pace hig
       ['fr-FR', /épuisé dans ~/, /Projection au reset/],
       ['vi-VN', /sẽ hết sau ~/, /Dự kiến lúc đặt lại/],
       ['ru-RU', /хватит на ~/, /Прогноз к сбросу/],
+      ['it-IT', /si esaurisce tra ~/, /Stima ~.*rim\. al reset/],
     ];
     for (let i = 0; i < localeChecks.length; i += 1) {
       const [locale, overRe, safeRe] = localeChecks[i];

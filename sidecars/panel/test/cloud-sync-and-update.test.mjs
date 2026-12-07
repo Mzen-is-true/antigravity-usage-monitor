@@ -1,6 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { backendHarness } from './backend-harness.mjs';
+import {
+  applyExtractedPluginUpdate,
+  cleanupStaleUpdateStagingDirs,
+} from '../backend/updater/plugin-updater.mjs';
+import { pluginUpdateState } from '../backend/pricing/catalog.mjs';
 
 const createdAtMs = Date.now() - 20_000;
 function makeStep(index, modelKey, responseModel = '') {
@@ -676,4 +684,146 @@ test('argon-b / argon-trial deployment shards resolve phased pricing without wil
     'https://github.com/custom-contributor/antigravity-usage-monitor/releases/latest'
   );
   assert.equal(forkH.resolveModelInfo('gemini-5-experimental').pricing.input, 6.0);
+});
+
+test('applyExtractedPluginUpdate defers host-watched trigger files until after prune & temp cleanup, with full rollback on failure', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'um-zip-update-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+
+  const pluginRoot = join(root, 'plugin');
+  const stagingDir = join(root, '.update-staging-1');
+  const extractedRoot = join(stagingDir, 'extracted', 'usage-monitor');
+  const backupDir = join(stagingDir, 'backup');
+  const zipFile = join(stagingDir, 'bundle.zip');
+
+  // Seed v1.5.9 installed tree with an obsolete flat backend file and preserved .data
+  mkdirSync(join(pluginRoot, 'sidecars', 'panel', 'backend'), { recursive: true });
+  mkdirSync(join(pluginRoot, 'sidecars', 'panel', '.data'), { recursive: true });
+  writeFileSync(join(pluginRoot, 'plugin.json'), '{"version":"1.5.9"}', 'utf8');
+  writeFileSync(join(pluginRoot, 'mcp_config.json'), '{"v":1}', 'utf8');
+  writeFileSync(join(pluginRoot, 'sidecars', 'panel', 'sidecar.json'), '{"v":1}', 'utf8');
+  writeFileSync(join(pluginRoot, 'sidecars', 'panel', 'main.mjs'), '// v1.5.9 main', 'utf8');
+  writeFileSync(join(pluginRoot, 'sidecars', 'panel', 'app.js'), '// v1.5.9 app', 'utf8');
+  writeFileSync(join(pluginRoot, 'sidecars', 'panel', 'backend', 'legacy-old.mjs'), '// old', 'utf8');
+  writeFileSync(join(pluginRoot, 'sidecars', 'panel', '.data', 'keep.txt'), 'user-data', 'utf8');
+
+  // Seed v1.6.0 extracted tree
+  mkdirSync(join(extractedRoot, 'sidecars', 'panel', 'backend', 'runtime'), { recursive: true });
+  writeFileSync(zipFile, 'PK-mock', 'utf8');
+  writeFileSync(join(extractedRoot, 'plugin.json'), '{"version":"1.6.0"}', 'utf8');
+  writeFileSync(join(extractedRoot, 'mcp_config.json'), '{"v":2}', 'utf8');
+  writeFileSync(join(extractedRoot, 'sidecars', 'panel', 'sidecar.json'), '{"v":2}', 'utf8');
+  writeFileSync(join(extractedRoot, 'sidecars', 'panel', 'main.mjs'), '// v1.6.0 main', 'utf8');
+  writeFileSync(join(extractedRoot, 'sidecars', 'panel', 'app.js'), '// v1.6.0 app', 'utf8');
+  writeFileSync(
+    join(extractedRoot, 'sidecars', 'panel', 'backend', 'runtime', 'sidecar-worker.mjs'),
+    '// v1.6.0 worker',
+    'utf8'
+  );
+
+  const deferredOrder = [];
+  applyExtractedPluginUpdate({
+    extractedRoot,
+    pluginRoot,
+    backupDir,
+    stagingDir,
+    zipFile,
+    extractDir: join(stagingDir, 'extracted'),
+    onBeforeWriteFile: (relPath) => {
+      deferredOrder.push(relPath);
+      // Before ANY host-watched trigger file is overwritten:
+      // 1) new non-trigger code must already be in place
+      assert.equal(readFileSync(join(pluginRoot, 'sidecars', 'panel', 'app.js'), 'utf8'), '// v1.6.0 app');
+      assert.equal(
+        existsSync(join(pluginRoot, 'sidecars', 'panel', 'backend', 'runtime', 'sidecar-worker.mjs')),
+        true
+      );
+      // 2) obsolete v1.5.9 files must ALREADY be pruned
+      assert.equal(existsSync(join(pluginRoot, 'sidecars', 'panel', 'backend', 'legacy-old.mjs')), false);
+      // 3) plugin.json must STILL be v1.5.9 until its own turn last
+      assert.equal(readFileSync(join(pluginRoot, 'plugin.json'), 'utf8'), '{"version":"1.5.9"}');
+      // 4) large temp artifacts must already be removed while backupDir remains for rollback
+      assert.equal(existsSync(zipFile), false);
+      assert.equal(existsSync(join(stagingDir, 'extracted')), false);
+      assert.equal(existsSync(backupDir), true);
+    },
+  });
+
+  assert.deepEqual(deferredOrder, [
+    'sidecars/panel/main.mjs',
+    'sidecars/panel/sidecar.json',
+    'mcp_config.json',
+    'plugin.json',
+  ]);
+  assert.equal(readFileSync(join(pluginRoot, 'plugin.json'), 'utf8'), '{"version":"1.6.0"}');
+  assert.equal(readFileSync(join(pluginRoot, 'sidecars', 'panel', '.data', 'keep.txt'), 'utf8'), 'user-data');
+  assert.equal(existsSync(stagingDir), false);
+
+  // Rollback verification: failure while writing final plugin.json restores full v1.6.0 tree cleanly
+  const staging2 = join(root, '.update-staging-2');
+  const extracted2 = join(staging2, 'extracted', 'usage-monitor');
+  const backup2 = join(staging2, 'backup');
+  mkdirSync(join(extracted2, 'sidecars', 'panel', 'backend'), { recursive: true });
+  writeFileSync(join(extracted2, 'plugin.json'), '{"version":"1.7.0"}', 'utf8');
+  writeFileSync(join(extracted2, 'sidecars', 'panel', 'app.js'), '// v1.7.0 app', 'utf8');
+  writeFileSync(join(extracted2, 'sidecars', 'panel', 'backend', 'brand-new.mjs'), '// new', 'utf8');
+
+  assert.throws(() => {
+    applyExtractedPluginUpdate({
+      extractedRoot: extracted2,
+      pluginRoot,
+      backupDir: backup2,
+      stagingDir: staging2,
+      onBeforeWriteFile: (relPath) => {
+        if (relPath === 'plugin.json') {
+          throw new Error('simulated EPERM on plugin.json');
+        }
+      },
+    });
+  }, /simulated EPERM/);
+
+  assert.equal(readFileSync(join(pluginRoot, 'plugin.json'), 'utf8'), '{"version":"1.6.0"}');
+  assert.equal(readFileSync(join(pluginRoot, 'sidecars', 'panel', 'app.js'), 'utf8'), '// v1.6.0 app');
+  assert.equal(existsSync(join(pluginRoot, 'sidecars', 'panel', 'backend', 'brand-new.mjs')), false);
+  assert.equal(
+    existsSync(join(pluginRoot, 'sidecars', 'panel', 'backend', 'runtime', 'sidecar-worker.mjs')),
+    true
+  );
+});
+
+test('cleanupStaleUpdateStagingDirs removes expired staging leftovers while preserving fresh or active ones', (t) => {
+  const dataDir = mkdtempSync(join(tmpdir(), 'um-staging-clean-'));
+  t.after(() => rmSync(dataDir, { recursive: true, force: true }));
+
+  const nowMs = Date.now();
+  const staleDir = join(dataDir, `.update-staging-${nowMs - 5 * 60 * 1000}`);
+  const freshDir = join(dataDir, `.update-staging-${nowMs - 10 * 1000}`);
+  const normalFile = join(dataDir, 'settings.json');
+  mkdirSync(staleDir, { recursive: true });
+  mkdirSync(freshDir, { recursive: true });
+  writeFileSync(join(staleDir, 'bundle.zip'), 'old', 'utf8');
+  writeFileSync(join(freshDir, 'bundle.zip'), 'fresh', 'utf8');
+  writeFileSync(normalFile, '{}', 'utf8');
+  const oldSec = (nowMs - 5 * 60 * 1000) / 1000;
+  utimesSync(staleDir, oldSec, oldSec);
+  const freshSec = (nowMs - 10 * 1000) / 1000;
+  utimesSync(freshDir, freshSec, freshSec);
+
+  // Skip completely while an update is actively in progress
+  const prevUpdating = pluginUpdateState.isUpdating;
+  pluginUpdateState.isUpdating = true;
+  try {
+    const duringUpdate = cleanupStaleUpdateStagingDirs({ dataDir, nowMs, maxAgeMs: 120_000 });
+    assert.deepEqual(duringUpdate.removed, []);
+    assert.equal(existsSync(staleDir), true);
+  } finally {
+    pluginUpdateState.isUpdating = prevUpdating;
+  }
+
+  const res = cleanupStaleUpdateStagingDirs({ dataDir, nowMs, maxAgeMs: 120_000 });
+  assert.equal(res.removed.length, 1);
+  assert.equal(existsSync(staleDir), false);
+  assert.equal(existsSync(freshDir), true);
+  assert.equal(existsSync(normalFile), true);
+  assert.ok(res.deferredDelayMs > 0 && res.deferredDelayMs <= 120_000);
 });

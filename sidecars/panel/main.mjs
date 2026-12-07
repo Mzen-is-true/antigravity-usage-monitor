@@ -4,7 +4,7 @@
  * 职责边界：
  * - 提供前端静态资产路由（`/`、`/app.js`、`/styles.css`，每次请求从磁盘读取最新产物）；
  * - 提供严格同端口 Loopback 受保护的 JSON API 路由；
- * - 在真实宿主环境中通过 `node:worker_threads` 托管 `./backend/sidecar-worker.mjs`：
+ * - 在真实宿主环境中通过 `node:worker_threads` 托管 `./backend/runtime/sidecar-worker.mjs`：
  *   当插件在客户端未关闭时执行自更新或外部覆盖文件，主进程保持常驻不退出（守护 `SidecarApp` 宿主端口不断连），
  *   仅在后台毫秒级平滑替换为全新 V8 Isolate 的 Worker 实例并复用桥接端口，彻底消除热更新后的「重试中」失联问题。
  */
@@ -17,7 +17,7 @@ import {
   isLocalHostRequest,
   readCachedHostThemeSnapshotSync,
   readLocalAsync,
-} from './backend/http-helpers.mjs';
+} from './backend/core/http-helpers.mjs';
 
 const app = new SidecarApp();
 
@@ -33,6 +33,7 @@ const isTestHarnessEnv =
 
 let activeWorker = null;
 let workerSwapPromise = null;
+let initialBootConsumed = false;
 let rpcSeq = 0;
 const pendingWorkerRpcs = new Map();
 
@@ -55,12 +56,13 @@ function createBackendWorker(workerUrl, options) {
   return new Worker(workerUrl, options);
 }
 
-function createBackendWorkerInstance() {
-  const workerUrl = new URL('./backend/sidecar-worker.mjs', import.meta.url);
+function createBackendWorkerInstance({ isInitialBoot = false } = {}) {
+  const workerUrl = new URL('./backend/runtime/sidecar-worker.mjs', import.meta.url);
   // 限制 Electron 宿主中新一轮遥测的临时对象空间，保留历史账本所用的老生代容量。
-  const workerOptions = process.versions.electron
-    ? { resourceLimits: { maxYoungGenerationSizeMb: 20 } }
-    : undefined;
+  const workerOptions = {
+    workerData: { isInitialBoot: Boolean(isInitialBoot) },
+    ...(process.versions.electron ? { resourceLimits: { maxYoungGenerationSizeMb: 20 } } : {}),
+  };
   const worker = createBackendWorker(workerUrl, workerOptions);
 
   worker.on('message', (msg) => {
@@ -163,7 +165,9 @@ async function ensureActiveWorker() {
     return workerSwapPromise;
   }
   if (!activeWorker) {
-    activeWorker = createBackendWorkerInstance();
+    const isInitialBoot = !initialBootConsumed;
+    initialBootConsumed = true;
+    activeWorker = createBackendWorkerInstance({ isInitialBoot });
   }
   return activeWorker;
 }
@@ -171,7 +175,7 @@ async function ensureActiveWorker() {
 let testHarnessApiModulePromise = null;
 
 function getTestHarnessApiModule() {
-  testHarnessApiModulePromise ||= import('./backend/api-actions.mjs');
+  testHarnessApiModulePromise ||= import('./backend/api/router.mjs');
   return testHarnessApiModulePromise;
 }
 
@@ -270,7 +274,11 @@ for (const route of BRIDGE_API_ROUTE_DEFS) {
       handleProtectedApi(
         route.path,
         route.method,
-        route.method === 'GET' && route.action !== 'telemetry' ? undefined : data,
+        route.method === 'GET' &&
+          route.action !== 'telemetry' &&
+          route.action !== 'network_proxy_get'
+          ? undefined
+          : data,
         req
       ),
     route.method

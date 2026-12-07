@@ -45,54 +45,6 @@ export function normalizeClientFontScale(raw) {
   return Object.prototype.hasOwnProperty.call(FONT_SCALE_FACTORS, val) ? val : 'md';
 }
 
-export function normalizeClientModernUi(raw) {
-  if (raw === undefined || raw === null || raw === '') return true;
-  if (typeof raw === 'string') {
-    const lower = raw.trim().toLowerCase();
-    if (lower === 'false' || lower === '0' || lower === 'off') return false;
-    if (lower === 'true' || lower === '1' || lower === 'on') return true;
-    return true;
-  }
-  return Boolean(raw);
-}
-
-export function resolveSettingsModernUi(settings) {
-  if (!settings || typeof settings !== 'object') return true;
-  if (settings.modernUi !== undefined) {
-    return normalizeClientModernUi(settings.modernUi);
-  }
-  if (settings.experimentalModernUi !== undefined) {
-    return normalizeClientModernUi(settings.experimentalModernUi);
-  }
-  return true;
-}
-
-/**
- * Check whether `el` (or its Shadow DOM host / document root) is currently under `[data-modern-ui="true"]`.
- *
- * @param {Node | null | undefined} el
- * @returns {boolean}
- */
-export function isModernUiActiveForElement(el) {
-  let cur = el || null;
-  while (cur) {
-    if (typeof cur.getAttribute === 'function' && cur.getAttribute('data-modern-ui') === 'true') {
-      return true;
-    }
-    if (cur.parentNode) {
-      cur = cur.parentNode;
-    } else if (cur.host) {
-      cur = cur.host;
-    } else {
-      break;
-    }
-  }
-  if (typeof document !== 'undefined' && document.documentElement) {
-    return document.documentElement.getAttribute?.('data-modern-ui') === 'true';
-  }
-  return false;
-}
-
 const LIGHT_THEME_CLASSES = new Set([
   'light',
   'vs-light',
@@ -827,13 +779,6 @@ export function applyAppearanceToRoot(
 
   const colorScheme = detectHostColorScheme(targetEl, { fallbackHostTheme });
   setAttrIfChanged(targetEl, 'data-color-scheme', colorScheme);
-
-  const isModernUi = resolveSettingsModernUi(settings);
-  if (isModernUi) {
-    setAttrIfChanged(targetEl, 'data-modern-ui', 'true');
-  } else {
-    removeAttrIfPresent(targetEl, 'data-modern-ui');
-  }
 
   if (includeFontScale) {
     const scaleKey = normalizeClientFontScale(settings?.fontScale);

@@ -3,7 +3,7 @@
  * and first-paint HTML injection utilities (`shared/host-theme.mjs`).
  *
  * Strictly L0 pure module: zero Node.js or DOM dependencies so backend workers,
- * `main.mjs`, `window-bridge.mjs`, and frontend `appearance.js` share a single
+ * `main.mjs`, `bridge/page-scripts.mjs`, and frontend `appearance.js` share a single
  * source of truth for allowed host CSS variables and sanitization rules.
  */
 

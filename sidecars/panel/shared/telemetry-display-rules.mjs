@@ -2,6 +2,11 @@
  * @fileoverview 跨 Backend / Frontend / CLI 共用的纯展示阈值、紧凑格式化、第三方配额分池与精确整数缩放规则。
  */
 
+import {
+  METRIC_STAGE_FAMILY_DEFS,
+  resolveMetricStageRule,
+} from './settings-normalization.mjs';
+
 export const THIRD_PARTY_POOL_RE =
   /3p|claude|anthropic|fable|gpt|openai|oss|sonnet|opus|haiku|third[-_\s]?party/i;
 
@@ -15,59 +20,99 @@ export function isThirdPartyPoolText(text) {
   return THIRD_PARTY_POOL_RE.test(String(text || ''));
 }
 
-/**
- * 输出速度四档语义色阶分类（`'muted'|'good'|'info'|'warn'|'danger'`）。
- */
-export function classifySpeedTier(tokPerSec) {
-  if (tokPerSec == null || !Number.isFinite(Number(tokPerSec)) || Number(tokPerSec) <= 0) {
-    return 'muted';
-  }
-  const v = Number(tokPerSec);
-  if (v >= 60) return 'good';
-  if (v >= 35) return 'info';
-  if (v >= 20) return 'warn';
-  return 'danger';
-}
-
-/**
- * 缓存命中率四档语义色阶分类（`'muted'|'good'|'info'|'warn'|'danger'`）。
- */
-export function classifyCacheTier(cacheHitPct, promptTokens = null) {
-  if (cacheHitPct == null || !Number.isFinite(Number(cacheHitPct))) {
-    return 'muted';
-  }
-  const v = Number(cacheHitPct);
-  if (promptTokens != null && Number(promptTokens) <= 0 && v <= 0) {
-    return 'muted';
-  }
-  if (v >= 85) return 'good';
-  if (v >= 65) return 'info';
-  if (v >= 30) return 'warn';
-  return 'danger';
-}
-
-/**
- * 单步费用告警色阶分类（`''|'warn'|'danger'`）。
- */
-export function classifyStepCostTier(costUsd) {
-  if (costUsd == null || !Number.isFinite(Number(costUsd))) return '';
-  const v = Number(costUsd);
-  if (v >= 0.3) return 'danger';
-  if (v >= 0.15) return 'warn';
+function mapStageColorTokenToTier(colorToken) {
+  if (colorToken === 'ok') return 'good';
+  if (colorToken === 'info') return 'info';
+  if (colorToken === 'warn') return 'warn';
+  if (colorToken === 'danger') return 'danger';
+  if (colorToken === 'accent') return 'accent';
+  if (colorToken === 'violet') return 'violet';
+  if (colorToken === 'rose') return 'rose';
+  if (typeof colorToken === 'string' && colorToken.startsWith('#')) return 'custom';
   return '';
 }
 
 /**
- * 首字延迟告警色阶分类（`'muted'|''|'warn'|'danger'`）。
+ * 统一评估 6 大类指标（`speed` / `ttft` / `cost` / `cache` / `context` / `quota`）的当前阶段与着色语义。
+ *
+ * @param {'speed'|'ttft'|'cost'|'cache'|'context'|'quota'} family
+ * @param {number|null|undefined} rawValue
+ * @param {object|null|undefined} [settings]
+ * @param {{ promptTokens?: number|null, isRemainingPct?: boolean }} [options]
+ * @returns {{ stageIndex: number, tier: string, colorToken: string, customHex: string, toneClass: string }}
  */
-export function classifyTtftTier(ttftSec) {
-  if (ttftSec == null || !Number.isFinite(Number(ttftSec)) || Number(ttftSec) < 0) {
-    return 'muted';
+export function evaluateMetricStage(family, rawValue, settings = null, options = {}) {
+  const def = METRIC_STAGE_FAMILY_DEFS[family];
+  const empty = { stageIndex: -1, tier: 'muted', colorToken: 'none', customHex: '', toneClass: 'tone-muted' };
+  if (!def) return empty;
+  if (rawValue == null || !Number.isFinite(Number(rawValue))) {
+    if (family === 'cost') {
+      return { stageIndex: -1, tier: '', colorToken: 'none', customHex: '', toneClass: '' };
+    }
+    return empty;
   }
-  const v = Number(ttftSec);
-  if (v >= 30) return 'danger';
-  if (v >= 18) return 'warn';
-  return '';
+  let v = Number(rawValue);
+  if (family === 'speed' && v <= 0) return empty;
+  if (family === 'ttft' && v < 0) return empty;
+  if (family === 'cache' && options.promptTokens != null && Number(options.promptTokens) <= 0 && v <= 0) {
+    return empty;
+  }
+  if (family === 'quota' && options.isRemainingPct) {
+    v = Math.max(0, Math.min(100, 100 - v));
+  }
+
+  const rule = resolveMetricStageRule(family, settings);
+  const thresholds = rule.thresholds;
+  let stageIndex = rule.colors.length - 1;
+  if (def.direction === 'asc') {
+    for (let i = 0; i < thresholds.length; i += 1) {
+      if (v >= thresholds[i]) {
+        stageIndex = i;
+        break;
+      }
+    }
+  } else {
+    for (let i = 0; i < thresholds.length; i += 1) {
+      if (v < thresholds[i]) {
+        stageIndex = i;
+        break;
+      }
+    }
+  }
+
+  const colorToken = rule.colors[stageIndex] || 'none';
+  const customHex = colorToken.startsWith('#') ? colorToken : '';
+  const tier = mapStageColorTokenToTier(colorToken);
+  const toneClass = tier ? `tone-${tier}` : '';
+  return { stageIndex, tier, colorToken, customHex, toneClass };
+}
+
+/**
+ * 输出速度语义色阶分类（支持用户全局 3/4 档自定义规则，默认 4 档）。
+ */
+export function classifySpeedTier(tokPerSec, settings = null) {
+  return evaluateMetricStage('speed', tokPerSec, settings).tier;
+}
+
+/**
+ * 缓存命中率语义色阶分类（支持用户全局 3/4 档自定义规则，默认 4 档）。
+ */
+export function classifyCacheTier(cacheHitPct, promptTokens = null, settings = null) {
+  return evaluateMetricStage('cache', cacheHitPct, settings, { promptTokens }).tier;
+}
+
+/**
+ * 单步/会话费用语义色阶分类（支持用户全局 3/4 档自定义规则，默认 3 档）。
+ */
+export function classifyStepCostTier(costUsd, settings = null) {
+  return evaluateMetricStage('cost', costUsd, settings).tier;
+}
+
+/**
+ * 首字延迟语义色阶分类（支持用户全局 3/4 档自定义规则，默认 3 档）。
+ */
+export function classifyTtftTier(ttftSec, settings = null) {
+  return evaluateMetricStage('ttft', ttftSec, settings).tier;
 }
 
 export function formatCompactTokens(num) {
@@ -79,22 +124,56 @@ export function formatCompactTokens(num) {
   return String(Math.round(n));
 }
 
-export function formatCompactCapsuleCost(costUsd) {
+export function formatCompactCapsuleCost(costUsd, { stripCurrency = false } = {}) {
   if (costUsd == null || !Number.isFinite(Number(costUsd))) return '--';
   const val = Math.max(0, Number(costUsd));
-  if (val === 0) return '$0.00';
-  if (val < 0.001) return '<$0.001';
-  if (val < 0.9995) return `$${val.toFixed(3)}`;
-  if (val < 99.995) return `$${val.toFixed(2)}`;
-  return `$${Math.round(val)}`;
+  const prefix = stripCurrency ? '' : '$';
+  if (val === 0) return `${prefix}0.00`;
+  if (val < 0.001) return `<${prefix}0.001`;
+  if (val < 0.9995) return `${prefix}${val.toFixed(3)}`;
+  if (val < 99.995) return `${prefix}${val.toFixed(2)}`;
+  return `${prefix}${Math.round(val)}`;
 }
 
-export function formatCompactCapsuleTtft(ttftSec) {
-  if (ttftSec == null || !Number.isFinite(Number(ttftSec)) || Number(ttftSec) < 0) return '--s';
+export function formatCompactCapsuleTtft(ttftSec, { stripUnit = false } = {}) {
+  if (ttftSec == null || !Number.isFinite(Number(ttftSec)) || Number(ttftSec) < 0) {
+    return stripUnit ? '--' : '--s';
+  }
   const val = Number(ttftSec);
-  if (val < 0.995) return `${val.toFixed(2)}s`;
-  if (val < 99.95) return `${val.toFixed(1)}s`;
-  return `${Math.round(val)}s`;
+  const unit = stripUnit ? '' : 's';
+  if (val < 0.995) return `${val.toFixed(2)}${unit}`;
+  if (val < 99.95) return `${val.toFixed(1)}${unit}`;
+  return `${Math.round(val)}${unit}`;
+}
+
+/**
+ * 格式化百分比数值文本：常规值保留 1 位小数，将边界值 `0.0` / `100.0` 收口为整数 `0` / `100`。
+ *
+ * @param {number|string|null|undefined} value
+ * @param {{ withSymbol?: boolean }} [options]
+ * @returns {string}
+ */
+export function formatPctNumber(value, { withSymbol = false } = {}) {
+  const num = Number(value);
+  if (!Number.isFinite(num)) return withSymbol ? '0%' : '0';
+  const rounded = Math.round(num * 10) / 10;
+  const str =
+    Math.abs(rounded) < 1e-9
+      ? '0'
+      : Math.abs(rounded - 100) < 1e-9
+        ? '100'
+        : rounded.toFixed(1);
+  return withSymbol ? `${str}%` : str;
+}
+
+export function stripMetricUnitText(rawText) {
+  const str = String(rawText ?? '').trim();
+  if (!str) return '';
+  return str
+    .replace(/^\$/u, '')
+    .replace(/^<\$/u, '<')
+    .replace(/\s*(?:tok\/s|t\/s|ms|s|%|tok)$/i, '')
+    .trim();
 }
 
 function readPool5hRemainingPct(pool) {

@@ -10,42 +10,49 @@ import { stripModuleSyntax } from '../scripts/build-bundle.mjs';
 import { MockMutationObserver, createMockDom } from './mock-dom.mjs';
 import {
   associateIdeIframeRoutes,
-  createWindowBridgeController,
-  ensureIdeRemoteDebuggingArgv,
-  ensureRemoteDebuggingInArgvText,
   extractIdeExtensionCascadeId,
-  isAllowedBridgeOrigin,
   isAntigravityMainPageTarget,
   isIdeExtensionChatTarget,
   parseDevToolsPortFile,
   resolveDevToolsPortCandidates,
+} from '../backend/bridge/targets.mjs';
+import {
+  createWindowBridgeController,
+} from '../backend/bridge/controller.mjs';
+import {
+  isAllowedBridgeOrigin,
+} from '../backend/bridge/transports.mjs';
+import {
+  ensureIdeRemoteDebuggingArgv,
+  ensureRemoteDebuggingInArgvText,
   resolveIdeArgvPath,
-} from '../backend/window-bridge.mjs';
+} from '../backend/launcher/ide-argv.mjs';
 import {
   buildSanitizedDesktopRelaunchEnv,
-  buildWindowsRelaunchInnerScript,
-  ensureDesktopLaunchEntriesConfigured,
   ensureRemoteDebugFlagInArgs,
+  resolveDesktopHostExecutable,
+  resolveWindowsPowerShellExecutable,
+} from '../backend/launcher/common.mjs';
+import {
+  buildWindowsRelaunchInnerScript,
   inspectWindowsLnkBuffer,
-  patchLinuxDesktopEntryText,
   patchWindowsRunRegistryCommand,
   patchWindowsShellOpenCommand,
   probeWindowsShortcutsFast,
-  resolveDesktopHostExecutable,
-  resolveWindowsPowerShellExecutable,
-  triggerDesktopHostRelaunch,
-} from '../backend/desktop-launcher-config.mjs';
+} from '../backend/launcher/windows.mjs';
 import {
-  discoverAntigravityLsEndpoint,
-  parseLinuxProcNetTcpPorts,
-  parseLsArgsFromCommandLine,
-  parseSsListeningPorts,
-} from '../backend/ls-discovery.mjs';
+  ensureDesktopLaunchEntriesConfigured,
+  triggerDesktopHostRelaunch,
+} from '../backend/launcher/configure.mjs';
+import {
+  patchLinuxDesktopEntryText,
+} from '../backend/launcher/posix.mjs';
+import { discoverAntigravityLsEndpoint, parseLinuxProcNetTcpPorts, parseLsArgsFromCommandLine, parseSsListeningPorts } from '../backend/upstream/discovery.mjs';
 import {
   createStandaloneWebServer,
   isLoopbackBindHost,
   parseStandaloneCliArgs,
-} from '../backend/standalone-server.mjs';
+} from '../backend/runtime/standalone-server.mjs';
 import {
   handleMcpJsonRpcMessage,
   isOneShotCliParentCommand,
@@ -736,8 +743,10 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
     contextAgentMode: 'main',
     enableCliStatusLine: true,
     topbarCapsuleSlots: ['tps', 'ttft', 'context'],
+    capsuleHoverMode: 'overview',
     hoverModules: ['metrics', 'context', 'quotas'],
     hoverSyncOverviewMetrics: true,
+    hoverModuleConfigs: {},
     hoverMetricRows: 1,
     hoverMetricSizes: {},
     hoverMetricStyle: 'medium',
@@ -747,7 +756,7 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
     overviewMetricSizes: {},
     overviewMetricStyle: 'medium',
     overviewMetrics: ['tps', 'ttft', 'avg_tps', 'step_cost'],
-    stepTableColumns: ['step', 'model', 'tps', 'ttft', 'tokens_combo', 'cache', 'cost'],
+    stepTableColumns: ['step', 'model', 'tps', 'ttft', 'tokens_combo', 'cache', 'cost', 'time'],
     showStepTurnRail: false,
     showStepAgentBadge: true,
     showStepSpeedColor: false,
@@ -760,6 +769,7 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
     developerModeEnabled: false,
     riskyFeaturesEnabled: false,
     accountSwitchRiskAccepted: false,
+    accountQuotaRefreshMinutes: 60,
     contextWindowRiskAccepted: false,
     modelContextWindows: {},
   };
@@ -1351,7 +1361,7 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
         capsuleHost.shadowRoot.children.indexOf(capsuleBtn),
       'Multi-session button sits immediately to the left of telemetry capsule'
     );
-    assert.equal(capsuleHost.getAttribute('data-modern-ui'), 'true', 'Modern UI enabled out-of-the-box');
+    assert.equal(capsuleHost.hasAttribute('data-modern-ui'), false, 'Modern UI is sole baseline without data-modern-ui toggle attr');
     const readCapVal = (el) => el.getAttribute('data-od-value') ?? el.textContent;
     assert.equal(multiBtn.querySelector('.svg-icon'), null, 'Multi-session button has zero SVG clutter');
     assert.equal(multiBtn.classList.contains('is-running'), true);
@@ -1538,38 +1548,23 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
     assert.equal(accountPane.hasAttribute('hidden'), true);
     assert.equal(otherPane.hasAttribute('hidden'), true);
 
-    // --- Tab 0: 常规 (languageSwitch, themeAccent, fontScaleSwitch, modernUiSwitch, hostI18nDepth, pluginUpdateMode) ---
+    // --- Tab 0: 常规 (languageSwitch, currencySelect, themeAccent, fontScaleSwitch, hostI18nDepth, pluginUpdateMode) ---
     const generalSegControls = generalPane.querySelectorAll('.segmented');
     assert.equal(
       generalSegControls.length,
-      3,
-      'General tab has FontScale, Modern UI, and Host I18n depth segmented controls'
+      2,
+      'General tab has FontScale and Host I18n depth segmented controls (Modern UI toggle removed)'
     );
     const fontScaleBtns = generalSegControls[0].querySelectorAll('.seg-btn');
-    const modernUiBtns = generalSegControls[1].querySelectorAll('.seg-btn');
-    const hostI18nDepthBtns = generalSegControls[2].querySelectorAll('.seg-btn');
+    const hostI18nDepthBtns = generalSegControls[1].querySelectorAll('.seg-btn');
     assert.deepEqual(
       hostI18nDepthBtns.map((button) => button.textContent),
       ['浅度', '深度'],
       'Host I18n depth switch has 浅度 / 深度'
     );
-    assert.equal(modernUiBtns.length, 2, 'Modern UI switch has 开启 / 关闭');
-    assert.equal(modernUiBtns[0].textContent, '开启');
-    assert.equal(modernUiBtns[1].textContent, '关闭');
-
-    modernUiBtns[1].dispatchEvent({ type: 'click', stopPropagation() {} });
-    await new Promise((r) => setTimeout(r, 30));
-    assert.equal(mockSettings.modernUi, false);
-    assert.equal(mockSettings.experimentalModernUi, false);
+    assert.doesNotMatch(generalPane.textContent, /现代化 UI/, 'Modern UI toggle removed from General tab');
     assert.equal(portalHost.hasAttribute('data-modern-ui'), false);
     assert.equal(popoverEl.hasAttribute('data-modern-ui'), false);
-    modernUiBtns[0].dispatchEvent({ type: 'click', stopPropagation() {} });
-    await new Promise((r) => setTimeout(r, 30));
-    assert.equal(mockSettings.modernUi, true);
-    assert.equal(mockSettings.experimentalModernUi, true);
-    assert.equal(portalHost.getAttribute('data-modern-ui'), 'true');
-    assert.equal(capsuleHost.getAttribute('data-modern-ui'), 'true');
-    assert.equal(popoverEl.getAttribute('data-modern-ui'), 'true');
     const generalSelects = generalPane.querySelectorAll('.custom-select');
     assert.equal(
       generalSelects.length,
@@ -1767,13 +1762,13 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
     const mountSelectEl = sec0.querySelectorAll('.custom-select')[0];
 
     // Toggle windowMountSelect: dual -> composer -> sidebar -> dual (updating both live host & preview bar)
-    assert.ok(mountSelectEl.querySelector('.select-label').textContent.includes('顶部栏 + 侧边栏'));
+    assert.equal(mountSelectEl.querySelector('.select-label').textContent.trim(), '顶部栏');
     mountSelectEl.querySelector('.select-trigger').dispatchEvent({ type: 'click', stopPropagation() {} });
     mountSelectEl.querySelectorAll('.select-option')[1].dispatchEvent({ type: 'click', stopPropagation() {} });
     await new Promise((r) => setTimeout(r, 30));
     assert.equal(mockSettings.windowMountMode, 'composer', 'windowMountMode persisted as composer');
     assert.equal(mockSettings.enableWindowOverlay, true, 'enableWindowOverlay stays true in composer mode');
-    assert.ok(mountSelectEl.querySelector('.select-label').textContent.includes('输入框挂载'), 'UI reflects composer mode');
+    assert.equal(mountSelectEl.querySelector('.select-label').textContent.trim(), '输入框', 'UI reflects composer mode');
     assert.equal(previewCapsuleBar.getAttribute('data-mount-mode'), 'composer', 'Preview bar switches to composer mode');
     assert.equal(previewCapsuleBar.classList.contains('is-composer'), true);
 
@@ -1795,9 +1790,14 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
     assert.equal(mockSettings.enableWindowOverlay, true, 'enableWindowOverlay persisted back to true');
     assert.equal(previewCapsuleBar.getAttribute('data-mount-mode'), 'dual');
 
-    // Toggle popover width mode (auto -> custom 640px -> step +10px -> auto), topbar multi-session 3-way mode (hide -> running_only -> show), capsule/hover context agent mode (main -> auto -> main), and separate CLI bottom capsule switch
-    const topbarSegBtns = sec0.querySelectorAll('.seg-btn');
-    assert.equal(topbarSegBtns.length, 7, 'App mount card renders 7 segmented buttons (Popover width [2] + Running sessions mode [3] + Capsule/Hover context mode [2])');
+    // Toggle popover width mode (auto -> custom 640px -> step +10px -> auto), topbar multi-session 3-way mode via canvas preview badge menu (hide -> running_only -> show), capsule/hover context agent mode (main -> auto -> main), and separate CLI bottom capsule switch
+    const allMountSegBtns = sec0.querySelectorAll('.seg-btn');
+    assert.equal(
+      allMountSegBtns.length,
+      12,
+      'App mount card renders 12 segmented buttons (Hover mode [3] + Hover interactive [2] + Click action [3] + Popover width [2] + Capsule/Hover context mode [2])'
+    );
+    const topbarSegBtns = allMountSegBtns.slice(-4);
     const cliSegBtns = cliSec.querySelectorAll('.seg-btn');
     assert.equal(cliSegBtns.length, 2, 'Separate CLI section card renders 2 segmented buttons for CLI bottom capsule toggle');
     const popWidthInput = sec0.querySelector('.num-field');
@@ -1820,30 +1820,34 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
     await new Promise((r) => setTimeout(r, 30));
     assert.equal(mockSettings.popoverWidthMode, 'auto', 'Popover width mode restored to auto');
 
-    topbarSegBtns[4].dispatchEvent({ type: 'click', stopPropagation() {} });
+    // Running-sessions 3-way mode now lives directly on the topbar preview multi badge menu
+    previewMultiBtn.dispatchEvent({ type: 'click', stopPropagation() {} });
+    const multiMenuSegBtns = popoverEl.querySelector('.canvas-slot-menu').querySelectorAll('.seg-btn');
+    multiMenuSegBtns[2].dispatchEvent({ type: 'click', stopPropagation() {} });
     await new Promise((r) => setTimeout(r, 30));
     assert.equal(mockSettings.topbarMultiSessionMode, 'hide');
     assert.equal(mockSettings.showTopbarMultiSession, false);
     assert.equal(multiBtn.hasAttribute('hidden'), true, 'Topbar multi-session button hidden immediately');
     assert.equal(previewMultiBtn.hasAttribute('hidden'), true, 'Preview multi-session button hidden immediately');
     assert.equal(capsuleHost.getAttribute('data-multi'), 'off');
-    topbarSegBtns[3].dispatchEvent({ type: 'click', stopPropagation() {} });
+    multiMenuSegBtns[1].dispatchEvent({ type: 'click', stopPropagation() {} });
     await new Promise((r) => setTimeout(r, 30));
     assert.equal(mockSettings.topbarMultiSessionMode, 'running_only');
     assert.equal(mockSettings.showTopbarMultiSession, true);
     assert.equal(multiBtn.hasAttribute('hidden'), false, 'Running sessions button stays visible in running_only when sessions are active');
     assert.equal(previewMultiBtn.hasAttribute('hidden'), false, 'Preview button stays visible in running_only because mock preview has an active session');
-    topbarSegBtns[2].dispatchEvent({ type: 'click', stopPropagation() {} });
+    multiMenuSegBtns[0].dispatchEvent({ type: 'click', stopPropagation() {} });
     await new Promise((r) => setTimeout(r, 30));
     assert.equal(mockSettings.topbarMultiSessionMode, 'show');
     assert.equal(mockSettings.showTopbarMultiSession, true);
     assert.equal(multiBtn.hasAttribute('hidden'), false, 'Topbar multi-session button restored immediately');
     assert.equal(previewMultiBtn.hasAttribute('hidden'), false, 'Preview multi-session button restored immediately');
+    previewMultiBtn.dispatchEvent({ type: 'click', stopPropagation() {} });
 
-    topbarSegBtns[6].dispatchEvent({ type: 'click', stopPropagation() {} });
+    topbarSegBtns[3].dispatchEvent({ type: 'click', stopPropagation() {} });
     await new Promise((r) => setTimeout(r, 30));
     assert.equal(mockSettings.contextAgentMode, 'auto', 'Capsule/Hover context mode switches to follow active (auto)');
-    topbarSegBtns[5].dispatchEvent({ type: 'click', stopPropagation() {} });
+    topbarSegBtns[2].dispatchEvent({ type: 'click', stopPropagation() {} });
     await new Promise((r) => setTimeout(r, 30));
     assert.equal(mockSettings.contextAgentMode, 'main', 'Capsule/Hover context mode switches back to lock main agent');
 
@@ -2077,6 +2081,10 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
     assert.equal(hoverTextModeBtns.length, 4, 'Hover metric card text mode switch has 4 options (both/title/sub/none)');
     assert.equal(hoverSyncBtns.length, 2, 'Hover sync toggle has On and Off options');
 
+    // Enable sync with overview before asserting synced card text mode & Bento resizing
+    hoverSyncBtns[0].dispatchEvent({ type: 'click', stopPropagation() {} });
+    await new Promise((r) => setTimeout(r, 25));
+
     // Switch card text mode while synced -> defaults to 'title', updates overviewMetricTextMode & toggles header/subtext in preview
     assert.equal(hoverPreviewWidgets.children[0].getAttribute('data-metric-text'), 'title');
     assert.equal(hoverPreviewWidgets.children[0].querySelector('.cell-label').hasAttribute('hidden'), false);
@@ -2165,12 +2173,15 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
     assert.deepEqual(mockSettings.overviewMetricSizes, { tps: 'tall' }, 'Detached hover resize does not alter overviewMetricSizes');
     assert.equal(hoverOverflowStrip.hasAttribute('hidden'), true, 'Overflow strip stays hidden when fitting in 2-row grid');
 
-    // Reset hover pane restores sync=true and hover defaults (hoverMetricRows=1, hoverMetricSizes={})
+    // Reset hover pane restores sync=false and hover defaults (hoverMetricRows=1, hoverMetricSizes={}, default vertical context)
     sec1.querySelector('.btn-ghost-sm').dispatchEvent({ type: 'click', stopPropagation() {} });
     await new Promise((r) => setTimeout(r, 40));
-    assert.equal(mockSettings.hoverSyncOverviewMetrics, true);
+    assert.equal(mockSettings.hoverSyncOverviewMetrics, false);
     assert.equal(mockSettings.hoverMetricRows, 1);
     assert.deepEqual(mockSettings.hoverMetricSizes, {});
+    assert.deepEqual(mockSettings.hoverModuleConfigs, {
+      context: { legendMode: 'detailed_list', showFreeChannel: true },
+    });
 
     // Pane 2 (3rd-level tab 'overview'): Live Overview Layout + real overview UI preview
     const sec2 = accordionSections[3];
@@ -2272,7 +2283,7 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
     const previewStepTable = sec3.querySelector('.steps-data-table');
     assert.ok(previewStepTable, 'Real StepTableWidget mounted in Steps structure preview');
     assert.equal(previewStepTable.classList.contains('has-turn-rail'), false, 'Preview step table hides turn rail by default');
-    assert.equal(previewStepTable.children[0].children[0].children.length, 7, 'Preview step table renders 7 default columns');
+    assert.equal(previewStepTable.children[0].children[0].children.length, 8, 'Preview step table renders 8 default columns');
     assert.equal(previewStepTable.children[1].children.length, 4, 'Preview step table renders 4 simulated steps');
 
     // Direct horizontal column drag on Steps preview table header: drag col 1 ('model') left of col 0 ('step'), then drag back
@@ -2296,6 +2307,8 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
     mockDocument.dispatchEvent({ type: 'pointermove', clientX: 15, clientY: 13, preventDefault() {} });
     assert.equal(previewStepTable.classList.contains('is-dragging-cols'), true);
     mockDocument.dispatchEvent({ type: 'pointerup', clientX: 15, clientY: 13 });
+    // Consume the post-drag click suppressor that a real browser click after pointerup clears
+    prevTheadRow.children[0].dispatchEvent({ type: 'click', stopPropagation() {} });
     await new Promise((r) => setTimeout(r, 30));
     assert.equal(mockSettings.stepTableColumns[0], 'model', 'Direct Steps preview column header drag persists new order');
     assert.equal(mockSettings.stepTableColumns[1], 'step');
@@ -2304,6 +2317,8 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
     prevTheadRow.children[1].dispatchEvent({ type: 'pointerdown', button: 0, clientX: 90, clientY: 13, preventDefault() {}, stopPropagation() {} });
     mockDocument.dispatchEvent({ type: 'pointermove', clientX: 15, clientY: 13, preventDefault() {} });
     mockDocument.dispatchEvent({ type: 'pointerup', clientX: 15, clientY: 13 });
+    // Consume the post-drag click suppressor that a real browser click after pointerup clears
+    prevTheadRow.children[0].dispatchEvent({ type: 'click', stopPropagation() {} });
     await new Promise((r) => setTimeout(r, 30));
     assert.equal(mockSettings.stepTableColumns[0], 'step');
     assert.equal(mockSettings.stepTableColumns[1], 'model');
@@ -2311,11 +2326,11 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
     const sec3SettingLabels = sec3.querySelectorAll('.form-label').map((el) => el.textContent);
     assert.ok(sec3SettingLabels.includes('对话轮次导轨'), 'Turn rail switch rendered in 调用明细字段');
     assert.ok(sec3SettingLabels.includes('主/子代理标识'), 'Main/Sub agent badge switch rendered in 调用明细字段');
-    assert.ok(sec3SettingLabels.includes('输出速度多色分级'), 'Speed multi-color switch rendered in 调用明细字段');
+    assert.equal(sec3SettingLabels.includes('输出速度多色分级'), false, 'Duplicate speed multi-color switch removed from 调用明细字段');
     assert.ok(sec3SettingLabels.includes('搜索及诊断筛选栏'), 'Search & filter toolbar switch rendered in 调用明细字段');
     assert.ok(sec3SettingLabels.includes('步序安全审查标记'), 'Safety review marker switch rendered in 调用明细字段');
     const sec3SegControls = sec3.querySelectorAll('.segmented');
-    assert.equal(sec3SegControls.length, 5, 'Five independent switches rendered in 调用明细字段');
+    assert.equal(sec3SegControls.length, 4, 'Four independent switches rendered in 调用明细字段');
     const getRowSpeedClasses = (tableEl) =>
       Array.from(tableEl.children[1].children).map(
         (tr) => (tr.children[2].querySelector('.cell-value')?.getAttribute('class') || '').replace(' step-cell-metric', '')
@@ -2325,7 +2340,7 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
       true,
       'Preview step table renders monochrome speed cells by default'
     );
-    // Toggle ON 对话轮次导轨 & 输出速度多色分级, and toggle OFF 主/子代理标识
+    // Toggle ON 对话轮次导轨, toggle OFF 主/子代理标识, and enable per-column stage color on 速度 column header menu
     sec3SegControls[0].querySelectorAll('.seg-btn')[0].dispatchEvent({ type: 'click', stopPropagation() {} });
     await new Promise((r) => setTimeout(r, 25));
     assert.equal(mockSettings.showStepTurnRail, true, 'Turn rail switch updates showStepTurnRail to true');
@@ -2345,18 +2360,24 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
       true,
       'Preview step table hides Main/Sub agent badge immediately'
     );
-    sec3SegControls[2].querySelectorAll('.seg-btn')[0].dispatchEvent({ type: 'click', stopPropagation() {} });
+    // Open speed column header menu and turn ON per-column stage color
+    prevTheadRow.children[2].dispatchEvent({ type: 'click', stopPropagation() {} });
+    const tpsColorSeg = strCanvasMenuEl.querySelector('.canvas-menu-after .segmented');
+    assert.ok(tpsColorSeg, 'Per-column stage color toggle present in speed column header menu');
+    tpsColorSeg.querySelectorAll('.seg-btn')[0].dispatchEvent({ type: 'click', stopPropagation() {} });
     await new Promise((r) => setTimeout(r, 25));
-    assert.equal(mockSettings.showStepSpeedColor, true, 'Speed multi-color switch updates showStepSpeedColor to true');
+    assert.equal(mockSettings.stepColumnConfigs?.tps?.color, true, 'Speed column header toggle enables per-column stage color');
     assert.equal(
       getRowSpeedClasses(previewStepTable).some((cls) => /tone-(good|info|warn|danger)/.test(cls)),
       true,
-      'Preview step table enables multi-color speed tones immediately when showStepSpeedColor is true'
+      'Preview step table enables multi-color speed tones immediately when tps column color is enabled'
     );
-    sec3SegControls[3].querySelectorAll('.seg-btn')[0].dispatchEvent({ type: 'click', stopPropagation() {} });
+    prevTheadRow.children[2].dispatchEvent({ type: 'click', stopPropagation() {} });
+
+    sec3SegControls[2].querySelectorAll('.seg-btn')[0].dispatchEvent({ type: 'click', stopPropagation() {} });
     await new Promise((r) => setTimeout(r, 25));
     assert.equal(mockSettings.showStepFilterToolbar, true, 'Filter toolbar switch updates showStepFilterToolbar to true');
-    sec3SegControls[4].querySelectorAll('.seg-btn')[0].dispatchEvent({ type: 'click', stopPropagation() {} });
+    sec3SegControls[3].querySelectorAll('.seg-btn')[0].dispatchEvent({ type: 'click', stopPropagation() {} });
     await new Promise((r) => setTimeout(r, 25));
     assert.equal(mockSettings.showStepSafetyReview, true, 'Safety review marker switch updates showStepSafetyReview to true');
     assert.equal(
@@ -2374,13 +2395,13 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
     const stepColAddSlot = sec3.querySelector('[data-canvas-add="step-column"]');
     assert.ok(stepColAddSlot, 'Dashed + add slot rendered under step table preview');
     stepColAddSlot.dispatchEvent({ type: 'click', stopPropagation() {} });
-    clickCanvasMenuOption('time');
-    await new Promise((r) => setTimeout(r, 25));
-    stepColAddSlot.dispatchEvent({ type: 'click', stopPropagation() {} });
     clickCanvasMenuOption('duration');
     await new Promise((r) => setTimeout(r, 25));
-    assert.equal(mockSettings.stepTableColumns.length, 9, 'Added time and duration columns (7 -> 9)');
-    assert.equal(previewStepTable.children[0].children[0].children.length, 9, 'Preview step table expands to 9 columns live');
+    stepColAddSlot.dispatchEvent({ type: 'click', stopPropagation() {} });
+    clickCanvasMenuOption('stream_tps');
+    await new Promise((r) => setTimeout(r, 25));
+    assert.equal(mockSettings.stepTableColumns.length, 10, 'Added duration and stream_tps columns (8 -> 10)');
+    assert.equal(previewStepTable.children[0].children[0].children.length, 10, 'Preview step table expands to 10 columns live');
     pillTabs[2].dispatchEvent({ type: 'click', stopPropagation() {} });
     await new Promise((r) => setTimeout(r, 15));
     assert.equal(
@@ -2401,15 +2422,16 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
         )
       ),
       true,
-      'StepsDetailView applies multi-color speed classes when showStepSpeedColor is true'
+      'StepsDetailView applies multi-color speed classes when tps column stage color is true'
     );
     const stepHeaderThs = stepTableWhileCustomOn.children[0].children[0].children;
-    assert.equal(stepHeaderThs.length, 9, 'StepsDetailView thead dynamically renders 9 columns');
+    assert.equal(stepHeaderThs.length, 10, 'StepsDetailView thead dynamically renders 10 columns');
     pillTabs[3].dispatchEvent({ type: 'click', stopPropagation() {} });
     await new Promise((r) => setTimeout(r, 15));
     sec3.querySelector('.btn-ghost-sm').dispatchEvent({ type: 'click', stopPropagation() {} });
     await new Promise((r) => setTimeout(r, 40));
-    assert.equal(mockSettings.stepTableColumns.length, 7);
+    assert.equal(mockSettings.stepTableColumns.length, 8);
+    assert.deepEqual(mockSettings.stepColumnConfigs, {}, 'Section reset clears per-column color overrides');
     assert.equal(mockSettings.showStepTurnRail, false, 'Section reset restores showStepTurnRail to false');
     assert.equal(mockSettings.showStepAgentBadge, true, 'Section reset restores showStepAgentBadge to true');
     assert.equal(mockSettings.showStepSpeedColor, false, 'Section reset restores showStepSpeedColor to false');
@@ -2434,11 +2456,12 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
     subNavBtns[3].dispatchEvent({ type: 'click', stopPropagation() {} });
     await new Promise((r) => setTimeout(r, 20));
     assert.equal(otherPane.hasAttribute('hidden'), false);
-    const devPanel = otherPane.querySelector('.settings-developer-panel');
-    const devModeRow = otherPane.querySelector('.settings-dev-mode-row');
-    const riskyFeaturesRow = otherPane.querySelector('.settings-risky-features-row');
+    const maintPanel = otherPane.querySelector('.settings-maint-panel');
+    const devSection = maintPanel?.querySelector('.settings-developer-section');
+    const devModeRow = devSection?.querySelector('.settings-dev-mode-row');
+    const riskyFeaturesRow = devSection?.querySelector('.settings-risky-features-row');
     const contextPanel = otherPane.querySelector('.settings-context-panel');
-    assert.ok(devPanel && devModeRow && riskyFeaturesRow && contextPanel, 'Developer & Context panels exist in Other tab');
+    assert.ok(maintPanel && devSection && devModeRow && riskyFeaturesRow && contextPanel, 'Developer section lives at bottom of Cache & Reset panel');
     assert.equal(riskyFeaturesRow.hasAttribute('hidden'), true, 'High-Risk toggle hidden while Developer Mode is off');
     assert.equal(contextPanel.hasAttribute('hidden'), true, 'Model Context Settings hidden by default');
     assert.equal(accountRequests.length, 0, 'No account API calls occur while High-Risk gate is closed');
@@ -2501,7 +2524,7 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
     assert.ok(accountPane.querySelectorAll('.settings-account-quota').some((el) => el.textContent === '5 小时 70%'));
     assert.ok(accountRequests.some((item) => item.action === 'quota' && item.email === 'next@example.com'));
     const googleLogin = accountPane.querySelector('.settings-account-login');
-    assert.equal(googleLogin.textContent, '使用 Google 登录');
+    assert.equal(googleLogin.textContent, 'Google 登录');
     googleLogin.dispatchEvent({ type: 'click', stopPropagation() {} });
     await new Promise((r) => setTimeout(r, 20));
     assert.ok(accountRequests.some((item) => item.action === 'loginStart' && item.language === 'zh-CN'));
@@ -2552,8 +2575,10 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
     assert.equal(otherPane.hasAttribute('hidden'), false);
     assert.equal(thirdNavBar.hasAttribute('hidden'), true, '3rd-level menu hidden when switching to Other tab');
     const otherSelects = otherPane.querySelectorAll('.custom-select');
-    assert.equal(otherSelects.length, 3);
+    assert.equal(otherSelects.length, 4);
     const modelFormatSelectEl = otherSelects[0];
+    assert.ok(otherSelects[1].classList.contains('proxy-protocol-select'));
+    assert.equal(otherPane.querySelector('.settings-proxy-panel').hasAttribute('hidden'), false);
 
     // Toggle stepModelSelect: short -> upstream -> upstream_compact
     assert.ok(modelFormatSelectEl.querySelector('.select-label').textContent.includes('精简代号'));
@@ -2570,7 +2595,7 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
     assert.equal(mockSettings.showUpstreamModel, true);
     assert.ok(modelFormatSelectEl.querySelector('.select-label').textContent.includes('去前缀原始 ID'));
 
-    const [contextModel, contextWindow] = otherSelects.slice(1);
+    const [contextModel, contextWindow] = otherSelects.slice(2);
     const selectOption = (select, index) => {
       select.querySelector('.select-trigger').dispatchEvent({ type: 'click', stopPropagation() {} });
       if (select.querySelector('.select-trigger').hasAttribute('disabled')) {
@@ -3658,8 +3683,11 @@ test('Compiled app.js in Antigravity IDE workbench.html docks into .part.titleba
     ['--vscode-editorWidget-background', '#202020'],
     ['--vscode-foreground', '#cccccc'],
     ['--vscode-descriptionForeground', '#9d9d9d'],
+    ['--vscode-toolbar-hoverBackground', 'rgba(90, 93, 94, 0.31)'],
     ['--vscode-widget-border', '#303031'],
     ['--vscode-textLink-foreground', '#4daafc'],
+    ['--vscode-button-foreground', '#ffffff'],
+    ['--vscode-focusBorder', '#007fd4'],
     ['--vscode-errorForeground', '#f14c4c'],
   ]);
 
@@ -3772,12 +3800,17 @@ test('Compiled app.js in Antigravity IDE workbench.html docks into .part.titleba
     assert.equal(portalHost.style.getPropertyValue('--card'), '#202020');
     assert.equal(portalHost.style.getPropertyValue('--foreground'), '#cccccc');
     assert.equal(portalHost.style.getPropertyValue('--muted-foreground'), '#9d9d9d');
+    assert.equal(portalHost.style.getPropertyValue('--secondary'), 'rgba(90, 93, 94, 0.31)');
     assert.equal(portalHost.style.getPropertyValue('--border'), '#303031');
+    assert.equal(portalHost.style.getPropertyValue('--card-border'), '#303031');
     assert.equal(portalHost.style.getPropertyValue('--primary'), '#4daafc');
+    assert.equal(portalHost.style.getPropertyValue('--primary-foreground'), '#ffffff');
+    assert.equal(portalHost.style.getPropertyValue('--ring'), '#007fd4');
     assert.equal(portalHost.style.getPropertyValue('--destructive'), '#f14c4c');
 
-    // Live theme switch updates portalHost variables
+    // Live theme switch updates portalHost variables (and clears --card when widget bg matches sidebar bg)
     vscodeVars.set('--vscode-sideBar-background', '#f8f8f8');
+    vscodeVars.set('--vscode-editorWidget-background', '#f8f8f8');
     vscodeVars.set('--vscode-foreground', '#1f1f1f');
     for (const mo of mutationObservers) {
       if (mo.targets.some((t) => t.target === workbench)) {
@@ -3785,6 +3818,7 @@ test('Compiled app.js in Antigravity IDE workbench.html docks into .part.titleba
       }
     }
     assert.equal(portalHost.style.getPropertyValue('--background'), '#f8f8f8');
+    assert.equal(portalHost.style.getPropertyValue('--card'), '');
     assert.equal(portalHost.style.getPropertyValue('--foreground'), '#1f1f1f');
 
     // 3. Extracts active conversation UUID from [data-testid="conversation-view"][data-cascade-id] and reacts to session switch
@@ -4808,10 +4842,35 @@ test('Step table semantic tone classes (speed/cache/ttft/cost) and domain-aligne
     resolveCapsuleMetricPresentation('avg_tps', capBaseCtx, 32.67).toneClass,
     'tone-info'
   );
+  const capCacheGood = resolveCapsuleMetricPresentation('cache_hit', capBaseCtx, 32.67);
   assert.equal(
-    resolveCapsuleMetricPresentation('cache_hit', capBaseCtx, 32.67).toneClass,
+    capCacheGood.toneClass,
     'tone-good',
     'Capsule cache_hit 98.5% matches hover card tone-good green'
+  );
+  assert.equal(
+    capCacheGood.text,
+    '98.5%',
+    'Issue #115: capsule cache_hit preserves 1 decimal place in full density'
+  );
+  assert.equal(
+    resolveCapsuleMetricPresentation('cache_hit', { ...capBaseCtx, cacheHitPct: 98.0 }, 32.67).text,
+    '98.0%'
+  );
+  assert.equal(
+    resolveCapsuleMetricPresentation('cache_hit', { ...capBaseCtx, cacheHitPct: 100 }, 32.67).text,
+    '100%'
+  );
+  assert.equal(
+    resolveCapsuleMetricPresentation('cache_hit', { ...capBaseCtx, cacheHitPct: 0 }, 32.67).text,
+    '0%'
+  );
+  assert.equal(
+    resolveCapsuleMetricPresentation('cache_hit', capBaseCtx, 32.67, {
+      slotConfig: { density: 'compact', graphic: 'text' },
+    }).text,
+    '98.5',
+    'Issue #115: compact capsule cache_hit strips % while keeping 1 decimal place'
   );
   assert.equal(
     resolveCapsuleMetricPresentation('cache_hit', { ...capBaseCtx, cacheHitPct: 77.6 }, 32.67).toneClass,
@@ -5135,7 +5194,7 @@ test('Issue #44: standalone Web UI & panel sync <html lang> and <title> across e
   const {
     resolveStandaloneRequestLocale,
     localizeStandaloneIndexHtml,
-  } = await import('../backend/standalone-server.mjs');
+  } = await import('../backend/runtime/standalone-server.mjs');
 
   // 1. Pure helper equality guard & locale sync
   let titleWrites = 0;
@@ -5192,6 +5251,7 @@ test('Issue #44: standalone Web UI & panel sync <html lang> and <title> across e
   assert.equal(resolveStandaloneRequestLocale({ headers: { 'accept-language': 'ko-KR,ko;q=0.9' } }, 'auto'), 'ko-KR');
   assert.equal(resolveStandaloneRequestLocale({ headers: { 'accept-language': 'de-DE,de;q=0.9' } }, 'auto'), 'de-DE');
   assert.equal(resolveStandaloneRequestLocale({ headers: { 'accept-language': 'fr-FR,fr;q=0.9' } }, 'auto'), 'fr-FR');
+  assert.equal(resolveStandaloneRequestLocale({ headers: { 'accept-language': 'it-IT,it;q=0.9' } }, 'auto'), 'it-IT');
   assert.equal(resolveStandaloneRequestLocale({ headers: { 'accept-language': 'zh-CN' } }, 'en-US'), 'en-US');
   assert.equal(resolveStandaloneRequestLocale({ headers: { 'accept-language': 'en-US' } }, 'zh-CN'), 'zh-CN');
 
@@ -5333,7 +5393,7 @@ test('v1.5 feedback E2E: sticky bridge port/token across hot-reloads, CDP->HTTP 
   // 2. Verify frontend formatters, non-truncating compaction cell, custom token combo, trimmed model ID, adaptive width & CDP recovery
   const appJs = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
   const stylesCss = fs.readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
-  assert.match(stylesCss, /\.data-table\s+tbody\s+tr\.is-compaction\s*\{[^}]*--accent-primary/, 'Compaction row uses whole-row host accent tint');
+  assert.match(stylesCss, /\.data-table\s+tbody\s+tr\.is-compaction[^{]*\{[^}]*--accent-primary/, 'Compaction row uses whole-row host accent tint');
   assert.match(stylesCss, /\.wm-popover-panel\s*\{[^}]*--wm-popover-w,\s*540px/, 'Popover supports dynamic CSS width variable');
 
   const savedSettings = {
@@ -6510,17 +6570,23 @@ test('Issue #26: Antigravity Desktop 2.33.0+ automatic shortcut/launcher provisi
       'Built-in Administrator without token filtering prefers Shell.Application over WMI'
     );
 
+    let blockedPs1Path = '';
     const blockedRelaunchRes = await triggerDesktopHostRelaunch({
       env: { ...simEnv, TEMP: simTmp },
       platform: 'win32',
       homeDir,
       stalePortFiles: [stalePortFile],
       allowInTest: true,
-      execFileFn: async () => '{"ok":false,"error":"relaunch_script_blocked"}',
+      execFileFn: async (_file, _args, opts) => {
+        blockedPs1Path = opts?.env?.AGY_RELAUNCH_PS1 || '';
+        return '{"ok":false,"error":"relaunch_script_blocked"}';
+      },
     });
     assert.equal(blockedRelaunchRes.ok, false, 'Propagates dispatcher failure instead of silent success');
     assert.equal(blockedRelaunchRes.status, 500);
-    assert.equal(fs.existsSync(capturedRelaunchEnv.AGY_RELAUNCH_PS1), false, 'Cleans up orphaned temp .ps1 on dispatch failure');
+    assert.ok(blockedPs1Path, 'Captures unique temp .ps1 path for blocked dispatch');
+    assert.notEqual(blockedPs1Path, capturedRelaunchEnv.AGY_RELAUNCH_PS1, 'Each relaunch writes a unique temp .ps1');
+    assert.equal(fs.existsSync(blockedPs1Path), false, 'Cleans up orphaned temp .ps1 on dispatch failure');
 
     // Verify dynamic running-process path discovery when installed on custom non-default drive (e.g. D:\Apps\Antigravity)
     const customDriveRes = await triggerDesktopHostRelaunch({
@@ -7191,6 +7257,7 @@ test('Issue #35: topbar capsule and hover HUD lock to main agent by default, tog
     showTopbarMultiSession: true,
     contextAgentMode: 'main',
     topbarCapsuleSlots: ['tps', 'ttft', 'context'],
+    capsuleHoverMode: 'overview',
     hoverModules: ['metrics', 'context'],
     overviewModules: ['metrics', 'context'],
     overviewMetrics: ['tps', 'ttft', 'avg_tps', 'step_cost'],
@@ -7467,6 +7534,7 @@ test('Hover HUD (.wm-hover-tip) auto-dismiss regression: outside mousedown, Esca
     showTopbarMultiSession: true,
     contextAgentMode: 'main',
     topbarCapsuleSlots: ['tps', 'ttft', 'context'],
+    capsuleHoverMode: 'overview',
     hoverModules: ['metrics', 'context'],
     overviewModules: ['metrics', 'context'],
     overviewMetrics: ['tps', 'ttft', 'avg_tps', 'step_cost'],
@@ -8206,7 +8274,7 @@ test('WindowOverlayShell mirrors host --font-sans and --font-mono onto portalHos
 
 test('WindowOverlayShell and buildHostThemeProbeSnippet fall back to --font-family and --editor-font-family before VS Code or body defaults', async () => {
   const { mountWindowOverlay } = await import('../src/components/layout/WindowOverlayShell.js');
-  const { buildHostThemeProbeSnippet } = await import('../backend/window-bridge.mjs');
+  const { buildHostThemeProbeSnippet } = await import('../backend/bridge/page-scripts.mjs');
   const { createMockDom } = await import('./mock-dom.mjs');
   const { WINDOW_BRIDGE_KEY } = await import('../shared/window-bridge-protocol.mjs');
   const prevDoc = globalThis.document;
@@ -8594,10 +8662,10 @@ test('WindowOverlayShell enforces running_only visibility, right-sidebar multi-p
     /\.live-steps-list\s*\{[^}]*background:\s*transparent;/s,
     'Expanded step checklist stays flat without a nested card background'
   );
-  assert.match(
+  assert.doesNotMatch(
     stylesCss,
-    /\[data-modern-ui="true"\]\s+\.live-steps-list,[\s\S]*?background:\s*transparent;/,
-    'Modern UI expanded step checklist avoids double-stacked background fills'
+    /\[data-modern-ui="true"\]/,
+    'Unified baseline styles omit legacy [data-modern-ui="true"] attribute gates'
   );
   assert.match(
     stylesCss,
@@ -8919,9 +8987,9 @@ test('Issue #67: shared lease path decouples from DATA_DIR, sidecar preempts dae
   const {
     resolveBridgeLeaseFilePath,
     resolveSharedSidecarDataDir,
-  } = await import('../backend/bridge-paths.mjs');
-  const { resolveDefaultDataDir } = await import('../backend/config.mjs');
-  const { createWindowBridgeController } = await import('../backend/window-bridge.mjs');
+  } = await import('../backend/core/paths.mjs');
+  const { resolveDefaultDataDir } = await import('../backend/core/environment.mjs');
+  const { createWindowBridgeController } = await import('../backend/bridge/controller.mjs');
   const { shouldDeferDaemonToActiveSidecar } = await import('../mcp-entry.mjs');
 
   const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'ag-issue67-'));
@@ -9114,6 +9182,10 @@ test('frontend:F04: production pagehide disposes the sidebar and preserves BFCac
         },
         mountWindowOverlay() { assert.fail('ordinary entry must mount the sidebar'); },
         isWindowOverlayMode: () => false,
+        SIDEBAR_HOT_RELOAD_ATTR: 'data-ag-hot-reload',
+        SIDEBAR_HOT_RELOAD_RUNTIME_KEY: '__AGUsageMonitorSidebarRuntime',
+        uiStore: { getState: () => ({ activeView: 'overview' }), setState() {} },
+        seedActiveBundleVersion() {},
         applyAppearanceToRoot() { if (timing === 'failed-theme') throw startupFailure; appearanceUpdates++; },
         syncHostThemeFallback: () => ({ mode: 'native', snapshot: {} }),
         cacheHostThemeSnapshot() { assert.fail('disposed theme timer must not send a request'); },
@@ -9171,4 +9243,723 @@ test('frontend:F04: production pagehide disposes the sidebar and preserves BFCac
       assert.equal(appDestroys, 1);
     });
   }
+});
+
+test('Compiled app.js hot-reloads in-place inside SafeContentFrame without location.reload and preserves view state', async () => {
+  const appCode = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+  const { document, makeElement } = createMockDom();
+  document.readyState = 'complete';
+  document.baseURI = 'http://127.0.0.1:29230/';
+
+  const root = makeElement('div');
+  root.id = 'app-root';
+  document.body.appendChild(root);
+
+  const origLink = makeElement('link');
+  origLink.rel = 'stylesheet';
+  origLink.href = 'http://127.0.0.1:29230/styles.css?v=100';
+  document.head.appendChild(origLink);
+
+  const origScript = makeElement('script');
+  origScript.src = 'http://127.0.0.1:29230/app.js?v=100';
+  document.body.appendChild(origScript);
+
+  let currentBundleVer = '100-old';
+  let reloads = 0;
+  const activeTimers = new Set();
+  const trackTimeout = (fn, ms) => {
+    const id = setTimeout(() => {
+      activeTimers.delete(id);
+      fn();
+    }, ms);
+    activeTimers.add(id);
+    return id;
+  };
+  const trackClearTimeout = (id) => {
+    activeTimers.delete(id);
+    clearTimeout(id);
+  };
+  const activeIntervals = new Set();
+  const trackInterval = (fn, ms) => {
+    const id = setInterval(fn, ms);
+    activeIntervals.add(id);
+    return id;
+  };
+  const trackClearInterval = (id) => {
+    activeIntervals.delete(id);
+    clearInterval(id);
+  };
+
+  const sandbox = {
+    document,
+    navigator: { language: 'zh-CN', languages: ['zh-CN'], clipboard: { writeText: async () => {} } },
+    localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    MutationObserver: class { observe() {} disconnect() {} },
+    ResizeObserver: class { observe() {} unobserve() {} disconnect() {} },
+    URL,
+    URLSearchParams,
+    Intl,
+    Blob,
+    Event,
+    CustomEvent,
+    AbortController,
+    performance,
+    queueMicrotask,
+    console: { log() {}, warn() {}, error(...args) { console.error(...args); } },
+    setTimeout: trackTimeout,
+    clearTimeout: trackClearTimeout,
+    setInterval: trackInterval,
+    clearInterval: trackClearInterval,
+    requestAnimationFrame: (fn) => trackTimeout(() => fn(Date.now()), 0),
+    cancelAnimationFrame: trackClearTimeout,
+  };
+  const winListeners = new Map();
+  const win = {
+    ...sandbox,
+    innerWidth: 420,
+    innerHeight: 800,
+    __ANTIGRAVITY_SIDECAR_CONFIG__: { token: 'host-token' },
+    location: {
+      protocol: 'blob:',
+      href: 'blob:http://localhost:29230/safe-frame-1',
+      search: '',
+      pathname: '/',
+      reload: () => { reloads += 1; },
+    },
+    sidecar: {
+      fetch: async (url) => {
+        if (String(url).includes('/api/telemetry')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              uiBundleVersion: currentBundleVer,
+              settings: { language: 'zh-CN', enableCliUsageHook: false },
+              cliUsageHook: { cliInstalled: true, hookEnabled: false, synced: true, managedEntryCount: 0, unmanagedEntryCount: 0 },
+              cliStatusLine: { installed: true, enabled: false },
+              activeConversation: { cascadeId: 'conv-1', recentSteps: [], agents: [] },
+              conversations: [],
+            }),
+          };
+        }
+        if (String(url).includes('/api/host-i18n')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ ok: true, locale: 'off', depth: 'ui', packs: [] }),
+          };
+        }
+        return { ok: true, status: 200, json: async () => ({ ok: true }) };
+      },
+    },
+    addEventListener(type, fn) {
+      if (!winListeners.has(type)) winListeners.set(type, new Set());
+      winListeners.get(type).add(fn);
+    },
+    removeEventListener(type, fn) {
+      winListeners.get(type)?.delete(fn);
+    },
+    matchMedia: () => ({ matches: true, addEventListener() {}, removeEventListener() {} }),
+    getComputedStyle: () => ({ getPropertyValue: () => '' }),
+  };
+  win.window = win;
+  win.self = win;
+  win.globalThis = win;
+  sandbox.window = win;
+  sandbox.self = win;
+  sandbox.globalThis = win;
+  const ctx = vm.createContext(sandbox);
+
+  const origHeadAppend = document.head.appendChild.bind(document.head);
+  document.head.appendChild = (node) => {
+    origHeadAppend(node);
+    if (node.tagName === 'LINK') queueMicrotask(() => node.onload?.());
+    return node;
+  };
+  const origBodyAppend = document.body.appendChild.bind(document.body);
+  let hotScriptLoads = 0;
+  document.body.appendChild = (node) => {
+    origBodyAppend(node);
+    if (node.tagName === 'SCRIPT' && String(node.src || '').includes('/app.js?v=')) {
+      hotScriptLoads += 1;
+      queueMicrotask(() => {
+        vm.runInContext(appCode, ctx, { filename: 'app-v2.js' });
+        node.onload?.();
+      });
+    }
+    return node;
+  };
+
+  try {
+    vm.runInContext(appCode, ctx, { filename: 'app-v1.js' });
+    await new Promise((r) => setTimeout(r, 40));
+    assert.equal(win.__AGUsageMonitorSidebarRuntime?.generation, 1);
+    assert.equal(root.querySelectorAll('.app-shell').length, 1);
+
+    // Switch user to Control Center -> Other before hot-reload triggers
+    const shell = root.querySelector('.app-shell');
+    shell?.dispatchEvent?.({ type: 'keydown', key: '4', defaultPrevented: false, preventDefault() {} });
+    await new Promise((r) => setTimeout(r, 10));
+    const otherTabBtn = [...root.querySelectorAll('.settings-subnav-bar button')].find((b) =>
+      String(b.textContent || '').includes('其他')
+    );
+    assert.ok(otherTabBtn, 'expected settings Other subtab button');
+    otherTabBtn.dispatchEvent({ type: 'click', preventDefault() {}, stopPropagation() {} });
+    await new Promise((r) => setTimeout(r, 10));
+    const capturedBefore = win.__AGUsageMonitorSidebarRuntime.captureState();
+    assert.equal(capturedBefore?.ui?.activeView, 'settings');
+    assert.equal(capturedBefore?.ui?.settingsSubTab, 'other');
+
+    // Bump uiBundleVersion and press 'r' to trigger poll
+    currentBundleVer = '200-new';
+    shell?.dispatchEvent?.({ type: 'keydown', key: 'r', defaultPrevented: false, preventDefault() {} });
+    await new Promise((r) => setTimeout(r, 320));
+
+    assert.equal(reloads, 0);
+    assert.equal(hotScriptLoads, 1);
+    assert.equal(win.__AGUsageMonitorSidebarRuntime?.generation, 2);
+    assert.equal(root.querySelectorAll('.app-shell').length, 1);
+    assert.equal(document.querySelectorAll('link').length, 1);
+    assert.equal(document.querySelectorAll('link')[0].href, 'http://127.0.0.1:29230/styles.css?v=200-new');
+    assert.equal(document.querySelectorAll('script').length, 1);
+    assert.equal(document.querySelectorAll('script')[0].src, 'http://127.0.0.1:29230/app.js?v=200-new');
+    const capturedAfter = win.__AGUsageMonitorSidebarRuntime.captureState();
+    assert.equal(capturedAfter?.ui?.activeView, 'settings');
+    assert.equal(capturedAfter?.ui?.settingsSubTab, 'other');
+  } finally {
+    win.__AGUsageMonitorSidebarRuntime?.dispose?.();
+    for (const id of activeTimers) clearTimeout(id);
+    for (const id of activeIntervals) clearInterval(id);
+  }
+});
+
+test('Instant overlay settings push: CDP direct applySettings, stale-poll protection, and cross-process settings.json watcher', async () => {
+  const {
+    applyExternalSettingsPush,
+    beginSettingsMutation,
+    getSettingsRevision,
+    reconcileIncomingTelemetrySettings,
+    rollbackSettingsMutation,
+  } = await import('../src/store/settingsTransactions.js');
+
+  // 1. Race protection: stale in-flight telemetry cannot revert an external push, while local pending edits stay intact
+  const staleReqRev = getSettingsRevision();
+  const localTx = beginSettingsMutation(
+    { themeAccent: 'cyan' },
+    { themeAccent: 'host', topbarCapsuleSlots: ['tps', 'ttft', 'context'] }
+  );
+  try {
+    const mergedAfterPush = applyExternalSettingsPush(
+      { themeAccent: 'cyan', topbarCapsuleSlots: ['tps', 'ttft', 'context'] },
+      { themeAccent: 'rose', topbarCapsuleSlots: ['tps', 'ttft', 'cache_hit', 'context'] }
+    );
+    assert.deepEqual(mergedAfterPush.topbarCapsuleSlots, ['tps', 'ttft', 'cache_hit', 'context']);
+    assert.equal(mergedAfterPush.themeAccent, 'cyan', 'in-flight local optimistic edit is preserved');
+    assert.equal(localTx.previousValues.get('themeAccent'), 'rose', 'rollback baseline updates to pushed value');
+
+    const reconciledStale = reconcileIncomingTelemetrySettings(
+      { settings: { themeAccent: 'host', topbarCapsuleSlots: ['tps', 'ttft', 'context'] } },
+      staleReqRev
+    );
+    assert.deepEqual(
+      reconciledStale.settings.topbarCapsuleSlots,
+      ['tps', 'ttft', 'cache_hit', 'context'],
+      'stale in-flight /api/telemetry cannot revert pushed capsule slots'
+    );
+  } finally {
+    rollbackSettingsMutation(localTx);
+  }
+
+  // 2. Direct parallel CDP push + cross-process settings.json watcher on leader
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ag-wm-settings-push-'));
+  const portFile = path.join(tmpDir, 'DevToolsActivePort');
+  const settingsFile = path.join(tmpDir, 'settings.json');
+  const initialDiskSettings = {
+    enableWindowOverlay: true,
+    windowMountMode: 'dual',
+    topbarCapsuleSlots: ['tps', 'ttft', 'context'],
+  };
+  fs.writeFileSync(settingsFile, JSON.stringify(initialDiskSettings), 'utf8');
+
+  const windowContexts = new Map();
+  for (const id of ['winA', 'winB']) {
+    const winObj = { __appliedSettingsLog: [], __appliedMountModes: [] };
+    winObj.window = winObj;
+    winObj.globalThis = winObj;
+    windowContexts.set(id, vm.createContext(winObj));
+  }
+
+  class MockPushCdpWebSocket {
+    constructor(url) {
+      this.url = url;
+      this.targetId = url.split('/').pop();
+      this.listeners = new Map();
+      queueMicrotask(() => this._emit('open', {}));
+    }
+    addEventListener(type, fn) {
+      if (!this.listeners.has(type)) this.listeners.set(type, []);
+      this.listeners.get(type).push(fn);
+    }
+    send(raw) {
+      const msg = JSON.parse(raw);
+      if (msg.method === 'Runtime.evaluate') {
+        const ctx = windowContexts.get(this.targetId);
+        const value = vm.runInContext(msg.params.expression, ctx);
+        Promise.resolve(value).then((result) =>
+          this._emit('message', {
+            data: JSON.stringify({ id: msg.id, result: { result: { value: result } } }),
+          })
+        );
+      }
+    }
+    close() {}
+    _emit(type, ev) {
+      for (const fn of this.listeners.get(type) || []) fn(ev);
+    }
+  }
+
+  let jsonListCalls = 0;
+  const cdpHttpServer = http.createServer((req, res) => {
+    if (req.url === '/json/list') {
+      jsonListCalls += 1;
+      const cdpPort = cdpHttpServer.address().port;
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(
+        JSON.stringify([
+          {
+            id: 'winA',
+            type: 'page',
+            url: 'https://127.0.0.1:61011/c/11111111-1111-1111-1111-111111111111',
+            webSocketDebuggerUrl: `ws://127.0.0.1:${cdpPort}/devtools/page/winA`,
+          },
+          {
+            id: 'winB',
+            type: 'page',
+            url: 'https://127.0.0.1:61012/c/22222222-2222-2222-2222-222222222222',
+            webSocketDebuggerUrl: `ws://127.0.0.1:${cdpPort}/devtools/page/winB`,
+          },
+        ])
+      );
+      return;
+    }
+    res.writeHead(404);
+    res.end();
+  });
+
+  await new Promise((resolve) => cdpHttpServer.listen(0, '127.0.0.1', resolve));
+  fs.writeFileSync(portFile, `${cdpHttpServer.address().port}\n/devtools/browser/mock`, 'utf8');
+
+  const mockAppJs = `
+    (() => {
+      window.__AGUsageMonitorOverlay?.dispose?.();
+      const br = window.__AGUsageMonitorBridge;
+      let alive = true;
+      let mode = br.mountMode || 'dual';
+      window.__AGUsageMonitorOverlay = {
+        bundleVersion: br.bundleVersion,
+        ensureAlive: () => alive,
+        getMountMode: () => mode,
+        getDockKind: () => (mode === 'composer' ? 'composer' : 'flow'),
+        applyMountMode: (nextMode) => {
+          mode = nextMode;
+          window.__appliedMountModes.push(nextMode);
+          return true;
+        },
+        applySettings: (nextSettings) => {
+          window.__appliedSettingsLog.push(nextSettings);
+          if (nextSettings?.windowMountMode) mode = nextSettings.windowMountMode;
+          return true;
+        },
+        dispose: () => { alive = false; },
+      };
+    })();
+  `;
+
+  const controller = createWindowBridgeController({
+    handleApiRequest: async () => ({ status: 200, body: '{}' }),
+    readAssetFn: async (rel) => (rel === 'styles.css' ? ':host{}' : mockAppJs),
+    getSettingsFn: () => JSON.parse(fs.readFileSync(settingsFile, 'utf8')),
+    getBundleVersionFn: () => 'bundle-push-v1',
+    env: { ANTIGRAVITY_DEVTOOLS_PORT_FILE: portFile },
+    pollIntervalMs: 60_000,
+    settingsFilePath: settingsFile,
+    settingsWatchDebounceMs: 20,
+    WebSocketImpl: MockPushCdpWebSocket,
+  });
+
+  try {
+    controller.start();
+    const first = await controller.syncAllWindows();
+    assert.equal(first.ok, true);
+    assert.equal(first.aliveCount, 2);
+    const listCallsBeforePush = jsonListCalls;
+
+    // 2a. Same-process notifySettingsChanged pushes directly to both mounted windows without /json/list
+    const updatedSlots = {
+      enableWindowOverlay: true,
+      windowMountMode: 'dual',
+      topbarCapsuleSlots: ['tps', 'ttft', 'cache_hit', 'context'],
+    };
+    fs.writeFileSync(settingsFile, JSON.stringify(updatedSlots), 'utf8');
+    const pushRes = await controller.notifySettingsChanged(updatedSlots);
+    assert.equal(pushRes.ok, true);
+    assert.equal(pushRes.pushed, 2);
+    assert.equal(jsonListCalls, listCallsBeforePush, 'direct settings push skips full CDP target scan');
+    assert.deepEqual(
+      Array.from(windowContexts.get('winA').__appliedSettingsLog.at(-1)?.topbarCapsuleSlots || []),
+      ['tps', 'ttft', 'cache_hit', 'context']
+    );
+    assert.deepEqual(
+      Array.from(windowContexts.get('winB').__appliedSettingsLog.at(-1)?.topbarCapsuleSlots || []),
+      ['tps', 'ttft', 'cache_hit', 'context']
+    );
+
+    // 2b. Cross-process write to settings.json (follower/Standalone Web) wakes leader watcher automatically
+    const externalWrite = {
+      enableWindowOverlay: true,
+      windowMountMode: 'composer',
+      topbarCapsuleSlots: ['tps', 'cache_hit', 'quota_auto', 'context'],
+    };
+    const tmpWrite = `${settingsFile}.tmp`;
+    fs.writeFileSync(tmpWrite, JSON.stringify(externalWrite), 'utf8');
+    fs.renameSync(tmpWrite, settingsFile);
+
+    const deadline = Date.now() + 2000;
+    while (
+      Date.now() < deadline &&
+      (windowContexts.get('winA').__appliedSettingsLog.length < 2 || jsonListCalls <= listCallsBeforePush)
+    ) {
+      await new Promise((r) => setTimeout(r, 25));
+    }
+    assert.deepEqual(
+      Array.from(windowContexts.get('winA').__appliedSettingsLog.at(-1)?.topbarCapsuleSlots || []),
+      ['tps', 'cache_hit', 'quota_auto', 'context'],
+      'external settings.json atomic write pushes instantly to winA'
+    );
+    assert.deepEqual(
+      Array.from(windowContexts.get('winB').__appliedSettingsLog.at(-1)?.topbarCapsuleSlots || []),
+      ['tps', 'cache_hit', 'quota_auto', 'context'],
+      'external settings.json atomic write pushes instantly to winB'
+    );
+    assert.ok(
+      jsonListCalls > listCallsBeforePush,
+      'external windowMountMode change also wakes leader CDP sync immediately'
+    );
+  } finally {
+    await controller.stop();
+    await new Promise((resolve) => cdpHttpServer.close(resolve));
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('Overlay hover popover smooth morph across slots, multi-session handoff, mid-morph relayout guard, and retract fade-out', async () => {
+  const appJs = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+  const stylesCss = fs.readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
+  assert.match(
+    stylesCss,
+    /\.wm-hover-tip:not\(\.is-preview\)\.is-morphing[\s\S]*?transition:\s*left 200ms var\(--ease-modern\),\s*top 200ms var\(--ease-modern\),\s*width 200ms var\(--ease-modern\),\s*height 200ms var\(--ease-modern\)/,
+    'Overlay CSS transitions left/top/width/height in lockstep (200ms var(--ease-modern))'
+  );
+  assert.match(
+    stylesCss,
+    /\.wm-hover-tip:not\(\.is-preview\)\.is-closing[\s\S]*?opacity:\s*0;/,
+    'Overlay CSS defines smooth fade-out retract class excluded from Settings preview'
+  );
+
+  const rootUuid = '77777777-8888-4999-aaaa-bbbbbbbbbbbb';
+  const { document: mockDocument, body, makeElement } = createMockDom({
+    defaultRect: { left: 820, right: 1080, top: 6, bottom: 32, width: 260, height: 26 },
+  });
+  const titlebar = makeElement('div');
+  titlebar.className = 'flex items-center @container/titlebar';
+  const titleRight = makeElement('div');
+  titleRight.className = 'flex items-center gap-1';
+  titlebar.appendChild(titleRight);
+  body.appendChild(titlebar);
+
+  const rafQueue = new Map();
+  let nextRafId = 1;
+  const flushRaf = () => {
+    const entries = [...rafQueue.entries()];
+    rafQueue.clear();
+    for (const [, fn] of entries) fn(Date.now());
+  };
+
+  let reducedMotion = false;
+  const winListeners = new Map();
+  const mockLocation = { pathname: `/c/${rootUuid}`, href: `http://localhost/c/${rootUuid}` };
+  const mockPayload = {
+    bundleVersion: 'ver-hover-morph',
+    settings: {
+      language: 'zh-CN',
+      themeAccent: 'host',
+      fontScale: 'md',
+      pluginUpdateMode: 'off',
+      windowMountMode: 'dual',
+      enableWindowOverlay: true,
+      showTopbarMultiSession: true,
+      topbarMultiSessionMode: 'always',
+      topbarCapsuleSlots: ['cache_hit', 'ttft', 'context'],
+      capsuleHoverMode: 'slot',
+      hoverInteractive: true,
+      hoverModules: ['metrics', 'context', 'quotas'],
+      overviewModules: ['metrics', 'context', 'quotas'],
+      overviewMetrics: ['tps', 'ttft', 'cache_hit', 'step_cost'],
+      stepTableColumns: ['step', 'model', 'tps', 'ttft', 'tokens_combo', 'cache', 'cost'],
+    },
+    quotas: { pools: [] },
+    conversations: [],
+    runningConversations: [],
+    activeConversation: {
+      cascadeId: rootUuid,
+      title: 'Hover Morph Test',
+      isRunning: false,
+      stepCount: 2,
+      latestTokPerSec: 42.5,
+      avgTokPerSec: 38.0,
+      latestTtftSec: 1.4,
+      cacheHitRate: 99.2,
+      context: {
+        totalTokens: 27400,
+        limitTokens: 512000,
+        compactionLimitTokens: 512000,
+        usedPct: 5.3,
+        messagesTokens: 12000,
+        toolResultsTokens: 0,
+        assistantTokens: 0,
+        userInputTokens: 0,
+        systemPromptTokens: 7900,
+        systemToolsTokens: 9700,
+      },
+      agents: [],
+      recentSteps: [],
+    },
+    consumption: { range: '7d', summary: {}, trendSeries: [], topModels: [], topConversations: [] },
+  };
+
+  const mockWindow = {
+    innerWidth: 1280,
+    innerHeight: 800,
+    location: mockLocation,
+    document: mockDocument,
+    __AGUsageMonitorBridge: { port: 49236, token: 'tok-morph', version: 'ver-hover-morph', platform: 'win32' },
+    requestAnimationFrame(fn) {
+      const id = nextRafId++;
+      rafQueue.set(id, fn);
+      return id;
+    },
+    cancelAnimationFrame(id) {
+      rafQueue.delete(id);
+    },
+    getComputedStyle() {
+      return { getPropertyValue: () => '' };
+    },
+    matchMedia(query) {
+      return { matches: query.includes('prefers-reduced-motion') ? reducedMotion : false };
+    },
+    addEventListener(type, fn) {
+      if (!winListeners.has(type)) winListeners.set(type, []);
+      winListeners.get(type).push(fn);
+    },
+    removeEventListener(type, fn) {
+      const arr = winListeners.get(type);
+      if (!arr) return;
+      const idx = arr.indexOf(fn);
+      if (idx >= 0) arr.splice(idx, 1);
+    },
+    async fetch() {
+      return { ok: true, status: 200, json: async () => mockPayload };
+    },
+  };
+  mockWindow.window = mockWindow;
+  mockWindow.globalThis = mockWindow;
+
+  const sandbox = vm.createContext({
+    window: mockWindow,
+    globalThis: mockWindow,
+    document: mockDocument,
+    location: mockLocation,
+    navigator: {},
+    URLSearchParams,
+    AbortController,
+    setTimeout,
+    clearTimeout,
+    setInterval,
+    clearInterval,
+    queueMicrotask,
+    requestAnimationFrame: mockWindow.requestAnimationFrame,
+    cancelAnimationFrame: mockWindow.cancelAnimationFrame,
+    fetch: mockWindow.fetch,
+    console,
+  });
+
+  vm.runInContext(appJs, sandbox);
+  await new Promise((r) => setTimeout(r, 50));
+  flushRaf();
+
+  const ov = mockWindow.__AGUsageMonitorOverlay;
+  const capsuleHost = mockDocument.getElementById('ag-usage-monitor-capsule');
+  const portalHost = mockDocument.getElementById('ag-usage-monitor-portal');
+  const multiBtn = capsuleHost.shadowRoot.querySelector('.wm-multi-btn');
+  const capsuleBtn = capsuleHost.shadowRoot.querySelector('.wm-capsule-btn');
+  const hoverTipEl = portalHost.shadowRoot.querySelector('.wm-hover-tip');
+  const multiPanelEl = portalHost.shadowRoot.querySelector('.wm-multi-panel');
+  const cacheSlot = capsuleBtn.querySelector('.wm-cap-slot[data-metric="cache_hit"]');
+  const ttftSlot = capsuleBtn.querySelector('.wm-cap-slot[data-metric="ttft"]');
+  const ctxSlot = capsuleBtn.querySelector('.wm-cap-slot[data-metric="context"]');
+
+  multiBtn.setRect({ left: 740, right: 816, top: 6, bottom: 32, width: 76, height: 26 });
+  capsuleBtn.setRect({ left: 820, right: 1080, top: 6, bottom: 32, width: 260, height: 26 });
+  cacheSlot.setRect({ left: 826, right: 890, top: 8, bottom: 30, width: 64, height: 22 });
+  ttftSlot.setRect({ left: 900, right: 960, top: 8, bottom: 30, width: 60, height: 22 });
+  ctxSlot.setRect({ left: 970, right: 1050, top: 8, bottom: 30, width: 80, height: 22 });
+
+  const wireDynamicBox = (el, getNaturalSize) => {
+    const readDim = (raw, fallback) => {
+      const n = parseFloat(raw);
+      return Number.isFinite(n) && n > 0 ? n : fallback;
+    };
+    Object.defineProperty(el, 'offsetWidth', {
+      configurable: true,
+      get() {
+        return readDim(el.style.width, getNaturalSize().width);
+      },
+    });
+    Object.defineProperty(el, 'offsetHeight', {
+      configurable: true,
+      get() {
+        return readDim(el.style.height, getNaturalSize().height);
+      },
+    });
+    el.getBoundingClientRect = () => {
+      const nat = getNaturalSize();
+      const left = Number.isFinite(parseFloat(el.style.left)) ? parseFloat(el.style.left) : 0;
+      const top = Number.isFinite(parseFloat(el.style.top)) ? parseFloat(el.style.top) : 0;
+      const width = readDim(el.style.width, nat.width);
+      const height = readDim(el.style.height, nat.height);
+      return { left, top, right: left + width, bottom: top + height, width, height };
+    };
+  };
+
+  wireDynamicBox(hoverTipEl, () =>
+    hoverTipEl.classList.contains('is-single-metric')
+      ? { width: 244, height: 136 }
+      : { width: 344, height: 410 }
+  );
+  wireDynamicBox(multiPanelEl, () =>
+    multiPanelEl.classList.contains('is-empty')
+      ? { width: 256, height: 92 }
+      : { width: 522, height: 260 }
+  );
+
+  try {
+    // 1. Fresh open on cache_hit slot (244x136, left = 858 - 122 = 736)
+    cacheSlot.dispatchEvent({ type: 'mouseenter', clientX: 858, clientY: 18 });
+    assert.equal(ov.isHoverOpen(), true);
+    assert.equal(hoverTipEl.classList.contains('is-morphing'), false, 'Fresh open uses pop-in, not morph');
+    assert.equal(hoverTipEl.style.left, '736px');
+
+    // 2. Move right from cache_hit -> ttft (same 244x136, shifts right to 930 - 122 = 808)
+    ttftSlot.dispatchEvent({ type: 'mouseenter', clientX: 930, clientY: 18 });
+    const singleSlotHost = hoverTipEl.querySelector('.wm-hover-single-slot');
+    assert.equal(hoverTipEl.style.left, '736px', 'Starts morph locked at previous left before animation frame');
+    assert.equal(singleSlotHost.classList.contains('is-content-enter-from'), true);
+    assert.equal(singleSlotHost.style.getPropertyValue('--wm-swap-x'), '8px', 'Moving right slides content in from +8px');
+
+    flushRaf();
+    assert.equal(hoverTipEl.classList.contains('is-morphing'), true, 'Morph transition enabled on rAF');
+    assert.equal(hoverTipEl.style.left, '808px', 'Transitions to new ttft left coordinate');
+    assert.equal(singleSlotHost.classList.contains('is-content-entering'), true);
+
+    // Complete left transition
+    hoverTipEl.dispatchEvent({ type: 'transitionend', target: hoverTipEl, propertyName: 'left' });
+    assert.equal(hoverTipEl.classList.contains('is-morphing'), false, 'Morph cleans up once transitioning properties settle');
+    assert.equal(hoverTipEl.style.width, '', 'Inline width lock cleared after morph');
+    assert.equal(hoverTipEl.style.height, '', 'Inline height lock cleared after morph');
+
+    // 3. Move right from ttft (244x136 @ 808) -> context (344x410 @ 1010 - 172 = 838)
+    Object.defineProperty(singleSlotHost, 'offsetWidth', { configurable: true, get: () => 328 });
+    ctxSlot.dispatchEvent({ type: 'mouseenter', clientX: 1010, clientY: 18 });
+    assert.equal(hoverTipEl.style.width, '244px', 'Starts from ttft width');
+    assert.equal(hoverTipEl.style.height, '136px', 'Starts from ttft height');
+    assert.equal(singleSlotHost.style.width, '328px', 'Inner content pinned to target width to avoid text wrap jitter');
+    flushRaf();
+    assert.equal(hoverTipEl.classList.contains('is-morphing'), true);
+    assert.equal(hoverTipEl.style.left, '838px');
+    assert.equal(hoverTipEl.style.width, '344px');
+    assert.equal(hoverTipEl.style.height, '410px');
+
+    // Settle all 3 changed properties (left, width, height)
+    hoverTipEl.dispatchEvent({ type: 'transitionend', target: hoverTipEl, propertyName: 'left' });
+    hoverTipEl.dispatchEvent({ type: 'transitionend', target: hoverTipEl, propertyName: 'width' });
+    assert.equal(hoverTipEl.classList.contains('is-morphing'), true, 'Remains morphing until height also completes');
+    hoverTipEl.dispatchEvent({ type: 'transitionend', target: hoverTipEl, propertyName: 'height' });
+    assert.equal(hoverTipEl.classList.contains('is-morphing'), false);
+    assert.equal(singleSlotHost.style.width, '', 'Inner content width lock released on settle');
+
+    // 4. Move left from context -> cache_hit verifies negative direction (-8px)
+    cacheSlot.dispatchEvent({ type: 'mouseenter', clientX: 858, clientY: 18 });
+    assert.equal(singleSlotHost.style.getPropertyValue('--wm-swap-x'), '-8px', 'Moving left slides content in from -8px');
+    flushRaf();
+    assert.equal(hoverTipEl.style.left, '736px');
+    hoverTipEl.dispatchEvent({ type: 'transitionend', target: hoverTipEl, propertyName: 'left' });
+    hoverTipEl.dispatchEvent({ type: 'transitionend', target: hoverTipEl, propertyName: 'width' });
+    hoverTipEl.dispatchEvent({ type: 'transitionend', target: hoverTipEl, propertyName: 'height' });
+
+    // 5. Cross-surface handoff: hoverTipEl -> multiBtn (0 运行中)
+    multiBtn.dispatchEvent({ type: 'mouseenter', clientX: 778, clientY: 18 });
+    assert.equal(ov.isHoverOpen(), false);
+    assert.equal(hoverTipEl.hasAttribute('hidden'), true, 'Previous hover tip hides immediately on handoff');
+    assert.equal(ov.isMultiOpen(), true);
+    assert.equal(multiPanelEl.style.left, '736px', 'multiPanelEl begins morph from hoverTipEl rect');
+    assert.equal(multiPanelEl.style.width, '244px');
+    flushRaf();
+    assert.equal(multiPanelEl.classList.contains('is-morphing'), true);
+    assert.equal(multiPanelEl.style.left, '740px', 'multiPanelEl morphs smoothly to multiBtn anchor');
+    assert.equal(multiPanelEl.style.width, '256px');
+    assert.equal(multiPanelEl.style.height, '92px');
+    multiPanelEl.dispatchEvent({ type: 'transitionend', target: multiPanelEl, propertyName: 'left' });
+    multiPanelEl.dispatchEvent({ type: 'transitionend', target: multiPanelEl, propertyName: 'width' });
+    multiPanelEl.dispatchEvent({ type: 'transitionend', target: multiPanelEl, propertyName: 'height' });
+    assert.equal(multiPanelEl.classList.contains('is-morphing'), false);
+
+    // 6. Reverse cross-surface handoff: multiPanelEl -> cacheSlot
+    cacheSlot.dispatchEvent({ type: 'mouseenter', clientX: 858, clientY: 18 });
+    assert.equal(ov.isMultiOpen(), false);
+    assert.equal(multiPanelEl.hasAttribute('hidden'), true, 'multiPanelEl hides immediately on reverse handoff');
+    assert.equal(ov.isHoverOpen(), true);
+    assert.equal(hoverTipEl.style.left, '740px', 'hoverTipEl begins morph from multiPanelEl rect');
+    assert.equal(hoverTipEl.style.width, '256px');
+    assert.equal(hoverTipEl.style.height, '92px');
+    flushRaf();
+    assert.equal(hoverTipEl.classList.contains('is-morphing'), true);
+    assert.equal(hoverTipEl.style.left, '736px');
+    assert.equal(hoverTipEl.style.width, '244px');
+    assert.equal(hoverTipEl.style.height, '136px');
+    hoverTipEl.dispatchEvent({ type: 'transitionend', target: hoverTipEl, propertyName: 'left' });
+    hoverTipEl.dispatchEvent({ type: 'transitionend', target: hoverTipEl, propertyName: 'width' });
+    hoverTipEl.dispatchEvent({ type: 'transitionend', target: hoverTipEl, propertyName: 'height' });
+
+    // 7. Smooth close retract when pointer leaves topbar, then transitionend hides DOM
+    mockDocument.dispatchEvent({ type: 'keydown', key: 'Escape' });
+    assert.equal(ov.isHoverOpen(), false, 'Logical open state flips false synchronously');
+    assert.equal(hoverTipEl.classList.contains('is-closing'), true, 'Applies smooth fade-out retract class');
+    assert.equal(hoverTipEl.hasAttribute('hidden'), false, 'Stays visible during 140ms retract transition');
+    hoverTipEl.dispatchEvent({ type: 'transitionend', target: hoverTipEl, propertyName: 'opacity' });
+    assert.equal(hoverTipEl.classList.contains('is-closing'), false);
+    assert.equal(hoverTipEl.hasAttribute('hidden'), true, 'Finalizes hidden after fade-out completes');
+
+    // 8. Reduced-motion mode bypasses morph/retract cleanly
+    reducedMotion = true;
+    cacheSlot.dispatchEvent({ type: 'mouseenter', clientX: 858, clientY: 18 });
+    ttftSlot.dispatchEvent({ type: 'mouseenter', clientX: 930, clientY: 18 });
+    assert.equal(hoverTipEl.classList.contains('is-morphing'), false, 'prefers-reduced-motion skips morph animation');
+    assert.equal(hoverTipEl.style.left, '808px');
+    mockDocument.dispatchEvent({ type: 'keydown', key: 'Escape' });
+    assert.equal(hoverTipEl.hasAttribute('hidden'), true, 'prefers-reduced-motion hides synchronously');
+  } finally {
+    ov?.dispose?.();
+  }
+  assert.equal(rafQueue.size, 0, 'dispose cancels any pending morph rAF');
 });

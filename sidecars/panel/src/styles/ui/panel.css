@@ -11,6 +11,11 @@
   border-radius: var(--radius-sm);
 }
 
+.panel .panel {
+  background: var(--modern-surface-subtle);
+  box-shadow: none;
+}
+
 .panel-header {
   display: flex;
   align-items: center;
@@ -52,8 +57,8 @@
 
 .form-label {
   font-size: var(--fs-base-sm);
-  font-weight: 500;
-  color: var(--text-secondary);
+  font-weight: 600;
+  color: var(--text-primary);
 }
 
 .settings-panel-header > .panel-title {
@@ -136,10 +141,14 @@
   font-size: var(--fs-sm);
   font-weight: 500;
   color: var(--text-secondary);
-  background: var(--surface-subtle);
-  border: 1px solid var(--border-hairline);
+  background: var(--modern-surface-subtle);
+  border: none;
   border-radius: var(--radius-xs);
   white-space: nowrap;
+  transition:
+    background-color 160ms var(--ease-modern),
+    color 160ms var(--ease-modern),
+    transform 140ms var(--ease-modern);
 }
 
 .collapsible-body {
@@ -147,27 +156,9 @@
   flex-direction: column;
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4) var(--space-4);
-  border-top: 1px solid var(--border-hairline);
+  border-top: none;
 }
 
 .collapsible-section[hidden] {
   display: none !important;
-}
-
-[data-modern-ui="true"] .panel .panel {
-  background: var(--modern-surface-subtle);
-  box-shadow: none;
-}
-
-[data-modern-ui="true"] .collapsible-badge {
-  border: none;
-  background: var(--modern-surface-subtle);
-  transition:
-    background-color 160ms var(--ease-modern),
-    color 160ms var(--ease-modern),
-    transform 140ms var(--ease-modern);
-}
-
-[data-modern-ui="true"] .collapsible-body {
-  border-top: none;
 }

@@ -18,10 +18,6 @@ const TOGGLE_PRESET_DEFS = Object.freeze({
     { value: 'show', labelKey: 'settings.str.show' },
     { value: 'hide', labelKey: 'settings.str.hide' },
   ]),
-  modernUi: Object.freeze([
-    { value: 'on', labelKey: 'settings.gen.modernUiOn' },
-    { value: 'off', labelKey: 'settings.gen.modernUiOff' },
-  ]),
 });
 
 function resolveToggleOptions(props) {

@@ -34,6 +34,7 @@ import { InlineFeedback } from '../ui/InlineFeedback.js';
 import { CustomSelect } from '../ui/CustomSelect.js';
 import { SegmentedControl } from '../ui/SegmentedControl.js';
 import { BridgeStatusNotice } from './BridgeStatusNotice.js';
+import { SettingRow } from './SettingRow.js';
 
 function formatHostI18nBytes(bytes) {
   const num = Number(bytes || 0);
@@ -230,11 +231,13 @@ export const HostI18nCard = defineComponent({
       className: 'settings-hint-text',
       text: t('settings.hostI18n.depthLightHint'),
     });
-    const depthRowEl = h('div', { className: 'form-row', hidden: true }, [
-      depthLabelEl,
-      depthSwitch.el,
-      depthHintEl,
-    ]);
+    const depthRowEl = SettingRow({
+      label: depthLabelEl,
+      control: depthSwitch.el,
+      description: depthHintEl,
+      inline: true,
+      hidden: true,
+    }).el;
 
     // --- Pack Update & Missing-String Collection Action Bar ---
     const updatePackBtnText = h('span', { text: t('settings.hostI18n.redownloadBtn') });
@@ -349,6 +352,7 @@ export const HostI18nCard = defineComponent({
       {
         type: 'button',
         className: 'btn-secondary',
+        hidden: true,
         onClick: async () => {
           if (isCollecting || destroyed) return;
           isCollecting = true;
@@ -425,7 +429,7 @@ export const HostI18nCard = defineComponent({
       [createSvgIcon('search', { size: 12 }), collectBtnText]
     );
 
-    const packBarEl = h('div', { className: 'host-i18n-pack-bar' }, [
+    const packBarEl = h('div', { className: 'host-i18n-pack-bar', hidden: true }, [
       updatePackBtn,
       collectBtn,
     ]);
@@ -441,10 +445,7 @@ export const HostI18nCard = defineComponent({
         ]),
         statusMsgEl,
       ]),
-      h('div', { className: 'form-row' }, [
-        langLabelEl,
-        langSelect.el,
-      ]),
+      SettingRow({ label: langLabelEl, control: langSelect.el, inline: true }).el,
       depthRowEl,
       packBarEl,
       collectResultBoxEl,
@@ -486,6 +487,8 @@ export const HostI18nCard = defineComponent({
       );
 
       patchAttr(updatePackBtn, 'hidden', !enabled);
+      patchAttr(collectBtn, 'hidden', !enabled);
+      patchAttr(packBarEl, 'hidden', !enabled);
       if (enabled) {
         const hasUpdate = Boolean(activePack?.updateAvailable);
         patchText(
@@ -499,6 +502,12 @@ export const HostI18nCard = defineComponent({
           'btn-secondary': !hasUpdate,
         });
         patchAttr(updatePackBtn, 'disabled', isBusy);
+      } else {
+        lastCollected = null;
+        patchAttr(collectResultBoxEl, 'hidden', true);
+        patchAttr(collectResultActionsEl, 'hidden', true);
+        patchAttr(copyCollectedBtn, 'hidden', true);
+        patchAttr(exportCollectedBtn, 'hidden', true);
       }
 
       bridgeNotice.refs.update({
@@ -593,6 +602,9 @@ export const HostI18nCard = defineComponent({
       refs: {
         langSelect,
         depthSwitch,
+        collectBtn,
+        packBarEl,
+        collectResultBoxEl,
         load,
         beginVisit,
         renderBridgeStatus,

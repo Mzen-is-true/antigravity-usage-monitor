@@ -5,8 +5,8 @@ import { appendFileSync, mkdtempSync, rmSync, unlinkSync, watch, writeFileSync }
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import { createLocalConversationFileSnapshot } from '../backend/local-conversation-file-snapshot.mjs';
-import { computeSqliteWalSig } from '../backend/sqlite-client.mjs';
+import { createLocalConversationFileSnapshot } from '../backend/sources/conversation-file-snapshot.mjs';
+import { computeSqliteWalSig } from '../backend/storage/sqlite/client.mjs';
 
 function mockSnapshot() {
   const dir = join(tmpdir(), 'conversation-file-snapshot-mock');

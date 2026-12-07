@@ -13,13 +13,13 @@ import { t } from '../../i18n/index.js';
 import { captureEndpointContext } from '../../store/telemetryActions.js';
 import { createCopiedFeedbackController } from '../ui/InlineFeedback.js';
 import { executeSessionMigration, fetchSessionMigrationCatalog } from '../../store/sessionActions.js';
+import { createSessionVirtualList } from '../ui/SessionVirtualList.js';
 import { CustomScrollbar } from '../ui/CustomScrollbar.js';
 import { CustomSelect } from '../ui/CustomSelect.js';
 import { createSearchInput } from '../ui/SearchInput.js';
 import { SegmentedControl } from '../ui/SegmentedControl.js';
 
 const SMIG_OUTSIDE_PROJECT_ID = 'outside-of-project';
-const SMIG_PAGE_SIZE = 100;
 const SMIG_BATCH_CHUNK_SIZE = 50;
 
 function smigGetClientLabel(clientId) {
@@ -68,7 +68,7 @@ export const SessionMigrationCard = defineComponent({
     let migrationMode = 'move';
     let targetProjectId = '';
     let searchQuery = '';
-    let visibleLimit = SMIG_PAGE_SIZE;
+    let virtualList = null;
     const selectedIds = new Set();
     let lastAnchorId = '';
     let lastResult = null;
@@ -151,7 +151,7 @@ export const SessionMigrationCard = defineComponent({
         onUpdateModelValue: (val) => {
           if (isMigrating || !val || val === sourceClient) return;
           sourceClient = val;
-          visibleLimit = SMIG_PAGE_SIZE;
+          if (listEl) listEl.scrollTop = 0;
           selectedIds.clear();
           lastResult = null;
           ensureValidTarget();
@@ -197,12 +197,12 @@ export const SessionMigrationCard = defineComponent({
         closeIconSize: 10,
         onInput: (val) => {
           searchQuery = String(val || '').trim();
-          visibleLimit = SMIG_PAGE_SIZE;
+          if (listEl) listEl.scrollTop = 0;
           renderSessionList();
         },
         onClear: () => {
           searchQuery = '';
-          visibleLimit = SMIG_PAGE_SIZE;
+          if (listEl) listEl.scrollTop = 0;
           renderSessionList();
           searchInput.focus?.();
         },
@@ -235,6 +235,7 @@ export const SessionMigrationCard = defineComponent({
         className: 'smig-scroll-host',
         contentEl: listEl,
       });
+      virtualList = createSessionVirtualList(listEl, 56, createMigrationRow, () => listScrollbar.refresh());
 
       migrateBtnText = h('span', {
         text: t('settings.oth.migActionBtn', { count: 0 }),
@@ -486,134 +487,12 @@ export const SessionMigrationCard = defineComponent({
         })
       );
 
-      while (listEl.firstChild) {
-        listEl.removeChild(listEl.firstChild);
-      }
-
-      if (all.length === 0) {
-        listEl.appendChild(h('div', { className: 'smig-empty', text: t('settings.oth.migEmpty') }));
-      } else if (filtered.length === 0) {
-        listEl.appendChild(
-          h('div', { className: 'smig-empty', text: t('settings.oth.migNoMatch') })
-        );
-      } else {
-        const visibleItems = filtered.slice(0, visibleLimit);
-        for (const item of visibleItems) {
-          const checked = selectedIds.has(item.cascadeId);
-          const disabled = Boolean(item.isRunning || isMigrating);
-          const checkIcon = createSvgIcon('check', { size: 10 });
-          patchAttr(checkIcon, 'hidden', !checked);
-          const checkboxEl = h(
-            'span',
-            {
-              className: `select-checkbox smig-checkbox${checked ? ' is-checked' : ''}`,
-              'aria-hidden': 'true',
-            },
-            [checkIcon]
-          );
-
-          const toggleItem = (e) => {
-            if (item.isRunning || isMigrating) return;
-            const willSelect = !selectedIds.has(item.cascadeId);
-            if (Boolean(e?.shiftKey) && lastAnchorId) {
-              const anchorIdx = filtered.findIndex((it) => it.cascadeId === lastAnchorId);
-              const curIdx = filtered.findIndex((it) => it.cascadeId === item.cascadeId);
-              if (anchorIdx >= 0 && curIdx >= 0) {
-                e?.preventDefault?.();
-                const start = Math.min(anchorIdx, curIdx);
-                const end = Math.max(anchorIdx, curIdx);
-                for (let i = start; i <= end; i += 1) {
-                  const candidate = filtered[i];
-                  if (candidate.isRunning) continue;
-                  if (willSelect) selectedIds.add(candidate.cascadeId);
-                  else selectedIds.delete(candidate.cascadeId);
-                }
-                renderSessionList();
-                return;
-              }
-            }
-            if (willSelect) {
-              selectedIds.add(item.cascadeId);
-            } else {
-              selectedIds.delete(item.cascadeId);
-            }
-            lastAnchorId = item.cascadeId;
-            renderSessionList();
-          };
-
-          const metaParts = [t('settings.oth.migStepsUnit', { count: item.stepCount })];
-          if (Number(item.sizeBytes || 0) > 0) {
-            metaParts.push(formatCompactBytes(item.sizeBytes));
-          }
-          const age = smigFormatAge(item.lastModifiedMs);
-          if (age) metaParts.push(age);
-
-          const subChildren = [];
-          if (item.workspacePath || item.workspaceName) {
-            subChildren.push(
-              h('span', {
-                className: 'smig-item-ws',
-                text: item.workspacePath || item.workspaceName,
-                title: item.workspacePath || item.workspaceName,
-              })
-            );
-          }
-          if (item.isRunning) {
-            subChildren.push(
-              h('span', {
-                className: 'smig-item-running',
-                text: t('settings.oth.migRunningTag'),
-              })
-            );
-          }
-
-          const rowEl = h(
-            'button',
-            {
-              type: 'button',
-              role: 'checkbox',
-              'aria-checked': checked ? 'true' : 'false',
-              disabled,
-              className: `smig-item${checked ? ' is-selected' : ''}${item.isRunning ? ' is-running' : ''}`,
-              onClick: toggleItem,
-            },
-            [
-              checkboxEl,
-              h('span', { className: 'smig-item-body' }, [
-                h('span', { className: 'smig-item-top' }, [
-                  h('span', {
-                    className: 'smig-item-title',
-                    text: item.title || item.cascadeId.slice(0, 8),
-                    title: item.title || item.cascadeId,
-                  }),
-                  h('span', { className: 'smig-item-meta', text: metaParts.join(' · ') }),
-                ]),
-                ...(subChildren.length > 0
-                  ? [h('span', { className: 'smig-item-sub' }, subChildren)]
-                  : []),
-              ]),
-            ]
-          );
-          listEl.appendChild(rowEl);
-        }
-        if (filtered.length > visibleLimit) {
-          const loadMoreBtn = h('button', {
-            type: 'button',
-            className: 'btn-ghost-sm smig-load-more-btn',
-            text: t('settings.oth.migLoadMore', {
-              shown: visibleItems.length,
-              total: filtered.length,
-            }),
-            onClick: () => {
-              visibleLimit += SMIG_PAGE_SIZE;
-              renderSessionList();
-            },
-          });
-          listEl.appendChild(loadMoreBtn);
-        }
-      }
-
-      listScrollbar?.refresh?.();
+      virtualList.setRows(filtered, () =>
+        h('div', {
+          className: 'smig-empty',
+          text: t(all.length ? 'settings.oth.migNoMatch' : 'settings.oth.migEmpty'),
+        })
+      );
 
       patchAttr(migrateBtn, 'disabled', isMigrating || selectedIds.size === 0 || !targetClient);
       patchText(
@@ -622,6 +501,105 @@ export const SessionMigrationCard = defineComponent({
           ? t('settings.oth.migRunningBtn')
           : t('settings.oth.migActionBtn', { count: selectedIds.size })
       );
+    }
+
+    function createMigrationRow(item, filtered) {
+      const checked = selectedIds.has(item.cascadeId);
+      const disabled = Boolean(item.isRunning || isMigrating);
+      const checkIcon = createSvgIcon('check', { size: 10 });
+      patchAttr(checkIcon, 'hidden', !checked);
+      const checkboxEl = h(
+        'span',
+        {
+          className: `select-checkbox smig-checkbox${checked ? ' is-checked' : ''}`,
+          'aria-hidden': 'true',
+        },
+        [checkIcon]
+      );
+
+      const toggleItem = (e) => {
+        if (item.isRunning || isMigrating) return;
+        const willSelect = !selectedIds.has(item.cascadeId);
+        if (Boolean(e?.shiftKey) && lastAnchorId) {
+          const anchorIdx = filtered.findIndex((it) => it.cascadeId === lastAnchorId);
+          const curIdx = filtered.findIndex((it) => it.cascadeId === item.cascadeId);
+          if (anchorIdx >= 0 && curIdx >= 0) {
+            e?.preventDefault?.();
+            const start = Math.min(anchorIdx, curIdx);
+            const end = Math.max(anchorIdx, curIdx);
+            for (let i = start; i <= end; i += 1) {
+              const candidate = filtered[i];
+              if (candidate.isRunning) continue;
+              if (willSelect) selectedIds.add(candidate.cascadeId);
+              else selectedIds.delete(candidate.cascadeId);
+            }
+            renderSessionList();
+            return;
+          }
+        }
+        if (willSelect) {
+          selectedIds.add(item.cascadeId);
+        } else {
+          selectedIds.delete(item.cascadeId);
+        }
+        lastAnchorId = item.cascadeId;
+        renderSessionList();
+      };
+
+      const metaParts = [t('settings.oth.migStepsUnit', { count: item.stepCount })];
+      if (item.sizeTruncated || Number(item.sizeBytes || 0) > 0) {
+        metaParts.push((item.sizeTruncated ? '≥ ' : '') + formatCompactBytes(item.sizeBytes));
+      }
+      const age = smigFormatAge(item.lastModifiedMs);
+      if (age) metaParts.push(age);
+
+      const subChildren = [];
+      if (item.workspacePath || item.workspaceName) {
+        subChildren.push(
+          h('span', {
+            className: 'smig-item-ws',
+            text: item.workspacePath || item.workspaceName,
+            title: item.workspacePath || item.workspaceName,
+          })
+        );
+      }
+      if (item.isRunning) {
+        subChildren.push(
+          h('span', {
+            className: 'smig-item-running',
+            text: t('settings.oth.migRunningTag'),
+          })
+        );
+      }
+
+      const rowEl = h(
+        'button',
+        {
+          type: 'button',
+          role: 'checkbox',
+          'aria-checked': checked ? 'true' : 'false',
+          disabled,
+          className: `smig-item${checked ? ' is-selected' : ''}${item.isRunning ? ' is-running' : ''}`,
+          onClick: toggleItem,
+        },
+        [
+          checkboxEl,
+          h('span', { className: 'smig-item-body' }, [
+            h('span', { className: 'smig-item-top' }, [
+              h('span', {
+                className: 'smig-item-title',
+                text: item.title || item.cascadeId.slice(0, 8),
+                title: item.title || item.cascadeId,
+              }),
+              h('span', { className: 'smig-item-meta', text: metaParts.join(' · ') }),
+            ]),
+            ...(subChildren.length > 0
+              ? [h('span', { className: 'smig-item-sub' }, subChildren)]
+              : []),
+          ]),
+        ]
+      );
+      return rowEl;
     }
 
     function renderResultBox() {
@@ -960,6 +938,7 @@ export const SessionMigrationCard = defineComponent({
       migrationEpoch += 1;
       catalogLoadSeq += 1;
       modeSeg?.destroy?.();
+      virtualList?.destroy?.();
       listScrollbar?.destroy?.();
       sourceSelect?.destroy?.();
       targetSelect?.destroy?.();

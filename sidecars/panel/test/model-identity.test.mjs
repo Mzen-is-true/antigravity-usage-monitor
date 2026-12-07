@@ -1,19 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { isEquivalentTelemetry } from '../src/store/telemetryReconcile.js';
+import { estimateImageGenStepUsage } from '../backend/metrics/model-evidence.mjs';
+import { extractModelSteps } from '../backend/metrics/model-steps.mjs';
 import {
-  estimateImageGenStepUsage,
-  extractModelSteps,
   normalizeCachedStep,
   MODEL_IDENTITY_VERSION,
-} from '../trajectory-metrics.mjs';
+} from '../backend/metrics/measurement.mjs';
 import { formatLiveActivityLabel } from '../src/domain/agentPresentation.js';
 import { formatUsd } from '../src/core/formatters.js';
 import { mergeModelsByDisplayName, resolveModelDisplayInfo } from '../src/domain/modelPresentation.js';
 import { buildStepsMarkdownReport } from '../src/reports/stepsReport.js';
 import { i18nStore, setI18nLanguage } from '../src/i18n/index.js';
 import { backendHarness } from './backend-harness.mjs';
-import { formatUpstreamModelId } from '../backend/model-pricing.mjs';
+import { formatUpstreamModelId } from '../backend/pricing/model-pricing.mjs';
 
 const FLASH = 'MODEL_PLACEHOLDER_M318', ARGON = 'MODEL_PLACEHOLDER_M418';
 test('opaque upstream annotations follow model metadata and alternate route IDs', () => {

@@ -1065,7 +1065,7 @@ test('Feature 8: StepsDetailView model summary cards align with Model Ranking (p
 });
 
 test('Feature 9: workspace/project cost aggregation (full + fast paths) and Projects ranking tab in ConsumptionView', async (t) => {
-  const { normalizeWorkspaceBucket } = await import('../backend/usage-aggregator.mjs');
+  const { normalizeWorkspaceBucket } = await import('../backend/usage/snapshots.mjs');
 
   // 1. URI / Windows / POSIX workspace path normalization
   const winNorm = normalizeWorkspaceBucket('file:///F%3A/ppt/1111/antigravity-usage-monitor/');
@@ -1893,12 +1893,8 @@ test('Feature 14: compact vertical ActionMenu replaces export bars, backend expo
   const { mkdtempSync, readFileSync, rmSync } = await import('node:fs');
   const os = await import('node:os');
   const path = await import('node:path');
-  const {
-    sanitizeLocalExportFilename,
-    writeLocalExportFile,
-    revealLocalExportFile,
-  } = await import('../backend/file-exporter.mjs');
-  const { dispatchBridgeApiRequest } = await import('../backend/api-actions.mjs');
+  const { sanitizeLocalExportFilename, writeLocalExportFile, revealLocalExportFile } = await import('../backend/api/local-files.mjs');
+  const { dispatchBridgeApiRequest } = await import('../backend/api/router.mjs');
   const { dismissUiToast } = await import('../src/store/uiStore.js');
 
   // 1. Filename sanitization blocks traversal and enforces allowlist extensions
@@ -2247,8 +2243,9 @@ test('Feature 14: compact vertical ActionMenu replaces export bars, backend expo
 });
 
 test('P0 regression: V4 display-projected steps open inspector, preserve waterfall/diagnostics/XLSX duration, match anomaly events, compute harmonic speed, and clean up UI observers/i18n', async (t) => {
-  const { extractModelSteps, summarizeSpeed } = await import('../trajectory-metrics.mjs');
-  const { handleAccountCredentialAction } = await import('../backend/account-switch.mjs');
+  const { extractModelSteps } = await import('../backend/metrics/model-steps.mjs');
+  const { summarizeSpeed } = await import('../backend/metrics/measurement.mjs');
+  const { handleAccountCredentialAction } = await import('../backend/accounts/actions.mjs');
   const {
     getStepSelectionKey,
     computeStepTimingWaterfall,
@@ -2657,7 +2654,7 @@ test('P1 regression: O(1) lowercase cache index, SQLite live-tail/parent helpers
     getCachedTrajectoryEntryByLower,
     removeCachedTrajectory,
     setCachedTrajectory,
-  } = (await import('../backend/trajectory-cache-store.mjs')).createTrajectoryCacheStore({
+  } = (await import('../backend/storage/cache/store.mjs')).createTrajectoryCacheStore({
     cacheFilePath: '',
     enableSqlite: false,
   });
@@ -2856,7 +2853,7 @@ test('P2 regressions: bundler regex-after-paren lexer, shared URI/prompt/atomic 
       import('../scripts/build-bundle.mjs'),
       import('../shared/workspace-uri.mjs'),
       import('../shared/prompt-clean.mjs'),
-      import('../backend/fs-atomic.mjs'),
+      import('../backend/core/fs-atomic.mjs'),
     ]);
 
   // 1. Bundler lexer handles regex literals with unbalanced braces after if/while/for-await parens
@@ -2963,7 +2960,7 @@ test('P2 regressions: bundler regex-after-paren lexer, shared URI/prompt/atomic 
   assert.equal(latestQuery, '');
   assert.equal(sBox.clearBtnEl.hasAttribute('hidden'), true);
 
-  // 4. Declarative settingsBackup round-trips all 46 portable keys + coupled legacy flags
+  // 4. Declarative settingsBackup round-trips all portable keys + coupled legacy flags
   const exported = buildExportableSettingsJson({
     language: 'en-US',
     displayCurrency: 'MYR',
@@ -2990,7 +2987,10 @@ test('P2 regressions: bundler regex-after-paren lexer, shared URI/prompt/atomic 
     accountQuotaRefreshMinutes: 180,
   });
   const parsedExport = JSON.parse(exported);
-  assert.equal(Object.keys(parsedExport.settings).length, 50);
+  assert.equal(Object.keys(parsedExport.settings).length, 62);
+  assert.equal('modernUi' in parsedExport.settings, false);
+  assert.equal('experimentalModernUi' in parsedExport.settings, false);
+  assert.equal(parsedExport.settings.enableCliUsageHook, false);
   assert.equal(parsedExport.settings.detectExternalQuotaUsage, false);
   assert.equal('enableSafetyMonitor' in parsedExport.settings, false);
   assert.equal(parsedExport.settings.displayCurrency, 'MYR');
@@ -3012,11 +3012,18 @@ test('P2 regressions: bundler regex-after-paren lexer, shared URI/prompt/atomic 
   const reimported = parseImportedSettingsJson(
     JSON.stringify({
       ...parsedExport,
-      settings: { ...parsedExport.settings, orchestratorIdMode: 'full' },
+      settings: {
+        ...parsedExport.settings,
+        orchestratorIdMode: 'full',
+        modernUi: false,
+        experimentalModernUi: false,
+      },
     })
   );
   assert.equal(reimported.ok, true);
   assert.equal('orchestratorIdMode' in reimported.patch, false);
+  assert.equal('modernUi' in reimported.patch, false);
+  assert.equal('experimentalModernUi' in reimported.patch, false);
   assert.equal(reimported.patch.vsCodeMountMode, 'dual');
   assert.equal(reimported.patch.topbarMultiSessionMode, 'running_only');
   assert.equal(reimported.patch.showTopbarMultiSession, true);
@@ -3060,8 +3067,6 @@ test('P2 regressions: bundler regex-after-paren lexer, shared URI/prompt/atomic 
   assert.equal(legacyBentoImport.patch.overviewMetricStyle, 'large');
   assert.equal(reimported.patch.quotaDisplayMode, 'remaining');
   assert.equal(reimported.patch.quotaResetTimeFormat, 'exact');
-  assert.equal(reimported.patch.modernUi, false);
-  assert.equal(reimported.patch.experimentalModernUi, false);
   assert.equal(reimported.patch.modelDisplayMode, 'upstream_compact');
   assert.equal(reimported.patch.showUpstreamModel, true);
   assert.equal(reimported.patch.pluginUpdateMode, 'auto');
@@ -3104,7 +3109,7 @@ test('Feature 16: P3 extracted sub-modules (stepChartMath, overlayHostAnchors, C
     import('../src/components/charts/stepChartMath.js'),
     import('../src/components/layout/overlayHostAnchors.js'),
     import('../src/components/widgets/ConsumptionBreakdownRows.js'),
-    import('../backend/settings-schema.mjs'),
+    import('../backend/settings/schema.mjs'),
     import('../shared/window-bridge-protocol.mjs'),
     import('node:fs'),
     import('node:path'),
@@ -3179,14 +3184,34 @@ test('Feature 16: P3 extracted sub-modules (stepChartMath, overlayHostAnchors, C
 
 test('Issue #62: accountQuotaRefreshMinutes supports 0 (Off) after 24h, preserves falsy defaults, round-trips backup, and blocks automatic saved-account quota polling', async (t) => {
   const {
+    ACCOUNT_AUTO_SWITCH_THRESHOLDS,
     ACCOUNT_QUOTA_REFRESH_MINUTES,
+    DEFAULT_ACCOUNT_AUTO_SWITCH_THRESHOLD,
     DEFAULT_ACCOUNT_QUOTA_REFRESH_MINUTES,
+    normalizeAccountAutoSwitchThreshold,
     normalizeAccountQuotaRefreshMinutes,
   } = await import('../shared/settings-normalization.mjs');
+  const { normalizeFullSettings } = await import('../backend/settings/schema.mjs');
   const { setI18nLanguage } = await import('../src/i18n/index.js');
   const { SettingsAccountTab } = await import('../src/views/settings/SettingsAccountTab.js');
 
   assert.deepEqual([...ACCOUNT_QUOTA_REFRESH_MINUTES], [10, 30, 60, 180, 360, 720, 1440, 0]);
+  assert.equal(DEFAULT_ACCOUNT_QUOTA_REFRESH_MINUTES, 0, 'account refresh defaults to Off (0)');
+  assert.deepEqual([...ACCOUNT_AUTO_SWITCH_THRESHOLDS], [0, 95, 98]);
+  assert.equal(DEFAULT_ACCOUNT_AUTO_SWITCH_THRESHOLD, 0, 'auto-switch defaults to Off (0)');
+  assert.equal(normalizeAccountAutoSwitchThreshold(95), 95);
+  assert.equal(normalizeAccountAutoSwitchThreshold('98%'), 98);
+  assert.equal(normalizeAccountAutoSwitchThreshold('off'), 0);
+  assert.equal(normalizeAccountAutoSwitchThreshold(80), 0);
+  assert.equal(
+    normalizeFullSettings({ developerModeEnabled: false, riskyFeaturesEnabled: false, accountSwitchRiskAccepted: false, accountAutoSwitchThreshold: 98 }).accountAutoSwitchThreshold,
+    0,
+    'auto-switch threshold resets to 0 when risk gate is closed'
+  );
+  assert.equal(
+    normalizeFullSettings({ developerModeEnabled: true, riskyFeaturesEnabled: true, accountSwitchRiskAccepted: true, accountAutoSwitchThreshold: 98 }).accountAutoSwitchThreshold,
+    98
+  );
   assert.equal(normalizeAccountQuotaRefreshMinutes(0), 0);
   assert.equal(normalizeAccountQuotaRefreshMinutes('0'), 0);
   assert.equal(normalizeAccountQuotaRefreshMinutes('off'), 0);
@@ -3196,7 +3221,7 @@ test('Issue #62: accountQuotaRefreshMinutes supports 0 (Off) after 24h, preserve
     assert.equal(
       normalizeAccountQuotaRefreshMinutes(bad),
       DEFAULT_ACCOUNT_QUOTA_REFRESH_MINUTES,
-      `falsy/invalid ${String(bad)} must not accidentally map to 0 (Off)`
+      `falsy/invalid ${String(bad)} falls back to DEFAULT_ACCOUNT_QUOTA_REFRESH_MINUTES (0)`
     );
   }
 
@@ -3282,6 +3307,31 @@ test('Issue #62: accountQuotaRefreshMinutes supports 0 (Off) after 24h, preserve
     const selectTrigger = tab.el.querySelector('.account-refresh-select .select-trigger');
     assert.ok(selectTrigger, 'Refresh interval CustomSelect exists');
     assert.equal(selectTrigger.textContent.trim(), '关闭', 'Model value 0 renders localized Off label');
+    const toolbarRight = tab.el.querySelector('.account-toolbar-right');
+    const rightChildren = Array.from(toolbarRight?.children || []);
+    const autoSwitchIdx = rightChildren.findIndex((el) => el.classList?.contains('account-autoswitch-select'));
+    const refreshIdx = rightChildren.findIndex((el) => el.classList?.contains('account-refresh-select'));
+    const pwdIdx = rightChildren.findIndex((el) => el.classList?.contains('settings-account-pwd-toggle'));
+    assert.ok(autoSwitchIdx >= 0 && refreshIdx === autoSwitchIdx + 1, 'Auto-switch selector sits immediately to the left of refresh interval select');
+    assert.ok(pwdIdx === refreshIdx + 1, 'Passphrase button sits right after refresh interval select');
+    const autoSwitchTrigger = tab.el.querySelector('.account-autoswitch-select .select-trigger');
+    assert.equal(autoSwitchTrigger.textContent.trim(), '关闭');
+    autoSwitchTrigger.dispatchEvent({ type: 'click', stopPropagation() {} });
+    const autoOpts = tab.el.querySelectorAll('.account-autoswitch-select .select-option');
+    assert.deepEqual(autoOpts.map((el) => el.getAttribute('data-value')), ['0', '95', '98']);
+    autoOpts[2].dispatchEvent({ type: 'click', stopPropagation() {} });
+    await new Promise((r) => setTimeout(r, 20));
+    assert.equal(autoSwitchTrigger.textContent.trim(), '98%');
+    assert.equal(rightChildren[autoSwitchIdx].classList.contains('is-active'), true);
+    assert.ok(
+      apiCalls.some((c) => c.url.includes('/api/settings') && c.body?.accountAutoSwitchThreshold === 98),
+      'Selecting 98% persists accountAutoSwitchThreshold via /api/settings'
+    );
+    const pwdBtn = rightChildren[pwdIdx];
+    assert.equal(pwdBtn.textContent.trim(), '', 'Passphrase button is SVG icon-only with no text label');
+    assert.ok(pwdBtn.querySelector('svg'), 'Passphrase button renders SVG icon');
+    assert.equal(pwdBtn.getAttribute('title'), '二级密码');
+    assert.equal(pwdBtn.getAttribute('aria-label'), '二级密码');
     selectTrigger.dispatchEvent({ type: 'click', stopPropagation() {} });
     const opts = tab.el.querySelectorAll('.account-refresh-select .select-option');
     const optValues = opts.map((el) => el.getAttribute('data-value'));
@@ -3305,6 +3355,59 @@ test('Issue #62: accountQuotaRefreshMinutes supports 0 (Off) after 24h, preserve
     const manualQuotaCalls = apiCalls.filter((c) => c.body?.action === 'quota');
     assert.equal(manualQuotaCalls.length, 1, 'Explicit manual refresh button still queries quota on demand');
     assert.equal(manualQuotaCalls[0].body.email, 'backup@example.com');
+
+    // Safe host telemetry for the active signed-in account immediately populates its backup card when switching away (even with auto-refresh Off)
+    const futureReset5h = new Date(Date.now() + 3 * 3600_000).toISOString();
+    const futureResetWk = new Date(Date.now() + 4 * 24 * 3600_000).toISOString();
+    tab.refs.renderAccount(
+      {
+        status: 'signedIn',
+        email: 'active@example.com',
+        tierId: 'g1-ultra-lite-tier',
+        tierName: 'Google AI Ultra',
+        tierMultiplier: '5x',
+      },
+      {
+        meta: { hasOfficialData: true, isStale: false, fetchedAtMs: Date.now() },
+        pools: [
+          {
+            poolKey: 'Gemini',
+            poolLabel: 'Gemini',
+            remainingPct: 82.5,
+            weeklyRemainingPct: 64.0,
+            resetTime: futureReset5h,
+            weeklyResetTime: futureResetWk,
+          },
+        ],
+      },
+      { accountSwitchRiskAccepted: true, accountQuotaRefreshMinutes: 0 }
+    );
+    tab.refs.renderAccount(
+      {
+        status: 'signedIn',
+        email: 'other@example.com',
+        tierId: 'g1-pro-tier',
+        tierName: 'Google AI Pro',
+      },
+      {
+        meta: { hasOfficialData: true, isStale: false, fetchedAtMs: Date.now() },
+        pools: [],
+      },
+      { accountSwitchRiskAccepted: true, accountQuotaRefreshMinutes: 0 }
+    );
+    const activeBackupCard = tab.el
+      .querySelectorAll('.account-card')
+      .find((card) => !card.classList.contains('is-active-account') && card.textContent.includes('active@example.com'));
+    assert.ok(activeBackupCard, 'Switched-out active account moves into backup cards');
+    assert.ok(activeBackupCard.textContent.includes('Google AI Ultra · 5x'), 'Backup card shows pre-switch tier badge from safe host data');
+    assert.ok(activeBackupCard.textContent.includes('Gemini'), 'Backup card shows owned quota pool from safe host data');
+    assert.ok(activeBackupCard.textContent.includes('82.5%'), 'Backup card shows pre-switch 5h remaining quota');
+    assert.ok(activeBackupCard.textContent.includes('64%'), 'Backup card shows pre-switch weekly remaining quota');
+    assert.equal(
+      apiCalls.filter((c) => c.body?.action === 'quota').length,
+      1,
+      'Safe host snapshot hydration must not trigger extra OAuth quota requests'
+    );
   } finally {
     tab.destroy();
   }
@@ -3316,7 +3419,7 @@ test('Issue #60: background safety monitor is always-on without a settings toggl
     { QuotaPoolsWidget },
     { SafetyMonitorCard, resolveSafetyMonitorAlert },
   ] = await Promise.all([
-    import('../backend/settings-schema.mjs'),
+    import('../backend/settings/schema.mjs'),
     import('../src/components/widgets/QuotaPoolsWidget.js'),
     import('../src/components/widgets/SafetyMonitorCard.js'),
   ]);
@@ -3547,7 +3650,7 @@ test('Issue #60: background safety monitor is always-on without a settings toggl
 
 test('Step safety review markers: default-off Control Center gate, semantic dots without row tint, and merged hover diagnostic', async () => {
   const { normalizeFullSettings, DEFAULT_SETTINGS_SCHEMA } = await import(
-    '../backend/settings-schema.mjs'
+    '../backend/settings/schema.mjs'
   );
   const { buildExportableSettingsJson, parseImportedSettingsJson } = await import(
     '../src/core/settingsBackup.js'

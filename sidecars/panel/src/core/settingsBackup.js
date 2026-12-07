@@ -4,7 +4,59 @@
  */
 
 import { normalizeDisplayCurrency } from '../../shared/currency-catalog.mjs';
-import { deriveMetricCardStyleFromLayout, normalizeAccountQuotaRefreshMinutes, normalizeAutoConfigureLaunch, normalizeCliStatusLineSlots, normalizeContextAgentMode, normalizeEnableRemoteSshTelemetry, normalizeExperimentalQuotaReservation, normalizeFontScale, normalizeHoverMetricRows, normalizeHoverMetricSizes, normalizeHoverMetricStyle, normalizeHoverMetricTextMode, normalizeHoverMetrics, normalizeHoverModules, normalizeLanguageSetting, normalizeModelDisplayMode, normalizeModernUi, normalizeOverviewMetricRows, normalizeOverviewMetricSizes, normalizeOverviewMetricStyle, normalizeOverviewMetricTextMode, normalizeOverviewMetrics, normalizeOverviewModules, normalizePluginUpdateMode, normalizePopoverWidth, normalizePopoverWidthMode, normalizeQuotaDisplayMode, normalizeQuotaPaceMarker, normalizeQuotaResetTimeFormat, normalizeStandalonePort, normalizeStepTableColumns, normalizeStepTokenComboFormat, normalizeThemeAccent, normalizeTopbarCapsuleSlots, normalizeTopbarMultiSessionMode, normalizeVsCodeMountMode, normalizeWeeklyLimitMode, normalizeWindowMountMode } from '../../shared/settings-normalization.mjs';
+import {
+  DEFAULT_HOVER_SYNC_OVERVIEW_METRICS,
+  deriveMetricCardStyleFromLayout,
+  normalizeAccountQuotaRefreshMinutes,
+  normalizeAutoConfigureLaunch,
+  normalizeCapsuleClickAction,
+  normalizeCapsuleHoverMode,
+  normalizeCapsuleSlotConfigs,
+  normalizeCliSlotConfigs,
+  normalizeCliStatusLineSlots,
+  normalizeContextAgentMode,
+  normalizeContextChannelColors,
+  normalizeEnableRemoteSshTelemetry,
+  normalizeExperimentalQuotaReservation,
+  normalizeFontScale,
+  normalizeHoverInteractive,
+  normalizeHoverMetricRows,
+  normalizeHoverMetricSizes,
+  normalizeHoverMetricStyle,
+  normalizeHoverMetricTextMode,
+  normalizeHoverMetrics,
+  normalizeHoverModules,
+  normalizeHoverModuleConfigs,
+  normalizeHoverSyncOverviewMetrics,
+  normalizeLanguageSetting,
+  normalizeMetricStageRules,
+  normalizeModelDisplayMode,
+  normalizeModuleConfigs,
+  normalizeMultiSessionCapsuleStyle,
+  normalizeOverviewMetricRows,
+  normalizeOverviewMetricSizes,
+  normalizeOverviewMetricStyle,
+  normalizeOverviewMetricTextMode,
+  normalizeOverviewMetrics,
+  normalizeOverviewModules,
+  normalizePluginUpdateMode,
+  normalizePopoverWidth,
+  normalizePopoverWidthMode,
+  normalizeQuotaDisplayMode,
+  normalizeQuotaPaceMarker,
+  normalizeQuotaResetTimeFormat,
+  normalizeStandalonePort,
+  normalizeStepColumnConfigs,
+  normalizeStepTableColumns,
+  normalizeStepTokenComboFormat,
+  normalizeStructurePresets,
+  normalizeThemeAccent,
+  normalizeTopbarCapsuleSlots,
+  normalizeTopbarMultiSessionMode,
+  normalizeVsCodeMountMode,
+  normalizeWeeklyLimitMode,
+  normalizeWindowMountMode,
+} from '../../shared/settings-normalization.mjs';
 
 const SETTINGS_BACKUP_SCHEMA = 'antigravity-usage-monitor.settings';
 const MAX_SETTINGS_IMPORT_BYTES = 128 * 1024;
@@ -58,18 +110,6 @@ const PORTABLE_SETTING_DESCRIPTORS = Object.freeze([
   normField('displayCurrency', normalizeDisplayCurrency),
   normField('themeAccent', normalizeThemeAccent),
   normField('fontScale', normalizeFontScale),
-  {
-    exportTo: (src, out) => {
-      out.modernUi = src.modernUi !== undefined ? normalizeModernUi(src.modernUi) : true;
-    },
-    importTo: (src, hasKey, patch) => {
-      if (hasKey('modernUi')) {
-        const val = normalizeModernUi(src.modernUi);
-        patch.modernUi = val;
-        patch.experimentalModernUi = val;
-      }
-    },
-  },
   normField('weeklyLimitMode', normalizeWeeklyLimitMode),
   positiveBudgetField('weeklyTokenBudget', 150000000),
   positiveBudgetField('weeklyCostBudget', 100),
@@ -115,7 +155,9 @@ const PORTABLE_SETTING_DESCRIPTORS = Object.freeze([
   normField('popoverWidthMode', normalizePopoverWidthMode),
   normField('popoverWidth', normalizePopoverWidth),
   boolField('enableCliStatusLine', true),
+  boolField('enableCliUsageHook', false),
   normField('cliStatusLineSlots', normalizeCliStatusLineSlots),
+  normField('cliSlotConfigs', normalizeCliSlotConfigs),
   normField('standalonePort', normalizeStandalonePort),
   normField('autoConfigureLaunch', normalizeAutoConfigureLaunch),
   normField('enableRemoteSshTelemetry', normalizeEnableRemoteSshTelemetry),
@@ -140,10 +182,16 @@ const PORTABLE_SETTING_DESCRIPTORS = Object.freeze([
       }
     },
   },
+  normField('multiSessionCapsuleStyle', normalizeMultiSessionCapsuleStyle),
   normField('contextAgentMode', normalizeContextAgentMode),
   arrayField('topbarCapsuleSlots', normalizeTopbarCapsuleSlots),
+  normField('capsuleSlotConfigs', normalizeCapsuleSlotConfigs),
+  normField('capsuleHoverMode', normalizeCapsuleHoverMode),
+  normField('hoverInteractive', normalizeHoverInteractive),
+  normField('capsuleClickAction', normalizeCapsuleClickAction),
   arrayField('hoverModules', normalizeHoverModules),
-  boolField('hoverSyncOverviewMetrics', true),
+  boolField('hoverSyncOverviewMetrics', DEFAULT_HOVER_SYNC_OVERVIEW_METRICS),
+  normField('hoverModuleConfigs', normalizeHoverModuleConfigs),
   {
     exportTo: (src, out) => {
       const metrics = normalizeHoverMetrics(src.hoverMetrics);
@@ -205,6 +253,7 @@ const PORTABLE_SETTING_DESCRIPTORS = Object.freeze([
     },
   },
   arrayField('overviewModules', normalizeOverviewModules),
+  normField('overviewModuleConfigs', normalizeModuleConfigs),
   {
     exportTo: (src, out) => {
       const metrics = normalizeOverviewMetrics(src.overviewMetrics);
@@ -275,6 +324,10 @@ const PORTABLE_SETTING_DESCRIPTORS = Object.freeze([
   boolField('showStepSafetyReview', false),
   normField('stepTokenComboFormat', normalizeStepTokenComboFormat),
   arrayField('stepTableColumns', normalizeStepTableColumns),
+  normField('stepColumnConfigs', normalizeStepColumnConfigs),
+  normField('metricStageRules', normalizeMetricStageRules),
+  normField('contextChannelColors', normalizeContextChannelColors),
+  arrayField('structurePresets', normalizeStructurePresets),
   normField('experimentalQuotaReservation', normalizeExperimentalQuotaReservation),
   normField('accountQuotaRefreshMinutes', normalizeAccountQuotaRefreshMinutes),
 ]);

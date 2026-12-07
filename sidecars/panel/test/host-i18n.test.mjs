@@ -27,6 +27,8 @@ import {
 } from '../backend/host-i18n/http-fetch.mjs';
 import {
   compileHostI18nRuntimePayload,
+} from '../backend/host-i18n/rules.mjs';
+import {
   createHostI18nPackManager,
   isRemoteHostI18nPackNewer,
 } from '../backend/host-i18n/pack-manager.mjs';
@@ -38,13 +40,15 @@ import {
   createHostI18nDisposeExpression,
   createHostI18nHeartbeatExpression,
 } from '../backend/host-i18n/runtime-translator.mjs';
-import { handleHostI18nPostAction } from '../backend/host-i18n/index.mjs';
+import { handleHostI18nPostAction } from '../backend/host-i18n/service.mjs';
 import {
   collectSwarmBoardDebuggerUrls,
-  createWindowBridgeController,
   isSwarmBoardTarget,
-} from '../backend/window-bridge.mjs';
-import { dispatchBridgeApiRequest } from '../backend/api-actions.mjs';
+} from '../backend/bridge/targets.mjs';
+import {
+  createWindowBridgeController,
+} from '../backend/bridge/controller.mjs';
+import { dispatchBridgeApiRequest } from '../backend/api/router.mjs';
 
 const REPO_ROOT = resolve(fileURLToPath(new URL('../../..', import.meta.url)));
 const REAL_HOST_I18N_ROOT = join(REPO_ROOT, 'host-i18n');

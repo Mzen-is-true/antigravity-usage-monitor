@@ -11,15 +11,17 @@ import {
   encodeProtoVarintField,
   parseSummaryProtoIndexIds,
   splitProtoRawFields,
-} from '../backend/proto-wire.mjs';
+} from '../backend/storage/proto-wire.mjs';
 import {
   getSessionMigrationCatalog,
-  migrateSessions,
   migratorParseWorkspaceLabel,
   migratorToDesktopEncodedUri,
   migratorToRawFileUri,
-} from '../backend/session-migrator.mjs';
-import { readLocalSqliteTrajectory } from '../backend/cli-sqlite-reader.mjs';
+} from '../backend/sessions/migration/catalog.mjs';
+import {
+  migrateSessions,
+} from '../backend/sessions/migration/migrate.mjs';
+import { readLocalSqliteTrajectory } from '../backend/storage/sqlite/native-trajectory.mjs';
 import { createMockDom } from './mock-dom.mjs';
 
 function initSummaryDb(dbPath) {
@@ -930,8 +932,8 @@ test('SessionMigrationCard stays hidden for single-client hosts and renders mult
     );
     assert.equal(builtCss.includes('--border-default'), false, 'Zero undefined --border-default tokens');
     assert.equal(builtCss.includes('--metric-good'), false, 'Zero undefined --metric-good tokens');
-    assert.match(builtCss, /\[data-modern-ui="true"\]\s+\.smig-scroll-host/);
-    assert.match(builtCss, /\[data-modern-ui="true"\]\s+\.smig-item:hover:not\(:disabled\)/);
+    assert.match(builtCss, /\.smig-scroll-host\s*\{/);
+    assert.match(builtCss, /\.smig-item:hover:not\(:disabled\)\s*\{/);
 
     // Verify large catalog (>200 sessions) paginates at 100 items, searches full catalog, and chunks >50 batch migrations
     const largeSessions = Array.from({ length: 245 }, (_, idx) => {
@@ -975,11 +977,12 @@ test('SessionMigrationCard stays hidden for single-client hosts and renders mult
       },
     });
     await bigCard.refs.ensureLoaded();
-    assert.equal(bigCard.el.querySelectorAll('.smig-item').length, 100, 'Initial DOM renders first 100 sessions');
-    const loadMoreBtn = bigCard.el.querySelector('.smig-load-more-btn');
-    assert.ok(loadMoreBtn, 'Load More button rendered when total > 100');
-    loadMoreBtn.dispatchEvent({ type: 'click', target: loadMoreBtn });
-    assert.equal(bigCard.el.querySelectorAll('.smig-item').length, 200, 'Clicking Load More appends next 100');
+    const viewport = bigCard.el.querySelector('.smig-list');
+    assert.ok(viewport.querySelectorAll('.smig-item').length < 24);
+    viewport.scrollTop = 245 * 56;
+    viewport.dispatchEvent({ type: 'scroll' });
+    assert.ok(viewport.querySelectorAll('.smig-item').length < 24);
+    assert.ok([...viewport.querySelectorAll('.smig-item-title')].some((row) => row.textContent === 'Ancient Legacy Task 245'));
 
     // Full-catalog search immediately locates item #245 beyond initial page
     const searchEl = bigCard.el.querySelector('.smig-search-input');
@@ -1312,9 +1315,9 @@ test('Session migration re-keys permanent SQLite ledger, blocks running/locked s
   const backupDir = join(tempRoot, 'backups');
 
   try {
-    const { createTrajectoryCacheStore } = await import('../backend/trajectory-cache-store.mjs');
-    const { acquireStoreLock } = await import('../backend/session-cleaner.mjs');
-    const { scanLocalSessions } = await import('../backend/session-manager.mjs');
+    const { createTrajectoryCacheStore } = await import('../backend/storage/cache/store.mjs');
+    const { acquireStoreLock } = await import('../backend/sessions/cleanup/transaction.mjs');
+    const { scanLocalSessions } = await import('../backend/sessions/scan.mjs');
 
     const cliRoot = join(geminiDir, 'antigravity-cli');
     const deskRoot = join(geminiDir, 'antigravity');

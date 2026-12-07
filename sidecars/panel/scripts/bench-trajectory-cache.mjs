@@ -3,12 +3,16 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { copyFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const script = fileURLToPath(import.meta.url);
+function benchmarkModulePath(panelDir, currentPath, baselinePath) {
+  const current = join(panelDir, currentPath);
+  return pathToFileURL(existsSync(current) ? current : join(panelDir, baselinePath));
+}
 const panel = resolve(dirname(script), '..');
 const sessions = 120;
 const stepsPerSession = 400;
@@ -59,7 +63,7 @@ function quantile(values, fraction) {
 
 async function seed(panelDir, dbPath) {
   const { createTrajectorySqliteLedger } = await import(
-    pathToFileURL(join(panelDir, 'backend/trajectory-sqlite-ledger.mjs'))
+    benchmarkModulePath(panelDir, 'backend/storage/ledger/store.mjs', 'backend/trajectory-sqlite-ledger.mjs')
   );
   const ledger = createTrajectorySqliteLedger({ sqliteFilePath: dbPath });
   ledger.openAndHydrateInitial();
@@ -73,7 +77,7 @@ async function seed(panelDir, dbPath) {
       contextLimitTelemetry: true,
       contextGroupsTelemetry: 3,
       turnRailTelemetry: true,
-      anomalyTelemetry: true,
+      anomalyTelemetry: 2,
     };
     ledger.flushDeltaBatch({ upserts: [{ cascadeId: `history-${s}`, entry }] });
   }
@@ -81,7 +85,7 @@ async function seed(panelDir, dbPath) {
 
 async function measure(panelDir, dbPath) {
   const { createTrajectoryCacheStore, DEFAULT_HOT_SESSION_LRU_LIMIT } = await import(
-    pathToFileURL(join(panelDir, 'backend/trajectory-cache-store.mjs'))
+    benchmarkModulePath(panelDir, 'backend/storage/cache/store.mjs', 'backend/trajectory-cache-store.mjs')
   );
   const store = createTrajectoryCacheStore({ sqliteFilePath: dbPath, enableSqlite: true });
   global.gc();
@@ -155,7 +159,7 @@ async function measurePolls(panelDir, dbPath) {
       return { ok: true, json: async () => rpc[method] || {} };
     };
     const { executeTelemetryAction } = await import(
-      pathToFileURL(join(panelDir, 'backend/api-actions.mjs'))
+      benchmarkModulePath(panelDir, 'backend/api/telemetry.mjs', 'backend/api-actions.mjs')
     );
     const request = {
       conversationId: 'history-0',

@@ -3,30 +3,33 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import {
-  classifyDevToolsPortProduct,
-  createDevToolsPortProber,
-  parseDevToolsActivePortDescriptor,
-  verifyDevToolsBrowserIdentity,
-} from '../backend/devtools-port-probe.mjs';
+import { classifyDevToolsPortProduct, createDevToolsPortProber, parseDevToolsActivePortDescriptor, verifyDevToolsBrowserIdentity } from '../backend/host/devtools-port-probe.mjs';
 import {
   MACOS_MANAGED_WRAPPER_KEY,
-  buildWindowsRelaunchInnerScript,
   createMacOsLaunchWrapper,
   inspectMacOsLaunchWrapperStatus,
-  inspectWindowsLnkBuffer,
   patchLinuxDesktopEntryText,
+  removeMacOsLaunchWrapper,
+} from '../backend/launcher/posix.mjs';
+import {
+  buildWindowsRelaunchInnerScript,
+  inspectWindowsLnkBuffer,
   patchWindowsRunRegistryCommand,
   patchWindowsShellOpenCommand,
-  removeMacOsLaunchWrapper,
+} from '../backend/launcher/windows.mjs';
+import {
   resolveDesktopHostExecutable,
+} from '../backend/launcher/common.mjs';
+import {
   triggerDesktopHostRelaunch,
-} from '../backend/desktop-launcher-config.mjs';
+} from '../backend/launcher/configure.mjs';
 import {
   createWindowBridgeController,
+} from '../backend/bridge/controller.mjs';
+import {
   ensureRemoteDebuggingInArgvText,
-} from '../backend/window-bridge.mjs';
-import { executeBridgeRelaunchAction } from '../backend/api-actions.mjs';
+} from '../backend/launcher/ide-argv.mjs';
+import { executeBridgeRelaunchAction } from '../backend/api/settings.mjs';
 import { createMockDom } from './mock-dom.mjs';
 
 test('DevToolsActivePort dual-line parser, browserWsPath collision guard, and bounded negative cache', async () => {

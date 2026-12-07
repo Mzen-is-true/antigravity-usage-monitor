@@ -9,14 +9,11 @@ import { InlineFeedback } from '../../components/ui/InlineFeedback.js';
 import { SettingRow } from '../../components/settings/SettingRow.js';
 import { defineComponent } from '../../core/component.js';
 import {
-  applyAppearanceToRoot,
   normalizeClientFontScale,
   normalizeClientThemeAccent,
-  resolveSettingsModernUi,
 } from '../../core/appearance.js';
 import { h, patchAttr, patchClasses, patchText } from '../../core/domPatch.js';
 import { formatFxRateCaption } from '../../core/formatters.js';
-import { isWindowOverlayMode } from '../../core/httpClient.js';
 import { createSvgIcon } from '../../icons/SvgIcon.js';
 import {
   getEffectiveLocale,
@@ -28,20 +25,30 @@ import {
   CURRENCY_CATALOG,
   DEFAULT_DISPLAY_CURRENCY,
   SUPPORTED_CURRENCY_CODES,
+  formatFxRateValue,
   normalizeDisplayCurrency as normalizeClientDisplayCurrency,
+  resolveCurrencyRateInfo,
   resolveEffectiveCurrency,
 } from '../../../shared/currency-catalog.mjs';
 import {
   SUPPORTED_LOCALE_ENTRIES,
+  deriveMetricCardStyleFromLayout,
   normalizePluginUpdateMode as normalizeClientUpdateMode,
+  normalizeStructurePresetSnapshot,
+  normalizeStructurePresets,
 } from '../../../shared/settings-normalization.mjs';
 import { saveSettingsPatch } from '../../store/settingsActions.js';
 import { triggerCloudSync, triggerFxSync, triggerPluginUpdate } from '../../store/maintenanceActions.js';
 import { ThemeColorPicker } from '../../components/settings/ThemeColorPicker.js';
+import {
+  StructurePresetBar,
+  resolveMatchingStructurePresetId,
+} from '../../components/settings/StructurePresetBar.js';
 import { HostI18nCard } from '../../components/settings/HostI18nCard.js';
 import { CustomSelect } from '../../components/ui/CustomSelect.js';
 import { SegmentedControl } from '../../components/ui/SegmentedControl.js';
-import { ToggleSwitch } from '../../components/ui/ToggleSwitch.js';
+
+const FX_AUTO_REFRESH_TTL_MS = 24 * 60 * 60 * 1000;
 
 function getLanguageOptions() {
   return [
@@ -72,7 +79,7 @@ function getLocalizedCurrencyName(code, locale) {
   return resolved;
 }
 
-function getDisplayCurrencyOptions() {
+function getDisplayCurrencyOptions(fxStatus = null) {
   const locale = getEffectiveLocale();
   const autoCode = resolveEffectiveCurrency(DEFAULT_DISPLAY_CURRENCY, locale);
   const autoProfile = CURRENCY_CATALOG[autoCode] || CURRENCY_CATALOG.USD;
@@ -83,9 +90,32 @@ function getDisplayCurrencyOptions() {
           code: autoCode,
           symbol: autoProfile.symbol.trim(),
         });
+  const autoCaption = formatFxRateCaption({
+    displayCurrency: DEFAULT_DISPLAY_CURRENCY,
+    locale,
+    fxStatus,
+  });
+  const autoRateInfo = autoCode === 'USD' ? null : resolveCurrencyRateInfo(autoCode, fxStatus);
+  const autoRateStr = autoRateInfo
+    ? formatFxRateValue(autoRateInfo.rate, autoRateInfo.zeroDecimal)
+    : '';
+  const usdHint = t('settings.gen.currencyUsdOnlyHint');
   const opts = [
-    { value: DEFAULT_DISPLAY_CURRENCY, label: autoLabel },
-    { value: 'USD', label: t('settings.gen.currencyUsdOnly') },
+    {
+      value: DEFAULT_DISPLAY_CURRENCY,
+      label: autoLabel,
+      shortLabel: autoRateStr ? `${autoLabel} · 1 USD ≈ ${autoRateStr}` : autoLabel,
+      subLabel: autoCaption,
+      meta: autoRateStr ? `≈ ${autoRateStr}` : '',
+      title: autoCaption,
+    },
+    {
+      value: 'USD',
+      label: t('settings.gen.currencyUsdOnly'),
+      subLabel: usdHint,
+      title: usdHint,
+      dividerAfter: true,
+    },
   ];
   for (const code of SUPPORTED_CURRENCY_CODES) {
     if (code === 'USD') continue;
@@ -93,7 +123,21 @@ function getDisplayCurrencyOptions() {
     const sym = profile?.symbol ? profile.symbol.trim() : '';
     const locName = getLocalizedCurrencyName(code, locale);
     const label = locName ? `${code} (${sym}) · ${locName}` : `${code} (${sym})`;
-    opts.push({ value: code, label });
+    const info = resolveCurrencyRateInfo(code, fxStatus);
+    const rateStr = formatFxRateValue(info.rate, info.zeroDecimal);
+    const caption = formatFxRateCaption({
+      displayCurrency: code,
+      locale,
+      fxStatus,
+    });
+    opts.push({
+      value: code,
+      label,
+      shortLabel: `${code} (${sym}) · 1 USD ≈ ${rateStr}`,
+      subLabel: caption,
+      meta: `≈ ${rateStr}`,
+      title: caption,
+    });
   }
   return opts;
 }
@@ -136,11 +180,14 @@ export const SettingsGeneralTab = defineComponent({
     let draftDisplayCurrency = DEFAULT_DISPLAY_CURRENCY;
     let draftThemeAccent = 'host';
     let draftFontScale = 'md';
-    let draftModernUi = true;
     let draftPluginUpdateMode = 'manual';
+    let draftStructurePresets = [];
+    let activePresetId = '';
     let latestSettings = null;
     let latestCloudStatus = null;
     let latestFxStatus = null;
+    let fxAutoSyncInFlight = false;
+    let fxAutoSyncAttemptedAt = 0;
     let appearanceSaveSeq = 0;
 
     const appearanceStatusText = h('span', {
@@ -160,25 +207,38 @@ export const SettingsGeneralTab = defineComponent({
     // --- Card 1: 界面与外观 ---
     const appearanceTitleEl = h('span', { text: t('settings.gen.appearanceTitle') });
     const langLabelEl = h('span', { className: 'form-label', text: t('settings.gen.language') });
+    const langDescEl = h('span', {
+      className: 'settings-action-desc',
+      text: t('settings.gen.languageDesc'),
+    });
     const currencyLabelEl = h('span', {
       className: 'form-label',
       text: t('settings.gen.currencyLabel'),
     });
-    const currencyHintEl = h('span', {
-      className: 'settings-hint-text',
-      text: formatFxRateCaption({
-        displayCurrency: draftDisplayCurrency,
-        fxStatus: latestFxStatus,
-      }),
+    const currencyDescEl = h('span', {
+      className: 'settings-action-desc',
+      text: t('settings.gen.currencyDesc'),
     });
     const accentLabelEl = h('span', {
       className: 'form-label',
       text: t('settings.gen.themeAccent'),
     });
+    const accentDescEl = h('span', {
+      className: 'settings-action-desc',
+      text: t('settings.gen.themeAccentDesc'),
+    });
     const fontLabelEl = h('span', { className: 'form-label', text: t('settings.gen.fontScale') });
-    const modernUiLabelEl = h('span', {
+    const fontDescEl = h('span', {
+      className: 'settings-action-desc',
+      text: t('settings.gen.fontScaleDesc'),
+    });
+    const presetLabelEl = h('span', {
       className: 'form-label',
-      text: t('settings.gen.modernUi'),
+      text: t('settings.str.presetLabel'),
+    });
+    const presetDescEl = h('span', {
+      className: 'settings-action-desc',
+      text: t('settings.gen.presetDesc'),
     });
 
     async function saveAppearancePatch(patch, { notifyLayout = false } = {}) {
@@ -215,75 +275,51 @@ export const SettingsGeneralTab = defineComponent({
     const currencySelect = CustomSelect({
       ariaLabel: t('settings.gen.currencyLabel'),
       modelValue: draftDisplayCurrency,
-      options: getDisplayCurrencyOptions(),
+      options: getDisplayCurrencyOptions(latestFxStatus),
       onUpdateModelValue: async (val) => {
         const nextCurrency = normalizeClientDisplayCurrency(val);
         draftDisplayCurrency = nextCurrency;
         syncCurrencyControls();
+        maybeAutoRefreshFx();
         await saveAppearancePatch({ displayCurrency: nextCurrency });
       },
     });
 
-    const refreshFxBtnText = h('span', { text: t('settings.gen.currencyRefreshBtn') });
-    const refreshFxBtn = h(
-      'button',
-      {
-        type: 'button',
-        className: 'btn-secondary currency-fx-refresh-btn',
-        title: t('settings.gen.currencyRefreshTip'),
-        onClick: async () => {
-          patchAttr(refreshFxBtn, 'disabled', true);
-          patchText(refreshFxBtnText, t('settings.gen.currencyRefreshingBtn'));
-          showAppearanceFeedback(t('settings.gen.currencySyncingMsg'), 0);
-          try {
-            const res = await triggerFxSync();
-            if (disposed) return;
-            if (res?.fxStatus) {
-              latestFxStatus = res.fxStatus;
-              syncCurrencyControls();
-            }
-            if (res?.ok && res?.fxStatus && res.fxStatus.source !== 'builtin' && !res.fxStatus.lastError) {
-              showAppearanceFeedback(t('settings.gen.currencySyncedMsg'), 2600);
-            } else {
-              showAppearanceFeedback(
-                res?.fxStatus?.lastError || t('settings.gen.currencySyncFallbackMsg'),
-                3500
-              );
-            }
-          } catch (error) {
-            console.error('FX rate sync failed', error);
-            if (disposed) return;
-            showAppearanceFeedback(t('settings.gen.currencySyncFallbackMsg'), 3500);
-          } finally {
-            if (!disposed) {
-              patchAttr(refreshFxBtn, 'disabled', false);
-              patchText(refreshFxBtnText, t('settings.gen.currencyRefreshBtn'));
-            }
+    function isFxStatusStale(fx) {
+      if (!fx || typeof fx !== 'object') return true;
+      if (fx.source === 'builtin') return true;
+      const fetchedAt = Number(fx.fetchedAtMs || 0);
+      return !(fetchedAt > 0) || Date.now() - fetchedAt > FX_AUTO_REFRESH_TTL_MS;
+    }
+
+    function maybeAutoRefreshFx() {
+      if (disposed || fxAutoSyncInFlight) return;
+      const effectiveCode = resolveEffectiveCurrency(draftDisplayCurrency, getEffectiveLocale());
+      if (effectiveCode === 'USD') return;
+      if (!isFxStatusStale(latestFxStatus)) return;
+      if (fxAutoSyncAttemptedAt > 0 && Date.now() - fxAutoSyncAttemptedAt < 5 * 60 * 1000) return;
+      fxAutoSyncInFlight = true;
+      fxAutoSyncAttemptedAt = Date.now();
+      Promise.resolve(triggerFxSync())
+        .then((res) => {
+          if (disposed) return;
+          if (res?.fxStatus) {
+            latestFxStatus = res.fxStatus;
+            syncCurrencyControls();
           }
-        },
-      },
-      [createSvgIcon('refresh', { size: 12 }), refreshFxBtnText]
-    );
+        })
+        .catch(() => {})
+        .finally(() => {
+          fxAutoSyncInFlight = false;
+        });
+    }
 
     function syncCurrencyControls() {
-      const effectiveCode = resolveEffectiveCurrency(draftDisplayCurrency, getEffectiveLocale());
       currencySelect.setProps({
         ariaLabel: t('settings.gen.currencyLabel'),
         modelValue: draftDisplayCurrency,
-        options: getDisplayCurrencyOptions(),
+        options: getDisplayCurrencyOptions(latestFxStatus),
       });
-      patchAttr(refreshFxBtn, 'hidden', effectiveCode === 'USD');
-      patchAttr(refreshFxBtn, 'title', t('settings.gen.currencyRefreshTip'));
-      if (!refreshFxBtn.hasAttribute('disabled')) {
-        patchText(refreshFxBtnText, t('settings.gen.currencyRefreshBtn'));
-      }
-      patchText(
-        currencyHintEl,
-        formatFxRateCaption({
-          displayCurrency: draftDisplayCurrency,
-          fxStatus: latestFxStatus,
-        })
-      );
     }
 
     syncCurrencyControls();
@@ -310,28 +346,50 @@ export const SettingsGeneralTab = defineComponent({
       },
     });
 
-    const modernUiSwitch = ToggleSwitch({
-      ariaLabelKey: 'settings.gen.modernUi',
-      preset: 'modernUi',
-      modelValue: 'on',
-      onUpdateModelValue: async (val) => {
-        const nextModernUi = val !== 'off';
-        draftModernUi = nextModernUi;
-        modernUiSwitch.setValue(nextModernUi ? 'on' : 'off');
-        if (!isWindowOverlayMode() && typeof document !== 'undefined' && document.documentElement) {
-          applyAppearanceToRoot(
-            document.documentElement,
-            {
-              ...(latestSettings || {}),
-              themeAccent: draftThemeAccent,
-              fontScale: draftFontScale,
-              modernUi: nextModernUi,
-              experimentalModernUi: nextModernUi,
-            },
-            { includeFontScale: true }
-          );
+    const presetBar = StructurePresetBar({
+      activePresetId,
+      customPresets: draftStructurePresets,
+      onApplyPreset: (preset) => {
+        const snap = normalizeStructurePresetSnapshot(preset?.snapshot || {});
+        const patch = {
+          ...snap,
+          showTopbarMultiSession: snap.topbarMultiSessionMode !== 'hide',
+          overviewMetricStyle: deriveMetricCardStyleFromLayout(
+            snap.overviewMetricRows,
+            snap.overviewMetrics,
+            snap.overviewMetricSizes
+          ),
+          hoverMetricStyle: deriveMetricCardStyleFromLayout(
+            snap.hoverMetricRows,
+            snap.hoverMetrics,
+            snap.hoverMetricSizes
+          ),
+        };
+        activePresetId = String(preset?.id || '');
+        latestSettings = { ...(latestSettings || {}), ...patch };
+        presetBar.setProps({ activePresetId, customPresets: draftStructurePresets });
+        void saveAppearancePatch(patch, { notifyLayout: true });
+      },
+      onSavePreset: (name) => {
+        const snapshot = normalizeStructurePresetSnapshot(latestSettings || {});
+        const id = `custom_${Date.now().toString(36)}`;
+        draftStructurePresets = normalizeStructurePresets([
+          ...draftStructurePresets,
+          { id, name, snapshot },
+        ]);
+        activePresetId = id;
+        latestSettings = { ...(latestSettings || {}), structurePresets: draftStructurePresets };
+        presetBar.setProps({ activePresetId, customPresets: draftStructurePresets });
+        void saveAppearancePatch({ structurePresets: draftStructurePresets });
+      },
+      onDeletePreset: (id) => {
+        draftStructurePresets = draftStructurePresets.filter((p) => p.id !== id);
+        if (activePresetId === id) {
+          activePresetId = resolveMatchingStructurePresetId(latestSettings, draftStructurePresets);
         }
-        await saveAppearancePatch({ modernUi: nextModernUi }, { notifyLayout: true });
+        latestSettings = { ...(latestSettings || {}), structurePresets: draftStructurePresets };
+        presetBar.setProps({ activePresetId, customPresets: draftStructurePresets });
+        void saveAppearancePatch({ structurePresets: draftStructurePresets });
       },
     });
 
@@ -339,15 +397,41 @@ export const SettingsGeneralTab = defineComponent({
       title: [createSvgIcon('sliders', { size: 13 }), appearanceTitleEl],
       actions: appearanceStatusText,
       content: [
-      SettingRow({ label: langLabelEl, control: languageSwitch.el }).el,
-      h('div', { className: 'form-row' }, [
-        currencyLabelEl,
-        h('div', { className: 'currency-control-row' }, [currencySelect.el, refreshFxBtn]),
-        currencyHintEl,
-      ]),
-      SettingRow({ label: accentLabelEl, control: themeColorPicker.el }).el,
-      SettingRow({ label: fontLabelEl, control: fontScaleSwitch.el }).el,
-      SettingRow({ label: modernUiLabelEl, control: modernUiSwitch.el }).el,
+      SettingRow({
+        label: langLabelEl,
+        subtitle: langDescEl,
+        control: languageSwitch.el,
+        inline: true,
+        wrapNarrow: true,
+      }).el,
+      SettingRow({
+        label: currencyLabelEl,
+        subtitle: currencyDescEl,
+        control: currencySelect.el,
+        inline: true,
+        wrapNarrow: true,
+      }).el,
+      SettingRow({
+        label: accentLabelEl,
+        subtitle: accentDescEl,
+        control: themeColorPicker.el,
+        inline: true,
+        wrapNarrow: true,
+      }).el,
+      SettingRow({
+        label: fontLabelEl,
+        subtitle: fontDescEl,
+        control: fontScaleSwitch.el,
+        inline: true,
+        wrapNarrow: true,
+      }).el,
+      SettingRow({
+        label: presetLabelEl,
+        subtitle: presetDescEl,
+        control: presetBar.el,
+        inline: true,
+        wrapNarrow: true,
+      }).el,
     ] }).el;
 
     // --- Card 2: 版本更新 ---
@@ -496,7 +580,7 @@ export const SettingsGeneralTab = defineComponent({
       title: [createSvgIcon('bolt', { size: 13 }), updateTitleEl],
       actions: cloudStatusMsg,
       content: [
-      SettingRow({ label: updateModeLabelEl, control: autoUpdateSelect.el }).el,
+      SettingRow({ label: updateModeLabelEl, control: autoUpdateSelect.el, inline: true }).el,
       h('div', { className: 'dual-grid' }, [
         h('div', { className: 'matrix-cell' }, [
           pricingCellLabelEl,
@@ -528,10 +612,15 @@ export const SettingsGeneralTab = defineComponent({
       draftDisplayCurrency = normalizeClientDisplayCurrency(settings.displayCurrency);
       draftThemeAccent = normalizeClientThemeAccent(settings.themeAccent);
       draftFontScale = normalizeClientFontScale(settings.fontScale);
-      draftModernUi = resolveSettingsModernUi(settings);
       draftPluginUpdateMode = normalizeClientUpdateMode(
         settings.pluginUpdateMode,
         settings.autoUpdatePlugin
+      );
+      draftStructurePresets = normalizeStructurePresets(settings.structurePresets);
+      activePresetId = resolveMatchingStructurePresetId(
+        settings,
+        draftStructurePresets,
+        activePresetId
       );
 
       languageSwitch.setProps({
@@ -545,8 +634,9 @@ export const SettingsGeneralTab = defineComponent({
         modelValue: draftFontScale,
         options: getFontScaleOptions(),
       });
-      modernUiSwitch.setProps({
-        modelValue: draftModernUi ? 'on' : 'off',
+      presetBar.setProps({
+        activePresetId,
+        customPresets: draftStructurePresets,
       });
       autoUpdateSelect.setProps({
         modelValue: draftPluginUpdateMode,
@@ -558,6 +648,7 @@ export const SettingsGeneralTab = defineComponent({
       if (!fx) return;
       latestFxStatus = fx;
       syncCurrencyControls();
+      maybeAutoRefreshFx();
     }
 
     function renderCloudStatus(cs) {
@@ -617,10 +708,15 @@ export const SettingsGeneralTab = defineComponent({
     function refreshLabels() {
       patchText(appearanceTitleEl, t('settings.gen.appearanceTitle'));
       patchText(langLabelEl, t('settings.gen.language'));
+      patchText(langDescEl, t('settings.gen.languageDesc'));
       patchText(currencyLabelEl, t('settings.gen.currencyLabel'));
+      patchText(currencyDescEl, t('settings.gen.currencyDesc'));
       patchText(accentLabelEl, t('settings.gen.themeAccent'));
+      patchText(accentDescEl, t('settings.gen.themeAccentDesc'));
       patchText(fontLabelEl, t('settings.gen.fontScale'));
-      patchText(modernUiLabelEl, t('settings.gen.modernUi'));
+      patchText(fontDescEl, t('settings.gen.fontScaleDesc'));
+      patchText(presetLabelEl, t('settings.str.presetLabel'));
+      patchText(presetDescEl, t('settings.gen.presetDesc'));
       patchText(updateTitleEl, t('settings.gen.updateTitle'));
       patchText(updateModeLabelEl, t('settings.gen.updateMode'));
       patchText(pricingCellLabelEl, t('settings.gen.pricingLabel'));
@@ -638,9 +734,6 @@ export const SettingsGeneralTab = defineComponent({
       fontScaleSwitch.setProps({
         modelValue: draftFontScale,
         options: getFontScaleOptions(),
-      });
-      modernUiSwitch.setProps({
-        modelValue: draftModernUi ? 'on' : 'off',
       });
       autoUpdateSelect.setProps({
         modelValue: draftPluginUpdateMode,
@@ -661,7 +754,7 @@ export const SettingsGeneralTab = defineComponent({
       currencySelect.destroy();
       themeColorPicker.destroy();
       fontScaleSwitch.destroy();
-      modernUiSwitch.destroy();
+      presetBar.destroy();
       autoUpdateSelect.destroy();
       hostI18nCard.destroy();
     });
@@ -671,10 +764,9 @@ export const SettingsGeneralTab = defineComponent({
       refs: {
         languageSwitch,
         currencySelect,
-        refreshFxBtn,
         themeColorPicker,
         fontScaleSwitch,
-        modernUiSwitch,
+        presetBar,
         autoUpdateSelect,
         syncPricingBtn,
         updatePluginBtn,

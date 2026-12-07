@@ -10,10 +10,10 @@
   --font-sans: var(--host-font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", Roboto, sans-serif);
   --font-mono: var(--host-font-mono, ui-monospace, SFMono-Regular, "SF Mono", Menlo, Monaco, "Cascadia Mono", Consolas, monospace);
 
-  /* Architectural Geometry: Only Top Nav uses --radius-pill */
+  /* Architectural Geometry */
   --radius-pill: 999px;
-  --radius-sm: 4px;
-  --radius-xs: 2px;
+  --radius-sm: 10px;
+  --radius-xs: 7px;
 
   /* Host-Bridged Surfaces (Antigravity 2.0 + Antigravity IDE --vscode-* + safe fallback) */
   --surface-bg: var(--background, var(--vscode-sideBar-background, var(--vscode-editor-background, hsl(0 0% 100%))));
@@ -24,27 +24,50 @@
       var(--vscode-editorWidget-background, var(--vscode-sideBar-background, var(--vscode-editor-background, hsl(0 0% 100%))))
     )
   );
-  --surface-subtle: color-mix(in srgb, var(--surface-panel) 97%, var(--text-primary) 3%);
-  --surface-track: color-mix(in srgb, var(--border-hairline) 42%, var(--surface-panel));
-  --surface-hover: color-mix(in srgb, var(--accent-primary) 6%, var(--surface-panel));
-  --surface-active: color-mix(in srgb, var(--accent-primary) 12%, var(--surface-panel));
+  --surface-elevated: var(
+    --card,
+    var(--vscode-editorWidget-background, color-mix(in srgb, var(--surface-panel) 95.2%, hsl(0 0% 100%) 4.8%))
+  );
+  --surface-elevated-light: var(
+    --card,
+    var(--vscode-editorWidget-background, color-mix(in srgb, var(--surface-bg) 82%, hsl(0 0% 100%) 18%))
+  );
+  --surface-glider-light: var(
+    --card,
+    var(--vscode-editorWidget-background, color-mix(in srgb, var(--surface-bg) 60%, hsl(0 0% 100%) 40%))
+  );
+  --surface-muted-fill: var(--muted, color-mix(in srgb, var(--text-primary) 4.5%, transparent));
+  --surface-secondary-fill: var(--secondary, color-mix(in srgb, var(--text-primary) 7.5%, transparent));
+  --surface-subtle: var(--muted, color-mix(in srgb, var(--surface-panel) 97%, var(--text-primary) 3%));
+  --surface-track: var(--secondary, color-mix(in srgb, var(--border-hairline) 42%, var(--surface-panel)));
+  --surface-hover: var(--secondary, color-mix(in srgb, var(--accent-primary) 6%, var(--surface-panel)));
+  --surface-active: color-mix(in srgb, var(--text-primary) 10%, var(--surface-panel));
 
-  /* Crisp 1px Hairline Borders */
-  --border-hairline: color-mix(
-    in srgb,
+  /* Crisp 1px Hairline Borders (directly following host --border & --card-border) */
+  --border-card: var(
+    --card-border,
     var(
       --border,
       var(
         --vscode-widget-border,
         var(
           --vscode-panel-border,
-          var(--vscode-contrastBorder, color-mix(in srgb, var(--text-primary) 18%, var(--surface-panel)))
+          var(--vscode-contrastBorder, color-mix(in srgb, var(--text-primary) 16%, var(--surface-panel)))
         )
       )
-    ) 82%,
-    var(--surface-panel)
+    )
   );
-  --border-strong: color-mix(in srgb, var(--border-hairline) 72%, var(--text-primary) 28%);
+  --border-hairline: var(
+    --border,
+    var(
+      --vscode-widget-border,
+      var(
+        --vscode-panel-border,
+        var(--vscode-contrastBorder, color-mix(in srgb, var(--text-primary) 14%, var(--surface-panel)))
+      )
+    )
+  );
+  --border-strong: color-mix(in srgb, var(--border-card) 72%, var(--text-primary) 28%);
 
   /* Typography Hierarchy & Scalable Font Tokens */
   --fs-2xs: calc(10.5px * var(--ui-font-scale, 1));
@@ -63,10 +86,43 @@
   --fs-3xl: calc(24px * var(--ui-font-scale, 1));
 
   --text-primary: var(--foreground, var(--vscode-foreground, var(--vscode-editor-foreground, hsl(215 22% 15%))));
-  --text-secondary: var(--muted-foreground, var(--vscode-descriptionForeground, hsl(215 12% 44%)));
-  --text-muted: color-mix(in srgb, var(--text-secondary) 74%, var(--surface-panel) 26%);
-  --text-inverse: var(--user-accent-contrast, var(--surface-panel));
+  --text-secondary: var(
+    --secondary-foreground,
+    color-mix(in srgb, var(--text-primary) 78%, transparent)
+  );
+  --text-muted: var(
+    --muted-foreground,
+    var(--vscode-descriptionForeground, color-mix(in srgb, var(--text-primary) 58%, transparent))
+  );
+  --text-inverse: var(
+    --user-accent-contrast,
+    var(--primary-foreground, var(--vscode-button-foreground, var(--surface-panel)))
+  );
   --text-swatch-mark: hsl(0 0% 100%);
+  --color-picker-rainbow: conic-gradient(
+    from 0deg,
+    #ff5f6d,
+    #ffc371,
+    #34d399,
+    #38bdf8,
+    #818cf8,
+    #f472b6,
+    #ff5f6d
+  );
+  --color-picker-hue-track: linear-gradient(
+    90deg,
+    #ff0000 0%,
+    #ffff00 17%,
+    #00ff00 33%,
+    #00ffff 50%,
+    #0000ff 67%,
+    #ff00ff 83%,
+    #ff0000 100%
+  );
+  --color-picker-sv-light: linear-gradient(90deg, hsl(0 0% 100%), transparent);
+  --color-picker-sv-shade: linear-gradient(0deg, hsl(0 0% 0%), transparent);
+  --color-picker-thumb-ring: hsl(0 0% 100%);
+  --color-picker-thumb-shadow: 0 0 0 1px rgb(0 0 0 / 0.45), 0 1px 3px rgb(0 0 0 / 0.42);
 
   /* Semantic Telemetry Accents */
   --accent-primary: var(
@@ -91,13 +147,19 @@
   --metric-warn: hsl(35 88% 47%);
   --metric-warn-soft: color-mix(in srgb, var(--metric-warn) 15%, transparent);
 
-  --metric-danger: hsl(4 78% 55%);
+  --metric-danger: var(--error, var(--destructive, hsl(4 78% 55%)));
   --metric-danger-soft: color-mix(in srgb, var(--metric-danger) 14%, transparent);
+
+  --metric-violet: hsl(266 74% 58%);
+  --metric-violet-soft: color-mix(in srgb, var(--metric-violet) 14%, transparent);
+
+  --metric-rose: hsl(340 78% 56%);
+  --metric-rose-soft: color-mix(in srgb, var(--metric-rose) 14%, transparent);
 
   --quota-reserved: hsl(262 76% 58%);
   --quota-reserved-soft: color-mix(in srgb, var(--quota-reserved) 13%, transparent);
   --quota-reserved-border: color-mix(in srgb, var(--quota-reserved) 34%, transparent);
-  --quota-safety: hsl(33 84% 48%);
+  --quota-safety: var(--accent-primary);
 
   /* Context Window 10-Channel Palette */
   --ctx-assistant: hsl(215 62% 52%);
@@ -110,35 +172,55 @@
   --ctx-skills: hsl(150 60% 41%);
   --ctx-system-prompt: hsl(214 26% 54%);
   --ctx-user-rules: hsl(352 78% 56%);
+  --ctx-free: color-mix(in srgb, var(--text-muted) 38%, var(--surface-panel));
 
-  /* Legacy 4-Channel Palette (retained for compatibility) */
-  --ctx-cached: hsl(217 82% 51%);
+  /* Legacy 4-Channel Palette & Primary Chart/Cache Accent (follows host / user theme accent) */
+  --ctx-cached: var(--accent-primary);
   --ctx-input: hsl(22 86% 50%);
   --ctx-thinking: hsl(145 64% 38%);
   --ctx-output: hsl(190 80% 38%);
 
   /* Elevation & Shadows */
-  --shadow-popover: 0 4px 12px rgb(0 0 0 / 0.22);
-  --shadow-overlay: 0 16px 38px rgb(0 0 0 / 0.38), 0 3px 10px rgb(0 0 0 / 0.22);
+  --shadow-popover: 0 10px 28px rgb(0 0 0 / 0.28), 0 2px 8px rgb(0 0 0 / 0.14);
+  --shadow-overlay: 0 22px 52px rgb(0 0 0 / 0.42), 0 4px 16px rgb(0 0 0 / 0.20);
+  --shadow-chip: 0 1px 4px rgb(0 0 0 / 0.14);
 
   /* Fast Hardware-Accelerated Motion Tokens */
   --ease-fast: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-modern: cubic-bezier(0.16, 1, 0.3, 1);
   --dur-instant: 90ms;
-  --dur-fast: 140ms;
-  --dur-normal: 180ms;
+  --dur-fast: 180ms;
+  --dur-normal: 240ms;
+
+/* Modern Surface & Interactive Tokens */
+  --modern-canvas-bg: var(--surface-bg);
+  --modern-surface-card: var(--surface-elevated);
+  --modern-surface-subtle: var(--surface-muted-fill);
+  --modern-surface-hover: var(--surface-secondary-fill);
+  --modern-pill-select-bg: var(--surface-muted-fill);
+  --modern-pill-select-hover: var(--surface-secondary-fill);
+  --modern-pill-select-open: color-mix(in srgb, var(--text-primary) 13%, var(--modern-surface-card));
+  --modern-card-shadow: none;
+  --modern-nav-track-bg: var(--modern-surface-card);
+  --modern-inline-track-bg: var(--surface-muted-fill);
+  --modern-glider-bg: color-mix(in srgb, var(--accent-primary) 17%, var(--surface-muted-fill));
+  --modern-glider-shadow: none;
+  --modern-progress-track: var(--surface-secondary-fill);
+  --modern-stripe-bg: color-mix(in srgb, var(--text-primary) 2.2%, transparent);
+  --modern-active-accent: color-mix(in srgb, var(--accent-primary) 86%, var(--text-primary) 14%);
 
   /* Spacing & Density */
   --space-2: 6px;
   --space-3: 8px;
   --space-4: 10px;
   --space-5: 12px;
-  --panel-bg: var(--surface-panel);
-  --panel-border: 1px solid var(--border-hairline);
-  --panel-shadow: none;
-  --popover-bg: var(--surface-panel);
-  --popover-border: 1px solid var(--border-hairline);
-  --popover-strong-border: 1px solid var(--border-strong);
-  --focus-ring: 0 0 0 1.5px color-mix(in srgb, var(--accent-primary) 55%, transparent);
+  --panel-bg: var(--modern-surface-card);
+  --panel-border: none;
+  --panel-shadow: var(--modern-card-shadow);
+  --popover-bg: var(--modern-surface-card);
+  --popover-border: none;
+  --popover-strong-border: none;
+  --focus-ring: 0 0 0 1.5px color-mix(in srgb, var(--user-accent-primary, var(--ring, var(--accent-primary))) 55%, transparent);
 
   --space-form-gap: 5px;
   --control-icon-size: 24px;
@@ -147,11 +229,34 @@
   --control-select-height: 24px;
 }
 
+:root[data-color-scheme="light"],
+:host([data-color-scheme="light"]),
+[data-color-scheme="light"] {
+  --modern-canvas-bg: color-mix(in srgb, var(--surface-bg) 94.5%, var(--text-primary) 5.5%);
+  --modern-surface-card: var(--surface-elevated-light);
+  --modern-surface-subtle: var(--surface-muted-fill);
+  --modern-surface-hover: var(--surface-secondary-fill);
+  --modern-pill-select-bg: var(--surface-muted-fill);
+  --modern-pill-select-hover: var(--surface-secondary-fill);
+  --modern-pill-select-open: color-mix(in srgb, var(--text-primary) 12.5%, var(--modern-surface-card));
+  --modern-card-shadow: 0 1px 3px rgb(0 0 0 / 0.045), 0 4px 14px rgb(0 0 0 / 0.028);
+  --modern-nav-track-bg: var(--surface-muted-fill);
+  --modern-inline-track-bg: var(--surface-muted-fill);
+  --modern-glider-bg: var(--surface-glider-light);
+  --modern-glider-shadow: 0 1px 2px rgb(0 0 0 / 0.08), 0 1px 1px rgb(0 0 0 / 0.04);
+  --modern-progress-track: var(--surface-secondary-fill);
+  --modern-stripe-bg: color-mix(in srgb, var(--text-primary) 2.2%, transparent);
+  --modern-active-accent: var(--accent-primary);
+  --shadow-popover: 0 10px 28px rgb(0 0 0 / 0.10), 0 2px 8px rgb(0 0 0 / 0.05);
+  --shadow-overlay: 0 20px 48px rgb(0 0 0 / 0.14), 0 4px 14px rgb(0 0 0 / 0.06);
+}
+
 :root[data-color-scheme="dark"],
 :host([data-color-scheme="dark"]),
 [data-color-scheme="dark"] {
+  --metric-violet: hsl(268 84% 72%);
+  --metric-rose: hsl(342 84% 68%);
   --quota-reserved: hsl(264 86% 72%);
-  --quota-safety: hsl(34 86% 60%);
   --ctx-assistant: hsl(216 30% 58%);
   --ctx-tool-results: hsl(168 72% 54%);
   --ctx-user-input: hsl(258 86% 73%);
@@ -162,6 +267,7 @@
   --ctx-skills: hsl(150 64% 55%);
   --ctx-system-prompt: hsl(214 28% 68%);
   --ctx-user-rules: hsl(354 82% 66%);
+  --ctx-free: color-mix(in srgb, var(--text-muted) 34%, var(--surface-panel));
 }
 
 :root[data-font-scale="sm"],
@@ -214,10 +320,16 @@ html[data-host-theme-fallback="dark"] {
   color-scheme: dark;
   --background: hsl(222 18% 10%);
   --card: hsl(222 16% 13%);
-  --border: hsl(220 14% 21%);
+  --border: rgb(255 255 255 / 0.08);
+  --card-border: rgb(255 255 255 / 0.10);
+  --muted: rgb(255 255 255 / 0.045);
+  --secondary: rgb(255 255 255 / 0.08);
   --foreground: hsl(214 24% 92%);
-  --muted-foreground: hsl(215 14% 63%);
+  --secondary-foreground: hsl(214 18% 76%);
+  --muted-foreground: hsl(215 14% 58%);
   --primary: hsl(217 86% 61%);
+  --primary-foreground: hsl(0 0% 100%);
+  --error: hsl(4 78% 60%);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -225,9 +337,15 @@ html[data-host-theme-fallback="dark"] {
     color-scheme: dark;
     --background: hsl(222 18% 10%);
     --card: hsl(222 16% 13%);
-    --border: hsl(220 14% 21%);
+    --border: rgb(255 255 255 / 0.08);
+    --card-border: rgb(255 255 255 / 0.10);
+    --muted: rgb(255 255 255 / 0.045);
+    --secondary: rgb(255 255 255 / 0.08);
     --foreground: hsl(214 24% 92%);
-    --muted-foreground: hsl(215 14% 63%);
+    --secondary-foreground: hsl(214 18% 76%);
+    --muted-foreground: hsl(215 14% 58%);
     --primary: hsl(217 86% 61%);
+    --primary-foreground: hsl(0 0% 100%);
+    --error: hsl(4 78% 60%);
   }
 }

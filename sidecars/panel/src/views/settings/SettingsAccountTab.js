@@ -23,6 +23,7 @@ import { CustomSelect } from '../../components/ui/CustomSelect.js';
 import { AccountQuotaTrendCard } from '../../components/widgets/AccountQuotaTrendCard.js';
 import { formatAccountTierBadge } from '../../components/widgets/QuotaPoolsWidget.js';
 import {
+  normalizeAccountAutoSwitchThreshold,
   normalizeAccountQuotaRefreshMinutes,
   normalizeQuotaResetTimeFormat,
 } from '../../../shared/settings-normalization.mjs';
@@ -47,6 +48,14 @@ function getAccountRefreshOptions() {
     { value: 720, label: t(key('refresh12h')) },
     { value: 1440, label: t(key('refresh24h')) },
     { value: 0, label: t(key('refreshOff')) },
+  ];
+}
+
+function getAccountAutoSwitchOptions() {
+  return [
+    { value: 0, label: t(key('autoSwitchOff')), shortLabel: t(key('refreshOff')) },
+    { value: 95, label: t(key('autoSwitch95')), shortLabel: '95%' },
+    { value: 98, label: t(key('autoSwitch98')), shortLabel: '98%' },
   ];
 }
 
@@ -200,13 +209,12 @@ export const SettingsAccountTab = defineComponent({
       [importToggleLabel]
     );
 
-    const pwdToggleIcon = createSvgIcon('lock', { size: 12 });
-    const pwdToggleLabel = h('span');
+    const pwdToggleIcon = createSvgIcon('lock', { size: 13 });
     const pwdToggleBtn = h(
       'button',
       {
         type: 'button',
-        className: 'btn-secondary settings-account-pwd-toggle',
+        className: 'icon-btn settings-account-pwd-toggle',
         onClick: () => {
           clearConfirmTarget(false);
           dismissTerminalLoginIfIdle();
@@ -223,7 +231,7 @@ export const SettingsAccountTab = defineComponent({
           }
         },
       },
-      [pwdToggleIcon, pwdToggleLabel]
+      [pwdToggleIcon]
     );
 
     const lockNowLabel = h('span');
@@ -249,6 +257,27 @@ export const SettingsAccountTab = defineComponent({
       role: 'status',
       hidden: true,
     });
+    const autoSwitchSelect = CustomSelect({
+      className: 'account-autoswitch-select',
+      icon: 'bolt',
+      modelValue: state.autoSwitchThreshold,
+      options: getAccountAutoSwitchOptions(),
+      onUpdateModelValue: async (nextVal) => {
+        const nextThreshold = normalizeAccountAutoSwitchThreshold(nextVal);
+        state.autoSwitchThreshold = nextThreshold;
+        autoSwitchSelect.setValue(nextThreshold);
+        patchClasses(autoSwitchSelect.el, { 'is-active': nextThreshold > 0 });
+        try {
+          await saveSettingsPatch({ accountAutoSwitchThreshold: nextThreshold });
+        } catch (error) {
+          console.error('Account auto-switch setting failed', error);
+        }
+      },
+    });
+    autoSwitchSelect.setProps({
+      ariaLabel: t(key('autoSwitchAria')),
+      title: t(key('autoSwitchAria')),
+    });
     const refreshIntervalSelect = CustomSelect({
       className: 'account-refresh-select',
       icon: 'clock',
@@ -271,7 +300,10 @@ export const SettingsAccountTab = defineComponent({
     refreshIntervalSelect.setProps({ ariaLabel: t(key('refreshFreqAria')), title: t(key('refreshFreqAria')) });
 
     const reloadButton = Button({
-      variant: 'icon', onClick: () => request('list'), content: [createSvgIcon('refresh', { size: 13 })],
+      variant: 'icon',
+      className: 'settings-account-reload',
+      onClick: () => request('list'),
+      content: [createSvgIcon('refresh', { size: 13 })],
     });
     const reload = reloadButton.el;
     onCleanup(() => reloadButton.destroy());
@@ -319,15 +351,16 @@ export const SettingsAccountTab = defineComponent({
         h('div', { className: 'account-toolbar-left' }, [
           loginButton,
           importToggleBtn,
-          pwdToggleBtn,
           lockNowBtn,
         ]),
         h('div', { className: 'account-toolbar-right' }, [
-          feedback,
+          autoSwitchSelect.el,
           refreshIntervalSelect.el,
+          pwdToggleBtn,
           reload,
         ]),
       ]),
+      feedback,
       unlockBox,
       pwdForm,
       form,
@@ -426,6 +459,7 @@ export const SettingsAccountTab = defineComponent({
       }
       const riskAccepted = Boolean(state.draftRiskAccepted);
       if (!riskAccepted) {
+        autoSwitchSelect.close?.();
         refreshIntervalSelect.close?.();
       }
       const vaultLocked = isVaultLocked();
@@ -504,9 +538,14 @@ export const SettingsAccountTab = defineComponent({
       patchAttr(importToggleBtn, 'hidden', state.supported === false);
       patchAttr(importToggleBtn, 'disabled', !canWrite);
 
+      const pwdBtnTitle = t(key(state.vaultSecurity.enabled ? 'pwdBtnManage' : 'pwdBtnSet'));
       patchSvgIcon(pwdToggleIcon, state.vaultSecurity.enabled ? 'unlock' : 'lock');
-      patchText(pwdToggleLabel, t(key(state.vaultSecurity.enabled ? 'pwdBtnManage' : 'pwdBtnSet')));
-      patchClasses(pwdToggleBtn, { 'is-open': pwdDrawerOpen });
+      patchAttr(pwdToggleBtn, 'title', pwdBtnTitle);
+      patchAttr(pwdToggleBtn, 'aria-label', pwdBtnTitle);
+      patchClasses(pwdToggleBtn, {
+        'is-open': pwdDrawerOpen,
+        'is-enabled': state.vaultSecurity.enabled,
+      });
       patchAttr(pwdToggleBtn, 'hidden', state.supported === false || vaultLocked);
       patchAttr(pwdToggleBtn, 'disabled', !canOperateVault);
 
@@ -516,6 +555,15 @@ export const SettingsAccountTab = defineComponent({
       patchAttr(lockNowBtn, 'disabled', !canOperateVault);
 
       vaultPanels.update({ riskAccepted, vaultLocked, canOperateVault, canWrite });
+
+      autoSwitchSelect.setProps({
+        modelValue: state.autoSwitchThreshold,
+        options: getAccountAutoSwitchOptions(),
+        ariaLabel: t(key('autoSwitchAria')),
+        title: t(key('autoSwitchAria')),
+      });
+      patchClasses(autoSwitchSelect.el, { 'is-active': state.autoSwitchThreshold > 0 });
+      patchAttr(autoSwitchSelect.el, 'hidden', state.supported === false);
 
       refreshIntervalSelect.setProps({
         modelValue: state.refreshMinutes,
@@ -709,6 +757,11 @@ export const SettingsAccountTab = defineComponent({
         acceptingRisk || settingsData?.accountSwitchRiskAccepted === undefined
           ? state.draftRiskAccepted
           : Boolean(settingsData.accountSwitchRiskAccepted);
+      const nextAutoSwitchThreshold = !nextRiskAccepted
+        ? 0
+        : settingsData?.accountAutoSwitchThreshold !== undefined
+          ? normalizeAccountAutoSwitchThreshold(settingsData.accountAutoSwitchThreshold)
+          : state.autoSwitchThreshold;
       const nextQuotaResetTimeFormat =
         settingsData?.quotaResetTimeFormat !== undefined
           ? normalizeQuotaResetTimeFormat(settingsData.quotaResetTimeFormat)
@@ -717,6 +770,7 @@ export const SettingsAccountTab = defineComponent({
         state.account === value &&
         state.quotas === quotaData &&
         state.refreshMinutes === nextRefreshMins &&
+        state.autoSwitchThreshold === nextAutoSwitchThreshold &&
         state.draftRiskAccepted === nextRiskAccepted &&
         state.quotaResetTimeFormat === nextQuotaResetTimeFormat
       ) {
@@ -726,8 +780,10 @@ export const SettingsAccountTab = defineComponent({
       state.account = value;
       state.quotas = quotaData;
       state.refreshMinutes = nextRefreshMins;
+      state.autoSwitchThreshold = nextAutoSwitchThreshold;
       state.draftRiskAccepted = nextRiskAccepted;
       state.quotaResetTimeFormat = nextQuotaResetTimeFormat;
+      controller.syncActiveQuotaSnapshot(value, quotaData);
       render();
       if (becameRiskUnlocked && state.riskLockedFromServer && !state.operation) {
         void request('list');
@@ -744,6 +800,7 @@ export const SettingsAccountTab = defineComponent({
     onCleanup(() => {
       controller.destroy();
       if (confirmClearTimer) clearTimeout(confirmClearTimer);
+      autoSwitchSelect.destroy();
       refreshIntervalSelect.destroy();
       vaultPanels.destroy();
       quotaTrendCard.destroy();

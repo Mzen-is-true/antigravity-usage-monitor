@@ -9,7 +9,7 @@ import {
   normalizeFullSettings,
   normalizeQuotaDisplayMode,
   normalizeQuotaResetTimeFormat,
-} from '../backend/config.mjs';
+} from '../backend/settings/schema.mjs';
 import {
   buildExportableSettingsJson,
   parseImportedSettingsJson,
@@ -131,6 +131,7 @@ test('QuotaPoolsWidget renders remaining percentage, remaining bar fill, warning
       ['ko-KR', [/· 잔여 92\.4%$/, /잔여/]],
       ['de-DE', [/· 92\.4% frei$/, /Verbleibend/]],
       ['fr-FR', [/· 92\.4% restant$/, /Restant/]],
+      ['it-IT', [/· 92\.4% rim\.$/, /Rimanente/]],
     ]);
     for (let i = 0; i < SUPPORTED_LOCALES.length; i += 1) {
       const locale = SUPPORTED_LOCALES[i];
@@ -348,19 +349,22 @@ test('QuotaPoolsWidget renders remaining percentage, remaining bar fill, warning
     assert.match(hoverTextOf(extBars[0]), /Non-self.*14\.0%/);
     assert.match(hoverTextOf(rsvBarsShared[0]), /Reserved.*2\.0%/);
 
-    // Built styles.css restores original pill/hairline quota grammar with warm-amber safety, soft translucent external, striped reserved, and 1px separators
+    // Built styles.css renders monochrome vertical-grate safety, soft translucent external, diagonal-striped reserved, 1px separators, and matching 14x5px legend bars
     const builtStyles = fs.readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
     assert.doesNotMatch(builtStyles, /\.progress-track\.quota-segment-meter/);
-    assert.match(builtStyles, /\.progress-fill-safety\s*\{[^}]*var\(--quota-safety\)/);
+    assert.match(builtStyles, /--quota-safety:\s*var\(--accent-primary\)/);
+    assert.match(builtStyles, /\.progress-fill-safety\s*\{[^}]*repeating-linear-gradient\(\s*90deg,[^}]*var\(--quota-safety\)/);
+    assert.match(builtStyles, /\.progress-fill\.tone-warn\s*~\s*\.progress-fill-safety\s*\{[^}]*--quota-safety:\s*var\(--metric-warn\)/);
+    assert.match(builtStyles, /\.progress-fill\.tone-danger\s*~\s*\.progress-fill-safety\s*\{[^}]*--quota-safety:\s*var\(--metric-danger\)/);
     assert.match(builtStyles, /\.progress-fill-safety\.is-active\.has-sep\s*\{[^}]*margin-left:\s*1px/);
     assert.match(builtStyles, /\.progress-fill-external\s*\{[^}]*color-mix\(in srgb,\s*var\(--accent-primary\) 34%,\s*transparent\)/);
     assert.match(builtStyles, /\.progress-fill-external\.is-active\.has-sep\s*\{[^}]*margin-left:\s*1px/);
     assert.match(builtStyles, /\.progress-fill-reserved\s*\{[^}]*repeating-linear-gradient\(\s*-45deg/);
     assert.match(builtStyles, /\.progress-fill-reserved\.is-active\.has-sep\s*\{[^}]*margin-left:\s*1px/);
-    assert.match(builtStyles, /\.quota-legend-line\s*\{[^}]*width:\s*14px[^}]*height:\s*2px/);
-    assert.match(builtStyles, /\.quota-legend-line\.is-safety\s*\{[^}]*var\(--quota-safety\)/);
-    assert.match(builtStyles, /\.quota-legend-line\.is-external\s*\{[^}]*color-mix\(in srgb,\s*var\(--accent-primary\) 44%,\s*transparent\)/);
-    assert.match(builtStyles, /\.quota-legend-line\.is-reserved\s*\{[^}]*repeating-linear-gradient\(\s*90deg,\s*var\(--quota-reserved\)/);
+    assert.match(builtStyles, /\.quota-legend-line\s*\{[^}]*width:\s*14px[^}]*height:\s*4px/);
+    assert.match(builtStyles, /\.quota-legend-line\.is-safety\s*\{[^}]*repeating-linear-gradient\(\s*90deg,[^}]*var\(--quota-safety\)/);
+    assert.match(builtStyles, /\.quota-legend-line\.is-external\s*\{[^}]*color-mix\(in srgb,\s*var\(--accent-primary\) 34%,\s*transparent\)/);
+    assert.match(builtStyles, /\.quota-legend-line\.is-reserved\s*\{[^}]*repeating-linear-gradient\(\s*-45deg,[^}]*var\(--quota-reserved\)/);
 
     // Safety review segment: standalone (used mode), all 4 segments combined (used + remaining modes), and locale switch
     setI18nLanguage('zh-CN');

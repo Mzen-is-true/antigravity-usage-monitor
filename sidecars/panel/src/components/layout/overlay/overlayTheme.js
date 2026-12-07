@@ -2,7 +2,7 @@
  * @fileoverview Overlay host typography, theme mirroring and appearance observers.
  */
 
-import { applyAppearanceToRoot, normalizeClientFontScale, resolveSettingsModernUi } from '../../../core/appearance.js';
+import { applyAppearanceToRoot, normalizeClientFontScale } from '../../../core/appearance.js';
 
 
 export function createOverlayTheme({ capsuleHost, portalHost, panelElements, isDisposed, getSettings }) {
@@ -10,7 +10,6 @@ export function createOverlayTheme({ capsuleHost, portalHost, panelElements, isD
     applyAppearanceToRoot(capsuleHost, settings, { includeFontScale: false });
     applyAppearanceToRoot(portalHost, settings, { includeFontScale: true });
     const scaleKey = normalizeClientFontScale(settings?.fontScale);
-    const isModernUi = resolveSettingsModernUi(settings);
     const colorScheme = portalHost.getAttribute?.('data-color-scheme') || 'light';
     for (const el of panelElements) {
       if (el.getAttribute?.('data-font-scale') !== scaleKey) {
@@ -18,13 +17,6 @@ export function createOverlayTheme({ capsuleHost, portalHost, panelElements, isD
       }
       if (el.getAttribute?.('data-color-scheme') !== colorScheme) {
         el.setAttribute?.('data-color-scheme', colorScheme);
-      }
-      if (isModernUi) {
-        if (el.getAttribute?.('data-modern-ui') !== 'true') {
-          el.setAttribute?.('data-modern-ui', 'true');
-        }
-      } else if (el.hasAttribute?.('data-modern-ui')) {
-        el.removeAttribute?.('data-modern-ui');
       }
     }
   }
@@ -132,37 +124,39 @@ export function createOverlayTheme({ capsuleHost, portalHost, panelElements, isD
       return '';
     };
 
+    const bgVal = pick(
+      '--vscode-sideBar-background',
+      '--vscode-editor-background',
+      '--vscode-panel-background'
+    );
+    const widgetCardVal = pick('--vscode-editorWidget-background');
+    const cardVal = widgetCardVal && widgetCardVal !== bgVal ? widgetCardVal : '';
+    const borderVal = pick(
+      '--vscode-widget-border',
+      '--vscode-panel-border',
+      '--vscode-commandCenter-border',
+      '--vscode-contrastBorder'
+    );
     const nextVars = [
-      [
-        '--background',
-        pick('--vscode-sideBar-background', '--vscode-editor-background', '--vscode-panel-background'),
-      ],
-      [
-        '--card',
-        pick(
-          '--vscode-editorWidget-background',
-          '--vscode-sideBar-background',
-          '--vscode-editor-background'
-        ),
-      ],
+      ['--background', bgVal],
+      ['--card', cardVal],
       ['--foreground', pick('--vscode-foreground', '--vscode-editor-foreground')],
       [
         '--muted-foreground',
         pick('--vscode-descriptionForeground', '--vscode-sideBarTitle-foreground'),
       ],
+      ['--secondary', pick('--vscode-toolbar-hoverBackground', '--vscode-list-hoverBackground')],
+      ['--border', borderVal],
       [
-        '--border',
-        pick(
-          '--vscode-widget-border',
-          '--vscode-panel-border',
-          '--vscode-commandCenter-border',
-          '--vscode-contrastBorder'
-        ),
+        '--card-border',
+        pick('--vscode-widget-border', '--vscode-panel-border', '--vscode-contrastBorder'),
       ],
       [
         '--primary',
         pick('--vscode-textLink-foreground', '--vscode-button-background', '--vscode-focusBorder'),
       ],
+      ['--primary-foreground', pick('--vscode-button-foreground')],
+      ['--ring', pick('--vscode-focusBorder')],
       ['--destructive', pick('--vscode-errorForeground', '--vscode-editorError-foreground')],
     ];
 

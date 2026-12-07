@@ -13,13 +13,14 @@
 import { execFile, spawn } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  isDirectEntryScript,
   readBridgeLeaseSync,
   resolveBridgeLeaseFilePath,
   resolveSharedSidecarDataDir,
-} from './backend/bridge-paths.mjs';
+} from './backend/core/paths.mjs';
 
 const PANEL_DIR = dirname(fileURLToPath(import.meta.url));
 const PLUGIN_MANIFEST_PATH = join(dirname(dirname(PANEL_DIR)), 'plugin.json');
@@ -743,8 +744,7 @@ function startMcpHostSupervisor() {
     });
 }
 
-const invokedPath = process.argv[1] ? resolve(process.argv[1]) : '';
-if (invokedPath && invokedPath === fileURLToPath(import.meta.url)) {
+if (isDirectEntryScript(import.meta.url)) {
   startMcpHostSupervisor();
 }
 

@@ -219,7 +219,10 @@ export const SettingsView = defineComponent({
             telemetry?.windowBridge,
             telemetry?.hostPlatform,
             telemetry?.cloudCodeProxy,
-            telemetry?.cacheRebuild
+            telemetry?.cacheRebuild,
+            telemetry?.networkProxy,
+            telemetry?.cliStatusLine,
+            telemetry?.cliUsageHook
           );
         }
       } else if (settingsSubTab !== 'account') {
@@ -245,6 +248,7 @@ export const SettingsView = defineComponent({
         windowBridge: st.telemetry?.windowBridge,
         cloudCodeProxy: st.telemetry?.cloudCodeProxy,
         cliStatusLine: st.telemetry?.cliStatusLine,
+        cliUsageHook: st.telemetry?.cliUsageHook,
         hostPlatform: st.telemetry?.hostPlatform,
         cloudStatus: st.telemetry?.cloudStatus,
         fxStatus: st.telemetry?.fxStatus,
@@ -252,6 +256,7 @@ export const SettingsView = defineComponent({
         account: st.telemetry?.account,
         quotas: st.telemetry?.quotas,
         cacheRebuild: st.telemetry?.cacheRebuild,
+        networkProxy: st.telemetry?.networkProxy,
       }),
       syncActiveTab
     );
@@ -307,7 +312,7 @@ export const SettingsView = defineComponent({
         viewScrollbar,
         // Convenience aliases for external callers / tests
         windowMountSelect: structureTab.refs.windowMountSelect,
-        multiSessionToggle: structureTab.refs.multiSessionToggle,
+        capsuleHoverModeToggle: structureTab.refs.capsuleHoverModeToggle,
         canvasMenu: structureTab.refs.canvasMenu,
         sessionMigrationCard: sessionsTab.refs.sessionMigrationCard,
         stepModelSelect: otherTab.refs.stepModelSelect,

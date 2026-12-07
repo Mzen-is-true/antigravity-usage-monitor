@@ -98,7 +98,8 @@ function fixture(t) {
 
 test('frontend:F14: ownership gates reject concrete violations and accept existing boundaries', async (t) => {
   const dir = fixture(t);
-  assert.equal(checkFrontend(dir).locales, 9);
+  assert.equal(checkFrontend(dir).locales, Object.keys(I18N_DICTIONARIES).length);
+  assert.equal(checkFrontend(dir).locales, 10);
   const cases = [
     ['src/components/ui/Panel.js', "import { uiStore } from '../../store/uiStore.js';\n", /\[UI\]/],
     ['src/components/ui/Panel.js', "import '../../views/SettingsView.js';\n", /\[UI\]/],

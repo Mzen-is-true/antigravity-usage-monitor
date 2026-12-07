@@ -8,7 +8,7 @@ import { getElementContentWidth, getVisualTransformScale } from '../../../core/g
 import { patchAttr, patchClasses } from '../../../core/domPatch.js';
 import { normalizePopoverWidth as normalizeClientPopoverWidth, normalizePopoverWidthMode as normalizeClientPopoverWidthMode, normalizeTopbarCapsuleSlots as normalizeClientTopbarSlots, normalizePluginUpdateMode as normalizeClientUpdateMode } from '../../../../shared/settings-normalization.mjs';
 import { isMacHostPlatform } from '../../../core/hostRoute.js';
-import { computeCapsuleLayoutMode, findNativeTopRightAnchor, getLeftSidebarRightEdge, getRightSidebarLeftEdge, isIdeExtensionChatFrame, isImmediatelyBeforeNode, resolveActiveDockTarget } from '../overlayHostAnchors.js';
+import { computeCapsuleLayoutMode, findNativeTopRightAnchor, getLeftSidebarRightEdge, getRightSidebarLeftEdge, getRightSidebarLayoutElements, isIdeExtensionChatFrame, isImmediatelyBeforeNode, resolveActiveDockTarget } from '../overlayHostAnchors.js';
 
 const FLOATING_CARD_WIDTH = 522;
 const POPOVER_BASE_WIDTH = 540;
@@ -24,6 +24,8 @@ export function createOverlayPlacement({ capsuleHost, portalHost, capsuleBtn, mu
   let layoutMode = 'wide';
   let observedTitlebar = null;
   let dockRafId = 0;
+  let layoutRafId = 0;
+  let lastHostBoundsSig = '';
 
   let patchedActionToolbar = null;
   let patchedActionToolbarPrevMargin = '';
@@ -242,14 +244,46 @@ export function createOverlayPlacement({ capsuleHost, portalHost, capsuleBtn, mu
     return 320;
   }
 
+  function resolveHorizontalBounds(vw, navRight, rightEdge) {
+    const maxRight = rightEdge > 0 ? Math.min(vw - 12, rightEdge - 10) : vw - 12;
+    // Preserve readable width by shifting over the navigation when the central pane is narrow.
+    const preferredMinLeft = navRight > 0 ? Math.max(12, navRight + 12) : 12;
+    const minLeft = Math.min(preferredMinLeft, Math.max(12, maxRight - 280));
+    const availableWidth = Math.max(1, maxRight - minLeft);
+    return { minLeft, maxRight, availableWidth };
+  }
+
+  function readHostBoundsSnapshot() {
+    const vw = Number(window.innerWidth || 1280);
+    const vh = Number(window.innerHeight || 800);
+    const navRight = getLeftSidebarRightEdge(vw);
+    const isIdeTitlebarDock = capsuleHost.getAttribute('data-dock') === 'ide-titlebar';
+    const multiRightEdge = getRightSidebarLeftEdge(vw);
+    const panelRightEdge = isIdeTitlebarDock
+      ? getRightSidebarLeftEdge(vw, { nativeBrowserOnly: true })
+      : multiRightEdge;
+    return {
+      vw,
+      vh,
+      navRight,
+      multiRightEdge,
+      panelRightEdge,
+      sig: `${vw}|${vh}|${navRight}|${multiRightEdge}|${panelRightEdge}`,
+    };
+  }
+
   function positionFloatingElements() {
     if (isDisposed() || !capsuleBtn.getBoundingClientRect) return;
     const bRect = capsuleBtn.getBoundingClientRect();
     if (bRect.width === 0 && bRect.height === 0) return;
-    const vw = Number(window.innerWidth || 1280);
-    const vh = Number(window.innerHeight || 800);
-    const navRight = getLeftSidebarRightEdge(vw);
-    const minLeft = navRight > 0 ? Math.max(12, navRight + 12) : 12;
+    const bounds = readHostBoundsSnapshot();
+    const { vw, vh, navRight, multiRightEdge, panelRightEdge } = bounds;
+    lastHostBoundsSig = bounds.sig;
+    const multiBounds = resolveHorizontalBounds(vw, navRight, multiRightEdge);
+    const panelBounds =
+      panelRightEdge === multiRightEdge
+        ? multiBounds
+        : resolveHorizontalBounds(vw, navRight, panelRightEdge);
     const curSettings = getTelemetry()?.settings;
     const panelScale =
       PANEL_SCALE_FACTORS[normalizeClientFontScale(curSettings?.fontScale)] ?? 1;
@@ -260,51 +294,53 @@ export function createOverlayPlacement({ capsuleHost, portalHost, capsuleBtn, mu
     const isDockComposer = capsuleHost.getAttribute('data-dock') === 'composer';
 
     if (panels.multiOpen) {
-      const mRect = multiBtn.getBoundingClientRect?.() || bRect;
-      const anchorRect = mRect.width > 0 || mRect.height > 0 ? mRect : bRect;
-      const rightEdge = getRightSidebarLeftEdge(vw);
-      const hasUsableRightBound = rightEdge > 0 && rightEdge - 10 - minLeft >= 240;
-      const maxRight = hasUsableRightBound ? Math.min(vw - 12, rightEdge - 10) : vw - 12;
-      const availMultiW = Math.max(240, maxRight - minLeft);
-      const isEmptyMulti = Boolean(multiPanelEl.classList?.contains?.('is-empty'));
-      const targetMultiW = Math.min(
-        Math.round((isEmptyMulti ? MULTI_PANEL_EMPTY_WIDTH : MULTI_PANEL_WIDTH) * panelScale),
-        availMultiW
-      );
-      multiPanelEl.style.maxWidth = `${availMultiW}px`;
-      const measuredW =
-        Number(multiPanelEl.offsetWidth) ||
-        Number(multiPanelEl.getBoundingClientRect?.().width) ||
-        0;
-      const panelW = measuredW > 0 ? Math.min(measuredW, availMultiW) : targetMultiW;
-      const panelH =
-        Number(multiPanelEl.offsetHeight) ||
-        Number(multiPanelEl.getBoundingClientRect?.().height) ||
-        (isEmptyMulti ? 92 : 320);
-      const spaceBelowMulti = vh - anchorRect.bottom - 12;
-      const spaceAboveMulti = anchorRect.top - 16;
-      const openMultiAbove =
-        (isDockComposer && spaceAboveMulti > spaceBelowMulti) ||
-        (anchorRect.bottom + 6 + panelH > vh - 8 && spaceAboveMulti > spaceBelowMulti);
-
-      let top;
-      let maxMultiH;
-      if (openMultiAbove) {
-        maxMultiH = Math.max(180, Math.floor(anchorRect.top - 20));
-        multiPanelEl.style.maxHeight = `${maxMultiH}px`;
-        const effMultiH = Math.min(Number(multiPanelEl.offsetHeight) || panelH, maxMultiH);
-        top = Math.max(12, Math.round(anchorRect.top - effMultiH - 8));
+      if (panels.isMultiMorphing?.()) {
+        panels.markMultiRelayout?.();
       } else {
-        top = Math.max(38, Math.round(anchorRect.bottom + 6));
-        maxMultiH = Math.max(240, vh - top - 12);
-        multiPanelEl.style.maxHeight = `${maxMultiH}px`;
+        const mRect = multiBtn.getBoundingClientRect?.() || bRect;
+        const anchorRect = mRect.width > 0 || mRect.height > 0 ? mRect : bRect;
+        const availMultiW = multiBounds.availableWidth;
+        const isEmptyMulti = Boolean(multiPanelEl.classList?.contains?.('is-empty'));
+        const targetMultiW = Math.min(
+          Math.round((isEmptyMulti ? MULTI_PANEL_EMPTY_WIDTH : MULTI_PANEL_WIDTH) * panelScale),
+          availMultiW
+        );
+        multiPanelEl.style.maxWidth = `${availMultiW}px`;
+        const measuredW =
+          Number(multiPanelEl.offsetWidth) ||
+          Number(multiPanelEl.getBoundingClientRect?.().width) ||
+          0;
+        const panelW = measuredW > 0 ? Math.min(measuredW, availMultiW) : targetMultiW;
+        const panelH =
+          Number(multiPanelEl.offsetHeight) ||
+          Number(multiPanelEl.getBoundingClientRect?.().height) ||
+          (isEmptyMulti ? 92 : 320);
+        const spaceBelowMulti = vh - anchorRect.bottom - 12;
+        const spaceAboveMulti = anchorRect.top - 16;
+        const openMultiAbove =
+          (isDockComposer && spaceAboveMulti > spaceBelowMulti) ||
+          (anchorRect.bottom + 6 + panelH > vh - 8 && spaceAboveMulti > spaceBelowMulti);
+
+        let top;
+        let maxMultiH;
+        if (openMultiAbove) {
+          maxMultiH = Math.max(180, Math.floor(anchorRect.top - 20));
+          multiPanelEl.style.maxHeight = `${maxMultiH}px`;
+          const effMultiH = Math.min(Number(multiPanelEl.offsetHeight) || panelH, maxMultiH);
+          top = Math.max(12, Math.round(anchorRect.top - effMultiH - 8));
+        } else {
+          top = Math.max(38, Math.round(anchorRect.bottom + 6));
+          maxMultiH = Math.max(240, vh - top - 12);
+          multiPanelEl.style.maxHeight = `${maxMultiH}px`;
+        }
+        patchClasses(multiPanelEl, { 'is-above': openMultiAbove });
+        let left = Math.round(anchorRect.left);
+        left = Math.min(left, multiBounds.maxRight - panelW);
+        left = Math.max(multiBounds.minLeft, left);
+        multiPanelEl.style.top = `${top}px`;
+        multiPanelEl.style.left = `${left}px`;
+        panels.syncMultiStableRect?.();
       }
-      patchClasses(multiPanelEl, { 'is-above': openMultiAbove });
-      let left = Math.round(anchorRect.left);
-      left = Math.min(left, maxRight - panelW);
-      left = Math.max(minLeft, left);
-      multiPanelEl.style.top = `${top}px`;
-      multiPanelEl.style.left = `${left}px`;
     }
 
     const rightAnchorEdge =
@@ -313,7 +349,7 @@ export function createOverlayPlacement({ capsuleHost, portalHost, capsuleBtn, mu
         : bRect.right;
 
     if (panels.popoverOpen) {
-      const maxPopCardW = Math.max(280, vw - minLeft - 12);
+      const maxPopCardW = panelBounds.availableWidth;
       const popWidthMode = normalizeClientPopoverWidthMode(curSettings?.popoverWidthMode);
       let desiredPopW = Math.min(Math.round(POPOVER_BASE_WIDTH * panelScale), maxPopCardW);
       if (popWidthMode === 'custom') {
@@ -414,7 +450,7 @@ export function createOverlayPlacement({ capsuleHost, portalHost, capsuleBtn, mu
       let top;
       if (openPopAbove) {
         const maxPopH = Math.max(240, Math.floor(bRect.top - 20));
-        const targetPopH = Math.min(588, maxPopH);
+        const targetPopH = Math.min(608, maxPopH);
         popoverEl.style.height = `${targetPopH}px`;
         popoverEl.style.maxHeight = `${maxPopH}px`;
         const actualPopH = Math.min(Number(popoverEl.offsetHeight) || targetPopH, maxPopH);
@@ -426,8 +462,8 @@ export function createOverlayPlacement({ capsuleHost, portalHost, capsuleBtn, mu
       }
       patchClasses(popoverEl, { 'is-above': openPopAbove });
       let left = Math.round(rightAnchorEdge - panelW);
-      left = Math.min(left, vw - panelW - 12);
-      left = Math.max(minLeft, left);
+      left = Math.min(left, panelBounds.maxRight - panelW);
+      left = Math.max(panelBounds.minLeft, left);
       popoverEl.style.top = `${top}px`;
       popoverEl.style.left = `${left}px`;
       if (prevPopWidthStyle && prevPopWidthStyle !== nextPopWidthStyle) {
@@ -436,42 +472,56 @@ export function createOverlayPlacement({ capsuleHost, portalHost, capsuleBtn, mu
     }
 
     if (panels.tooltipOpen && !panels.popoverOpen && !panels.multiOpen) {
-      const rawW =
-        Number(hoverTipEl.offsetWidth) ||
-        Number(hoverTipEl.getBoundingClientRect?.().width) ||
-        defaultCardW;
-      const tipW = Math.min(rawW, Math.max(280, vw - minLeft - 12));
-      const tipH =
-        Number(hoverTipEl.offsetHeight) ||
-        Number(hoverTipEl.getBoundingClientRect?.().height) ||
-        480;
-      const spaceBelowTip = vh - bRect.bottom - 12;
-      const spaceAboveTip = bRect.top - 16;
-      const openTipAbove =
-        (isDockComposer && spaceAboveTip > spaceBelowTip) ||
-        (bRect.bottom + 6 + tipH > vh - 8 && spaceAboveTip > spaceBelowTip);
-
-      let top;
-      if (openTipAbove) {
-        const maxTipH = Math.max(220, Math.floor(bRect.top - 20));
-        hoverTipEl.style.maxHeight = `${maxTipH}px`;
-        const effTipH = Math.min(Number(hoverTipEl.offsetHeight) || tipH, maxTipH);
-        top = Math.max(12, Math.round(bRect.top - effTipH - 8));
+      if (panels.isHoverMorphing?.()) {
+        panels.markHoverRelayout?.();
       } else {
-        top = Math.max(38, Math.round(bRect.bottom + 6));
-        hoverTipEl.style.maxHeight = `${Math.max(240, vh - top - 12)}px`;
+        hoverTipEl.style.maxWidth = `${panelBounds.availableWidth}px`;
+        const rawW =
+          Number(hoverTipEl.offsetWidth) ||
+          Number(hoverTipEl.getBoundingClientRect?.().width) ||
+          defaultCardW;
+        const tipW = Math.min(rawW, panelBounds.availableWidth);
+        const tipH =
+          Number(hoverTipEl.offsetHeight) ||
+          Number(hoverTipEl.getBoundingClientRect?.().height) ||
+          480;
+        const spaceBelowTip = vh - bRect.bottom - 12;
+        const spaceAboveTip = bRect.top - 16;
+        const openTipAbove =
+          (isDockComposer && spaceAboveTip > spaceBelowTip) ||
+          (bRect.bottom + 6 + tipH > vh - 8 && spaceAboveTip > spaceBelowTip);
+
+        let top;
+        if (openTipAbove) {
+          const maxTipH = Math.max(220, Math.floor(bRect.top - 20));
+          hoverTipEl.style.maxHeight = `${maxTipH}px`;
+          const effTipH = Math.min(Number(hoverTipEl.offsetHeight) || tipH, maxTipH);
+          top = Math.max(12, Math.round(bRect.top - effTipH - 8));
+        } else {
+          top = Math.max(38, Math.round(bRect.bottom + 6));
+          hoverTipEl.style.maxHeight = `${Math.max(240, vh - top - 12)}px`;
+        }
+        patchClasses(hoverTipEl, { 'is-above': openTipAbove });
+        let left = Math.round(rightAnchorEdge - tipW);
+        if (panels.isSingleSlotHover?.()) {
+          const slotEl = panels.getHoverAnchorEl?.();
+          const sRect = slotEl?.getBoundingClientRect?.();
+          if (sRect && sRect.width > 0) {
+            left = Math.round(sRect.left + sRect.width / 2 - tipW / 2);
+          }
+        }
+        left = Math.min(left, panelBounds.maxRight - tipW);
+        left = Math.max(panelBounds.minLeft, left);
+        hoverTipEl.style.top = `${top}px`;
+        hoverTipEl.style.left = `${left}px`;
+        panels.syncHoverStableRect?.();
       }
-      patchClasses(hoverTipEl, { 'is-above': openTipAbove });
-      let left = Math.round(rightAnchorEdge - tipW);
-      left = Math.min(left, vw - tipW - 12);
-      left = Math.max(minLeft, left);
-      hoverTipEl.style.top = `${top}px`;
-      hoverTipEl.style.left = `${left}px`;
     }
   }
 
   function updateResponsiveLayout(dockOverride = undefined) {
     if (isDisposed()) return;
+    syncHostLayoutObservers();
     const dockTarget = dockOverride === undefined ? resolveRuntimeDockTarget() : dockOverride;
     const avail = measureAvailableTitlebarWidth(dockTarget);
     const curTel = getTelemetry();
@@ -500,6 +550,97 @@ export function createOverlayPlacement({ capsuleHost, portalHost, capsuleBtn, mu
   }
 
   let resizeObserver = null;
+  let layoutAttributeObserver = null;
+  let observedResizeElements = new Set();
+  let observedAttrElements = new Set();
+
+  function setsEqual(nextSet, prevSet) {
+    if (nextSet.size !== prevSet.size) return false;
+    for (const item of nextSet) {
+      if (!prevSet.has(item)) return false;
+    }
+    return true;
+  }
+
+  function collectPaneAncestorWrappers(seedElements, targetSet) {
+    const bodyEl = document.body;
+    const rootEl = document.documentElement;
+    for (const seed of seedElements) {
+      if (!seed) continue;
+      targetSet.add(seed);
+      let parent = seed.parentElement;
+      let depth = 0;
+      while (parent && parent !== bodyEl && parent !== rootEl && depth < 8) {
+        targetSet.add(parent);
+        parent = parent.parentElement;
+        depth += 1;
+      }
+    }
+  }
+
+  function syncHostLayoutObservers() {
+    if (!resizeObserver && !layoutAttributeObserver) return false;
+    const navEl = document.querySelector?.('div[role="navigation"]') || null;
+    const rightSidebarEls = getRightSidebarLayoutElements();
+
+    const nextResize = new Set();
+    if (document.body) nextResize.add(document.body);
+    if (observedTitlebar) nextResize.add(observedTitlebar);
+    collectPaneAncestorWrappers([navEl, ...rightSidebarEls], nextResize);
+
+    const nextAttr = new Set();
+    collectPaneAncestorWrappers([navEl, ...rightSidebarEls], nextAttr);
+
+    let changed = false;
+    if (resizeObserver && !setsEqual(nextResize, observedResizeElements)) {
+      resizeObserver.disconnect();
+      observedResizeElements = nextResize;
+      for (const el of nextResize) {
+        resizeObserver.observe(el);
+      }
+      changed = true;
+    }
+    if (layoutAttributeObserver && !setsEqual(nextAttr, observedAttrElements)) {
+      layoutAttributeObserver.disconnect();
+      observedAttrElements = nextAttr;
+      for (const el of nextAttr) {
+        layoutAttributeObserver.observe(el, {
+          attributes: true,
+          attributeFilter: ['style', 'class', 'hidden', 'aria-hidden'],
+        });
+      }
+      changed = true;
+    }
+    return changed;
+  }
+
+  function scheduleLayoutSync() {
+    if (isDisposed()) return;
+    if (typeof requestAnimationFrame === 'function') {
+      if (layoutRafId) return;
+      layoutRafId = requestAnimationFrame(() => {
+        layoutRafId = 0;
+        updateResponsiveLayout();
+      });
+    } else {
+      updateResponsiveLayout();
+    }
+  }
+
+  function syncHostLayout() {
+    if (isDisposed()) return;
+    const observersChanged = syncHostLayoutObservers();
+    if (!(panels.popoverOpen || panels.tooltipOpen || panels.multiOpen)) {
+      lastHostBoundsSig = '';
+      return;
+    }
+    const nextSig = readHostBoundsSnapshot().sig;
+    if (!observersChanged && nextSig === lastHostBoundsSig) {
+      return;
+    }
+    lastHostBoundsSig = nextSig;
+    positionFloatingElements();
+  }
 
   function ensureCapsuleDocked() {
     if (isDisposed()) return false;
@@ -586,17 +727,12 @@ export function createOverlayPlacement({ capsuleHost, portalHost, capsuleBtn, mu
 
       if (observedTitlebar !== titlebar) {
         observedTitlebar = titlebar;
-        if (resizeObserver) {
-          resizeObserver.disconnect();
-          resizeObserver.observe(titlebar);
-          if (document.body) resizeObserver.observe(document.body);
-        }
       }
     } else if (isIdeExtensionChatFrame()) {
       restorePatchedActionToolbar();
       if (panels.popoverOpen) setPopoverOpen(false);
-      if (panels.multiOpen) setMultiOpen(false);
-      if (panels.tooltipOpen) setTooltipOpen(false);
+      if (panels.multiOpen) setMultiOpen(false, { immediate: true, skipRecordClosed: true });
+      if (panels.tooltipOpen) setTooltipOpen(false, { immediate: true, skipRecordClosed: true });
       if (bodyOrDoc && (capsuleHost.parentElement || capsuleHost.parentNode) !== bodyOrDoc) {
         bodyOrDoc.appendChild(capsuleHost);
       }
@@ -636,17 +772,30 @@ export function createOverlayPlacement({ capsuleHost, portalHost, capsuleBtn, mu
 
   function start() {
     if (typeof ResizeObserver !== 'undefined') {
-      resizeObserver = new ResizeObserver(() => updateResponsiveLayout());
-      if (document.body) resizeObserver.observe(document.body);
+      resizeObserver = new ResizeObserver(() => scheduleLayoutSync());
     }
+    if (typeof MutationObserver !== 'undefined') {
+      layoutAttributeObserver = new MutationObserver(() => scheduleLayoutSync());
+    }
+    syncHostLayoutObservers();
   }
   function stopScheduling() {
     if (dockRafId && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(dockRafId);
     dockRafId = 0;
+    if (layoutRafId && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(layoutRafId);
+    layoutRafId = 0;
   }
   const scope = createDisposableScope('OverlayPlacement');
   scope.add(stopScheduling);
-  scope.add(() => resizeObserver?.disconnect());
+  scope.add(() => {
+    resizeObserver?.disconnect();
+    observedResizeElements.clear();
+  });
+  scope.add(() => {
+    layoutAttributeObserver?.disconnect();
+    observedAttrElements.clear();
+    lastHostBoundsSig = '';
+  });
   scope.add(restorePatchedActionToolbar);
-  return { positionFloatingElements, updateResponsiveLayout, ensureCapsuleDocked, scheduleDockSync, resolveRuntimeDockTarget, isDockPlacementSynced, syncCapsuleOsAttr, start, stopScheduling, dispose: scope.dispose, getLayoutMode: () => layoutMode };
+  return { positionFloatingElements, updateResponsiveLayout, syncHostLayout, ensureCapsuleDocked, scheduleDockSync, resolveRuntimeDockTarget, isDockPlacementSynced, syncCapsuleOsAttr, start, stopScheduling, dispose: scope.dispose, getLayoutMode: () => layoutMode };
 }

@@ -7,12 +7,18 @@
   box-shadow: var(--shadow-popover);
 }
 .select-menu,
+.dt-popover,
 .action-menu-popover,
 .ui-hover-popover {
   border-radius: var(--radius-sm);
 }
-.dt-popover {
-  border-radius: var(--radius-xs);
+.select-menu,
+.dt-popover,
+.action-menu-popover {
+  animation: anim-modern-tip-fade 120ms var(--ease-modern);
+}
+.select-menu.is-above {
+  transform-origin: bottom right;
 }
 
 /* --- 紧凑竖向三点操作菜单 (ActionMenu) --- */
@@ -47,7 +53,7 @@
 
 .action-menu-trigger:hover,
 .action-menu.is-open .action-menu-trigger {
-  background: var(--surface-hover);
+  background: var(--modern-surface-hover);
   color: var(--text-primary);
 }
 
@@ -97,7 +103,7 @@
 }
 
 .action-menu-item:hover:not(:disabled) {
-  background: var(--surface-hover);
+  background: var(--modern-surface-hover);
 }
 
 .action-menu-item:disabled {
@@ -117,7 +123,9 @@
   position: absolute;
   z-index: 48;
   padding: 6px 9px;
-  border: var(--popover-border);
+  border: none;
+  background: var(--modern-surface-card);
+  box-shadow: var(--shadow-popover);
   color: var(--text-primary);
   font-family: var(--font-sans);
   font-size: var(--fs-sm);
@@ -128,8 +136,8 @@
   transform-origin: top center;
   will-change: opacity, transform;
   transition:
-    opacity 150ms var(--ease-fast),
-    transform 170ms var(--ease-fast);
+    opacity 170ms var(--ease-modern),
+    transform 195ms var(--ease-modern);
 }
 
 .ui-hover-popover.is-above {
@@ -144,10 +152,10 @@
 
 .ui-hover-popover.is-open.is-tracking {
   transition:
-    opacity 150ms var(--ease-fast),
-    transform 170ms var(--ease-fast),
-    left 115ms var(--ease-fast),
-    top 115ms var(--ease-fast);
+    opacity 170ms var(--ease-modern),
+    transform 195ms var(--ease-modern),
+    left 125ms var(--ease-modern),
+    top 125ms var(--ease-modern);
 }
 
 .ui-hover-popover.is-open.is-interactive {
@@ -163,20 +171,4 @@
   .ui-hover-popover.is-open.is-tracking {
     transition: none;
   }
-}
-
-[data-modern-ui="true"] .select-menu,
-[data-modern-ui="true"] .dt-popover,
-[data-modern-ui="true"] .action-menu-popover {
-  animation: anim-modern-tip-fade 120ms var(--ease-modern);
-}
-
-[data-modern-ui="true"] .action-menu-trigger:hover,
-[data-modern-ui="true"] .action-menu.is-open .action-menu-trigger,
-[data-modern-ui="true"] .action-menu-item:hover:not(:disabled) {
-  background: var(--modern-surface-hover);
-}
-
-[data-modern-ui="true"] .select-menu.is-above {
-  transform-origin: bottom right;
 }
