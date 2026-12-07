@@ -465,3 +465,241 @@ export function verifyAccountActionNonce(token, nowMs = Date.now()) {
   if (a.length !== b.length) return false;
   return timingSafeEqual(a, b);
 }
+
+function parseAutoSwitchResetMs(raw) {
+  if (typeof raw === 'number') return Number.isFinite(raw) && raw > 0 ? raw : 0;
+  if (typeof raw !== 'string' || !raw) return 0;
+  const ms = Date.parse(raw);
+  return Number.isFinite(ms) && ms > 0 ? ms : 0;
+}
+
+function clampAutoSwitchPct(val) {
+  if (val === null || val === undefined || val === '') return null;
+  const num = Number(val);
+  if (!Number.isFinite(num)) return null;
+  return Math.max(0, Math.min(100, num));
+}
+
+function normAutoSwitchPoolKey(raw) {
+  return String(raw || '').trim().toLowerCase();
+}
+
+export function mergeAccountQuotaSnapshotEntry(vaultEntry, safeEntry) {
+  if (!safeEntry) return vaultEntry || null;
+  if (!vaultEntry) return safeEntry;
+  const vaultPools = Array.isArray(vaultEntry.pools) ? vaultEntry.pools : [];
+  const safePools = Array.isArray(safeEntry.pools) ? safeEntry.pools : [];
+  const vaultAt = Number(vaultEntry.fetchedAt) || 0;
+  const safeAt = Number(safeEntry.fetchedAt) || 0;
+  const preferSafe =
+    (safePools.length > 0 && vaultPools.length === 0) ||
+    (safeAt >= vaultAt && (safePools.length > 0 || vaultPools.length === 0));
+  const primary = preferSafe ? safeEntry : vaultEntry;
+  const secondary = preferSafe ? vaultEntry : safeEntry;
+  const primaryHasTier = Boolean(primary.tierId || primary.tierName);
+  const tierSource = primaryHasTier ? primary : secondary;
+  const tierId = tierSource.tierId || '';
+  const tierName = tierSource.tierName || '';
+  const tierMultiplier = tierSource.tierMultiplier || '';
+  const planName = primaryHasTier
+    ? primary.planName || ''
+    : secondary.planName || primary.planName || '';
+  return {
+    pools: Array.isArray(primary.pools) ? primary.pools : [],
+    fetchedAt: Number(primary.fetchedAt) || Number(secondary.fetchedAt) || 0,
+    ...(tierId ? { tierId } : {}),
+    ...(tierName ? { tierName } : {}),
+    ...(tierMultiplier ? { tierMultiplier } : {}),
+    ...(planName ? { planName } : {}),
+  };
+}
+
+export function mergeAccountQuotaSnapshots(vaultQuotas, safeSnapshots) {
+  const base =
+    vaultQuotas && typeof vaultQuotas === 'object' && !Array.isArray(vaultQuotas)
+      ? { ...vaultQuotas }
+      : {};
+  if (!safeSnapshots || typeof safeSnapshots !== 'object' || Array.isArray(safeSnapshots)) {
+    return base;
+  }
+  for (const [email, safeEntry] of Object.entries(safeSnapshots)) {
+    const merged = mergeAccountQuotaSnapshotEntry(base[email], safeEntry);
+    if (merged) base[email] = merged;
+  }
+  return base;
+}
+
+export function resolvePoolUsedPct(pool) {
+  if (!pool || typeof pool !== 'object') return { used5h: null, usedWk: null };
+  let used5h = null;
+  if (pool.has5h !== false && pool.remainingFraction !== undefined && pool.remainingFraction !== null && Number.isFinite(Number(pool.remainingFraction))) {
+    const remPct = clampAutoSwitchPct(Number(pool.remainingFraction) * 100);
+    used5h = clampAutoSwitchPct(Math.round((100 - remPct) * 1e4) / 1e4);
+  } else if (pool.has5h !== false && pool.usedPct !== undefined && pool.usedPct !== null && Number.isFinite(Number(pool.usedPct))) {
+    used5h = clampAutoSwitchPct(pool.usedPct);
+  } else if (pool.has5h !== false && pool.remainingPct !== undefined && pool.remainingPct !== null && Number.isFinite(Number(pool.remainingPct))) {
+    const remPct = clampAutoSwitchPct(pool.remainingPct);
+    used5h = clampAutoSwitchPct(Math.round((100 - remPct) * 1e4) / 1e4);
+  }
+  let usedWk = null;
+  if (pool.hasWeekly !== false && pool.weeklyRemainingFraction !== undefined && pool.weeklyRemainingFraction !== null && Number.isFinite(Number(pool.weeklyRemainingFraction))) {
+    const remPct = clampAutoSwitchPct(Number(pool.weeklyRemainingFraction) * 100);
+    usedWk = clampAutoSwitchPct(Math.round((100 - remPct) * 1e4) / 1e4);
+  } else if (pool.hasWeekly !== false && pool.weeklyUsedPct !== undefined && pool.weeklyUsedPct !== null && Number.isFinite(Number(pool.weeklyUsedPct))) {
+    usedWk = clampAutoSwitchPct(pool.weeklyUsedPct);
+  } else if (pool.hasWeekly !== false && pool.weeklyRemainingPct !== undefined && pool.weeklyRemainingPct !== null && Number.isFinite(Number(pool.weeklyRemainingPct))) {
+    const remPct = clampAutoSwitchPct(pool.weeklyRemainingPct);
+    usedWk = clampAutoSwitchPct(Math.round((100 - remPct) * 1e4) / 1e4);
+  }
+  return { used5h, usedWk };
+}
+
+export function resolveAutoSwitchTargetPool({
+  activePoolKey = '',
+  sortedQuotaPools = [],
+  previousUsedByPool = null,
+  threshold = 0,
+} = {}) {
+  const safeThreshold = Number(threshold) || 0;
+  if (safeThreshold <= 0 || !Array.isArray(sortedQuotaPools) || sortedQuotaPools.length === 0) {
+    return null;
+  }
+  const activeNorm = normAutoSwitchPoolKey(activePoolKey);
+  const risingBreached = [];
+  let activePoolBreach = null;
+
+  for (const pool of sortedQuotaPools) {
+    const pk = String(pool?.poolKey || pool?.family || pool?.poolLabel || '').trim();
+    const normPk = normAutoSwitchPoolKey(pk);
+    if (!normPk || normPk === 'unknown') continue;
+    const { used5h, usedWk } = resolvePoolUsedPct(pool);
+    const breached5h = used5h !== null && used5h > safeThreshold;
+    const breachedWk = usedWk !== null && usedWk > safeThreshold;
+    if (!breached5h && !breachedWk) continue;
+
+    const prev = previousUsedByPool instanceof Map ? previousUsedByPool.get(normPk) : null;
+    const rose5h = prev && prev.used5h !== null && used5h !== null && used5h - prev.used5h > 0.05;
+    const roseWk = prev && prev.usedWk !== null && usedWk !== null && usedWk - prev.usedWk > 0.05;
+    const hit = {
+      poolKey: pk,
+      used5h,
+      usedWk,
+      breachedWindow: breachedWk && !breached5h ? 'weekly' : breached5h && !breachedWk ? '5h' : 'both',
+    };
+    if (rose5h || roseWk) {
+      risingBreached.push({ ...hit, isActive: Boolean(activeNorm && normPk === activeNorm) });
+    }
+    if (activeNorm && activeNorm !== 'unknown' && normPk === activeNorm) {
+      activePoolBreach = hit;
+    }
+  }
+
+  if (risingBreached.length > 0) {
+    risingBreached.sort((a, b) => Number(b.isActive) - Number(a.isActive));
+    const chosen = risingBreached[0];
+    return {
+      poolKey: chosen.poolKey,
+      used5h: chosen.used5h,
+      usedWk: chosen.usedWk,
+      breachedWindow: chosen.breachedWindow,
+      reason: 'rising_consumption',
+    };
+  }
+  if (activePoolBreach) {
+    return { ...activePoolBreach, reason: 'active_pool' };
+  }
+  if ((!activeNorm || activeNorm === 'unknown') && sortedQuotaPools.length === 1) {
+    const only = sortedQuotaPools[0];
+    const pk = String(only?.poolKey || only?.family || only?.poolLabel || '').trim();
+    const { used5h, usedWk } = resolvePoolUsedPct(only);
+    const breached5h = used5h !== null && used5h > safeThreshold;
+    const breachedWk = usedWk !== null && usedWk > safeThreshold;
+    if (pk && normAutoSwitchPoolKey(pk) !== 'unknown' && (breached5h || breachedWk)) {
+      return {
+        poolKey: pk,
+        used5h,
+        usedWk,
+        breachedWindow: breachedWk && !breached5h ? 'weekly' : breached5h && !breachedWk ? '5h' : 'both',
+        reason: 'sole_pool',
+      };
+    }
+  }
+  return null;
+}
+
+export function selectAutoSwitchCandidate({
+  activeEmail = '',
+  targetPoolKey = '',
+  threshold = 0,
+  accounts = [],
+  quotas = {},
+  nowMs = Date.now(),
+  blockedEmails = null,
+} = {}) {
+  const safeThreshold = Number(threshold) || 0;
+  const activeNorm = String(activeEmail || '').trim().toLowerCase();
+  const targetNorm = normAutoSwitchPoolKey(targetPoolKey);
+  if (safeThreshold <= 0 || !targetNorm || targetNorm === 'unknown' || !Array.isArray(accounts)) {
+    return null;
+  }
+  const blockedSet = blockedEmails instanceof Set ? blockedEmails : null;
+  const quotaMap = quotas && typeof quotas === 'object' ? quotas : {};
+  const candidates = [];
+
+  for (const rawAddr of accounts) {
+    const email = String(rawAddr || '').trim().toLowerCase();
+    if (!email || email === activeNorm) continue;
+    if (blockedSet && blockedSet.has(email)) continue;
+    const snap = quotaMap[email];
+    const pools = Array.isArray(snap?.pools) ? snap.pools : [];
+    if (pools.length === 0) continue;
+    const matched = pools.find(
+      (p) => normAutoSwitchPoolKey(p?.poolKey || p?.family || p?.poolLabel) === targetNorm
+    );
+    if (!matched) continue;
+
+    const rawRem5h = clampAutoSwitchPct(matched.remainingPct);
+    const rawRemWk = clampAutoSwitchPct(matched.weeklyRemainingPct);
+    if (rawRem5h === null && rawRemWk === null) continue;
+
+    const reset5hMs = parseAutoSwitchResetMs(matched.resetTime);
+    const resetWkMs = parseAutoSwitchResetMs(matched.weeklyResetTime);
+    const reset5hPassed = rawRem5h !== null && reset5hMs > 0 && nowMs >= reset5hMs;
+    const resetWkPassed = rawRemWk !== null && resetWkMs > 0 && nowMs >= resetWkMs;
+    const effRem5h = rawRem5h === null ? null : reset5hPassed ? 100 : rawRem5h;
+    const effRemWk = rawRemWk === null ? null : resetWkPassed ? 100 : rawRemWk;
+    const used5h = effRem5h !== null ? 100 - effRem5h : null;
+    const usedWk = effRemWk !== null ? 100 - effRemWk : null;
+    if (used5h !== null && used5h >= safeThreshold) continue;
+    if (usedWk !== null && usedWk >= safeThreshold) continue;
+
+    const usableRemainingPct = Math.min(effRem5h ?? 100, effRemWk ?? 100);
+    candidates.push({
+      email,
+      poolKey: matched.poolKey || targetPoolKey,
+      usableRemainingPct,
+      effective5hRemainingPct: effRem5h,
+      effectiveWeeklyRemainingPct: effRemWk,
+      inferredReset: Boolean(reset5hPassed || resetWkPassed),
+      fetchedAt: Number(snap.fetchedAt) || 0,
+    });
+  }
+
+  if (candidates.length === 0) return null;
+  candidates.sort((a, b) => {
+    if (Math.abs(b.usableRemainingPct - a.usableRemainingPct) > 1.0) {
+      return b.usableRemainingPct - a.usableRemainingPct;
+    }
+    if (a.inferredReset !== b.inferredReset) {
+      return a.inferredReset ? 1 : -1;
+    }
+    if (b.usableRemainingPct !== a.usableRemainingPct) {
+      return b.usableRemainingPct - a.usableRemainingPct;
+    }
+    const wkDiff = (b.effectiveWeeklyRemainingPct ?? b.effective5hRemainingPct ?? 0) - (a.effectiveWeeklyRemainingPct ?? a.effective5hRemainingPct ?? 0);
+    if (wkDiff !== 0) return wkDiff;
+    if (b.fetchedAt !== a.fetchedAt) return b.fetchedAt - a.fetchedAt;
+    return a.email.localeCompare(b.email);
+  });
+  return candidates[0];
+}

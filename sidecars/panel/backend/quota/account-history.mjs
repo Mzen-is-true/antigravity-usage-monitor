@@ -25,6 +25,157 @@ const AQH_PERSIST_MIN_INTERVAL_MS = 5000;
 const AQH_RESET_DRIFT_PERSIST_MS = 30 * 60_000;
 const AQH_CHANGE_EPSILON_PCT = 0.05;
 const AQH_MAX_FLAT_MERGE_GAP_MS = 6 * 3600 * 1000;
+const AQH_LEGACY_POOL_RECENCY_MS = 24 * 3600 * 1000;
+const AQH_POOL_SORT_ORDER = Object.freeze({ Gemini: 0, Argon: 1, Carbon: 2, 'Claude & GPT': 3 });
+
+function aqhNormStr(raw, maxLen = 80) {
+  if (typeof raw !== 'string') return '';
+  const trimmed = raw.trim();
+  return trimmed ? trimmed.slice(0, maxLen) : '';
+}
+
+function aqhNormalizeResetIso(raw) {
+  if (typeof raw === 'number' && Number.isFinite(raw) && raw > 0) {
+    return new Date(Math.floor(raw)).toISOString();
+  }
+  const ms = parseIsoMs(raw);
+  return ms > 0 ? new Date(ms).toISOString() : '';
+}
+
+function aqhNormalizeTierMeta(raw) {
+  if (!raw || typeof raw !== 'object') return {};
+  const tierId = aqhNormStr(raw.tierId, 64);
+  const tierName = aqhNormStr(raw.tierName, 80);
+  const tierMultiplier = aqhNormStr(raw.tierMultiplier, 16);
+  const planName = aqhNormStr(raw.planName, 80);
+  return {
+    ...(tierId ? { tierId } : {}),
+    ...(tierName ? { tierName } : {}),
+    ...(tierMultiplier ? { tierMultiplier } : {}),
+    ...(planName ? { planName } : {}),
+  };
+}
+
+function aqhNormalizeSnapshotPools(rawPools) {
+  if (!Array.isArray(rawPools) || rawPools.length === 0) return [];
+  const out = [];
+  const seen = new Set();
+  for (let i = 0; i < rawPools.length && out.length < AQH_MAX_POOLS_PER_ACCOUNT; i++) {
+    const p = rawPools[i];
+    const pk = aqhNormStr(p?.poolKey || p?.family || p?.poolLabel || '', 64);
+    if (!pk || pk === 'Unknown' || seen.has(pk)) continue;
+    const r5h = aqhClampPct(p?.remainingPct ?? p?.remaining5hPct);
+    const rWk = aqhClampPct(p?.weeklyRemainingPct ?? p?.remainingWeeklyPct);
+    if (r5h === null && rWk === null) continue;
+    seen.add(pk);
+    const resetTime = aqhNormalizeResetIso(p?.resetTime || p?.reset5h);
+    const weeklyResetTime = aqhNormalizeResetIso(p?.weeklyResetTime || p?.resetWeekly);
+    out.push({
+      poolKey: pk,
+      poolLabel: aqhNormStr(p?.poolLabel || pk, 80) || pk,
+      ...(r5h !== null ? { remainingPct: r5h } : {}),
+      ...(rWk !== null ? { weeklyRemainingPct: rWk } : {}),
+      ...(resetTime ? { resetTime } : {}),
+      ...(weeklyResetTime ? { weeklyResetTime } : {}),
+    });
+  }
+  return out;
+}
+
+function aqhNormalizePersistedSnapshot(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const pools = aqhNormalizeSnapshotPools(raw.pools);
+  const tierMeta = aqhNormalizeTierMeta(raw);
+  const hasTier = Object.keys(tierMeta).length > 0;
+  if (pools.length === 0 && !hasTier) return null;
+  const fetchedAt = Number.isFinite(Number(raw.fetchedAt)) && Number(raw.fetchedAt) > 0
+    ? Math.floor(Number(raw.fetchedAt))
+    : 0;
+  return {
+    pools,
+    fetchedAt,
+    ...tierMeta,
+  };
+}
+
+function aqhSnapshotsMateriallyEqual(prev, next) {
+  if (!prev || !next) return false;
+  if (
+    (prev.tierId || '') !== (next.tierId || '') ||
+    (prev.tierName || '') !== (next.tierName || '') ||
+    (prev.tierMultiplier || '') !== (next.tierMultiplier || '') ||
+    (prev.planName || '') !== (next.planName || '')
+  ) {
+    return false;
+  }
+  const prevPools = Array.isArray(prev.pools) ? prev.pools : [];
+  const nextPools = Array.isArray(next.pools) ? next.pools : [];
+  if (prevPools.length !== nextPools.length) return false;
+  for (let i = 0; i < nextPools.length; i++) {
+    const a = prevPools[i];
+    const b = nextPools[i];
+    if (a.poolKey !== b.poolKey || a.poolLabel !== b.poolLabel) return false;
+    const a5 = a.remainingPct ?? null;
+    const b5 = b.remainingPct ?? null;
+    const aw = a.weeklyRemainingPct ?? null;
+    const bw = b.weeklyRemainingPct ?? null;
+    if (!aqhSameVal(a5, b5) || !aqhSameVal(aw, bw)) return false;
+    const aR5 = parseIsoMs(a.resetTime);
+    const bR5 = parseIsoMs(b.resetTime);
+    if (Boolean(aR5) !== Boolean(bR5) || Math.abs(aR5 - bR5) > AQH_RESET_DRIFT_PERSIST_MS) {
+      return false;
+    }
+    const aRw = parseIsoMs(a.weeklyResetTime);
+    const bRw = parseIsoMs(b.weeklyResetTime);
+    if (Boolean(aRw) !== Boolean(bRw) || Math.abs(aRw - bRw) > AQH_RESET_DRIFT_PERSIST_MS) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function aqhSynthesizeLegacySnapshot(acc) {
+  if (!acc || !(acc.pools instanceof Map) || acc.pools.size === 0) return null;
+  let maxLastTs = 0;
+  const candidates = [];
+  for (const [pk, pVal] of acc.pools.entries()) {
+    const pts = pVal?.points;
+    if (!Array.isArray(pts) || pts.length === 0) continue;
+    const last = pts[pts.length - 1];
+    const lastTs = Number(last?.[0]) || 0;
+    if (lastTs <= 0) continue;
+    if (lastTs > maxLastTs) maxLastTs = lastTs;
+    candidates.push({ pk, pVal, last, lastTs });
+  }
+  if (candidates.length === 0 || maxLastTs <= 0) return null;
+  const pools = [];
+  for (const { pk, pVal, last, lastTs } of candidates) {
+    if (maxLastTs - lastTs > AQH_LEGACY_POOL_RECENCY_MS) continue;
+    const r5h = aqhClampPct(last[1]);
+    const rWk = aqhClampPct(last[2]);
+    if (r5h === null && rWk === null) continue;
+    const resetTime = pVal.reset5hMs > 0 ? new Date(pVal.reset5hMs).toISOString() : '';
+    const weeklyResetTime = pVal.resetWeeklyMs > 0 ? new Date(pVal.resetWeeklyMs).toISOString() : '';
+    pools.push({
+      poolKey: pk,
+      poolLabel: String(pVal.label || pk),
+      ...(r5h !== null ? { remainingPct: r5h } : {}),
+      ...(rWk !== null ? { weeklyRemainingPct: rWk } : {}),
+      ...(resetTime ? { resetTime } : {}),
+      ...(weeklyResetTime ? { weeklyResetTime } : {}),
+    });
+  }
+  if (pools.length === 0) return null;
+  pools.sort(
+    (a, b) =>
+      (AQH_POOL_SORT_ORDER[a.poolKey] ?? 99) - (AQH_POOL_SORT_ORDER[b.poolKey] ?? 99) ||
+      a.poolKey.localeCompare(b.poolKey)
+  );
+  return {
+    pools,
+    fetchedAt: maxLastTs,
+  };
+}
 
 function aqhClampPct(val) {
   if (val === null || val === undefined || val === '') return null;
@@ -173,6 +324,7 @@ export function createAccountQuotaHistoryTracker({
   let seededFromQr = false;
   let lastPersistMs = 0;
   let dirty = false;
+  let snapshotTouched = false;
 
   function ensureAccountEntry(email, nowMs) {
     let acc = accountsMap.get(email);
@@ -191,7 +343,7 @@ export function createAccountQuotaHistoryTracker({
       }
       if (oldestEmail) accountsMap.delete(oldestEmail);
     }
-    acc = { updatedAtMs: nowMs, pools: new Map() };
+    acc = { updatedAtMs: nowMs, pools: new Map(), latestSnapshot: null };
     accountsMap.set(email, acc);
     return acc;
   }
@@ -231,10 +383,12 @@ export function createAccountQuotaHistoryTracker({
               });
             }
           }
-          if (poolsMap.size > 0) {
+          const latestSnapshot = aqhNormalizePersistedSnapshot(accVal.latestSnapshot);
+          if (poolsMap.size > 0 || latestSnapshot) {
             accountsMap.set(email, {
               updatedAtMs: Number(accVal.updatedAtMs) || Date.now(),
               pools: poolsMap,
+              latestSnapshot,
             });
           }
         }
@@ -296,12 +450,13 @@ export function createAccountQuotaHistoryTracker({
   }
 
   function persistIfNeeded(nowMs, force = false) {
-    if (!dirty) return;
+    if (!dirty && !(force && snapshotTouched)) return;
     if (!force && lastPersistMs > 0 && nowMs - lastPersistMs < AQH_PERSIST_MIN_INTERVAL_MS) {
       return;
     }
     lastPersistMs = nowMs;
     dirty = false;
+    snapshotTouched = false;
     const serializedAccounts = {};
     for (const [email, acc] of accountsMap.entries()) {
       const poolsObj = {};
@@ -314,10 +469,11 @@ export function createAccountQuotaHistoryTracker({
           points: pVal.points,
         };
       }
-      if (Object.keys(poolsObj).length > 0) {
+      if (Object.keys(poolsObj).length > 0 || acc.latestSnapshot) {
         serializedAccounts[email] = {
           updatedAtMs: acc.updatedAtMs,
           pools: poolsObj,
+          ...(acc.latestSnapshot ? { latestSnapshot: acc.latestSnapshot } : {}),
         };
       }
     }
@@ -333,9 +489,13 @@ export function createAccountQuotaHistoryTracker({
     }
   }
 
-  function recordSnapshot(rawEmail, pools, nowMs = Date.now(), { isActiveHost = false } = {}) {
+  function recordSnapshot(rawEmail, pools, nowMs = Date.now(), opts = {}) {
+    const { isActiveHost = false } = opts || {};
     const email = aqhNormEmail(rawEmail);
-    if (!email || !Array.isArray(pools) || pools.length === 0) return;
+    const normalizedPools = aqhNormalizeSnapshotPools(pools);
+    const incomingTier = aqhNormalizeTierMeta(opts);
+    const hasIncomingTier = Object.keys(incomingTier).length > 0;
+    if (!email || (normalizedPools.length === 0 && !hasIncomingTier)) return;
     hydrate();
     if (isActiveHost) {
       latestHostEmail = email;
@@ -345,28 +505,26 @@ export function createAccountQuotaHistoryTracker({
     const acc = ensureAccountEntry(email, tsMs);
     let anyChanged = false;
 
-    for (let i = 0; i < pools.length; i++) {
-      const p = pools[i];
-      const pk = String(p?.poolKey || p?.family || p?.poolLabel || '').trim();
-      if (!pk || pk === 'Unknown') continue;
-      const r5h = aqhClampPct(p?.remainingPct ?? p?.remaining5hPct);
-      const rWk = aqhClampPct(p?.weeklyRemainingPct ?? p?.remainingWeeklyPct);
-      if (r5h === null && rWk === null) continue;
+    for (let i = 0; i < normalizedPools.length; i++) {
+      const p = normalizedPools[i];
+      const pk = p.poolKey;
+      const r5h = p.remainingPct ?? null;
+      const rWk = p.weeklyRemainingPct ?? null;
 
       let poolEntry = acc.pools.get(pk);
       if (!poolEntry) {
         if (acc.pools.size >= AQH_MAX_POOLS_PER_ACCOUNT) continue;
         poolEntry = {
-          label: String(p?.poolLabel || pk),
+          label: p.poolLabel,
           reset5hMs: 0,
           resetWeeklyMs: 0,
           points: [],
         };
         acc.pools.set(pk, poolEntry);
       }
-      if (p?.poolLabel) poolEntry.label = String(p.poolLabel);
-      const nextReset5h = parseIsoMs(p?.resetTime || p?.reset5h);
-      const nextResetWk = parseIsoMs(p?.weeklyResetTime || p?.resetWeekly);
+      if (p.poolLabel) poolEntry.label = p.poolLabel;
+      const nextReset5h = parseIsoMs(p.resetTime);
+      const nextResetWk = parseIsoMs(p.weeklyResetTime);
       // Unused pools slide resetTime forward on every poll; defer small drifts until the next sample or flush.
       if (nextReset5h > 0 && nextReset5h !== poolEntry.reset5hMs) {
         if (Math.abs(nextReset5h - poolEntry.reset5hMs) > AQH_RESET_DRIFT_PERSIST_MS) anyChanged = true;
@@ -382,6 +540,30 @@ export function createAccountQuotaHistoryTracker({
         anyChanged = true;
       }
     }
+
+    const prevSnap = acc.latestSnapshot;
+    const prevTier = aqhNormalizeTierMeta(prevSnap);
+    const mergedTier =
+      incomingTier.tierId || incomingTier.tierName
+        ? incomingTier
+        : { ...prevTier, ...incomingTier };
+    const nextPools =
+      normalizedPools.length > 0
+        ? normalizedPools
+        : Array.isArray(prevSnap?.pools)
+          ? prevSnap.pools
+          : [];
+    const nextSnapshot = {
+      pools: nextPools,
+      fetchedAt: Math.max(tsMs, Number(prevSnap?.fetchedAt) || 0),
+      ...mergedTier,
+    };
+    if (!aqhSnapshotsMateriallyEqual(prevSnap, nextSnapshot)) {
+      anyChanged = true;
+    } else if (tsMs > (Number(prevSnap?.fetchedAt) || 0)) {
+      snapshotTouched = true;
+    }
+    acc.latestSnapshot = nextSnapshot;
 
     if (anyChanged) {
       dirty = true;
@@ -424,6 +606,28 @@ export function createAccountQuotaHistoryTracker({
     return out;
   }
 
+  function getLatestSnapshots({ allowedEmails = null } = {}) {
+    hydrate();
+    const allowSet = Array.isArray(allowedEmails)
+      ? new Set(allowedEmails.map(aqhNormEmail).filter(Boolean))
+      : null;
+    const out = {};
+    for (const [email, acc] of accountsMap.entries()) {
+      if (allowSet && !allowSet.has(email)) continue;
+      const snap = acc.latestSnapshot || aqhSynthesizeLegacySnapshot(acc);
+      if (!snap) continue;
+      out[email] = {
+        pools: Array.isArray(snap.pools) ? snap.pools.map((p) => ({ ...p })) : [],
+        fetchedAt: Number(snap.fetchedAt) || 0,
+        ...(snap.tierId ? { tierId: snap.tierId } : {}),
+        ...(snap.tierName ? { tierName: snap.tierName } : {}),
+        ...(snap.tierMultiplier ? { tierMultiplier: snap.tierMultiplier } : {}),
+        ...(snap.planName ? { planName: snap.planName } : {}),
+      };
+    }
+    return out;
+  }
+
   function reset() {
     accountsMap.clear();
     latestHostEmail = '';
@@ -431,12 +635,14 @@ export function createAccountQuotaHistoryTracker({
     seededFromQr = false;
     lastPersistMs = 0;
     dirty = false;
+    snapshotTouched = false;
   }
 
   return {
     recordSnapshot,
     removeAccount,
     getHistoryPayload,
+    getLatestSnapshots,
     getLatestHostEmail: () => latestHostEmail,
     flush: (nowMs = Date.now()) => persistIfNeeded(nowMs, true),
     reset,
@@ -468,6 +674,10 @@ export function removeAccountQuotaHistory(email, nowMs = Date.now()) {
 
 export function getAccountQuotaHistoryPayload(opts = {}) {
   return defaultAccountQuotaHistoryTracker.getHistoryPayload(opts);
+}
+
+export function getAccountLatestQuotaSnapshots(opts = {}) {
+  return defaultAccountQuotaHistoryTracker.getLatestSnapshots(opts);
 }
 
 export function getLatestRecordedHostEmail() {

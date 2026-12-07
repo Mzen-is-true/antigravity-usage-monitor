@@ -2,7 +2,7 @@
 'use strict';
 
 // --- shared/settings-normalization.mjs ---
-const { SUPPORTED_LOCALE_ENTRIES, SUPPORTED_LOCALES, SUPPORTED_LANGUAGES, THEME_ACCENT_KEYS, FONT_SCALE_KEYS, TOPBAR_SLOT_KEYS, DEFAULT_TOPBAR_SLOTS, MIN_TOPBAR_SLOTS, MAX_TOPBAR_SLOTS, DEFAULT_CLI_STATUSLINE_SLOTS, MIN_CLI_STATUSLINE_SLOTS, MAX_CLI_STATUSLINE_SLOTS, CLI_STATUSLINE_PRESETS, OVERVIEW_MODULE_KEYS, DEFAULT_OVERVIEW_MODULES, DEFAULT_HOVER_MODULES, METRIC_CARD_STYLES, HOVER_METRIC_STYLES, DEFAULT_OVERVIEW_METRIC_STYLE, DEFAULT_HOVER_METRIC_STYLE, DEFAULT_HOVER_SYNC_OVERVIEW_METRICS, MAX_LARGE_METRIC_SLOTS, METRIC_GRID_COLS, METRIC_GRID_ROWS, DEFAULT_METRIC_ROWS, DEFAULT_OVERVIEW_METRIC_ROWS, DEFAULT_HOVER_METRIC_ROWS, METRIC_CARD_SIZES, DEFAULT_OVERVIEW_METRIC_SIZES, DEFAULT_HOVER_METRIC_SIZES, METRIC_TEXT_MODES, DEFAULT_METRIC_TEXT_MODE, DEFAULT_OVERVIEW_METRIC_TEXT_MODE, DEFAULT_HOVER_METRIC_TEXT_MODE, MAX_OVERVIEW_METRICS, OVERVIEW_METRIC_KEYS, DEFAULT_OVERVIEW_METRICS, DEFAULT_HOVER_METRICS, STEP_TABLE_COLUMN_KEYS, DEFAULT_STEP_TABLE_COLUMNS, DEFAULT_STEP_TOKEN_COMBO_FORMAT, STEP_TOKEN_SEGMENT_ALIASES, POPOVER_WIDTH_MODES, MIN_POPOVER_WIDTH, MAX_POPOVER_WIDTH, DEFAULT_POPOVER_WIDTH, resolveLocaleFromLanguageTag, normalizeLanguageSetting, normalizeThemeAccent, normalizeFontScale, normalizeModelDisplayMode, normalizePopoverWidthMode, normalizePopoverWidth, parseStepTokenComboSegments, normalizeStepTokenComboFormat, normalizePluginUpdateMode, normalizeWindowMountMode, VSCODE_MOUNT_MODES, DEFAULT_VSCODE_MOUNT_MODE, normalizeVsCodeMountMode, normalizeWeeklyLimitMode, normalizeTopbarCapsuleSlots, normalizeCliStatusLineSlots, resolveEffectiveCliStatusLineSlots, normalizeOverviewMetrics, normalizeOverviewModules, normalizeHoverModules, normalizeMetricCardStyle, normalizeOverviewMetricStyle, normalizeHoverMetricStyle, normalizeMetricGridRows, normalizeOverviewMetricRows, normalizeHoverMetricRows, normalizeMetricCardSize, normalizeMetricCardSizes, normalizeOverviewMetricSizes, normalizeHoverMetricSizes, normalizeMetricTextMode, normalizeOverviewMetricTextMode, normalizeHoverMetricTextMode, deriveMetricCardStyleFromLayout, packMetricBentoLayout, normalizeHoverSyncOverviewMetrics, normalizeHoverMetrics, resolveEffectiveMetricMatrixConfig, normalizeStepTableColumns, normalizeStandalonePort, normalizeModernUi, CONTEXT_AGENT_MODES, DEFAULT_CONTEXT_AGENT_MODE, TOPBAR_MULTI_SESSION_MODES, DEFAULT_TOPBAR_MULTI_SESSION_MODE, normalizeTopbarMultiSessionMode, isTopbarMultiSessionVisible, QUOTA_DISPLAY_MODES, DEFAULT_QUOTA_DISPLAY_MODE, normalizeQuotaDisplayMode, QUOTA_RESET_TIME_FORMATS, DEFAULT_QUOTA_RESET_TIME_FORMAT, normalizeQuotaResetTimeFormat, QUOTA_PACE_MARKER_MODES, DEFAULT_QUOTA_PACE_MARKER, normalizeQuotaPaceMarker, ACCOUNT_QUOTA_REFRESH_MINUTES, DEFAULT_ACCOUNT_QUOTA_REFRESH_MINUTES, normalizeAccountQuotaRefreshMinutes, normalizeContextAgentMode, normalizeExperimentalQuotaReservation, normalizeExperimentalModernUi, normalizeAutoConfigureLaunch, normalizeEnableRemoteSshTelemetry, normalizeEnableCliUsageHook, normalizeDeveloperModeEnabled, normalizeRiskyFeaturesEnabled, isRiskyFeaturesGateOpen, isContextWindowFeatureActive, isAccountSwitchFeatureActive, STAGE_COLOR_TOKENS, METRIC_STAGE_FAMILY_KEYS, METRIC_STAGE_FAMILY_DEFS, CONTEXT_UI_CHANNEL_KEYS, QUOTA_LEGEND_ITEM_KEYS, CAPSULE_HOVER_MODES, DEFAULT_CAPSULE_HOVER_MODE, DEFAULT_HOVER_INTERACTIVE, CAPSULE_CLICK_ACTIONS, DEFAULT_CAPSULE_CLICK_ACTION, MULTI_SESSION_CAPSULE_STYLES, DEFAULT_MULTI_SESSION_CAPSULE_STYLE, CAPSULE_PCT_SLOT_KEYS, CAPSULE_GRAPHIC_MODES, CLI_GRAPHIC_MODES, SLOT_DENSITY_MODES, STEP_COLORABLE_COLUMN_KEYS, STEP_UNIT_COLUMN_KEYS, MAX_CUSTOM_STRUCTURE_PRESETS, DEFAULT_MODULE_CONFIGS, DEFAULT_HOVER_MODULE_CONFIGS, cloneDefaultHoverModuleConfigs, normalizeStageColorValue, getDefaultMetricStageRule, normalizeSingleMetricStageRule, isDefaultMetricStageRule, normalizeMetricStageRules, resolveMetricStageRule, resolveMetricStageFamilyForKey, normalizeContextChannelColors, normalizeCapsuleHoverMode, normalizeHoverInteractive, normalizeCapsuleClickAction, normalizeMultiSessionCapsuleStyle, getDefaultCapsuleSlotConfig, resolveCapsuleSlotConfig, normalizeCapsuleSlotConfigs, getDefaultCliSlotConfig, resolveCliSlotConfig, normalizeCliSlotConfigs, normalizeModuleConfigs, normalizeHoverModuleConfigs, resolveEffectiveModuleConfigs, normalizeStepColumnConfigs, normalizeStructurePresetSnapshot, normalizeStructurePresets, BUILT_IN_STRUCTURE_PRESETS, NETWORK_PROXY_MODES, DEFAULT_NETWORK_PROXY_MODE, DEFAULT_NETWORK_PROXY_BYPASS, normalizeNetworkProxyMode, formatNetworkProxyHost, normalizeNetworkProxyUrl, isValidNetworkProxyUrl, maskNetworkProxyUrl, normalizeNetworkProxyBypass, isValidNetworkProxyBypass, normalizeNetworkProxyForceHttp1, normalizeNetworkProxyAutoRelaunch, isNetworkProxyGateOpen, isNetworkProxyFeatureActive } = (() => {
+const { SUPPORTED_LOCALE_ENTRIES, SUPPORTED_LOCALES, SUPPORTED_LANGUAGES, THEME_ACCENT_KEYS, FONT_SCALE_KEYS, TOPBAR_SLOT_KEYS, DEFAULT_TOPBAR_SLOTS, MIN_TOPBAR_SLOTS, MAX_TOPBAR_SLOTS, DEFAULT_CLI_STATUSLINE_SLOTS, MIN_CLI_STATUSLINE_SLOTS, MAX_CLI_STATUSLINE_SLOTS, CLI_STATUSLINE_PRESETS, OVERVIEW_MODULE_KEYS, DEFAULT_OVERVIEW_MODULES, DEFAULT_HOVER_MODULES, METRIC_CARD_STYLES, HOVER_METRIC_STYLES, DEFAULT_OVERVIEW_METRIC_STYLE, DEFAULT_HOVER_METRIC_STYLE, DEFAULT_HOVER_SYNC_OVERVIEW_METRICS, MAX_LARGE_METRIC_SLOTS, METRIC_GRID_COLS, METRIC_GRID_ROWS, DEFAULT_METRIC_ROWS, DEFAULT_OVERVIEW_METRIC_ROWS, DEFAULT_HOVER_METRIC_ROWS, METRIC_CARD_SIZES, DEFAULT_OVERVIEW_METRIC_SIZES, DEFAULT_HOVER_METRIC_SIZES, METRIC_TEXT_MODES, DEFAULT_METRIC_TEXT_MODE, DEFAULT_OVERVIEW_METRIC_TEXT_MODE, DEFAULT_HOVER_METRIC_TEXT_MODE, MAX_OVERVIEW_METRICS, OVERVIEW_METRIC_KEYS, DEFAULT_OVERVIEW_METRICS, DEFAULT_HOVER_METRICS, STEP_TABLE_COLUMN_KEYS, DEFAULT_STEP_TABLE_COLUMNS, DEFAULT_STEP_TOKEN_COMBO_FORMAT, STEP_TOKEN_SEGMENT_ALIASES, POPOVER_WIDTH_MODES, MIN_POPOVER_WIDTH, MAX_POPOVER_WIDTH, DEFAULT_POPOVER_WIDTH, resolveLocaleFromLanguageTag, normalizeLanguageSetting, normalizeThemeAccent, normalizeFontScale, normalizeModelDisplayMode, normalizePopoverWidthMode, normalizePopoverWidth, parseStepTokenComboSegments, normalizeStepTokenComboFormat, normalizePluginUpdateMode, normalizeWindowMountMode, VSCODE_MOUNT_MODES, DEFAULT_VSCODE_MOUNT_MODE, normalizeVsCodeMountMode, normalizeWeeklyLimitMode, normalizeTopbarCapsuleSlots, normalizeCliStatusLineSlots, resolveEffectiveCliStatusLineSlots, normalizeOverviewMetrics, normalizeOverviewModules, normalizeHoverModules, normalizeMetricCardStyle, normalizeOverviewMetricStyle, normalizeHoverMetricStyle, normalizeMetricGridRows, normalizeOverviewMetricRows, normalizeHoverMetricRows, normalizeMetricCardSize, normalizeMetricCardSizes, normalizeOverviewMetricSizes, normalizeHoverMetricSizes, normalizeMetricTextMode, normalizeOverviewMetricTextMode, normalizeHoverMetricTextMode, deriveMetricCardStyleFromLayout, packMetricBentoLayout, normalizeHoverSyncOverviewMetrics, normalizeHoverMetrics, resolveEffectiveMetricMatrixConfig, normalizeStepTableColumns, normalizeStandalonePort, normalizeModernUi, CONTEXT_AGENT_MODES, DEFAULT_CONTEXT_AGENT_MODE, TOPBAR_MULTI_SESSION_MODES, DEFAULT_TOPBAR_MULTI_SESSION_MODE, normalizeTopbarMultiSessionMode, isTopbarMultiSessionVisible, QUOTA_DISPLAY_MODES, DEFAULT_QUOTA_DISPLAY_MODE, normalizeQuotaDisplayMode, QUOTA_RESET_TIME_FORMATS, DEFAULT_QUOTA_RESET_TIME_FORMAT, normalizeQuotaResetTimeFormat, QUOTA_PACE_MARKER_MODES, DEFAULT_QUOTA_PACE_MARKER, normalizeQuotaPaceMarker, ACCOUNT_QUOTA_REFRESH_MINUTES, DEFAULT_ACCOUNT_QUOTA_REFRESH_MINUTES, normalizeAccountQuotaRefreshMinutes, ACCOUNT_AUTO_SWITCH_THRESHOLDS, DEFAULT_ACCOUNT_AUTO_SWITCH_THRESHOLD, normalizeAccountAutoSwitchThreshold, normalizeContextAgentMode, normalizeExperimentalQuotaReservation, normalizeExperimentalModernUi, normalizeAutoConfigureLaunch, normalizeEnableRemoteSshTelemetry, normalizeEnableCliUsageHook, normalizeDeveloperModeEnabled, normalizeRiskyFeaturesEnabled, isRiskyFeaturesGateOpen, isContextWindowFeatureActive, isAccountSwitchFeatureActive, STAGE_COLOR_TOKENS, METRIC_STAGE_FAMILY_KEYS, METRIC_STAGE_FAMILY_DEFS, CONTEXT_UI_CHANNEL_KEYS, QUOTA_LEGEND_ITEM_KEYS, CAPSULE_HOVER_MODES, DEFAULT_CAPSULE_HOVER_MODE, DEFAULT_HOVER_INTERACTIVE, CAPSULE_CLICK_ACTIONS, DEFAULT_CAPSULE_CLICK_ACTION, MULTI_SESSION_CAPSULE_STYLES, DEFAULT_MULTI_SESSION_CAPSULE_STYLE, CAPSULE_PCT_SLOT_KEYS, CAPSULE_GRAPHIC_MODES, CLI_GRAPHIC_MODES, SLOT_DENSITY_MODES, STEP_COLORABLE_COLUMN_KEYS, STEP_UNIT_COLUMN_KEYS, MAX_CUSTOM_STRUCTURE_PRESETS, DEFAULT_MODULE_CONFIGS, DEFAULT_HOVER_MODULE_CONFIGS, cloneDefaultHoverModuleConfigs, normalizeStageColorValue, getDefaultMetricStageRule, normalizeSingleMetricStageRule, isDefaultMetricStageRule, normalizeMetricStageRules, resolveMetricStageRule, resolveMetricStageFamilyForKey, normalizeContextChannelColors, normalizeCapsuleHoverMode, normalizeHoverInteractive, normalizeCapsuleClickAction, normalizeMultiSessionCapsuleStyle, getDefaultCapsuleSlotConfig, resolveCapsuleSlotConfig, normalizeCapsuleSlotConfigs, getDefaultCliSlotConfig, resolveCliSlotConfig, normalizeCliSlotConfigs, normalizeModuleConfigs, normalizeHoverModuleConfigs, resolveEffectiveModuleConfigs, normalizeStepColumnConfigs, normalizeStructurePresetSnapshot, normalizeStructurePresets, BUILT_IN_STRUCTURE_PRESETS, NETWORK_PROXY_MODES, DEFAULT_NETWORK_PROXY_MODE, DEFAULT_NETWORK_PROXY_BYPASS, normalizeNetworkProxyMode, formatNetworkProxyHost, normalizeNetworkProxyUrl, isValidNetworkProxyUrl, maskNetworkProxyUrl, normalizeNetworkProxyBypass, isValidNetworkProxyBypass, normalizeNetworkProxyForceHttp1, normalizeNetworkProxyAutoRelaunch, isNetworkProxyGateOpen, isNetworkProxyFeatureActive } = (() => {
 const SUPPORTED_LOCALE_ENTRIES = Object.freeze([
 Object.freeze({
 locale: 'zh-CN',
@@ -999,7 +999,7 @@ if(val === 'overpace' || val === 'weekly' || val === 'all' || val === 'off')retu
 return DEFAULT_QUOTA_PACE_MARKER;
 }
 const ACCOUNT_QUOTA_REFRESH_MINUTES = Object.freeze([10,30,60,180,360,720,1440,0]);
-const DEFAULT_ACCOUNT_QUOTA_REFRESH_MINUTES = 60;
+const DEFAULT_ACCOUNT_QUOTA_REFRESH_MINUTES = 0;
 
 function normalizeAccountQuotaRefreshMinutes(raw){
 if(raw === null || raw === undefined || raw === '' || typeof raw === 'boolean'){
@@ -1014,6 +1014,27 @@ const num = Number(raw);
 return ACCOUNT_QUOTA_REFRESH_MINUTES.includes(num)
 ?  (num)
 : DEFAULT_ACCOUNT_QUOTA_REFRESH_MINUTES;
+}
+const ACCOUNT_AUTO_SWITCH_THRESHOLDS = Object.freeze([0,95,98]);
+const DEFAULT_ACCOUNT_AUTO_SWITCH_THRESHOLD = 0;
+
+function normalizeAccountAutoSwitchThreshold(raw){
+if(raw === null || raw === undefined || raw === '' || typeof raw === 'boolean'){
+return DEFAULT_ACCOUNT_AUTO_SWITCH_THRESHOLD;
+}
+if(typeof raw === 'string'){
+const clean = raw.trim().toLowerCase().replace(/%$/,'');
+if(!clean)return DEFAULT_ACCOUNT_AUTO_SWITCH_THRESHOLD;
+if(clean === 'off' || clean === 'disabled' || clean === 'none')return 0;
+const parsed = Number(clean);
+return ACCOUNT_AUTO_SWITCH_THRESHOLDS.includes(parsed)
+?  (parsed)
+: DEFAULT_ACCOUNT_AUTO_SWITCH_THRESHOLD;
+}
+const num = Number(raw);
+return ACCOUNT_AUTO_SWITCH_THRESHOLDS.includes(num)
+?  (num)
+: DEFAULT_ACCOUNT_AUTO_SWITCH_THRESHOLD;
 }
 
 function normalizeContextAgentMode(raw){
@@ -1962,7 +1983,7 @@ if(mode === 'system')return true;
 if(mode === 'manual')return Boolean(normalizeNetworkProxyUrl(settings.networkProxyUrl));
 return false;
 }
-return { SUPPORTED_LOCALE_ENTRIES, SUPPORTED_LOCALES, SUPPORTED_LANGUAGES, THEME_ACCENT_KEYS, FONT_SCALE_KEYS, TOPBAR_SLOT_KEYS, DEFAULT_TOPBAR_SLOTS, MIN_TOPBAR_SLOTS, MAX_TOPBAR_SLOTS, DEFAULT_CLI_STATUSLINE_SLOTS, MIN_CLI_STATUSLINE_SLOTS, MAX_CLI_STATUSLINE_SLOTS, CLI_STATUSLINE_PRESETS, OVERVIEW_MODULE_KEYS, DEFAULT_OVERVIEW_MODULES, DEFAULT_HOVER_MODULES, METRIC_CARD_STYLES, HOVER_METRIC_STYLES, DEFAULT_OVERVIEW_METRIC_STYLE, DEFAULT_HOVER_METRIC_STYLE, DEFAULT_HOVER_SYNC_OVERVIEW_METRICS, MAX_LARGE_METRIC_SLOTS, METRIC_GRID_COLS, METRIC_GRID_ROWS, DEFAULT_METRIC_ROWS, DEFAULT_OVERVIEW_METRIC_ROWS, DEFAULT_HOVER_METRIC_ROWS, METRIC_CARD_SIZES, DEFAULT_OVERVIEW_METRIC_SIZES, DEFAULT_HOVER_METRIC_SIZES, METRIC_TEXT_MODES, DEFAULT_METRIC_TEXT_MODE, DEFAULT_OVERVIEW_METRIC_TEXT_MODE, DEFAULT_HOVER_METRIC_TEXT_MODE, MAX_OVERVIEW_METRICS, OVERVIEW_METRIC_KEYS, DEFAULT_OVERVIEW_METRICS, DEFAULT_HOVER_METRICS, STEP_TABLE_COLUMN_KEYS, DEFAULT_STEP_TABLE_COLUMNS, DEFAULT_STEP_TOKEN_COMBO_FORMAT, STEP_TOKEN_SEGMENT_ALIASES, POPOVER_WIDTH_MODES, MIN_POPOVER_WIDTH, MAX_POPOVER_WIDTH, DEFAULT_POPOVER_WIDTH, resolveLocaleFromLanguageTag, normalizeLanguageSetting, normalizeThemeAccent, normalizeFontScale, normalizeModelDisplayMode, normalizePopoverWidthMode, normalizePopoverWidth, parseStepTokenComboSegments, normalizeStepTokenComboFormat, normalizePluginUpdateMode, normalizeWindowMountMode, VSCODE_MOUNT_MODES, DEFAULT_VSCODE_MOUNT_MODE, normalizeVsCodeMountMode, normalizeWeeklyLimitMode, normalizeTopbarCapsuleSlots, normalizeCliStatusLineSlots, resolveEffectiveCliStatusLineSlots, normalizeOverviewMetrics, normalizeOverviewModules, normalizeHoverModules, normalizeMetricCardStyle, normalizeOverviewMetricStyle, normalizeHoverMetricStyle, normalizeMetricGridRows, normalizeOverviewMetricRows, normalizeHoverMetricRows, normalizeMetricCardSize, normalizeMetricCardSizes, normalizeOverviewMetricSizes, normalizeHoverMetricSizes, normalizeMetricTextMode, normalizeOverviewMetricTextMode, normalizeHoverMetricTextMode, deriveMetricCardStyleFromLayout, packMetricBentoLayout, normalizeHoverSyncOverviewMetrics, normalizeHoverMetrics, resolveEffectiveMetricMatrixConfig, normalizeStepTableColumns, normalizeStandalonePort, normalizeModernUi, CONTEXT_AGENT_MODES, DEFAULT_CONTEXT_AGENT_MODE, TOPBAR_MULTI_SESSION_MODES, DEFAULT_TOPBAR_MULTI_SESSION_MODE, normalizeTopbarMultiSessionMode, isTopbarMultiSessionVisible, QUOTA_DISPLAY_MODES, DEFAULT_QUOTA_DISPLAY_MODE, normalizeQuotaDisplayMode, QUOTA_RESET_TIME_FORMATS, DEFAULT_QUOTA_RESET_TIME_FORMAT, normalizeQuotaResetTimeFormat, QUOTA_PACE_MARKER_MODES, DEFAULT_QUOTA_PACE_MARKER, normalizeQuotaPaceMarker, ACCOUNT_QUOTA_REFRESH_MINUTES, DEFAULT_ACCOUNT_QUOTA_REFRESH_MINUTES, normalizeAccountQuotaRefreshMinutes, normalizeContextAgentMode, normalizeExperimentalQuotaReservation, normalizeExperimentalModernUi, normalizeAutoConfigureLaunch, normalizeEnableRemoteSshTelemetry, normalizeEnableCliUsageHook, normalizeDeveloperModeEnabled, normalizeRiskyFeaturesEnabled, isRiskyFeaturesGateOpen, isContextWindowFeatureActive, isAccountSwitchFeatureActive, STAGE_COLOR_TOKENS, METRIC_STAGE_FAMILY_KEYS, METRIC_STAGE_FAMILY_DEFS, CONTEXT_UI_CHANNEL_KEYS, QUOTA_LEGEND_ITEM_KEYS, CAPSULE_HOVER_MODES, DEFAULT_CAPSULE_HOVER_MODE, DEFAULT_HOVER_INTERACTIVE, CAPSULE_CLICK_ACTIONS, DEFAULT_CAPSULE_CLICK_ACTION, MULTI_SESSION_CAPSULE_STYLES, DEFAULT_MULTI_SESSION_CAPSULE_STYLE, CAPSULE_PCT_SLOT_KEYS, CAPSULE_GRAPHIC_MODES, CLI_GRAPHIC_MODES, SLOT_DENSITY_MODES, STEP_COLORABLE_COLUMN_KEYS, STEP_UNIT_COLUMN_KEYS, MAX_CUSTOM_STRUCTURE_PRESETS, DEFAULT_MODULE_CONFIGS, DEFAULT_HOVER_MODULE_CONFIGS, cloneDefaultHoverModuleConfigs, normalizeStageColorValue, getDefaultMetricStageRule, normalizeSingleMetricStageRule, isDefaultMetricStageRule, normalizeMetricStageRules, resolveMetricStageRule, resolveMetricStageFamilyForKey, normalizeContextChannelColors, normalizeCapsuleHoverMode, normalizeHoverInteractive, normalizeCapsuleClickAction, normalizeMultiSessionCapsuleStyle, getDefaultCapsuleSlotConfig, resolveCapsuleSlotConfig, normalizeCapsuleSlotConfigs, getDefaultCliSlotConfig, resolveCliSlotConfig, normalizeCliSlotConfigs, normalizeModuleConfigs, normalizeHoverModuleConfigs, resolveEffectiveModuleConfigs, normalizeStepColumnConfigs, normalizeStructurePresetSnapshot, normalizeStructurePresets, BUILT_IN_STRUCTURE_PRESETS, NETWORK_PROXY_MODES, DEFAULT_NETWORK_PROXY_MODE, DEFAULT_NETWORK_PROXY_BYPASS, normalizeNetworkProxyMode, formatNetworkProxyHost, normalizeNetworkProxyUrl, isValidNetworkProxyUrl, maskNetworkProxyUrl, normalizeNetworkProxyBypass, isValidNetworkProxyBypass, normalizeNetworkProxyForceHttp1, normalizeNetworkProxyAutoRelaunch, isNetworkProxyGateOpen, isNetworkProxyFeatureActive };
+return { SUPPORTED_LOCALE_ENTRIES, SUPPORTED_LOCALES, SUPPORTED_LANGUAGES, THEME_ACCENT_KEYS, FONT_SCALE_KEYS, TOPBAR_SLOT_KEYS, DEFAULT_TOPBAR_SLOTS, MIN_TOPBAR_SLOTS, MAX_TOPBAR_SLOTS, DEFAULT_CLI_STATUSLINE_SLOTS, MIN_CLI_STATUSLINE_SLOTS, MAX_CLI_STATUSLINE_SLOTS, CLI_STATUSLINE_PRESETS, OVERVIEW_MODULE_KEYS, DEFAULT_OVERVIEW_MODULES, DEFAULT_HOVER_MODULES, METRIC_CARD_STYLES, HOVER_METRIC_STYLES, DEFAULT_OVERVIEW_METRIC_STYLE, DEFAULT_HOVER_METRIC_STYLE, DEFAULT_HOVER_SYNC_OVERVIEW_METRICS, MAX_LARGE_METRIC_SLOTS, METRIC_GRID_COLS, METRIC_GRID_ROWS, DEFAULT_METRIC_ROWS, DEFAULT_OVERVIEW_METRIC_ROWS, DEFAULT_HOVER_METRIC_ROWS, METRIC_CARD_SIZES, DEFAULT_OVERVIEW_METRIC_SIZES, DEFAULT_HOVER_METRIC_SIZES, METRIC_TEXT_MODES, DEFAULT_METRIC_TEXT_MODE, DEFAULT_OVERVIEW_METRIC_TEXT_MODE, DEFAULT_HOVER_METRIC_TEXT_MODE, MAX_OVERVIEW_METRICS, OVERVIEW_METRIC_KEYS, DEFAULT_OVERVIEW_METRICS, DEFAULT_HOVER_METRICS, STEP_TABLE_COLUMN_KEYS, DEFAULT_STEP_TABLE_COLUMNS, DEFAULT_STEP_TOKEN_COMBO_FORMAT, STEP_TOKEN_SEGMENT_ALIASES, POPOVER_WIDTH_MODES, MIN_POPOVER_WIDTH, MAX_POPOVER_WIDTH, DEFAULT_POPOVER_WIDTH, resolveLocaleFromLanguageTag, normalizeLanguageSetting, normalizeThemeAccent, normalizeFontScale, normalizeModelDisplayMode, normalizePopoverWidthMode, normalizePopoverWidth, parseStepTokenComboSegments, normalizeStepTokenComboFormat, normalizePluginUpdateMode, normalizeWindowMountMode, VSCODE_MOUNT_MODES, DEFAULT_VSCODE_MOUNT_MODE, normalizeVsCodeMountMode, normalizeWeeklyLimitMode, normalizeTopbarCapsuleSlots, normalizeCliStatusLineSlots, resolveEffectiveCliStatusLineSlots, normalizeOverviewMetrics, normalizeOverviewModules, normalizeHoverModules, normalizeMetricCardStyle, normalizeOverviewMetricStyle, normalizeHoverMetricStyle, normalizeMetricGridRows, normalizeOverviewMetricRows, normalizeHoverMetricRows, normalizeMetricCardSize, normalizeMetricCardSizes, normalizeOverviewMetricSizes, normalizeHoverMetricSizes, normalizeMetricTextMode, normalizeOverviewMetricTextMode, normalizeHoverMetricTextMode, deriveMetricCardStyleFromLayout, packMetricBentoLayout, normalizeHoverSyncOverviewMetrics, normalizeHoverMetrics, resolveEffectiveMetricMatrixConfig, normalizeStepTableColumns, normalizeStandalonePort, normalizeModernUi, CONTEXT_AGENT_MODES, DEFAULT_CONTEXT_AGENT_MODE, TOPBAR_MULTI_SESSION_MODES, DEFAULT_TOPBAR_MULTI_SESSION_MODE, normalizeTopbarMultiSessionMode, isTopbarMultiSessionVisible, QUOTA_DISPLAY_MODES, DEFAULT_QUOTA_DISPLAY_MODE, normalizeQuotaDisplayMode, QUOTA_RESET_TIME_FORMATS, DEFAULT_QUOTA_RESET_TIME_FORMAT, normalizeQuotaResetTimeFormat, QUOTA_PACE_MARKER_MODES, DEFAULT_QUOTA_PACE_MARKER, normalizeQuotaPaceMarker, ACCOUNT_QUOTA_REFRESH_MINUTES, DEFAULT_ACCOUNT_QUOTA_REFRESH_MINUTES, normalizeAccountQuotaRefreshMinutes, ACCOUNT_AUTO_SWITCH_THRESHOLDS, DEFAULT_ACCOUNT_AUTO_SWITCH_THRESHOLD, normalizeAccountAutoSwitchThreshold, normalizeContextAgentMode, normalizeExperimentalQuotaReservation, normalizeExperimentalModernUi, normalizeAutoConfigureLaunch, normalizeEnableRemoteSshTelemetry, normalizeEnableCliUsageHook, normalizeDeveloperModeEnabled, normalizeRiskyFeaturesEnabled, isRiskyFeaturesGateOpen, isContextWindowFeatureActive, isAccountSwitchFeatureActive, STAGE_COLOR_TOKENS, METRIC_STAGE_FAMILY_KEYS, METRIC_STAGE_FAMILY_DEFS, CONTEXT_UI_CHANNEL_KEYS, QUOTA_LEGEND_ITEM_KEYS, CAPSULE_HOVER_MODES, DEFAULT_CAPSULE_HOVER_MODE, DEFAULT_HOVER_INTERACTIVE, CAPSULE_CLICK_ACTIONS, DEFAULT_CAPSULE_CLICK_ACTION, MULTI_SESSION_CAPSULE_STYLES, DEFAULT_MULTI_SESSION_CAPSULE_STYLE, CAPSULE_PCT_SLOT_KEYS, CAPSULE_GRAPHIC_MODES, CLI_GRAPHIC_MODES, SLOT_DENSITY_MODES, STEP_COLORABLE_COLUMN_KEYS, STEP_UNIT_COLUMN_KEYS, MAX_CUSTOM_STRUCTURE_PRESETS, DEFAULT_MODULE_CONFIGS, DEFAULT_HOVER_MODULE_CONFIGS, cloneDefaultHoverModuleConfigs, normalizeStageColorValue, getDefaultMetricStageRule, normalizeSingleMetricStageRule, isDefaultMetricStageRule, normalizeMetricStageRules, resolveMetricStageRule, resolveMetricStageFamilyForKey, normalizeContextChannelColors, normalizeCapsuleHoverMode, normalizeHoverInteractive, normalizeCapsuleClickAction, normalizeMultiSessionCapsuleStyle, getDefaultCapsuleSlotConfig, resolveCapsuleSlotConfig, normalizeCapsuleSlotConfigs, getDefaultCliSlotConfig, resolveCliSlotConfig, normalizeCliSlotConfigs, normalizeModuleConfigs, normalizeHoverModuleConfigs, resolveEffectiveModuleConfigs, normalizeStepColumnConfigs, normalizeStructurePresetSnapshot, normalizeStructurePresets, BUILT_IN_STRUCTURE_PRESETS, NETWORK_PROXY_MODES, DEFAULT_NETWORK_PROXY_MODE, DEFAULT_NETWORK_PROXY_BYPASS, normalizeNetworkProxyMode, formatNetworkProxyHost, normalizeNetworkProxyUrl, isValidNetworkProxyUrl, maskNetworkProxyUrl, normalizeNetworkProxyBypass, isValidNetworkProxyBypass, normalizeNetworkProxyForceHttp1, normalizeNetworkProxyAutoRelaunch, isNetworkProxyGateOpen, isNetworkProxyFeatureActive };
 })();
 
 // --- shared/currency-catalog.mjs ---
@@ -3822,7 +3843,7 @@ const I18N_MESSAGES_ZH_CN = Object.freeze({
 'settings.account.signedOut': '未登录',
 'settings.account.unknown': '暂未获取账号状态',
 'settings.account.email': '账号邮箱',
-'settings.account.googleLogin': '使用 Google 登录',
+'settings.account.googleLogin': 'Google 登录',
 'settings.account.loginHint': '通过浏览器登录 Google，完成后账号会自动添加到列表。',
 'settings.account.loginWaiting': '请在浏览器中选择 Google 账号并完成授权，完成后这里会自动更新。',
 'settings.account.loginFinishing': '授权已收到，正在保存账号…',
@@ -3834,7 +3855,7 @@ const I18N_MESSAGES_ZH_CN = Object.freeze({
 'settings.account.loginExchangeFailed': '未能完成登录，请检查网络后重新授权。',
 'settings.account.openLoginPage': '重新打开 Google 授权页面',
 'settings.account.cancelLogin': '取消登录',
-'settings.account.importExisting': '导入已有凭证',
+'settings.account.importExisting': '导入',
 'settings.account.credential': 'OAuth 凭证',
 'settings.account.credentialPlaceholder': '粘贴 1// 刷新令牌或 OAuth JSON…',
 'settings.account.importHint': '粘贴 Antigravity 的刷新令牌或含 refresh_token 的 OAuth JSON。插件会验证账号邮箱，并在本机加密保存。',
@@ -3871,6 +3892,10 @@ const I18N_MESSAGES_ZH_CN = Object.freeze({
 'settings.account.refresh12h': '12 小时',
 'settings.account.refresh24h': '24 小时',
 'settings.account.refreshOff': '关闭',
+'settings.account.autoSwitchAria': '当前消耗额度池 5h 或周限高于阈值时，立刻切换至有对应额度的备用账号（会重启客户端）',
+'settings.account.autoSwitchOff': '自动切号：关',
+'settings.account.autoSwitch95': '> 95% 切号',
+'settings.account.autoSwitch98': '> 98% 切号',
 'settings.account.emptyCredentialQuota': '这个账号暂无可显示的额度池。',
 'settings.account.quota': '额度池剩余',
 'settings.account.quota5h': '5 小时 {percent}%',
@@ -5364,7 +5389,7 @@ const I18N_MESSAGES_ZH_TW = Object.freeze({
 "settings.account.signedOut": "未登入",
 "settings.account.unknown": "暫無法取得帳號狀態",
 "settings.account.email": "帳號電子郵件",
-"settings.account.googleLogin": "使用 Google 登入",
+"settings.account.googleLogin": "Google 登入",
 "settings.account.loginHint": "透過瀏覽器登入 Google，完成後帳號將會自動顯示於此清單中。",
 "settings.account.loginWaiting": "請在瀏覽器中選擇 Google 帳號並完成授權，此清單將會自動更新。",
 "settings.account.loginFinishing": "已收到授權，正在儲存帳號…",
@@ -5376,7 +5401,7 @@ const I18N_MESSAGES_ZH_TW = Object.freeze({
 "settings.account.loginExchangeFailed": "無法完成登入，請檢查網路連線後重新授權。",
 "settings.account.openLoginPage": "重新開啟 Google 授權頁面",
 "settings.account.cancelLogin": "取消登入",
-"settings.account.importExisting": "匯入現有憑證",
+"settings.account.importExisting": "匯入",
 "settings.account.credential": "OAuth 憑證",
 "settings.account.credentialPlaceholder": "貼上 1// refresh token 或 OAuth JSON…",
 "settings.account.importHint": "貼上 Antigravity 的 refresh token 或包含 refresh_token 的 OAuth JSON。外掛會驗證帳號信箱，並於本機加密儲存該憑證。",
@@ -5413,6 +5438,10 @@ const I18N_MESSAGES_ZH_TW = Object.freeze({
 "settings.account.refresh12h": "12 小時",
 "settings.account.refresh24h": "24 小時",
 "settings.account.refreshOff": "關閉",
+"settings.account.autoSwitchAria": "目前消耗額度池的 5h 或每週限額高於閾值時，立刻切換至有對應額度的備用帳號（將重啟用戶端）",
+"settings.account.autoSwitchOff": "自動切號：關",
+"settings.account.autoSwitch95": "> 95% 切號",
+"settings.account.autoSwitch98": "> 98% 切號",
 "settings.account.emptyCredentialQuota": "這個帳號尚無可顯示的額度池。",
 "settings.account.quota": "額度池剩餘",
 "settings.account.quota5h": "5 小時 {percent}%",
@@ -6916,7 +6945,7 @@ const I18N_MESSAGES_EN_US = Object.freeze({
 'settings.account.signedOut': 'Signed out',
 'settings.account.unknown': 'Account status unavailable',
 'settings.account.email': 'Account email',
-'settings.account.googleLogin': 'Sign in with Google',
+'settings.account.googleLogin': 'Google',
 'settings.account.loginHint': 'Sign in with Google in your browser. The account will appear in this list automatically.',
 'settings.account.loginWaiting': 'Choose a Google account and complete authorization in your browser. This list will update automatically.',
 'settings.account.loginFinishing': 'Authorization received. Saving the account…',
@@ -6928,7 +6957,7 @@ const I18N_MESSAGES_EN_US = Object.freeze({
 'settings.account.loginExchangeFailed': 'Sign-in could not finish. Check your connection and authorize again.',
 'settings.account.openLoginPage': 'Reopen Google authorization',
 'settings.account.cancelLogin': 'Cancel sign-in',
-'settings.account.importExisting': 'Import existing credentials',
+'settings.account.importExisting': 'Import',
 'settings.account.credential': 'OAuth credential',
 'settings.account.credentialPlaceholder': 'Paste 1// refresh token or OAuth JSON…',
 'settings.account.importHint': 'Paste an Antigravity refresh token or OAuth JSON containing a refresh_token. The account email is verified and the credential is encrypted on this device.',
@@ -6965,6 +6994,10 @@ const I18N_MESSAGES_EN_US = Object.freeze({
 'settings.account.refresh12h': '12 hr',
 'settings.account.refresh24h': '24 hr',
 'settings.account.refreshOff': 'Off',
+'settings.account.autoSwitchAria': 'Immediately switch to a saved account with available quota when the active pool exceeds the 5h or weekly threshold (restarts client)',
+'settings.account.autoSwitchOff': 'Auto-switch: Off',
+'settings.account.autoSwitch95': 'Auto > 95%',
+'settings.account.autoSwitch98': 'Auto > 98%',
 'settings.account.emptyCredentialQuota': 'There are no quota pools to display for this account.',
 'settings.account.quota': 'Quota remaining by pool',
 'settings.account.quota5h': '5 hours {percent}%',
@@ -8459,7 +8492,7 @@ const I18N_MESSAGES_JA_JP = Object.freeze({
 "settings.account.signedOut": "未ログイン",
 "settings.account.unknown": "アカウント状態を取得できません",
 "settings.account.email": "アカウントメール",
-"settings.account.googleLogin": "Google でログイン",
+"settings.account.googleLogin": "Google",
 "settings.account.loginHint": "ブラウザで Google にログインすると、この一覧に自動で追加されます。",
 "settings.account.loginWaiting": "ブラウザで Google アカウントを選択し認可を完了してください。完了後、この一覧は自動更新されます。",
 "settings.account.loginFinishing": "認可を受信しました。アカウントを保存中…",
@@ -8471,7 +8504,7 @@ const I18N_MESSAGES_JA_JP = Object.freeze({
 "settings.account.loginExchangeFailed": "ログインを完了できませんでした。ネットワークを確認して再度認可してください。",
 "settings.account.openLoginPage": "Google 認可ページを再度開く",
 "settings.account.cancelLogin": "ログインをキャンセル",
-"settings.account.importExisting": "既存の認証情報をインポート",
+"settings.account.importExisting": "インポート",
 "settings.account.credential": "OAuth 認証情報",
 "settings.account.credentialPlaceholder": "1// リフレッシュトークンまたは OAuth JSON を貼り付け…",
 "settings.account.importHint": "Antigravity のリフレッシュトークンまたは refresh_token を含む OAuth JSON を貼り付けてください。メールアドレスを検証のうえ、この端末に暗号化保存します。",
@@ -8508,6 +8541,10 @@ const I18N_MESSAGES_JA_JP = Object.freeze({
 "settings.account.refresh12h": "12 時間",
 "settings.account.refresh24h": "24 時間",
 "settings.account.refreshOff": "オフ",
+"settings.account.autoSwitchAria": "使用中プールの5時間または週間使用率がしきい値を超えた際、残量のある保存済みアカウントへ即時自動切替（クライアント再起動）",
+"settings.account.autoSwitchOff": "自動切替: オフ",
+"settings.account.autoSwitch95": "> 95% 切替",
+"settings.account.autoSwitch98": "> 98% 切替",
 "settings.account.emptyCredentialQuota": "このアカウントに表示できるクォータプールはありません。",
 "settings.account.quota": "プール別の残余クォータ",
 "settings.account.quota5h": "5時間 {percent}%",
@@ -9994,7 +10031,7 @@ const I18N_MESSAGES_KO_KR = Object.freeze({
 "settings.account.signedOut": "로그아웃됨",
 "settings.account.unknown": "계정 상태 확인 불가",
 "settings.account.email": "계정 이메일",
-"settings.account.googleLogin": "Google로 로그인",
+"settings.account.googleLogin": "Google",
 "settings.account.loginHint": "브라우저에서 Google로 로그인하면 계정이 이 목록에 자동으로 표시됩니다.",
 "settings.account.loginWaiting": "브라우저에서 Google 계정을 선택하고 인증을 완료하세요. 이 목록이 자동으로 업데이트됩니다.",
 "settings.account.loginFinishing": "인증을 수신했습니다. 계정을 저장하는 중…",
@@ -10006,7 +10043,7 @@ const I18N_MESSAGES_KO_KR = Object.freeze({
 "settings.account.loginExchangeFailed": "로그인을 완료할 수 없습니다. 네트워크 연결을 확인한 후 다시 인증하세요.",
 "settings.account.openLoginPage": "Google 인증 페이지 다시 열기",
 "settings.account.cancelLogin": "로그인 취소",
-"settings.account.importExisting": "기존 인증 정보 가져오기",
+"settings.account.importExisting": "가져오기",
 "settings.account.credential": "OAuth 인증 정보",
 "settings.account.credentialPlaceholder": "1// 리프레시 토큰 또는 OAuth JSON 붙여넣기…",
 "settings.account.importHint": "Antigravity 리프레시 토큰 또는 refresh_token이 포함된 OAuth JSON을 붙여넣으세요. 계정 이메일을 확인한 후 인증 정보를 이 기기에 암호화하여 저장합니다.",
@@ -10043,6 +10080,10 @@ const I18N_MESSAGES_KO_KR = Object.freeze({
 "settings.account.refresh12h": "12시간",
 "settings.account.refresh24h": "24시간",
 "settings.account.refreshOff": "꺼짐",
+"settings.account.autoSwitchAria": "사용 중인 풀의 5시간 또는 주간 사용률이 임계값을 초과하면 잔여 할당량이 있는 계정으로 즉시 전환합니다(클라이언트 재시작)",
+"settings.account.autoSwitchOff": "자동 전환: 끔",
+"settings.account.autoSwitch95": "> 95% 전환",
+"settings.account.autoSwitch98": "> 98% 전환",
 "settings.account.emptyCredentialQuota": "이 계정에 표시할 할당량 풀이 없습니다.",
 "settings.account.quota": "풀별 잔여 할당량",
 "settings.account.quota5h": "5시간 {percent}%",
@@ -11529,7 +11570,7 @@ const I18N_MESSAGES_DE_DE = Object.freeze({
 "settings.account.signedOut": "Abgemeldet",
 "settings.account.unknown": "Kontostatus nicht verfügbar",
 "settings.account.email": "Konto-E-Mail",
-"settings.account.googleLogin": "Mit Google anmelden",
+"settings.account.googleLogin": "Google",
 "settings.account.loginHint": "Melden Sie sich im Browser mit Google an. Das Konto erscheint automatisch in dieser Liste.",
 "settings.account.loginWaiting": "Wählen Sie ein Google-Konto und schließen Sie die Autorisierung im Browser ab. Diese Liste wird automatisch aktualisiert.",
 "settings.account.loginFinishing": "Autorisierung erhalten. Konto wird gespeichert…",
@@ -11541,7 +11582,7 @@ const I18N_MESSAGES_DE_DE = Object.freeze({
 "settings.account.loginExchangeFailed": "Anmeldung konnte nicht abgeschlossen werden. Prüfen Sie Ihre Verbindung und autorisieren Sie erneut.",
 "settings.account.openLoginPage": "Google-Autorisierung erneut öffnen",
 "settings.account.cancelLogin": "Anmeldung abbrechen",
-"settings.account.importExisting": "Vorhandene Zugangsdaten importieren",
+"settings.account.importExisting": "Import",
 "settings.account.credential": "OAuth-Zugangsdaten",
 "settings.account.credentialPlaceholder": "1// Refresh-Token oder OAuth-JSON einfügen…",
 "settings.account.importHint": "Fügen Sie ein Antigravity-Refresh-Token oder ein OAuth-JSON mit refresh_token ein. Die Konto-E-Mail wird verifiziert und die Zugangsdaten werden lokal verschlüsselt.",
@@ -11578,6 +11619,10 @@ const I18N_MESSAGES_DE_DE = Object.freeze({
 "settings.account.refresh12h": "12 Std.",
 "settings.account.refresh24h": "24 Std.",
 "settings.account.refreshOff": "Aus",
+"settings.account.autoSwitchAria": "Bei Überschreiten des 5-Stunden- oder Wochenlimits sofort zu einem Konto mit verfügbarem Kontingent wechseln (startet Client neu)",
+"settings.account.autoSwitchOff": "Auto-Wechsel: Aus",
+"settings.account.autoSwitch95": "Auto > 95%",
+"settings.account.autoSwitch98": "Auto > 98%",
 "settings.account.emptyCredentialQuota": "Für dieses Konto sind keine Kontingent-Pools verfügbar.",
 "settings.account.quota": "Verbleibendes Kontingent nach Pool",
 "settings.account.quota5h": "5 Stunden {percent}%",
@@ -13064,7 +13109,7 @@ const I18N_MESSAGES_FR_FR = Object.freeze({
 "settings.account.signedOut": "Déconnecté",
 "settings.account.unknown": "Statut du compte indisponible",
 "settings.account.email": "E-mail du compte",
-"settings.account.googleLogin": "Se connecter avec Google",
+"settings.account.googleLogin": "Google",
 "settings.account.loginHint": "Connectez-vous avec Google dans votre navigateur. Le compte apparaîtra automatiquement dans cette liste.",
 "settings.account.loginWaiting": "Choisissez un compte Google et validez l'autorisation dans votre navigateur. Cette liste se mettra à jour automatiquement.",
 "settings.account.loginFinishing": "Autorisation reçue. Enregistrement du compte…",
@@ -13076,7 +13121,7 @@ const I18N_MESSAGES_FR_FR = Object.freeze({
 "settings.account.loginExchangeFailed": "Impossible de finaliser la connexion. Vérifiez votre réseau et autorisez à nouveau.",
 "settings.account.openLoginPage": "Rouvrir l'autorisation Google",
 "settings.account.cancelLogin": "Annuler la connexion",
-"settings.account.importExisting": "Importer des identifiants existants",
+"settings.account.importExisting": "Importer",
 "settings.account.credential": "Identifiant OAuth",
 "settings.account.credentialPlaceholder": "Coller un jeton 1// ou un JSON OAuth…",
 "settings.account.importHint": "Collez un refresh token Antigravity ou un JSON OAuth contenant refresh_token. L'adresse e-mail est vérifiée et l'identifiant est chiffré localement.",
@@ -13113,6 +13158,10 @@ const I18N_MESSAGES_FR_FR = Object.freeze({
 "settings.account.refresh12h": "12 h",
 "settings.account.refresh24h": "24 h",
 "settings.account.refreshOff": "Désactivé",
+"settings.account.autoSwitchAria": "Basculer immédiatement vers un compte disposant de quota si le pool actif dépasse le seuil 5h ou hebdo (redémarre le client)",
+"settings.account.autoSwitchOff": "Bascule auto : Non",
+"settings.account.autoSwitch95": "Auto > 95 %",
+"settings.account.autoSwitch98": "Auto > 98 %",
 "settings.account.emptyCredentialQuota": "Aucun pool de quota à afficher pour ce compte.",
 "settings.account.quota": "Quota restant par pool",
 "settings.account.quota5h": "5 heures {percent}%",
@@ -14616,7 +14665,7 @@ const I18N_MESSAGES_VI_VN = Object.freeze({
 'settings.account.signedOut': 'Đã đăng xuất',
 'settings.account.unknown': 'Không rõ trạng thái tài khoản',
 'settings.account.email': 'Email tài khoản',
-'settings.account.googleLogin': 'Đăng nhập bằng Google',
+'settings.account.googleLogin': 'Google',
 'settings.account.loginHint': 'Đăng nhập Google trên trình duyệt. Tài khoản sẽ tự động xuất hiện trong danh sách này.',
 'settings.account.loginWaiting': 'Chọn tài khoản Google và hoàn tất cấp quyền trên trình duyệt. Danh sách sẽ tự cập nhật.',
 'settings.account.loginFinishing': 'Đã nhận cấp quyền. Đang lưu tài khoản…',
@@ -14628,7 +14677,7 @@ const I18N_MESSAGES_VI_VN = Object.freeze({
 'settings.account.loginExchangeFailed': 'Không thể hoàn tất đăng nhập. Kiểm tra kết nối và cấp quyền lại.',
 'settings.account.openLoginPage': 'Mở lại trang cấp quyền Google',
 'settings.account.cancelLogin': 'Hủy đăng nhập',
-'settings.account.importExisting': 'Nhập thông tin đăng nhập có sẵn',
+'settings.account.importExisting': 'Nhập',
 'settings.account.credential': 'Thông tin OAuth',
 'settings.account.credentialPlaceholder': 'Dán 1// refresh token hoặc OAuth JSON…',
 'settings.account.importHint': 'Dán refresh token Antigravity hoặc OAuth JSON chứa refresh_token. Email tài khoản sẽ được xác minh và mã hóa trên thiết bị này.',
@@ -14665,6 +14714,10 @@ const I18N_MESSAGES_VI_VN = Object.freeze({
 'settings.account.refresh12h': '12 giờ',
 'settings.account.refresh24h': '24 giờ',
 'settings.account.refreshOff': 'Tắt',
+'settings.account.autoSwitchAria': 'Tự động chuyển ngay sang tài khoản có sẵn quota khi pool đang dùng vượt ngưỡng 5h hoặc tuần (khởi động lại ứng dụng)',
+'settings.account.autoSwitchOff': 'Tự chuyển: Tắt',
+'settings.account.autoSwitch95': 'Tự chuyển > 95%',
+'settings.account.autoSwitch98': 'Tự chuyển > 98%',
 'settings.account.emptyCredentialQuota': 'Không có pool quota nào để hiển thị cho tài khoản này.',
 'settings.account.quota': 'Quota còn lại theo pool',
 'settings.account.quota5h': '5 giờ {percent}%',
@@ -16176,7 +16229,7 @@ const I18N_MESSAGES_RU_RU = Object.freeze({
 'settings.account.signedOut': 'Выход выполнен',
 'settings.account.unknown': 'Статус аккаунта недоступен',
 'settings.account.email': 'Email аккаунта',
-'settings.account.googleLogin': 'Войти через Google',
+'settings.account.googleLogin': 'Google',
 'settings.account.loginHint': 'Войдите через Google в браузере. Аккаунт автоматически появится в этом списке.',
 'settings.account.loginWaiting': 'Выберите аккаунт Google и завершите авторизацию в браузере. Список обновится автоматически.',
 'settings.account.loginFinishing': 'Авторизация получена. Сохранение аккаунта…',
@@ -16188,7 +16241,7 @@ const I18N_MESSAGES_RU_RU = Object.freeze({
 'settings.account.loginExchangeFailed': 'Не удалось завершить вход. Проверьте сеть и авторизуйтесь снова.',
 'settings.account.openLoginPage': 'Открыть авторизацию Google снова',
 'settings.account.cancelLogin': 'Отменить вход',
-'settings.account.importExisting': 'Импорт существующих учётных данных',
+'settings.account.importExisting': 'Импорт',
 'settings.account.credential': 'Учётные данные OAuth',
 'settings.account.credentialPlaceholder': 'Вставьте refresh token 1// или OAuth JSON…',
 'settings.account.importHint': 'Вставьте refresh token Antigravity или OAuth JSON с полем refresh_token. Email аккаунта будет проверен, а ключ зашифрован на этом устройстве.',
@@ -16225,6 +16278,10 @@ const I18N_MESSAGES_RU_RU = Object.freeze({
 'settings.account.refresh12h': '12 ч',
 'settings.account.refresh24h': '24 ч',
 'settings.account.refreshOff': 'Выкл',
+'settings.account.autoSwitchAria': 'Мгновенное переключение на аккаунт с доступной квотой при превышении порога 5ч или недельного лимита (перезапускает клиент)',
+'settings.account.autoSwitchOff': 'Автосмена: Выкл',
+'settings.account.autoSwitch95': 'Авто > 95%',
+'settings.account.autoSwitch98': 'Авто > 98%',
 'settings.account.emptyCredentialQuota': 'Для этого аккаунта нет доступных пулов квот.',
 'settings.account.quota': 'Остаток квот по пулам',
 'settings.account.quota5h': '5 часов {percent}%',
@@ -25582,6 +25639,12 @@ normalizeAccountQuotaRefreshMinutes(nSet?.accountQuotaRefreshMinutes)
 ){
 return false;
 }
+if(
+normalizeAccountAutoSwitchThreshold(pSet?.accountAutoSwitchThreshold)!==
+normalizeAccountAutoSwitchThreshold(nSet?.accountAutoSwitchThreshold)
+){
+return false;
+}
 if(Boolean(pSet?.accountSwitchRiskAccepted)!== Boolean(nSet?.accountSwitchRiskAccepted)){
 return false;
 }
@@ -27791,11 +27854,17 @@ safePatch.accountQuotaRefreshMinutes = normalizeAccountQuotaRefreshMinutes(
 safePatch.accountQuotaRefreshMinutes
 );
 }
+if(Object.prototype.hasOwnProperty.call(safePatch,'accountAutoSwitchThreshold')){
+safePatch.accountAutoSwitchThreshold = normalizeAccountAutoSwitchThreshold(
+safePatch.accountAutoSwitchThreshold
+);
+}
 if(Object.prototype.hasOwnProperty.call(safePatch,'developerModeEnabled')){
 safePatch.developerModeEnabled = normalizeDeveloperModeEnabled(safePatch.developerModeEnabled);
 if(!safePatch.developerModeEnabled){
 safePatch.riskyFeaturesEnabled = false;
 safePatch.accountSwitchRiskAccepted = false;
+safePatch.accountAutoSwitchThreshold = 0;
 safePatch.contextWindowRiskAccepted = false;
 safePatch.contextWindowSwarmEnabled = false;
 }
@@ -27824,12 +27893,16 @@ effectiveDevMode
 );
 if(!safePatch.riskyFeaturesEnabled){
 safePatch.accountSwitchRiskAccepted = false;
+safePatch.accountAutoSwitchThreshold = 0;
 safePatch.contextWindowRiskAccepted = false;
 safePatch.contextWindowSwarmEnabled = false;
 }
 }
 if(Object.prototype.hasOwnProperty.call(safePatch,'accountSwitchRiskAccepted')){
 safePatch.accountSwitchRiskAccepted = Boolean(safePatch.accountSwitchRiskAccepted);
+if(!safePatch.accountSwitchRiskAccepted){
+safePatch.accountAutoSwitchThreshold = 0;
+}
 }
 if(Object.prototype.hasOwnProperty.call(safePatch,'topbarCapsuleSlots')){
 safePatch.topbarCapsuleSlots = normalizeTopbarCapsuleSlots(safePatch.topbarCapsuleSlots);
@@ -63099,6 +63172,55 @@ if(!cached || cached.tierId || cached.tierMultiplier)return false;
 const name = String(cached.tierName || '');
 return /\bultra\b/i.test(name)&& !/\b(?:5x|20x)\b/i.test(name);
 }
+function normalizeLiveQuotaPools(pools){
+if(!Array.isArray(pools)|| pools.length === 0)return[];
+const out =[];
+for(const pool of pools){
+const poolKey = String(pool?.poolKey || pool?.family || pool?.poolLabel || '').trim();
+if(!poolKey || poolKey === 'Unknown')continue;
+const has5h = Number.isFinite(pool?.remainingPct);
+const hasWk = Number.isFinite(pool?.weeklyRemainingPct);
+if(!has5h && !hasWk)continue;
+out.push({
+poolKey,
+poolLabel: String(pool?.poolLabel || poolKey),
+...(has5h ?{remainingPct: pool.remainingPct} :{}),
+...(hasWk ?{weeklyRemainingPct: pool.weeklyRemainingPct} :{}),
+...(pool?.resetTime ?{resetTime: pool.resetTime} :{}),
+...(pool?.weeklyResetTime ?{weeklyResetTime: pool.weeklyResetTime} :{}),
+});
+}
+return out;
+}
+function mergeClientQuotaSnapshot(prev,incoming){
+if(!incoming || typeof incoming !== 'object')return prev || null;
+if(!prev || typeof prev !== 'object')return incoming;
+const prevPools = Array.isArray(prev.pools)? prev.pools :[];
+const nextPools = Array.isArray(incoming.pools)? incoming.pools :[];
+const prevAt = Number(prev.fetchedAt)|| 0;
+const nextAt = Number(incoming.fetchedAt)|| 0;
+const preferIncoming =
+(nextPools.length > 0 && prevPools.length === 0)||
+(nextAt >= prevAt &&(nextPools.length > 0 || prevPools.length === 0));
+const primary = preferIncoming ? incoming : prev;
+const secondary = preferIncoming ? prev : incoming;
+const primaryHasTier = Boolean(primary.tierId || primary.tierName);
+const tierSource = primaryHasTier ? primary : secondary;
+const tierId = tierSource.tierId || '';
+const tierName = tierSource.tierName || '';
+const tierMultiplier = tierSource.tierMultiplier || '';
+const planName = primaryHasTier
+? primary.planName || ''
+: secondary.planName || primary.planName || '';
+return{
+pools: Array.isArray(primary.pools)? primary.pools :[],
+fetchedAt: Number(primary.fetchedAt)|| Number(secondary.fetchedAt)|| 0,
+...(tierId ?{tierId} :{}),
+...(tierName ?{tierName} :{}),
+...(tierMultiplier ?{tierMultiplier} :{}),
+...(planName ?{planName} :{}),
+};
+}
 function createAccountController({initialSettings,onChange,onStatus,onResult,onReset}){
 function isLocalEndpoint(){
 const endpointId = getWindowBridgeConfig()?.[WINDOW_BRIDGE_ENDPOINT_KEY]|| telemetryStore.getState().telemetry?.endpoint?.id || LOCAL_ENDPOINT_ID;
@@ -63111,6 +63233,11 @@ quotas: null,
 refreshMinutes: normalizeAccountQuotaRefreshMinutes(
 initialSettings?.accountQuotaRefreshMinutes ?? DEFAULT_ACCOUNT_QUOTA_REFRESH_MINUTES
 ),
+autoSwitchThreshold: initialSettings?.accountSwitchRiskAccepted
+? normalizeAccountAutoSwitchThreshold(
+initialSettings?.accountAutoSwitchThreshold ?? DEFAULT_ACCOUNT_AUTO_SWITCH_THRESHOLD
+)
+: 0,
 quotaResetTimeFormat: normalizeQuotaResetTimeFormat(initialSettings?.quotaResetTimeFormat),
 draftRiskAccepted: Boolean(initialSettings?.accountSwitchRiskAccepted),
 riskLockedFromServer: initialCache ? Boolean(initialCache.riskLocked): true,
@@ -63176,6 +63303,31 @@ state.loginSession = null;
 }
 function resolveActiveEmail(){
 return state.account?.status === 'signedIn' ?(state.account.email || '').trim().toLowerCase(): '';
+}
+function syncActiveQuotaSnapshot(account,quotas){
+if(!isLocalEndpoint()|| account?.status !== 'signedIn')return;
+const email = String(account.email || '').trim().toLowerCase();
+if(!email)return;
+if(quotas?.meta?.hasOfficialData === false || quotas?.meta?.isStale)return;
+const pools = normalizeLiveQuotaPools(quotas?.pools);
+const tierId = String(account.tierId || '').trim();
+const tierName = String(account.tierName || '').trim();
+const tierMultiplier = String(account.tierMultiplier || '').trim();
+const planName = String(account.planName || '').trim();
+if(pools.length === 0 && !tierId && !tierName && !planName)return;
+const fetchedAt = Number(quotas?.meta?.fetchedAtMs)> 0 ? Number(quotas.meta.fetchedAtMs): Date.now();
+const incoming ={
+pools,
+fetchedAt,
+...(tierId ?{tierId} :{}),
+...(tierName ?{tierName} :{}),
+...(tierMultiplier ?{tierMultiplier} :{}),
+...(planName ?{planName} :{}),
+};
+const merged = mergeClientQuotaSnapshot(state.savedQuotas.get(email),incoming);
+if(!merged)return;
+state.savedQuotas.set(email,merged);
+syncWarmCache();
 }
 async function dispatchAccountPost(action,fields,context){
 const{result,nonce} = await submitAccountAction(action,fields,state.actionNonce,context);
@@ -63247,7 +63399,8 @@ state.savedQuotas.clear();
 state.quotaErrors.clear();
 }
 for(const[addr,snapshot]of Object.entries(result?.quotas ||{})){
-state.savedQuotas.set(addr,snapshot);
+const merged = mergeClientQuotaSnapshot(state.savedQuotas.get(addr),snapshot);
+if(merged)state.savedQuotas.set(addr,merged);
 }
 syncWarmCache();
 if(action !== 'switch' && state.draftRiskAccepted && !state.riskLockedFromServer && !isVaultLocked()){
@@ -63493,7 +63646,7 @@ clearTimeout(loginTimer);
 clearLoginDismissTimer();
 clearInterval(quotaScheduleTimer);
 }
-return{state,captureContext,request,refreshSavedQuotas,dismissTerminalLoginIfIdle,isVaultLocked,resolveActiveEmail,markStale,destroy};
+return{state,captureContext,request,refreshSavedQuotas,syncActiveQuotaSnapshot,dismissTerminalLoginIfIdle,isVaultLocked,resolveActiveEmail,markStale,destroy};
 }
 return { ACCOUNT_ERROR_CODES, createAccountController };
 })();
@@ -63739,11 +63892,12 @@ const written = addr === selectedEmail && !active && switchState?.state === 'wri
 const cached = active ? null : savedQuotas.get(addr);
 const tierText = active
 ? ctx.activeTierBadge
-: cached?.tierName || cached?.tierId
+: cached?.tierName || cached?.tierId || cached?.planName
 ? formatAccountTierBadge({
 tierId: cached.tierId,
 tierName: cached.tierName,
 tierMultiplier: cached.tierMultiplier,
+planName: cached.planName,
 })
 : '';
 const isSpinning = !active && quotaVisibleLoading.has(addr);
@@ -64061,6 +64215,13 @@ return[
 {value: 0,label: t(key('refreshOff'))},
 ];
 }
+function getAccountAutoSwitchOptions(){
+return[
+{value: 0,label: t(key('autoSwitchOff')),shortLabel: t(key('refreshOff'))},
+{value: 95,label: t(key('autoSwitch95')),shortLabel: '95%'},
+{value: 98,label: t(key('autoSwitch98')),shortLabel: '98%'},
+];
+}
 function isValidVaultPassphrase(raw){
 return typeof raw === 'string' && raw.length >= 4 && raw.length <= 128 && Boolean(raw.trim());
 }
@@ -64199,13 +64360,12 @@ if(importOpen)credential.focus?.();
 },
 [importToggleLabel]
 );
-const pwdToggleIcon = createSvgIcon('lock',{size: 12});
-const pwdToggleLabel = h('span');
+const pwdToggleIcon = createSvgIcon('lock',{size: 13});
 const pwdToggleBtn = h(
 'button',
 {
 type: 'button',
-className: 'btn-secondary settings-account-pwd-toggle',
+className: 'icon-btn settings-account-pwd-toggle',
 onClick:()=>{
 clearConfirmTarget(false);
 dismissTerminalLoginIfIdle();
@@ -64222,7 +64382,7 @@ if(pwdDrawerOpen){
 }
 },
 },
-[pwdToggleIcon,pwdToggleLabel]
+[pwdToggleIcon]
 );
 const lockNowLabel = h('span');
 const lockNowBtn = h(
@@ -64246,6 +64406,27 @@ className: 'settings-action-desc account-status-inline',
 role: 'status',
 hidden: true,
 });
+const autoSwitchSelect = CustomSelect({
+className: 'account-autoswitch-select',
+icon: 'bolt',
+modelValue: state.autoSwitchThreshold,
+options: getAccountAutoSwitchOptions(),
+onUpdateModelValue: async(nextVal)=>{
+const nextThreshold = normalizeAccountAutoSwitchThreshold(nextVal);
+state.autoSwitchThreshold = nextThreshold;
+autoSwitchSelect.setValue(nextThreshold);
+patchClasses(autoSwitchSelect.el,{'is-active': nextThreshold > 0});
+try{
+await saveSettingsPatch({accountAutoSwitchThreshold: nextThreshold});
+} catch(error){
+console.error('Account auto-switch setting failed',error);
+}
+},
+});
+autoSwitchSelect.setProps({
+ariaLabel: t(key('autoSwitchAria')),
+title: t(key('autoSwitchAria')),
+});
 const refreshIntervalSelect = CustomSelect({
 className: 'account-refresh-select',
 icon: 'clock',
@@ -64267,7 +64448,10 @@ console.error('Account refresh setting failed',error);
 });
 refreshIntervalSelect.setProps({ariaLabel: t(key('refreshFreqAria')),title: t(key('refreshFreqAria'))});
 const reloadButton = Button({
-variant: 'icon',onClick:()=> request('list'),content:[createSvgIcon('refresh',{size: 13})],
+variant: 'icon',
+className: 'settings-account-reload',
+onClick:()=> request('list'),
+content:[createSvgIcon('refresh',{size: 13})],
 });
 const reload = reloadButton.el;
 onCleanup(()=> reloadButton.destroy());
@@ -64311,15 +64495,16 @@ h('div',{className: 'account-toolbar-row'},[
 h('div',{className: 'account-toolbar-left'},[
 loginButton,
 importToggleBtn,
-pwdToggleBtn,
 lockNowBtn,
 ]),
 h('div',{className: 'account-toolbar-right'},[
-feedback,
+autoSwitchSelect.el,
 refreshIntervalSelect.el,
+pwdToggleBtn,
 reload,
 ]),
 ]),
+feedback,
 unlockBox,
 pwdForm,
 form,
@@ -64414,6 +64599,7 @@ state.selectedEmail = '';
 }
 const riskAccepted = Boolean(state.draftRiskAccepted);
 if(!riskAccepted){
+autoSwitchSelect.close?.();
 refreshIntervalSelect.close?.();
 }
 const vaultLocked = isVaultLocked();
@@ -64486,9 +64672,14 @@ patchText(importToggleLabel,t(key('importExisting')));
 patchClasses(importToggleBtn,{'is-open': importOpen});
 patchAttr(importToggleBtn,'hidden',state.supported === false);
 patchAttr(importToggleBtn,'disabled',!canWrite);
+const pwdBtnTitle = t(key(state.vaultSecurity.enabled ? 'pwdBtnManage' : 'pwdBtnSet'));
 patchSvgIcon(pwdToggleIcon,state.vaultSecurity.enabled ? 'unlock' : 'lock');
-patchText(pwdToggleLabel,t(key(state.vaultSecurity.enabled ? 'pwdBtnManage' : 'pwdBtnSet')));
-patchClasses(pwdToggleBtn,{'is-open': pwdDrawerOpen});
+patchAttr(pwdToggleBtn,'title',pwdBtnTitle);
+patchAttr(pwdToggleBtn,'aria-label',pwdBtnTitle);
+patchClasses(pwdToggleBtn,{
+'is-open': pwdDrawerOpen,
+'is-enabled': state.vaultSecurity.enabled,
+});
 patchAttr(pwdToggleBtn,'hidden',state.supported === false || vaultLocked);
 patchAttr(pwdToggleBtn,'disabled',!canOperateVault);
 patchText(lockNowLabel,t(key('lockNow')));
@@ -64496,6 +64687,14 @@ patchAttr(lockNowBtn,'title',t(key('lockNowTip')));
 patchAttr(lockNowBtn,'hidden',!state.vaultSecurity.enabled || vaultLocked || state.supported === false);
 patchAttr(lockNowBtn,'disabled',!canOperateVault);
 vaultPanels.update({riskAccepted,vaultLocked,canOperateVault,canWrite});
+autoSwitchSelect.setProps({
+modelValue: state.autoSwitchThreshold,
+options: getAccountAutoSwitchOptions(),
+ariaLabel: t(key('autoSwitchAria')),
+title: t(key('autoSwitchAria')),
+});
+patchClasses(autoSwitchSelect.el,{'is-active': state.autoSwitchThreshold > 0});
+patchAttr(autoSwitchSelect.el,'hidden',state.supported === false);
 refreshIntervalSelect.setProps({
 modelValue: state.refreshMinutes,
 options: getAccountRefreshOptions(),
@@ -64674,6 +64873,11 @@ const nextRiskAccepted =
 acceptingRisk || settingsData?.accountSwitchRiskAccepted === undefined
 ? state.draftRiskAccepted
 : Boolean(settingsData.accountSwitchRiskAccepted);
+const nextAutoSwitchThreshold = !nextRiskAccepted
+? 0
+: settingsData?.accountAutoSwitchThreshold !== undefined
+? normalizeAccountAutoSwitchThreshold(settingsData.accountAutoSwitchThreshold)
+: state.autoSwitchThreshold;
 const nextQuotaResetTimeFormat =
 settingsData?.quotaResetTimeFormat !== undefined
 ? normalizeQuotaResetTimeFormat(settingsData.quotaResetTimeFormat)
@@ -64682,6 +64886,7 @@ if(
 state.account === value &&
 state.quotas === quotaData &&
 state.refreshMinutes === nextRefreshMins &&
+state.autoSwitchThreshold === nextAutoSwitchThreshold &&
 state.draftRiskAccepted === nextRiskAccepted &&
 state.quotaResetTimeFormat === nextQuotaResetTimeFormat
 ){
@@ -64691,8 +64896,10 @@ const becameRiskUnlocked = !state.draftRiskAccepted && nextRiskAccepted;
 state.account = value;
 state.quotas = quotaData;
 state.refreshMinutes = nextRefreshMins;
+state.autoSwitchThreshold = nextAutoSwitchThreshold;
 state.draftRiskAccepted = nextRiskAccepted;
 state.quotaResetTimeFormat = nextQuotaResetTimeFormat;
+controller.syncActiveQuotaSnapshot(value,quotaData);
 render();
 if(becameRiskUnlocked && state.riskLockedFromServer && !state.operation){
 void request('list');
@@ -64708,6 +64915,7 @@ render();
 onCleanup(()=>{
 controller.destroy();
 if(confirmClearTimer)clearTimeout(confirmClearTimer);
+autoSwitchSelect.destroy();
 refreshIntervalSelect.destroy();
 vaultPanels.destroy();
 quotaTrendCard.destroy();
@@ -65210,6 +65418,7 @@ latestSettings ={
 developerModeEnabled: false,
 riskyFeaturesEnabled: false,
 accountSwitchRiskAccepted: false,
+accountAutoSwitchThreshold: 0,
 contextWindowRiskAccepted: false,
 contextWindowSwarmEnabled: false,
 };
@@ -65261,6 +65470,7 @@ latestSettings ={
 ...(latestSettings ||{}),
 riskyFeaturesEnabled: false,
 accountSwitchRiskAccepted: false,
+accountAutoSwitchThreshold: 0,
 contextWindowRiskAccepted: false,
 contextWindowSwarmEnabled: false,
 };

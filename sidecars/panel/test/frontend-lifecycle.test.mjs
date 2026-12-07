@@ -513,7 +513,7 @@ test('frontend:F06: an expired account list cannot clear a newer operation or re
   const { SettingsAccountTab } = await import('../src/views/settings/SettingsAccountTab.js');
   const card = SettingsAccountTab({});
   t.after(() => { card.destroy(); telemetryStore.setState(previousState, { sync: true }); restore(); });
-  const reload = card.el.querySelector('.account-toolbar-right .icon-btn');
+  const reload = card.el.querySelector('.account-toolbar-right .settings-account-reload');
   reload.dispatchEvent({ type: 'click' });
   assert.equal(queue.length, 1);
   card.refs.markStale();
@@ -554,7 +554,7 @@ test('frontend:F06: extracted account vault preserves reset, password, unlock an
   t.after(() => { card.destroy(); telemetryStore.setState(previousState, { sync: true }); restore(); });
   const click = node => node.dispatchEvent({ type: 'click', stopPropagation() {} });
   const submit = node => node.dispatchEvent({ type: 'submit', preventDefault() {} });
-  click(card.el.querySelector('.account-toolbar-right .icon-btn'));
+  click(card.el.querySelector('.account-toolbar-right .settings-account-reload'));
   await setImmediate();
   click(card.el.querySelector('.settings-account-forgot-btn'));
   const reset = card.el.querySelector('.settings-account-reset-vault');

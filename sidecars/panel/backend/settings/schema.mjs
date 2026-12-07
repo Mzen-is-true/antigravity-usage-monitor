@@ -10,6 +10,7 @@ import {
   normalizeDisplayCurrency,
 } from '../../shared/currency-catalog.mjs';
 import {
+  ACCOUNT_AUTO_SWITCH_THRESHOLDS,
   ACCOUNT_QUOTA_REFRESH_MINUTES,
   BUILT_IN_STRUCTURE_PRESETS,
   CAPSULE_CLICK_ACTIONS,
@@ -20,6 +21,7 @@ import {
   CLI_STATUSLINE_PRESETS,
   CONTEXT_AGENT_MODES,
   CONTEXT_UI_CHANNEL_KEYS,
+  DEFAULT_ACCOUNT_AUTO_SWITCH_THRESHOLD,
   DEFAULT_ACCOUNT_QUOTA_REFRESH_MINUTES,
   DEFAULT_CAPSULE_CLICK_ACTION,
   DEFAULT_CAPSULE_HOVER_MODE,
@@ -108,6 +110,7 @@ import {
   isValidNetworkProxyBypass,
   isValidNetworkProxyUrl,
   maskNetworkProxyUrl,
+  normalizeAccountAutoSwitchThreshold,
   normalizeAccountQuotaRefreshMinutes,
   normalizeAutoConfigureLaunch,
   normalizeCapsuleClickAction,
@@ -187,6 +190,7 @@ import {
 } from '../../shared/settings-normalization.mjs';
 
 export {
+  ACCOUNT_AUTO_SWITCH_THRESHOLDS,
   ACCOUNT_QUOTA_REFRESH_MINUTES,
   BUILT_IN_STRUCTURE_PRESETS,
   CAPSULE_CLICK_ACTIONS,
@@ -197,6 +201,7 @@ export {
   CLI_STATUSLINE_PRESETS,
   CONTEXT_AGENT_MODES,
   CONTEXT_UI_CHANNEL_KEYS,
+  DEFAULT_ACCOUNT_AUTO_SWITCH_THRESHOLD,
   DEFAULT_ACCOUNT_QUOTA_REFRESH_MINUTES,
   DEFAULT_CAPSULE_CLICK_ACTION,
   DEFAULT_CAPSULE_HOVER_MODE,
@@ -287,6 +292,7 @@ export {
   isValidNetworkProxyBypass,
   isValidNetworkProxyUrl,
   maskNetworkProxyUrl,
+  normalizeAccountAutoSwitchThreshold,
   normalizeAccountQuotaRefreshMinutes,
   normalizeAutoConfigureLaunch,
   normalizeCapsuleClickAction,
@@ -450,6 +456,7 @@ export const DEFAULT_SETTINGS_SCHEMA = Object.freeze({
   structurePresets: Object.freeze([]),
   experimentalQuotaReservation: true,
   accountQuotaRefreshMinutes: DEFAULT_ACCOUNT_QUOTA_REFRESH_MINUTES,
+  accountAutoSwitchThreshold: DEFAULT_ACCOUNT_AUTO_SWITCH_THRESHOLD,
   developerModeEnabled: false,
   riskyFeaturesEnabled: false,
   networkProxyMode: DEFAULT_NETWORK_PROXY_MODE,
@@ -642,6 +649,10 @@ export function normalizeFullSettings(rawInput) {
     accountQuotaRefreshMinutes: normalizeAccountQuotaRefreshMinutes(
       safeRaw.accountQuotaRefreshMinutes
     ),
+    accountAutoSwitchThreshold:
+      riskyFeaturesEnabled && safeRaw.accountSwitchRiskAccepted === true
+        ? normalizeAccountAutoSwitchThreshold(safeRaw.accountAutoSwitchThreshold)
+        : 0,
     developerModeEnabled,
     riskyFeaturesEnabled,
     networkProxyMode: normalizeNetworkProxyMode(safeRaw.networkProxyMode),

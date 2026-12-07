@@ -904,7 +904,7 @@
 }
 
 .account-toolbar-panel {
-  padding: var(--space-3) var(--space-5);
+  padding: var(--space-3) var(--space-4);
   gap: var(--space-2);
 }
 
@@ -912,7 +912,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2);
+  gap: 6px;
   flex-wrap: wrap;
 }
 
@@ -920,8 +920,8 @@
 .account-toolbar-right {
   display: inline-flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
+  flex-wrap: nowrap;
+  gap: 4px;
   min-width: 0;
 }
 
@@ -932,14 +932,20 @@
 .account-toolbar-panel .btn-primary,
 .account-toolbar-panel .btn-secondary {
   min-height: calc(26px * var(--ui-font-scale, 1));
-  padding: 2px 10px;
-  font-size: var(--fs-md);
+  padding: 2px 8px;
+  gap: 4px;
+  font-size: var(--fs-sm);
   white-space: nowrap;
 }
 
-.account-toolbar-panel .btn-secondary.is-open {
+.account-toolbar-panel .btn-secondary.is-open,
+.account-toolbar-panel .icon-btn.is-open {
   color: var(--accent-primary);
   background: var(--accent-primary-soft);
+}
+
+.account-toolbar-panel .settings-account-pwd-toggle.is-enabled {
+  color: var(--accent-primary);
 }
 
 .account-toolbar-panel .settings-bridge-actions .settings-account-login-cancel {
@@ -950,25 +956,33 @@
   line-height: 1.2;
 }
 
+.account-autoswitch-select,
 .account-refresh-select {
   flex: 0 0 auto;
   width: auto;
   min-width: 0;
 }
 
+.account-autoswitch-select .select-trigger,
 .account-refresh-select .select-trigger {
   width: auto;
   min-height: calc(26px * var(--ui-font-scale, 1));
   height: auto;
-  padding: 2px 8px;
-  gap: 5px;
+  padding: 2px 6px;
+  gap: 4px;
   font-size: var(--fs-sm);
 }
 
+.account-autoswitch-select.is-active .select-trigger {
+  color: var(--accent-primary);
+  background: var(--accent-primary-soft);
+}
+
+.account-autoswitch-select .select-menu,
 .account-refresh-select .select-menu {
   right: 0;
   left: auto;
-  min-width: 108px;
+  min-width: 112px;
   width: max-content;
 }
 
@@ -977,7 +991,6 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 210px;
 }
 
 .account-status-inline.is-ok {

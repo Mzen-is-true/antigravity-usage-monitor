@@ -769,6 +769,7 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
     developerModeEnabled: false,
     riskyFeaturesEnabled: false,
     accountSwitchRiskAccepted: false,
+    accountQuotaRefreshMinutes: 60,
     contextWindowRiskAccepted: false,
     modelContextWindows: {},
   };
@@ -2523,7 +2524,7 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
     assert.ok(accountPane.querySelectorAll('.settings-account-quota').some((el) => el.textContent === '5 小时 70%'));
     assert.ok(accountRequests.some((item) => item.action === 'quota' && item.email === 'next@example.com'));
     const googleLogin = accountPane.querySelector('.settings-account-login');
-    assert.equal(googleLogin.textContent, '使用 Google 登录');
+    assert.equal(googleLogin.textContent, 'Google 登录');
     googleLogin.dispatchEvent({ type: 'click', stopPropagation() {} });
     await new Promise((r) => setTimeout(r, 20));
     assert.ok(accountRequests.some((item) => item.action === 'loginStart' && item.language === 'zh-CN'));

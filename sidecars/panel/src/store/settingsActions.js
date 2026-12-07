@@ -9,6 +9,7 @@ import {
 } from '../core/appearance.js';
 import {
   deriveMetricCardStyleFromLayout,
+  normalizeAccountAutoSwitchThreshold,
   normalizeAccountQuotaRefreshMinutes,
   normalizeAutoConfigureLaunch,
   normalizeCliStatusLineSlots,
@@ -369,11 +370,17 @@ export async function saveSettingsPatch(patch, { debounceMs = 0, immediate = fal
       safePatch.accountQuotaRefreshMinutes
     );
   }
+  if (Object.prototype.hasOwnProperty.call(safePatch, 'accountAutoSwitchThreshold')) {
+    safePatch.accountAutoSwitchThreshold = normalizeAccountAutoSwitchThreshold(
+      safePatch.accountAutoSwitchThreshold
+    );
+  }
   if (Object.prototype.hasOwnProperty.call(safePatch, 'developerModeEnabled')) {
     safePatch.developerModeEnabled = normalizeDeveloperModeEnabled(safePatch.developerModeEnabled);
     if (!safePatch.developerModeEnabled) {
       safePatch.riskyFeaturesEnabled = false;
       safePatch.accountSwitchRiskAccepted = false;
+      safePatch.accountAutoSwitchThreshold = 0;
       safePatch.contextWindowRiskAccepted = false;
       safePatch.contextWindowSwarmEnabled = false;
     }
@@ -402,12 +409,16 @@ export async function saveSettingsPatch(patch, { debounceMs = 0, immediate = fal
     );
     if (!safePatch.riskyFeaturesEnabled) {
       safePatch.accountSwitchRiskAccepted = false;
+      safePatch.accountAutoSwitchThreshold = 0;
       safePatch.contextWindowRiskAccepted = false;
       safePatch.contextWindowSwarmEnabled = false;
     }
   }
   if (Object.prototype.hasOwnProperty.call(safePatch, 'accountSwitchRiskAccepted')) {
     safePatch.accountSwitchRiskAccepted = Boolean(safePatch.accountSwitchRiskAccepted);
+    if (!safePatch.accountSwitchRiskAccepted) {
+      safePatch.accountAutoSwitchThreshold = 0;
+    }
   }
   if (Object.prototype.hasOwnProperty.call(safePatch, 'topbarCapsuleSlots')) {
     safePatch.topbarCapsuleSlots = normalizeTopbarCapsuleSlots(safePatch.topbarCapsuleSlots);

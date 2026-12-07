@@ -742,7 +742,10 @@ export async function handleAccountCredentialAction(
         quota: quotaPayload,
       });
       if (useDiskSigCache) {
-        recordAccountQuotaSnapshot(email, pools, fetchedAt, { isActiveHost: false });
+        recordAccountQuotaSnapshot(email, pools, fetchedAt, {
+          isActiveHost: false,
+          ...tierMeta,
+        });
       }
       return { email, pools, fetchedAt, ...tierMeta };
     }

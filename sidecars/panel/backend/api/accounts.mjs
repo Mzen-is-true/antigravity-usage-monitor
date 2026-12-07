@@ -7,12 +7,21 @@ import {
   stripEndpointField,
 } from '../upstream/endpoints.mjs';
 import { clearTelemetryBuilderMemo } from '../telemetry/service.mjs';
-import { getAccountQuotaHistoryPayload, getLatestRecordedHostEmail } from '../quota/account-history.mjs';
+import {
+  flushAccountQuotaHistoryNow,
+  getAccountLatestQuotaSnapshots,
+  getAccountQuotaHistoryPayload,
+  getLatestRecordedHostEmail,
+} from '../quota/account-history.mjs';
 import { handleAccountCredentialAction } from '../accounts/actions.mjs';
 import { isAccountPlatformSupported } from '../accounts/keyring.mjs';
 import { isAccountSwitchFeatureActive } from '../settings/schema.mjs';
 import { isPlainObject } from '../core/http-helpers.mjs';
-import { issueAccountActionNonce, verifyAccountActionNonce } from '../accounts/credentials.mjs';
+import {
+  issueAccountActionNonce,
+  mergeAccountQuotaSnapshots,
+  verifyAccountActionNonce,
+} from '../accounts/credentials.mjs';
 import { loadSettings } from '../settings/store.mjs';
 
 const NONCE_PROTECTED_ACCOUNT_ACTIONS = new Set([
@@ -28,6 +37,13 @@ const NONCE_PROTECTED_ACCOUNT_ACTIONS = new Set([
   'disablePassword',
   'resetVault',
 ]);
+
+function mergeSafeHostQuotas(vaultQuotas, accounts) {
+  const safeSnapshots = getAccountLatestQuotaSnapshots({
+    allowedEmails: Array.isArray(accounts) ? accounts : [],
+  });
+  return mergeAccountQuotaSnapshots(vaultQuotas, safeSnapshots);
+}
 
 export async function executeAccountCredentialAction(data, opts = {}) {
   const epCtx = resolveActionEndpoint(data, opts);
@@ -87,12 +103,16 @@ export async function executeAccountCredentialAction(data, opts = {}) {
       }),
     };
   }
+  if (action === 'switch' || action === 'capture') {
+    flushAccountQuotaHistoryNow();
+  }
   const result = await handleAccountCredentialAction({
     ...(isPlainObject(cleanData) ? cleanData : {}),
     action,
     includeSecurity: true,
   });
   if (action === 'switch' && !result?.error) {
+    flushAccountQuotaHistoryNow();
     clearTelemetryBuilderMemo(LOCAL_ENDPOINT_ID);
   }
   const hostEmail = getLatestRecordedHostEmail();
@@ -101,10 +121,15 @@ export async function executeAccountCredentialAction(data, opts = {}) {
     : hostEmail
       ? [hostEmail]
       : null;
+  const mergedQuotas =
+    result && typeof result === 'object' && Array.isArray(result.accounts)
+      ? mergeSafeHostQuotas(result.quotas, result.accounts)
+      : null;
   const enriched =
     result && typeof result === 'object'
       ? {
           ...result,
+          ...(mergedQuotas ? { quotas: mergedQuotas } : {}),
           ...(action === 'list' || Array.isArray(result.accounts)
             ? {
                 quotaHistory: getAccountQuotaHistoryPayload({

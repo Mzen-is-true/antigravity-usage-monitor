@@ -1302,10 +1302,10 @@ export function normalizeQuotaPaceMarker(raw) {
 }
 
 export const ACCOUNT_QUOTA_REFRESH_MINUTES = Object.freeze([10, 30, 60, 180, 360, 720, 1440, 0]);
-export const DEFAULT_ACCOUNT_QUOTA_REFRESH_MINUTES = 60;
+export const DEFAULT_ACCOUNT_QUOTA_REFRESH_MINUTES = 0;
 
 /**
- * 归一化非当前账号的后台配额刷新间隔（分钟，默认 `60` 即 1 小时；`0` 表示关闭自动刷新）。
+ * 归一化非当前账号的后台配额刷新间隔（分钟，默认 `0` 即关闭自动刷新）。
  *
  * @param {unknown} raw
  * @returns {10|30|60|180|360|720|1440|0}
@@ -1323,6 +1323,34 @@ export function normalizeAccountQuotaRefreshMinutes(raw) {
   return ACCOUNT_QUOTA_REFRESH_MINUTES.includes(num)
     ? /** @type {any} */ (num)
     : DEFAULT_ACCOUNT_QUOTA_REFRESH_MINUTES;
+}
+
+export const ACCOUNT_AUTO_SWITCH_THRESHOLDS = Object.freeze([0, 95, 98]);
+export const DEFAULT_ACCOUNT_AUTO_SWITCH_THRESHOLD = 0;
+
+/**
+ * 归一化自动切换账号的配额消耗阈值（`0` 关闭，`95` / `98` 表示当前消耗额度池 5h 或周限已用高于该百分比时立刻切换）。
+ *
+ * @param {unknown} raw
+ * @returns {0|95|98}
+ */
+export function normalizeAccountAutoSwitchThreshold(raw) {
+  if (raw === null || raw === undefined || raw === '' || typeof raw === 'boolean') {
+    return DEFAULT_ACCOUNT_AUTO_SWITCH_THRESHOLD;
+  }
+  if (typeof raw === 'string') {
+    const clean = raw.trim().toLowerCase().replace(/%$/, '');
+    if (!clean) return DEFAULT_ACCOUNT_AUTO_SWITCH_THRESHOLD;
+    if (clean === 'off' || clean === 'disabled' || clean === 'none') return 0;
+    const parsed = Number(clean);
+    return ACCOUNT_AUTO_SWITCH_THRESHOLDS.includes(parsed)
+      ? /** @type {any} */ (parsed)
+      : DEFAULT_ACCOUNT_AUTO_SWITCH_THRESHOLD;
+  }
+  const num = Number(raw);
+  return ACCOUNT_AUTO_SWITCH_THRESHOLDS.includes(num)
+    ? /** @type {any} */ (num)
+    : DEFAULT_ACCOUNT_AUTO_SWITCH_THRESHOLD;
 }
 
 /**

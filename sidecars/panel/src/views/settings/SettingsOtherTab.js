@@ -525,6 +525,7 @@ export const SettingsOtherTab = defineComponent({
             developerModeEnabled: false,
             riskyFeaturesEnabled: false,
             accountSwitchRiskAccepted: false,
+            accountAutoSwitchThreshold: 0,
             contextWindowRiskAccepted: false,
             contextWindowSwarmEnabled: false,
           };
@@ -577,6 +578,7 @@ export const SettingsOtherTab = defineComponent({
             ...(latestSettings || {}),
             riskyFeaturesEnabled: false,
             accountSwitchRiskAccepted: false,
+            accountAutoSwitchThreshold: 0,
             contextWindowRiskAccepted: false,
             contextWindowSwarmEnabled: false,
           };

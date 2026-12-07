@@ -258,11 +258,12 @@ export function createAccountList({ getState, clearConfirmTarget, armOrRunConfir
     const cached = active ? null : savedQuotas.get(addr);
     const tierText = active
       ? ctx.activeTierBadge
-      : cached?.tierName || cached?.tierId
+      : cached?.tierName || cached?.tierId || cached?.planName
         ? formatAccountTierBadge({
             tierId: cached.tierId,
             tierName: cached.tierName,
             tierMultiplier: cached.tierMultiplier,
+            planName: cached.planName,
           })
         : '';
     const isSpinning = !active && quotaVisibleLoading.has(addr);

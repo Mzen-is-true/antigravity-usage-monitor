@@ -10,8 +10,20 @@
  */
 
 import { CLI_STATUS_SNAPSHOT_FILE, lsRuntimeEndpoint } from '../core/environment.mjs';
-import { normalizeNetworkProxyMode } from '../../shared/settings-normalization.mjs';
+import {
+  isAccountSwitchFeatureActive,
+  normalizeAccountAutoSwitchThreshold,
+  normalizeNetworkProxyMode,
+} from '../../shared/settings-normalization.mjs';
 import { LOCAL_ENDPOINT_ID } from '../../shared/window-bridge-protocol.mjs';
+import { handleAccountCredentialAction, normalizeAccountEmail } from '../accounts/actions.mjs';
+import {
+  mergeAccountQuotaSnapshots,
+  resolveAutoSwitchTargetPool,
+  resolvePoolUsedPct,
+  selectAutoSwitchCandidate,
+} from '../accounts/credentials.mjs';
+import { isAccountPlatformSupported } from '../accounts/keyring.mjs';
 import {
   SM_DAY_MS,
   SM_RETENTION_MS,
@@ -83,7 +95,11 @@ import { loadJson, saveJson } from '../storage/cache/json-files.mjs';
 import { loadSettings } from '../settings/store.mjs';
 import { localSummaryMemo, readLocalSummarySnapshot } from '../storage/sqlite/native-summary.mjs';
 import { parseIsoMs } from '../metrics/measurement.mjs';
-import { recordAccountQuotaSnapshot } from '../quota/account-history.mjs';
+import {
+  flushAccountQuotaHistoryNow,
+  getAccountLatestQuotaSnapshots,
+  recordAccountQuotaSnapshot,
+} from '../quota/account-history.mjs';
 import { refreshSafetyMonitorTelemetry } from '../safety/scanner.mjs';
 import { updatePoolQuotaReservationEstimates } from '../quota/reservation-tracker.mjs';
 
@@ -93,6 +109,191 @@ export const inFlightRequests = new Map();
 const CLI_STATUS_SNAPSHOT_HEARTBEAT_MS = 8000;
 const POOL_PRIORITY_ORDER = ['Gemini', 'Argon', 'Carbon', 'Claude & GPT'];
 const inFlightTelemetrySources = new Map();
+
+const AUTO_SWITCH_COOLDOWN_MS = 180_000;
+const AUTO_SWITCH_RETRY_BACKOFF_MS = 30_000;
+const AUTO_SWITCH_NO_CANDIDATE_BACKOFF_MS = 15_000;
+const AUTO_SWITCH_CANDIDATE_FAIL_TTL_MS = 10 * 60_000;
+const AUTO_SWITCH_MAX_FAILED_CANDIDATES = 32;
+
+const autoSwitchRuntimeState = {
+  inFlight: false,
+  cooldownUntilMs: 0,
+  noCandidateUntilMs: 0,
+  prevEmail: '',
+  prevPoolUsed: new Map(),
+  failedCandidates: new Map(),
+};
+
+export function resetAccountAutoSwitchRuntimeState() {
+  autoSwitchRuntimeState.inFlight = false;
+  autoSwitchRuntimeState.cooldownUntilMs = 0;
+  autoSwitchRuntimeState.noCandidateUntilMs = 0;
+  autoSwitchRuntimeState.prevEmail = '';
+  autoSwitchRuntimeState.prevPoolUsed.clear();
+  autoSwitchRuntimeState.failedCandidates.clear();
+}
+
+function snapshotPoolUsedForAutoSwitch(sortedQuotaPools) {
+  const map = new Map();
+  for (const pool of Array.isArray(sortedQuotaPools) ? sortedQuotaPools : []) {
+    const pk = String(pool?.poolKey || pool?.family || pool?.poolLabel || '').trim().toLowerCase();
+    if (!pk || pk === 'unknown') continue;
+    map.set(pk, resolvePoolUsedPct(pool));
+  }
+  return map;
+}
+
+function getActiveBlockedAutoSwitchCandidates(nowMs) {
+  const blocked = new Set();
+  for (const [email, untilMs] of autoSwitchRuntimeState.failedCandidates.entries()) {
+    if (untilMs <= nowMs) {
+      autoSwitchRuntimeState.failedCandidates.delete(email);
+    } else {
+      blocked.add(email);
+    }
+  }
+  return blocked;
+}
+
+function recordFailedAutoSwitchCandidate(email, nowMs) {
+  if (!email) return;
+  if (
+    !autoSwitchRuntimeState.failedCandidates.has(email) &&
+    autoSwitchRuntimeState.failedCandidates.size >= AUTO_SWITCH_MAX_FAILED_CANDIDATES
+  ) {
+    const oldest = autoSwitchRuntimeState.failedCandidates.keys().next().value;
+    if (oldest !== undefined) autoSwitchRuntimeState.failedCandidates.delete(oldest);
+  }
+  autoSwitchRuntimeState.failedCandidates.set(email, nowMs + AUTO_SWITCH_CANDIDATE_FAIL_TTL_MS);
+}
+
+export async function evaluateAndTriggerAccountAutoSwitch({
+  settings = null,
+  accountStatus = '',
+  activeEmail = '',
+  activePoolKey = '',
+  sortedQuotaPools = [],
+  officialQuotaInfo = null,
+  isRemote = false,
+  nowMs = Date.now(),
+  platform = process.platform,
+  listAccountsFn = () => handleAccountCredentialAction({ action: 'list', includeSecurity: true }),
+  switchAccountFn = ({ email, activeEmail: curEmail }) =>
+    handleAccountCredentialAction({ action: 'switch', email, activeEmail: curEmail }),
+  getSafeSnapshotsFn = (opts) => getAccountLatestQuotaSnapshots(opts),
+  flushHistoryFn = (ts) => flushAccountQuotaHistoryNow(ts),
+} = {}) {
+  const cleanEmail = normalizeAccountEmail(activeEmail);
+  const currentPoolUsed = snapshotPoolUsedForAutoSwitch(sortedQuotaPools);
+  const prevPoolUsed =
+    cleanEmail && autoSwitchRuntimeState.prevEmail === cleanEmail
+      ? autoSwitchRuntimeState.prevPoolUsed
+      : null;
+  if (cleanEmail) {
+    autoSwitchRuntimeState.prevEmail = cleanEmail;
+    autoSwitchRuntimeState.prevPoolUsed = currentPoolUsed;
+  }
+
+  if (
+    isRemote ||
+    accountStatus !== 'signedIn' ||
+    !cleanEmail ||
+    !officialQuotaInfo?.data ||
+    officialQuotaInfo.isStale ||
+    !isAccountPlatformSupported(platform) ||
+    !isAccountSwitchFeatureActive(settings)
+  ) {
+    return { switched: false, reason: 'ineligible_context' };
+  }
+
+  const threshold = normalizeAccountAutoSwitchThreshold(settings?.accountAutoSwitchThreshold);
+  if (threshold <= 0) {
+    return { switched: false, reason: 'disabled' };
+  }
+  if (autoSwitchRuntimeState.inFlight || nowMs < autoSwitchRuntimeState.cooldownUntilMs) {
+    return { switched: false, reason: 'cooldown' };
+  }
+
+  const target = resolveAutoSwitchTargetPool({
+    activePoolKey,
+    sortedQuotaPools,
+    previousUsedByPool: prevPoolUsed,
+    threshold,
+  });
+  if (!target) {
+    return { switched: false, reason: 'below_threshold' };
+  }
+  if (nowMs < autoSwitchRuntimeState.noCandidateUntilMs && target.reason !== 'rising_consumption') {
+    return { switched: false, reason: 'no_candidate_backoff' };
+  }
+
+  autoSwitchRuntimeState.inFlight = true;
+  try {
+    const listRes = await listAccountsFn();
+    if (!listRes || listRes.error || listRes.supported !== true) {
+      autoSwitchRuntimeState.cooldownUntilMs = nowMs + AUTO_SWITCH_RETRY_BACKOFF_MS;
+      return { switched: false, reason: 'list_unavailable' };
+    }
+    if (listRes.security?.enabled && listRes.security.unlocked === false) {
+      autoSwitchRuntimeState.cooldownUntilMs = nowMs + AUTO_SWITCH_RETRY_BACKOFF_MS;
+      return { switched: false, reason: 'vault_locked' };
+    }
+    if (listRes.switchState?.state === 'starting' || listRes.switchState?.state === 'written') {
+      autoSwitchRuntimeState.cooldownUntilMs = nowMs + AUTO_SWITCH_RETRY_BACKOFF_MS;
+      return { switched: false, reason: 'switch_already_pending' };
+    }
+
+    const accounts = Array.isArray(listRes.accounts) ? listRes.accounts : [];
+    const safeSnapshots = getSafeSnapshotsFn({ allowedEmails: accounts });
+    const mergedQuotas = mergeAccountQuotaSnapshots(listRes.quotas, safeSnapshots);
+    const blockedEmails = getActiveBlockedAutoSwitchCandidates(nowMs);
+    const candidate = selectAutoSwitchCandidate({
+      activeEmail: cleanEmail,
+      targetPoolKey: target.poolKey,
+      threshold,
+      accounts,
+      quotas: mergedQuotas,
+      nowMs,
+      blockedEmails,
+    });
+    if (!candidate) {
+      autoSwitchRuntimeState.noCandidateUntilMs = nowMs + AUTO_SWITCH_NO_CANDIDATE_BACKOFF_MS;
+      return { switched: false, reason: 'no_eligible_candidate', targetPoolKey: target.poolKey };
+    }
+
+    flushHistoryFn(nowMs);
+    const switchRes = await switchAccountFn({ email: candidate.email, activeEmail: cleanEmail });
+    if (!switchRes || switchRes.error || switchRes.restarting !== true) {
+      recordFailedAutoSwitchCandidate(candidate.email, nowMs);
+      autoSwitchRuntimeState.cooldownUntilMs = nowMs + AUTO_SWITCH_RETRY_BACKOFF_MS;
+      return {
+        switched: false,
+        reason: 'switch_failed',
+        error: switchRes?.error || 'switchStartFailed',
+        targetPoolKey: target.poolKey,
+        candidateEmail: candidate.email,
+      };
+    }
+
+    flushHistoryFn(nowMs);
+    clearTelemetryBuilderMemo(LOCAL_ENDPOINT_ID);
+    autoSwitchRuntimeState.cooldownUntilMs = nowMs + AUTO_SWITCH_COOLDOWN_MS;
+    autoSwitchRuntimeState.noCandidateUntilMs = 0;
+    return {
+      switched: true,
+      targetPoolKey: target.poolKey,
+      candidateEmail: candidate.email,
+      threshold,
+    };
+  } catch (error) {
+    autoSwitchRuntimeState.cooldownUntilMs = nowMs + AUTO_SWITCH_RETRY_BACKOFF_MS;
+    console.error('[account-auto-switch] failed:', error);
+    return { switched: false, reason: 'error' };
+  } finally {
+    autoSwitchRuntimeState.inFlight = false;
+  }
+}
 export function clearTelemetryBuilderMemo(endpointId = null) {
   if (endpointId) {
     const epKey = String(endpointId);
@@ -551,8 +752,30 @@ export async function buildTelemetryPayloadInternal(
       userStatus.email,
       sortedQuotaPools,
       officialQuotaInfo.fetchedAtMs || Date.now(),
-      { isActiveHost: true }
+      {
+        isActiveHost: true,
+        ...(hasExplicitPlanInfo
+          ? {
+              tierId: rawTierId,
+              tierName: resolvedTierName,
+              tierMultiplier: resolvedTierMultiplier,
+              planName: resolvedPlanName,
+            }
+          : {}),
+      }
     );
+    if (lsRuntimeEndpoint.addr !== 'test.invalid') {
+      void evaluateAndTriggerAccountAutoSwitch({
+        settings,
+        accountStatus,
+        activeEmail: userStatus.email,
+        activePoolKey,
+        sortedQuotaPools,
+        officialQuotaInfo,
+        isRemote,
+        nowMs,
+      });
+    }
   }
   const weeklyCapacityEstimate = buildWeeklyCapacityEstimate({
     sortedPools: sortedQuotaPools,

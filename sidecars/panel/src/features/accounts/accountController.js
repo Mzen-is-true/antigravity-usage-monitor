@@ -3,7 +3,9 @@
  */
 import { LOCAL_ENDPOINT_ID, WINDOW_BRIDGE_ENDPOINT_KEY } from '../../../shared/window-bridge-protocol.mjs';
 import {
+  DEFAULT_ACCOUNT_AUTO_SWITCH_THRESHOLD,
   DEFAULT_ACCOUNT_QUOTA_REFRESH_MINUTES,
+  normalizeAccountAutoSwitchThreshold,
   normalizeAccountQuotaRefreshMinutes,
   normalizeQuotaResetTimeFormat,
 } from '../../../shared/settings-normalization.mjs';
@@ -49,6 +51,57 @@ function needsLegacyUltraTierRefresh(cached) {
   return /\bultra\b/i.test(name) && !/\b(?:5x|20x)\b/i.test(name);
 }
 
+function normalizeLiveQuotaPools(pools) {
+  if (!Array.isArray(pools) || pools.length === 0) return [];
+  const out = [];
+  for (const pool of pools) {
+    const poolKey = String(pool?.poolKey || pool?.family || pool?.poolLabel || '').trim();
+    if (!poolKey || poolKey === 'Unknown') continue;
+    const has5h = Number.isFinite(pool?.remainingPct);
+    const hasWk = Number.isFinite(pool?.weeklyRemainingPct);
+    if (!has5h && !hasWk) continue;
+    out.push({
+      poolKey,
+      poolLabel: String(pool?.poolLabel || poolKey),
+      ...(has5h ? { remainingPct: pool.remainingPct } : {}),
+      ...(hasWk ? { weeklyRemainingPct: pool.weeklyRemainingPct } : {}),
+      ...(pool?.resetTime ? { resetTime: pool.resetTime } : {}),
+      ...(pool?.weeklyResetTime ? { weeklyResetTime: pool.weeklyResetTime } : {}),
+    });
+  }
+  return out;
+}
+
+function mergeClientQuotaSnapshot(prev, incoming) {
+  if (!incoming || typeof incoming !== 'object') return prev || null;
+  if (!prev || typeof prev !== 'object') return incoming;
+  const prevPools = Array.isArray(prev.pools) ? prev.pools : [];
+  const nextPools = Array.isArray(incoming.pools) ? incoming.pools : [];
+  const prevAt = Number(prev.fetchedAt) || 0;
+  const nextAt = Number(incoming.fetchedAt) || 0;
+  const preferIncoming =
+    (nextPools.length > 0 && prevPools.length === 0) ||
+    (nextAt >= prevAt && (nextPools.length > 0 || prevPools.length === 0));
+  const primary = preferIncoming ? incoming : prev;
+  const secondary = preferIncoming ? prev : incoming;
+  const primaryHasTier = Boolean(primary.tierId || primary.tierName);
+  const tierSource = primaryHasTier ? primary : secondary;
+  const tierId = tierSource.tierId || '';
+  const tierName = tierSource.tierName || '';
+  const tierMultiplier = tierSource.tierMultiplier || '';
+  const planName = primaryHasTier
+    ? primary.planName || ''
+    : secondary.planName || primary.planName || '';
+  return {
+    pools: Array.isArray(primary.pools) ? primary.pools : [],
+    fetchedAt: Number(primary.fetchedAt) || Number(secondary.fetchedAt) || 0,
+    ...(tierId ? { tierId } : {}),
+    ...(tierName ? { tierName } : {}),
+    ...(tierMultiplier ? { tierMultiplier } : {}),
+    ...(planName ? { planName } : {}),
+  };
+}
+
 export function createAccountController({ initialSettings, onChange, onStatus, onResult, onReset }) {
   function isLocalEndpoint() {
     const endpointId = getWindowBridgeConfig()?.[WINDOW_BRIDGE_ENDPOINT_KEY] || telemetryStore.getState().telemetry?.endpoint?.id || LOCAL_ENDPOINT_ID;
@@ -61,6 +114,11 @@ export function createAccountController({ initialSettings, onChange, onStatus, o
     refreshMinutes: normalizeAccountQuotaRefreshMinutes(
       initialSettings?.accountQuotaRefreshMinutes ?? DEFAULT_ACCOUNT_QUOTA_REFRESH_MINUTES
     ),
+    autoSwitchThreshold: initialSettings?.accountSwitchRiskAccepted
+      ? normalizeAccountAutoSwitchThreshold(
+          initialSettings?.accountAutoSwitchThreshold ?? DEFAULT_ACCOUNT_AUTO_SWITCH_THRESHOLD
+        )
+      : 0,
     quotaResetTimeFormat: normalizeQuotaResetTimeFormat(initialSettings?.quotaResetTimeFormat),
     draftRiskAccepted: Boolean(initialSettings?.accountSwitchRiskAccepted),
     riskLockedFromServer: initialCache ? Boolean(initialCache.riskLocked) : true,
@@ -131,6 +189,32 @@ export function createAccountController({ initialSettings, onChange, onStatus, o
 
   function resolveActiveEmail() {
     return state.account?.status === 'signedIn' ? (state.account.email || '').trim().toLowerCase() : '';
+  }
+
+  function syncActiveQuotaSnapshot(account, quotas) {
+    if (!isLocalEndpoint() || account?.status !== 'signedIn') return;
+    const email = String(account.email || '').trim().toLowerCase();
+    if (!email) return;
+    if (quotas?.meta?.hasOfficialData === false || quotas?.meta?.isStale) return;
+    const pools = normalizeLiveQuotaPools(quotas?.pools);
+    const tierId = String(account.tierId || '').trim();
+    const tierName = String(account.tierName || '').trim();
+    const tierMultiplier = String(account.tierMultiplier || '').trim();
+    const planName = String(account.planName || '').trim();
+    if (pools.length === 0 && !tierId && !tierName && !planName) return;
+    const fetchedAt = Number(quotas?.meta?.fetchedAtMs) > 0 ? Number(quotas.meta.fetchedAtMs) : Date.now();
+    const incoming = {
+      pools,
+      fetchedAt,
+      ...(tierId ? { tierId } : {}),
+      ...(tierName ? { tierName } : {}),
+      ...(tierMultiplier ? { tierMultiplier } : {}),
+      ...(planName ? { planName } : {}),
+    };
+    const merged = mergeClientQuotaSnapshot(state.savedQuotas.get(email), incoming);
+    if (!merged) return;
+    state.savedQuotas.set(email, merged);
+    syncWarmCache();
   }
 
   async function dispatchAccountPost(action, fields, context) {
@@ -204,7 +288,8 @@ export function createAccountController({ initialSettings, onChange, onStatus, o
         state.quotaErrors.clear();
       }
       for (const [addr, snapshot] of Object.entries(result?.quotas || {})) {
-        state.savedQuotas.set(addr, snapshot);
+        const merged = mergeClientQuotaSnapshot(state.savedQuotas.get(addr), snapshot);
+        if (merged) state.savedQuotas.set(addr, merged);
       }
       syncWarmCache();
       if (action !== 'switch' && state.draftRiskAccepted && !state.riskLockedFromServer && !isVaultLocked()) {
@@ -458,5 +543,5 @@ export function createAccountController({ initialSettings, onChange, onStatus, o
     clearLoginDismissTimer();
     clearInterval(quotaScheduleTimer);
   }
-  return { state, captureContext, request, refreshSavedQuotas, dismissTerminalLoginIfIdle, isVaultLocked, resolveActiveEmail, markStale, destroy };
+  return { state, captureContext, request, refreshSavedQuotas, syncActiveQuotaSnapshot, dismissTerminalLoginIfIdle, isVaultLocked, resolveActiveEmail, markStale, destroy };
 }

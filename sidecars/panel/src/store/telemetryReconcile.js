@@ -6,6 +6,7 @@ import { getTaskStepsSignature } from '../domain/agentPresentation.js';
 import { normalizeDisplayCurrency } from '../../shared/currency-catalog.mjs';
 import {
   DEFAULT_STEP_TOKEN_COMBO_FORMAT,
+  normalizeAccountAutoSwitchThreshold,
   normalizeAccountQuotaRefreshMinutes,
   normalizeAutoConfigureLaunch,
   normalizeCapsuleClickAction,
@@ -267,6 +268,12 @@ export function isEquivalentTelemetry(prev, next) {
   if (
     normalizeAccountQuotaRefreshMinutes(pSet?.accountQuotaRefreshMinutes) !==
     normalizeAccountQuotaRefreshMinutes(nSet?.accountQuotaRefreshMinutes)
+  ) {
+    return false;
+  }
+  if (
+    normalizeAccountAutoSwitchThreshold(pSet?.accountAutoSwitchThreshold) !==
+    normalizeAccountAutoSwitchThreshold(nSet?.accountAutoSwitchThreshold)
   ) {
     return false;
   }
