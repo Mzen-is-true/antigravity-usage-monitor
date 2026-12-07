@@ -186,6 +186,15 @@ export const STANDALONE_LOCALE_COPY = Object.freeze({
     placeholder: 'Введите ключ доступа --token',
     submit: 'Проверить и открыть монитор',
   },
+  'it-IT': {
+    htmlLang: 'it-IT',
+    title: 'Monitor Utilizzo & Velocità',
+    authTitle: 'Monitor Utilizzo & Velocità · Verifica accesso',
+    desc: 'La protezione con token di accesso è attiva per questo monitor autonomo. Inserisci il token per continuare.',
+    err: 'Token di accesso non valido. Controlla e riprova.',
+    placeholder: 'Inserisci la chiave di accesso --token',
+    submit: 'Verifica e apri il monitor',
+  },
 });
 
 export function resolveStandaloneRequestLocale(req, settingsLanguage = 'auto') {

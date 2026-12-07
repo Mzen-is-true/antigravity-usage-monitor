@@ -131,6 +131,7 @@ test('QuotaPoolsWidget renders remaining percentage, remaining bar fill, warning
       ['ko-KR', [/· 잔여 92\.4%$/, /잔여/]],
       ['de-DE', [/· 92\.4% frei$/, /Verbleibend/]],
       ['fr-FR', [/· 92\.4% restant$/, /Restant/]],
+      ['it-IT', [/· 92\.4% rim\.$/, /Rimanente/]],
     ]);
     for (let i = 0; i < SUPPORTED_LOCALES.length; i += 1) {
       const locale = SUPPORTED_LOCALES[i];

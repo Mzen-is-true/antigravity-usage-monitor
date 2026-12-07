@@ -2928,6 +2928,15 @@ test('CLI statusLine v1.5.4 upgrades: /statusline inline flags, preserved manage
     );
     assert.equal(autoWeeklyVi, 'T 60%');
 
+    const autoWeeklyIt = h.formatCliStatusLineCapsule(
+      {
+        hasTelemetry: true,
+        quotas: { activePool: { remainingPct: 60, weeklyRemainingPct: 60 } },
+      },
+      { slots: ['quota_auto'], showMultiSession: false, language: 'it-IT', color: false }
+    );
+    assert.equal(autoWeeklyIt, 'S 60%');
+
     // 8c. Fresh snapshot with empty/null quota pools must fall back to live stdin.quota instead of showing Quota --
     const { buildMergedCliCapsuleContext } = await import('../cli-statusline.mjs');
     const emptySnapCtx = buildMergedCliCapsuleContext({

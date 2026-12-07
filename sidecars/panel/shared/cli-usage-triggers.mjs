@@ -114,6 +114,8 @@ const CLI_USAGE_LANG_ALIAS_MAP = Object.freeze({
   'vi-vn': 'vi-VN',
   ru: 'ru-RU',
   'ru-ru': 'ru-RU',
+  it: 'it-IT',
+  'it-it': 'it-IT',
 });
 
 const CLI_USAGE_MAX_TRIGGER_INPUT_LENGTH = 80;
