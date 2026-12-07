@@ -127,12 +127,14 @@ full: Object.freeze(['tps','ttft','cache_hit','session_cost','quota_auto','conte
 const OVERVIEW_MODULE_KEYS = Object.freeze([
 'metrics',
 'context',
+'used_quotas',
 'quotas',
 'live_tasks',
 ]);
 const DEFAULT_OVERVIEW_MODULES = Object.freeze([
 'metrics',
 'context',
+'used_quotas',
 'quotas',
 'live_tasks',
 ]);
@@ -3316,8 +3318,28 @@ const I18N_MESSAGES_ZH_CN = Object.freeze({
 
 'module.metrics': '实时指标',
 'module.context': '上下文窗口',
+'module.used_quotas': '已使用额度',
 'module.quotas': '可用额度',
 'module.live_tasks': '实时运行任务',
+'usedQuota.metaBadge': '本会话 · {count} 个分组',
+'usedQuota.metaWithSubs': '本会话 · {count} 个分组 (含子代理)',
+'usedQuota.empty': '本会话暂未产生模型调用',
+'usedQuota.poolTooltip':
+'{pool} · 本会话 {calls} 次调用 · {tok} ({cost})\n配额来源：实时运行期间基于官方配额扣减差值累加；插件未运行前的当期历史按占比保守估算。',
+'usedQuota.win5hTitle': '5h 限额 ({pool})',
+'usedQuota.winWkTitle': '每周限额 ({pool})',
+'usedQuota.winFallbackTitle': '限额 ({pool})',
+'usedQuota.pctUntracked': '--% (未追踪)',
+'usedQuota.pctNoCycle': '--% (未获取周期)',
+'usedQuota.pctObserved': '实测 {pct}%',
+'usedQuota.pctMixed': '约 {pct}% (测{obs}%)',
+'usedQuota.pctEstimated': '估算 {pct}%',
+'usedQuota.pctUsed': '已用 {pct}%',
+'usedQuota.callsInline': '{calls}次',
+'usedQuota.footTotal': '本会话消耗: {tok} ({cost})',
+'usedQuota.footCalls': '共调用 {calls} 次',
+'usedQuota.footCallsSub': '共调用 {calls} 次 · 主+子',
+'usedQuota.footCallsUnknown': '共调用 {calls} 次 (未归类 {unk})',
 
 'capMetric.context': '上下文占用 (%)',
 'capMetric.tps': '输出速度 (TPS)',
@@ -3557,6 +3579,8 @@ const I18N_MESSAGES_ZH_CN = Object.freeze({
 'cons.topConvsSortAria': '会话排行排序方式',
 'cons.topConvsSortCost': '费用',
 'cons.topConvsSortTokens': 'Token',
+'cons.topConvsSortRecent': '最近',
+'cons.convCurrentBadge': '当前',
 'cons.topConvCacheMeta': '缓存 {pct}%',
 'cons.safetyModelAvgDur': '均耗 {dur}',
 'cons.safetyModelInRange': '输入 ~{low}–{high}',
@@ -4874,8 +4898,27 @@ const I18N_MESSAGES_ZH_TW = Object.freeze({
 "multi.inspectSessionTitle": "點擊在監控面板中檢視工作階段：{title}",
 "module.metrics": "即時指標",
 "module.context": "上下文視窗",
+"module.used_quotas": "已使用額度",
 "module.quotas": "可用額度",
 "module.live_tasks": "即時執行任務",
+"usedQuota.metaBadge": "本工作階段 · {count} 個分組",
+"usedQuota.metaWithSubs": "本工作階段 · {count} 個分組 (含子代理)",
+"usedQuota.empty": "本工作階段尚無模型呼叫",
+"usedQuota.poolTooltip": "{pool} · 本工作階段 {calls} 次呼叫 · {tok} ({cost})\n配額來源：即時執行期間依官方配額扣減差值累加；外掛未執行前的當期歷史依權重保守估算。",
+"usedQuota.win5hTitle": "5h 限額 ({pool})",
+"usedQuota.winWkTitle": "每週限額 ({pool})",
+"usedQuota.winFallbackTitle": "限額 ({pool})",
+"usedQuota.pctUntracked": "--% (未追蹤)",
+"usedQuota.pctNoCycle": "--% (無週期資料)",
+"usedQuota.pctObserved": "實測 {pct}%",
+"usedQuota.pctMixed": "約 {pct}% (測{obs}%)",
+"usedQuota.pctEstimated": "估算 {pct}%",
+"usedQuota.pctUsed": "已用 {pct}%",
+"usedQuota.callsInline": "{calls}次",
+"usedQuota.footTotal": "工作階段消耗: {tok} ({cost})",
+"usedQuota.footCalls": "共呼叫 {calls} 次",
+"usedQuota.footCallsSub": "共呼叫 {calls} 次 · 主+子",
+"usedQuota.footCallsUnknown": "共呼叫 {calls} 次 (未歸類 {unk})",
 "capMetric.context": "上下文佔用 (%)",
 "capMetric.tps": "輸出速度 (TPS)",
 "capMetric.stream_tps": "串流輸出速度 (Stream TPS)",
@@ -5109,6 +5152,8 @@ const I18N_MESSAGES_ZH_TW = Object.freeze({
 "cons.topConvsSortAria": "對話排行排序方式",
 "cons.topConvsSortCost": "費用",
 "cons.topConvsSortTokens": "Token",
+"cons.topConvsSortRecent": "最近",
+"cons.convCurrentBadge": "目前",
 "cons.topConvCacheMeta": "快取 {pct}%",
 "cons.safetyModelAvgDur": "均耗 {dur}",
 "cons.safetyModelInRange": "輸入 ~{low}–{high}",
@@ -6419,8 +6464,28 @@ const I18N_MESSAGES_EN_US = Object.freeze({
 
 'module.metrics': 'Live Metrics',
 'module.context': 'Context Window',
+'module.used_quotas': 'Used Quotas',
 'module.quotas': 'Available Quotas',
 'module.live_tasks': 'Live Running Tasks',
+'usedQuota.metaBadge': 'Session · {count} pool(s)',
+'usedQuota.metaWithSubs': 'Session · {count} pool(s) (w/ subagents)',
+'usedQuota.empty': 'No model calls in this session yet',
+'usedQuota.poolTooltip':
+'{pool} · Session {calls} calls · {tok} ({cost})\nAttribution: accumulated from live quota deltas; pre-tracking in-cycle usage is conservatively estimated by weight.',
+'usedQuota.win5hTitle': '5h Quota ({pool})',
+'usedQuota.winWkTitle': 'Weekly ({pool})',
+'usedQuota.winFallbackTitle': 'Quota ({pool})',
+'usedQuota.pctUntracked': '--% (untracked)',
+'usedQuota.pctNoCycle': '--% (no cycle data)',
+'usedQuota.pctObserved': 'Observed {pct}%',
+'usedQuota.pctMixed': '~{pct}% (obs. {obs}%)',
+'usedQuota.pctEstimated': 'Est. {pct}%',
+'usedQuota.pctUsed': 'Used {pct}%',
+'usedQuota.callsInline': '{calls} calls',
+'usedQuota.footTotal': 'Session Spent: {tok} ({cost})',
+'usedQuota.footCalls': '{calls} calls total',
+'usedQuota.footCallsSub': '{calls} calls total · main+sub',
+'usedQuota.footCallsUnknown': '{calls} calls total ({unk} unclassified)',
 
 'capMetric.context': 'Context Usage (%)',
 'capMetric.tps': 'Output Speed (TPS)',
@@ -6660,6 +6725,8 @@ const I18N_MESSAGES_EN_US = Object.freeze({
 'cons.topConvsSortAria': 'Sort sessions ranking',
 'cons.topConvsSortCost': 'Cost',
 'cons.topConvsSortTokens': 'Tokens',
+'cons.topConvsSortRecent': 'Recent',
+'cons.convCurrentBadge': 'Current',
 'cons.topConvCacheMeta': 'Cache {pct}%',
 'cons.safetyModelAvgDur': 'Avg {dur}',
 'cons.safetyModelInRange': 'In ~{low}–{high}',
@@ -7977,8 +8044,27 @@ const I18N_MESSAGES_JA_JP = Object.freeze({
 "multi.inspectSessionTitle": "モニターでセッションを確認：{title}",
 "module.metrics": "ライブ指標",
 "module.context": "コンテキストウィンドウ",
+"module.used_quotas": "使用済みクォータ",
 "module.quotas": "利用可能クォータ",
 "module.live_tasks": "実行中タスク",
+"usedQuota.metaBadge": "セッション · {count} プール",
+"usedQuota.metaWithSubs": "セッション · {count} プール (サブエージェント含む)",
+"usedQuota.empty": "このセッションでのモデル呼び出しはまだありません",
+"usedQuota.poolTooltip": "{pool} · セッション {calls} 回 · {tok} ({cost})\n帰属: リアルタイムのクォータ増分から集計；追跡前の当期履歴は重みで控えめに推定。",
+"usedQuota.win5hTitle": "5h 枠 ({pool})",
+"usedQuota.winWkTitle": "週間 ({pool})",
+"usedQuota.winFallbackTitle": "クォータ ({pool})",
+"usedQuota.pctUntracked": "--% (未追跡)",
+"usedQuota.pctNoCycle": "--% (周期データなし)",
+"usedQuota.pctObserved": "実測 {pct}%",
+"usedQuota.pctMixed": "約 {pct}% (実測 {obs}%)",
+"usedQuota.pctEstimated": "推定 {pct}%",
+"usedQuota.pctUsed": "使用済み {pct}%",
+"usedQuota.callsInline": "{calls}回",
+"usedQuota.footTotal": "セッション合計: {tok} ({cost})",
+"usedQuota.footCalls": "合計 {calls} 回",
+"usedQuota.footCallsSub": "合計 {calls} 回 · 主+子",
+"usedQuota.footCallsUnknown": "合計 {calls} 回 (未分類 {unk})",
 "capMetric.context": "コンテキスト使用率 (%)",
 "capMetric.tps": "出力速度 (TPS)",
 "capMetric.stream_tps": "ストリーム出力速度 (Stream TPS)",
@@ -8212,6 +8298,8 @@ const I18N_MESSAGES_JA_JP = Object.freeze({
 "cons.topConvsSortAria": "セッションランキングの並び順",
 "cons.topConvsSortCost": "費用",
 "cons.topConvsSortTokens": "トークン",
+"cons.topConvsSortRecent": "最新",
+"cons.convCurrentBadge": "現在",
 "cons.topConvCacheMeta": "キャッシュ {pct}%",
 "cons.safetyModelAvgDur": "平均 {dur}",
 "cons.safetyModelInRange": "入力 ~{low}–{high}",
@@ -9516,8 +9604,27 @@ const I18N_MESSAGES_KO_KR = Object.freeze({
 "multi.inspectSessionTitle": "모니터에서 세션 살펴보기: {title}",
 "module.metrics": "실시간 지표",
 "module.context": "컨텍스트 창",
+"module.used_quotas": "사용한 할당량",
 "module.quotas": "사용 가능한 할당량",
 "module.live_tasks": "실시간 실행 작업",
+"usedQuota.metaBadge": "세션 · {count}개 풀",
+"usedQuota.metaWithSubs": "세션 · {count}개 풀 (하위 에이전트 포함)",
+"usedQuota.empty": "이 세션에서 아직 모델 호출이 없습니다",
+"usedQuota.poolTooltip": "{pool} · 세션 {calls}회 · {tok} ({cost})\n산정 방식: 실시간 할당량 차감분 누적; 추적 전 현 주기 사용량은 가중치로 보수적 추정.",
+"usedQuota.win5hTitle": "5h 한도 ({pool})",
+"usedQuota.winWkTitle": "주간 ({pool})",
+"usedQuota.winFallbackTitle": "할당량 ({pool})",
+"usedQuota.pctUntracked": "--% (미추적)",
+"usedQuota.pctNoCycle": "--% (주기 데이터 없음)",
+"usedQuota.pctObserved": "실측 {pct}%",
+"usedQuota.pctMixed": "~{pct}% (실측 {obs}%)",
+"usedQuota.pctEstimated": "추정 {pct}%",
+"usedQuota.pctUsed": "사용 {pct}%",
+"usedQuota.callsInline": "{calls}회",
+"usedQuota.footTotal": "세션 소비: {tok} ({cost})",
+"usedQuota.footCalls": "총 {calls}회 호출",
+"usedQuota.footCallsSub": "총 {calls}회 호출 · 주+하위",
+"usedQuota.footCallsUnknown": "총 {calls}회 호출 (미분류 {unk})",
 "capMetric.context": "컨텍스트 사용률 (%)",
 "capMetric.tps": "출력 속도 (TPS)",
 "capMetric.stream_tps": "스트림 출력 속도 (Stream TPS)",
@@ -9751,6 +9858,8 @@ const I18N_MESSAGES_KO_KR = Object.freeze({
 "cons.topConvsSortAria": "세션 순위 정렬",
 "cons.topConvsSortCost": "비용",
 "cons.topConvsSortTokens": "토큰",
+"cons.topConvsSortRecent": "최근",
+"cons.convCurrentBadge": "현재",
 "cons.topConvCacheMeta": "캐시 {pct}%",
 "cons.safetyModelAvgDur": "평균 {dur}",
 "cons.safetyModelInRange": "입력 ~{low}–{high}",
@@ -11055,8 +11164,27 @@ const I18N_MESSAGES_DE_DE = Object.freeze({
 "multi.inspectSessionTitle": "Sitzung im Monitor prüfen: {title}",
 "module.metrics": "Live-Metriken",
 "module.context": "Kontextfenster",
+"module.used_quotas": "Genutzte Kontingente",
 "module.quotas": "Verfügbare Kontingente",
 "module.live_tasks": "Laufende Aufgaben",
+"usedQuota.metaBadge": "Sitzung · {count} Pool(s)",
+"usedQuota.metaWithSubs": "Sitzung · {count} Pool(s) (mit Subagenten)",
+"usedQuota.empty": "Noch keine Modellaufrufe in dieser Sitzung",
+"usedQuota.poolTooltip": "{pool} · Sitzung {calls} Aufrufe · {tok} ({cost})\nZuordnung: aus Live-Kontingentdifferenzen summiert; frühere Zyklusnutzung konservativ nach Gewicht geschätzt.",
+"usedQuota.win5hTitle": "5h-Kontingent ({pool})",
+"usedQuota.winWkTitle": "Wöchentlich ({pool})",
+"usedQuota.winFallbackTitle": "Kontingent ({pool})",
+"usedQuota.pctUntracked": "--% (nicht erfasst)",
+"usedQuota.pctNoCycle": "--% (keine Zyklusdaten)",
+"usedQuota.pctObserved": "Gemessen {pct}%",
+"usedQuota.pctMixed": "~{pct}% (gem. {obs}%)",
+"usedQuota.pctEstimated": "Gesch. {pct}%",
+"usedQuota.pctUsed": "Genutzt {pct}%",
+"usedQuota.callsInline": "{calls} Aufrufe",
+"usedQuota.footTotal": "Sitzungsverbrauch: {tok} ({cost})",
+"usedQuota.footCalls": "{calls} Aufrufe gesamt",
+"usedQuota.footCallsSub": "{calls} Aufrufe gesamt · Haupt+Sub",
+"usedQuota.footCallsUnknown": "{calls} Aufrufe gesamt ({unk} unklassifiziert)",
 "capMetric.context": "Kontextauslastung (%)",
 "capMetric.tps": "Ausgabetempo (TPS)",
 "capMetric.stream_tps": "Stream-Tempo (Stream TPS)",
@@ -11290,6 +11418,8 @@ const I18N_MESSAGES_DE_DE = Object.freeze({
 "cons.topConvsSortAria": "Sitzungsrangliste sortieren",
 "cons.topConvsSortCost": "Kosten",
 "cons.topConvsSortTokens": "Tokens",
+"cons.topConvsSortRecent": "Neueste",
+"cons.convCurrentBadge": "Aktuell",
 "cons.topConvCacheMeta": "Cache {pct}%",
 "cons.safetyModelAvgDur": "Ø {dur}",
 "cons.safetyModelInRange": "Eingabe ~{low}–{high}",
@@ -12594,8 +12724,27 @@ const I18N_MESSAGES_FR_FR = Object.freeze({
 "multi.inspectSessionTitle": "Inspecter la session dans le moniteur : {title}",
 "module.metrics": "Métriques en direct",
 "module.context": "Fenêtre de contexte",
+"module.used_quotas": "Quotas utilisés",
 "module.quotas": "Quotas disponibles",
 "module.live_tasks": "Tâches en cours",
+"usedQuota.metaBadge": "Session · {count} pool(s)",
+"usedQuota.metaWithSubs": "Session · {count} pool(s) (avec sous-agents)",
+"usedQuota.empty": "Aucun appel de modèle dans cette session",
+"usedQuota.poolTooltip": "{pool} · Session {calls} appels · {tok} ({cost})\nAttribution : cumulée depuis les deltas de quota en direct ; l'historique du cycle en cours est estimé prudemment par poids.",
+"usedQuota.win5hTitle": "Quota 5h ({pool})",
+"usedQuota.winWkTitle": "Hebdo ({pool})",
+"usedQuota.winFallbackTitle": "Quota ({pool})",
+"usedQuota.pctUntracked": "--% (non suivi)",
+"usedQuota.pctNoCycle": "--% (aucune donnée de cycle)",
+"usedQuota.pctObserved": "Observé {pct}%",
+"usedQuota.pctMixed": "~{pct}% (obs. {obs}%)",
+"usedQuota.pctEstimated": "Est. {pct}%",
+"usedQuota.pctUsed": "Utilisé {pct}%",
+"usedQuota.callsInline": "{calls} appels",
+"usedQuota.footTotal": "Dépense session : {tok} ({cost})",
+"usedQuota.footCalls": "{calls} appels au total",
+"usedQuota.footCallsSub": "{calls} appels au total · princ.+sous",
+"usedQuota.footCallsUnknown": "{calls} appels au total ({unk} non classés)",
 "capMetric.context": "Usage du contexte (%)",
 "capMetric.tps": "Vitesse de sortie (TPS)",
 "capMetric.stream_tps": "Vitesse de flux (Stream TPS)",
@@ -12829,6 +12978,8 @@ const I18N_MESSAGES_FR_FR = Object.freeze({
 "cons.topConvsSortAria": "Trier le classement des sessions",
 "cons.topConvsSortCost": "Coût",
 "cons.topConvsSortTokens": "Tokens",
+"cons.topConvsSortRecent": "Récent",
+"cons.convCurrentBadge": "Actuelle",
 "cons.topConvCacheMeta": "Cache {pct}%",
 "cons.safetyModelAvgDur": "Moy. {dur}",
 "cons.safetyModelInRange": "Entrée ~{low}–{high}",
@@ -14139,8 +14290,28 @@ const I18N_MESSAGES_VI_VN = Object.freeze({
 
 'module.metrics': 'Chỉ số trực tiếp',
 'module.context': 'Cửa sổ Context',
+'module.used_quotas': 'Quota đã dùng',
 'module.quotas': 'Quota khả dụng',
 'module.live_tasks': 'Tác vụ đang chạy',
+'usedQuota.metaBadge': 'Phiên · {count} nhóm',
+'usedQuota.metaWithSubs': 'Phiên · {count} nhóm (gồm subagent)',
+'usedQuota.empty': 'Chưa có lượt gọi mô hình nào trong phiên này',
+'usedQuota.poolTooltip':
+'{pool} · Phiên {calls} lượt gọi · {tok} ({cost})\nPhân bổ: tích lũy từ chênh lệch quota trực tiếp; phần lịch sử trước khi theo dõi trong chu kỳ được ước tính thận trọng theo trọng số.',
+'usedQuota.win5hTitle': 'Quota 5h ({pool})',
+'usedQuota.winWkTitle': 'Hàng tuần ({pool})',
+'usedQuota.winFallbackTitle': 'Quota ({pool})',
+'usedQuota.pctUntracked': '--% (chưa theo dõi)',
+'usedQuota.pctNoCycle': '--% (chưa có dữ liệu chu kỳ)',
+'usedQuota.pctObserved': 'Thực đo {pct}%',
+'usedQuota.pctMixed': '~{pct}% (đo {obs}%)',
+'usedQuota.pctEstimated': 'Ước tính {pct}%',
+'usedQuota.pctUsed': 'Đã dùng {pct}%',
+'usedQuota.callsInline': '{calls} lượt',
+'usedQuota.footTotal': 'Tiêu thụ phiên: {tok} ({cost})',
+'usedQuota.footCalls': 'Tổng {calls} lượt gọi',
+'usedQuota.footCallsSub': 'Tổng {calls} lượt gọi · chính+phụ',
+'usedQuota.footCallsUnknown': 'Tổng {calls} lượt gọi ({unk} chưa phân loại)',
 
 'capMetric.context': 'Mức dùng Context (%)',
 'capMetric.tps': 'Tốc độ sinh (TPS)',
@@ -14380,6 +14551,8 @@ const I18N_MESSAGES_VI_VN = Object.freeze({
 'cons.topConvsSortAria': 'Sắp xếp xếp hạng phiên',
 'cons.topConvsSortCost': 'Chi phí',
 'cons.topConvsSortTokens': 'Token',
+'cons.topConvsSortRecent': 'Gần đây',
+'cons.convCurrentBadge': 'Hiện tại',
 'cons.topConvCacheMeta': 'Cache {pct}%',
 'cons.safetyModelAvgDur': 'TB {dur}',
 'cons.safetyModelInRange': 'Đầu vào ~{low}–{high}',
@@ -15703,8 +15876,28 @@ const I18N_MESSAGES_RU_RU = Object.freeze({
 
 'module.metrics': 'Живые метрики',
 'module.context': 'Окно контекста',
+'module.used_quotas': 'Использованные квоты',
 'module.quotas': 'Доступные квоты',
 'module.live_tasks': 'Активные задачи',
+'usedQuota.metaBadge': 'Сессия · {count} пул(ов)',
+'usedQuota.metaWithSubs': 'Сессия · {count} пул(ов) (с субагентами)',
+'usedQuota.empty': 'В этой сессии ещё нет вызовов моделей',
+'usedQuota.poolTooltip':
+'{pool} · Сессия {calls} вызовов · {tok} ({cost})\nРаспределение: накоплено по реальным дельтам квот; более ранняя активность текущего цикла консервативно оценена по весу.',
+'usedQuota.win5hTitle': 'Лимит 5ч ({pool})',
+'usedQuota.winWkTitle': 'Неделя ({pool})',
+'usedQuota.winFallbackTitle': 'Квота ({pool})',
+'usedQuota.pctUntracked': '--% (не отслеживается)',
+'usedQuota.pctNoCycle': '--% (нет данных цикла)',
+'usedQuota.pctObserved': 'Факт {pct}%',
+'usedQuota.pctMixed': '~{pct}% (факт {obs}%)',
+'usedQuota.pctEstimated': 'Оценка {pct}%',
+'usedQuota.pctUsed': 'Исп. {pct}%',
+'usedQuota.callsInline': '{calls} выз.',
+'usedQuota.footTotal': 'Расход сессии: {tok} ({cost})',
+'usedQuota.footCalls': 'Всего {calls} вызовов',
+'usedQuota.footCallsSub': 'Всего {calls} вызовов · осн.+суб',
+'usedQuota.footCallsUnknown': 'Всего {calls} вызовов ({unk} без пула)',
 
 'capMetric.context': 'Контекст (%)',
 'capMetric.tps': 'Скорость вывода (TPS)',
@@ -15944,6 +16137,8 @@ const I18N_MESSAGES_RU_RU = Object.freeze({
 'cons.topConvsSortAria': 'Сортировка рейтинга сессий',
 'cons.topConvsSortCost': 'Стоимость',
 'cons.topConvsSortTokens': 'Токены',
+'cons.topConvsSortRecent': 'Недавние',
+'cons.convCurrentBadge': 'Текущая',
 'cons.topConvCacheMeta': 'Кэш {pct}%',
 'cons.safetyModelAvgDur': 'Ср. {dur}',
 'cons.safetyModelInRange': 'Вход ~{low}–{high}',
@@ -17267,8 +17462,27 @@ const I18N_MESSAGES_IT_IT = Object.freeze({
 
 'module.metrics': 'Metriche live',
 'module.context': 'Finestra di contesto',
+'module.used_quotas': 'Quote utilizzate',
 'module.quotas': 'Quote disponibili',
 'module.live_tasks': 'Attività in corso',
+'usedQuota.metaBadge': 'Sessione · {count} pool',
+'usedQuota.metaWithSubs': 'Sessione · {count} pool (con subagent)',
+'usedQuota.empty': 'Nessuna chiamata modello in questa sessione',
+'usedQuota.poolTooltip': '{pool} · Sessione {calls} chiamate · {tok} ({cost})\nAttribuzione: accumulata dai delta di quota live; l’uso precedente nel ciclo è stimato con cautela in base al peso.',
+'usedQuota.win5hTitle': 'Quota 5h ({pool})',
+'usedQuota.winWkTitle': 'Settimanale ({pool})',
+'usedQuota.winFallbackTitle': 'Quota ({pool})',
+'usedQuota.pctUntracked': '--% (non tracciato)',
+'usedQuota.pctNoCycle': '--% (nessun dato ciclo)',
+'usedQuota.pctObserved': 'Rilevato {pct}%',
+'usedQuota.pctMixed': '~{pct}% (ril. {obs}%)',
+'usedQuota.pctEstimated': 'Stim. {pct}%',
+'usedQuota.pctUsed': 'Usato {pct}%',
+'usedQuota.callsInline': '{calls} chiamate',
+'usedQuota.footTotal': 'Spesa sessione: {tok} ({cost})',
+'usedQuota.footCalls': '{calls} chiamate totali',
+'usedQuota.footCallsSub': '{calls} chiamate totali · princ.+sub',
+'usedQuota.footCallsUnknown': '{calls} chiamate totali ({unk} non classificate)',
 
 'capMetric.context': 'Uso contesto (%)',
 'capMetric.tps': 'Velocità output (TPS)',
@@ -17508,6 +17722,8 @@ const I18N_MESSAGES_IT_IT = Object.freeze({
 'cons.topConvsSortAria': 'Ordina classifica sessioni',
 'cons.topConvsSortCost': 'Costo',
 'cons.topConvsSortTokens': 'Token',
+'cons.topConvsSortRecent': 'Recenti',
+'cons.convCurrentBadge': 'Attuale',
 'cons.topConvCacheMeta': 'Cache {pct}%',
 'cons.safetyModelAvgDur': 'Media {dur}',
 'cons.safetyModelInRange': 'In ~{low}–{high}',
@@ -26892,6 +27108,7 @@ const entry ={
 cascadeId: active.cascadeId,
 activeConversation: active,
 activePool: payload.quotas?.activePool || null,
+sessionUsed: payload.quotas?.sessionUsed || null,
 weekly: payload.quotas?.weekly || null,
 sessionConsumption: payload.consumption?.session || null,
 sessionPresets:
@@ -27980,6 +28197,39 @@ JSON.stringify(next.quotas?.weeklyCapacityEstimate || null)
 ){
 return false;
 }
+const pSU = prev.quotas?.sessionUsed || null;
+const nSU = next.quotas?.sessionUsed || null;
+if(
+(pSU?.cascadeId || null)!==(nSU?.cascadeId || null)||
+(pSU?.totalCalls || 0)!==(nSU?.totalCalls || 0)||
+(pSU?.totalTokens || 0)!==(nSU?.totalTokens || 0)||
+(pSU?.totalCostUsd || 0)!==(nSU?.totalCostUsd || 0)||
+(pSU?.unknownPoolCalls || 0)!==(nSU?.unknownPoolCalls || 0)
+){
+return false;
+}
+const pSUPools = pSU?.pools ||[];
+const nSUPools = nSU?.pools ||[];
+if(pSUPools.length !== nSUPools.length)return false;
+for(let i = 0;i < pSUPools.length;i++){
+const a = pSUPools[i];
+const b = nSUPools[i];
+if(
+a?.poolKey !== b?.poolKey ||
+a?.calls !== b?.calls ||
+a?.totalTokens !== b?.totalTokens ||
+a?.used5hPct !== b?.used5hPct ||
+a?.source5h !== b?.source5h ||
+a?.win5hTokens !== b?.win5hTokens ||
+a?.win5hCalls !== b?.win5hCalls ||
+a?.usedWeeklyPct !== b?.usedWeeklyPct ||
+a?.sourceWeekly !== b?.sourceWeekly ||
+a?.winWeeklyTokens !== b?.winWeeklyTokens ||
+a?.winWeeklyCalls !== b?.winWeeklyCalls
+){
+return false;
+}
+}
 const pConvs = prev.conversations ||[];
 const nConvs = next.conversations ||[];
 if(pConvs.length !== nConvs.length)return false;
@@ -28047,10 +28297,11 @@ if(!baseTelemetry || !slice?.activeConversation)return baseTelemetry;
 const activeCidLower = String(slice.activeConversation.cascadeId || '').toLowerCase();
 const prevQuotas = baseTelemetry.quotas ||{};
 const nextQuotas =
-slice.activePool || slice.weekly
+slice.activePool || slice.weekly || slice.sessionUsed
 ?{
 ...prevQuotas,
 ...(slice.activePool ?{activePool: slice.activePool} :{}),
+...(slice.sessionUsed ?{sessionUsed: slice.sessionUsed} :{}),
 ...(slice.weekly ?{weekly: slice.weekly} :{}),
 }
 : prevQuotas;
@@ -28967,6 +29218,7 @@ if(baseTelemetry){
 const mergedTelemetry = applyConversationSliceToTelemetry(baseTelemetry,{
 activeConversation: active,
 activePool: payload.quotas?.activePool || null,
+sessionUsed: payload.quotas?.sessionUsed || null,
 weekly: payload.quotas?.weekly || null,
 sessionConsumption: payload.consumption?.session || null,
 sessionPresets: payload.consumption?.sessionPresets || null,
@@ -44678,6 +44930,387 @@ ratePopoverEl,
 return { QUOTA_5H_WINDOW_MS, QUOTA_WEEKLY_WINDOW_MS, QUOTA_PACE_WINDOW_TOLERANCE_MS, QUOTA_PACE_OVERPACE_THRESHOLD_PCT, computeQuotaPaceInfo, buildQuotaPoolItems, createPoolQuotaRow, formatQuotaSummaryFooter, syncPoolQuotaRow, quotaPoolRowSig, formatAccountTierBadge, maskAccountLabel, QuotaPoolsWidget };
 })();
 
+// --- src/components/widgets/SessionUsedQuotaWidget.js ---
+const { buildSessionUsedQuotaItems, syncUsedPoolQuotaRow, usedQuotaPoolRowSig, SessionUsedQuotaWidget } = (() => {
+const usedQuotaHoverMetaMap = new WeakMap();
+
+function buildSessionUsedQuotaItems(
+sessionUsed,
+{settings = null,displayCurrency = 'auto',fxStatus = null} ={}
+){
+const rawPools = Array.isArray(sessionUsed?.pools)? sessionUsed.pools :[];
+return rawPools
+.filter((p)=> Number(p?.calls || 0)> 0 || Number(p?.totalTokens || 0)> 0)
+.map((p)=>({
+key: p.poolKey || p.family || p.poolLabel || 'Other',
+poolLabel: p.poolLabel || p.family || p.poolKey || 'Other',
+poolData: p,
+settings,
+displayCurrency: normalizeDisplayCurrency(displayCurrency),
+fxStatus,
+}));
+}
+function formatUsedQuotaPctLabel(pct,source,observedPct){
+if(pct == null || !Number.isFinite(Number(pct))){
+return t('usedQuota.pctUntracked');
+}
+const num = Number(pct);
+if(source === 'observed')return t('usedQuota.pctObserved',{pct: num.toFixed(1)});
+if(source === 'mixed'){
+return t('usedQuota.pctMixed',{
+pct: num.toFixed(1),
+obs: Number(observedPct || 0).toFixed(1),
+});
+}
+if(source === 'estimated')return t('usedQuota.pctEstimated',{pct: num.toFixed(1)});
+return t('usedQuota.pctUsed',{pct: num.toFixed(1)});
+}
+function clearOverlayFillBar(el,cssVar = '--fill-w'){
+if(!el)return;
+el.hidden = true;
+patchAttr(el,'hidden',true);
+patchClasses(el,{'is-active': false,'has-sep': false});
+patchStyleVar(el,cssVar,'0%');
+}
+function hideElement(el){
+if(!el)return;
+el.hidden = true;
+patchAttr(el,'hidden',true);
+}
+function applyUsedQuotaStageStyle(fillEl,hasPct,pctVal,barPct,settings){
+if(!fillEl)return;
+const stage = hasPct ? resolveMetricStageStyle('quota',pctVal,settings): null;
+const stageTone = stage?.toneClass || '';
+const customHex = stage?.customHex || '';
+patchClasses(fillEl,{
+'is-active': barPct > 0,
+'tone-good': stageTone === 'tone-good',
+'tone-info': stageTone === 'tone-info',
+'tone-warn': stageTone === 'tone-warn',
+'tone-danger': stageTone === 'tone-danger',
+'tone-accent': stageTone === 'tone-accent',
+'tone-violet': stageTone === 'tone-violet',
+'tone-rose': stageTone === 'tone-rose',
+});
+applyStageColorVars(fillEl,customHex);
+}
+function buildUsedQuotaHoverNodes(meta){
+if(!meta)return null;
+const tipText = t('usedQuota.poolTooltip',{
+pool: meta.poolLabel,
+calls: meta.calls,
+tok: formatTokens(meta.totalTok),
+cost: formatUsd(meta.costUsd),
+});
+const lines = String(tipText || '')
+.split('\n')
+.map((line)=> line.trim())
+.filter(Boolean);
+if(lines.length === 0)return null;
+const nodes = lines.map((line,i)=>
+h('div',{
+className: i === 0 ? 'quota-seg-tip-line' : 'quota-seg-tip-sub',
+text: line,
+})
+);
+if(meta.costUsd != null && Number.isFinite(Number(meta.costUsd))&& Number(meta.costUsd)> 0){
+const secStr = formatSecondaryCostApprox(Number(meta.costUsd),{
+displayCurrency: meta.displayCurrency || 'auto',
+fxStatus: meta.fxStatus || null,
+});
+if(secStr){
+nodes.splice(
+1,
+0,
+h('div',{
+className: 'quota-seg-tip-sub text-mono',
+text: `${formatUsd(meta.costUsd)} · ${secStr}`,
+})
+);
+}
+}
+return nodes;
+}
+
+function syncUsedPoolQuotaRow(refs,item,idx,rowEl){
+const{poolData,poolLabel,settings = null,displayCurrency = 'auto',fxStatus = null} = item;
+patchClasses(rowEl,{
+'quota-pool-row': true,
+'has-divider': idx > 0,
+});
+const has5h = Boolean(poolData?.has5h);
+const hasWk = Boolean(poolData?.hasWeekly);
+const show5h = has5h;
+const showWk = hasWk || !has5h;
+refs.row5h.hidden = !show5h;
+patchAttr(refs.row5h,'hidden',!show5h);
+refs.rowWk.hidden = !showWk;
+patchAttr(refs.rowWk,'hidden',!showWk);
+hideElement(refs.poolTitleEl);
+hideElement(refs.usage5h);
+hideElement(refs.usageWk);
+hideElement(refs.pace5h);
+hideElement(refs.paceWk);
+hideElement(refs.ringRow5h);
+hideElement(refs.ringRowWk);
+clearOverlayFillBar(refs.fillSafety5h,'--safety-w');
+clearOverlayFillBar(refs.fillExternal5h,'--external-w');
+clearOverlayFillBar(refs.fillReserved5h,'--reserved-w');
+clearOverlayFillBar(refs.fillSafetyWk,'--safety-w');
+clearOverlayFillBar(refs.fillExternalWk,'--external-w');
+clearOverlayFillBar(refs.fillReservedWk,'--reserved-w');
+const calls = Number(poolData?.calls || 0);
+const totalTok = Number(poolData?.totalTokens || 0);
+const costUsd =
+poolData?.unpricedCalls > 0 && Number(poolData?.costUsd || 0)=== 0
+? null
+:(poolData?.costUsd ?? 0);
+patchAttr(rowEl,'title',null);
+usedQuotaHoverMetaMap.set(rowEl,{
+poolLabel,
+calls,
+totalTok,
+costUsd,
+displayCurrency,
+fxStatus,
+});
+if(show5h){
+const pct5hRaw = poolData?.used5hPct;
+const hasPct5h = pct5hRaw != null && Number.isFinite(Number(pct5hRaw));
+const pct5hVal = hasPct5h ? Math.max(0,Number(pct5hRaw)): 0;
+const pctText5h = formatUsedQuotaPctLabel(
+pct5hRaw,
+poolData?.source5h,
+poolData?.observed5hPct
+);
+const calls5h = Number(poolData?.win5hCalls || 0);
+const tok5h = Number(poolData?.win5hTokens || 0);
+const cost5h =
+calls5h > 0
+? poolData?.unpricedCalls > 0 &&
+Number(poolData?.win5hCostUsd || 0)=== 0 &&
+Number(poolData?.costUsd || 0)=== 0
+? null
+:(poolData?.win5hCostUsd ?? 0)
+: 0;
+patchText(refs.title5h,t('usedQuota.win5hTitle',{pool: poolLabel}));
+patchText(
+refs.meta5h,
+hasWk
+? `${pctText5h} · ${formatTokens(tok5h)} (${formatUsd(cost5h)})`
+: `${pctText5h} · ${formatTokens(tok5h)} (${formatUsd(cost5h)}) · ${t('usedQuota.callsInline',{calls: calls5h})}`
+);
+const bar5hPct = hasPct5h && pct5hVal > 0 ? Math.min(100,Math.max(1.2,pct5hVal)): 0;
+patchStyleVar(refs.fill5h,'--fill-w',`${bar5hPct}%`);
+applyUsedQuotaStageStyle(refs.fill5h,hasPct5h,pct5hVal,bar5hPct,settings);
+}
+if(showWk){
+const isOfflineFallback = !has5h && !hasWk;
+const pctWkRaw = poolData?.usedWeeklyPct;
+const hasPctWk = pctWkRaw != null && Number.isFinite(Number(pctWkRaw));
+const pctWkVal = hasPctWk ? Math.max(0,Number(pctWkRaw)): 0;
+const pctTextWk = isOfflineFallback
+? t('usedQuota.pctNoCycle')
+: formatUsedQuotaPctLabel(pctWkRaw,poolData?.sourceWeekly,poolData?.observedWeeklyPct);
+const callsWk = isOfflineFallback ? calls : Number(poolData?.winWeeklyCalls || 0);
+const tokWk = isOfflineFallback ? totalTok : Number(poolData?.winWeeklyTokens || 0);
+const costWk = isOfflineFallback
+? costUsd
+: callsWk > 0
+? poolData?.unpricedCalls > 0 &&
+Number(poolData?.winWeeklyCostUsd || 0)=== 0 &&
+Number(poolData?.costUsd || 0)=== 0
+? null
+:(poolData?.winWeeklyCostUsd ?? 0)
+: 0;
+patchText(
+refs.titleWk,
+isOfflineFallback
+? t('usedQuota.winFallbackTitle',{pool: poolLabel})
+: t('usedQuota.winWkTitle',{pool: poolLabel})
+);
+patchText(
+refs.metaWk,
+`${pctTextWk} · ${formatTokens(tokWk)} (${formatUsd(costWk)}) · ${t('usedQuota.callsInline',{calls: callsWk})}`
+);
+const barWkPct = hasPctWk && pctWkVal > 0 ? Math.min(100,Math.max(1.2,pctWkVal)): 0;
+patchStyleVar(refs.fillWk,'--fill-w',`${barWkPct}%`);
+applyUsedQuotaStageStyle(refs.fillWk,hasPctWk,pctWkVal,barWkPct,settings);
+}
+}
+function usedQuotaPoolRowSig(item,idx){
+const p = item.poolData ||{};
+const quotaStageSig = JSON.stringify(item.settings?.metricStageRules?.quota || null);
+return `${getEffectiveLocale()}:${idx}:${item.key}:${item.poolLabel}:${item.displayCurrency || 'auto'}:${quotaStageSig}:${p.calls}:${p.totalTokens}:${p.costUsd}:${p.unpricedCalls}:${Boolean(p.has5h)}:${Boolean(p.hasWeekly)}:${p.used5hPct}:${p.observed5hPct}:${p.source5h}:${p.win5hTokens}:${p.win5hCostUsd}:${p.win5hCalls}:${p.usedWeeklyPct}:${p.observedWeeklyPct}:${p.sourceWeekly}:${p.winWeeklyTokens}:${p.winWeeklyCostUsd}:${p.winWeeklyCalls}`;
+}
+const SessionUsedQuotaWidget = defineComponent({
+name: 'SessionUsedQuotaWidget',
+setup({props,onCleanup}){
+const compactHover = Boolean(props.compactHover);
+const enableRichHover = !compactHover || Boolean(props.hoverInteractive);
+const titleTextEl = h('span',{text: t('module.used_quotas')});
+const usedMetaBadge = h('span',{
+className: 'panel-meta',
+text: t('usedQuota.metaBadge',{count: 0}),
+});
+const usedEmptyEl = h('div',{
+className: 'text-muted used-quota-empty',
+text: t('usedQuota.empty'),
+});
+const usedPoolsListEl = h(
+'div',
+compactHover
+?{className: 'wm-hover-quota-pools',hidden: true}
+:{className: 'quota-pools-list',hidden: true}
+);
+const usedFootLeft = h('span',{
+className: 'text-muted',
+text: t('usedQuota.footTotal',{tok: '0',cost: '$0.00'}),
+});
+const usedFootRight = h('span',{
+className: 'text-muted',
+text: t('usedQuota.footCalls',{calls: 0}),
+});
+let panel = null;
+const hoverPopover = enableRichHover
+? createHoverPopover({
+getHostEl:()=> panel,
+className: 'quota-hover-popover',
+onCleanup,
+})
+: null;
+const showPoolHoverForEl =(rowEl,ev = null)=>{
+if(!hoverPopover || !rowEl)return;
+const meta = usedQuotaHoverMetaMap.get(rowEl);
+const nodes = buildUsedQuotaHoverNodes(meta);
+if(!nodes){
+hoverPopover.hide();
+return;
+}
+const pointerX = Number.isFinite(Number(ev?.clientX))? Number(ev.clientX): null;
+hoverPopover.show({
+anchorEl: rowEl,
+contentNodes: nodes,
+interactive: false,
+pointerX,
+preferAbove: true,
+align: 'center',
+gap: 6,
+});
+};
+const createRowBound =()=>{
+const row = createPoolQuotaRow();
+if(hoverPopover && row?.el){
+row.el.addEventListener?.('mouseenter',(ev)=> showPoolHoverForEl(row.el,ev));
+row.el.addEventListener?.('mouseleave',()=>{
+if(hoverPopover.getAnchorEl()=== row.el){
+hoverPopover.hide();
+}
+});
+}
+return row;
+};
+const panelChildren =[
+h('div',{className: 'panel-header'},[
+h('span',{className: 'panel-title'},[
+createSvgIcon('pulse',{size: 13}),
+titleTextEl,
+]),
+usedMetaBadge,
+]),
+usedEmptyEl,
+usedPoolsListEl,
+h(
+'div',
+{
+className: compactHover
+? 'panel-header wm-hover-quota-foot quota-card-foot'
+: 'panel-header quota-card-foot used-quota-foot',
+},
+[usedFootLeft,usedFootRight]
+),
+];
+if(hoverPopover){
+panelChildren.push(hoverPopover.el);
+}
+panel = h('section',{className: 'panel quota-panel used-quota-panel'},panelChildren);
+function update({data} ={}){
+patchText(titleTextEl,t('module.used_quotas'));
+patchText(usedEmptyEl,t('usedQuota.empty'));
+if(!data){
+hoverPopover?.hide();
+return;
+}
+const quotas = data.quotas ||{};
+const active = data.activeConversation ||{};
+const hasSubagents = Boolean(active.hasSubagents);
+const sessionUsed = quotas.sessionUsed ||{};
+const displayCurrency = normalizeDisplayCurrency(data.settings?.displayCurrency);
+const usedPoolItems = buildSessionUsedQuotaItems(sessionUsed,{
+settings: data.settings || null,
+displayCurrency,
+fxStatus: data.fxStatus || null,
+});
+const hasUsedPools = usedPoolItems.length > 0;
+patchAttr(usedEmptyEl,'hidden',hasUsedPools);
+patchAttr(usedPoolsListEl,'hidden',!hasUsedPools);
+patchText(
+usedMetaBadge,
+hasUsedPools && hasSubagents
+? t('usedQuota.metaWithSubs',{count: usedPoolItems.length})
+: t('usedQuota.metaBadge',{count: usedPoolItems.length})
+);
+patchKeyedList(usedPoolsListEl,usedPoolItems,{
+keyFn:(item)=> item.key,
+sigFn: usedQuotaPoolRowSig,
+createRow: createRowBound,
+updateRow: syncUsedPoolQuotaRow,
+});
+if(hoverPopover?.isOpen()){
+const activeAnchor = hoverPopover.getAnchorEl();
+if(activeAnchor && usedPoolsListEl.contains?.(activeAnchor)){
+showPoolHoverForEl(activeAnchor);
+} else{
+hoverPopover.hide();
+}
+}
+const usedTotalTok =
+Number(sessionUsed.totalTokens || 0)+ Number(sessionUsed.unknownPoolTokens || 0);
+const usedTotalCalls =
+Number(sessionUsed.totalCalls || 0)+ Number(sessionUsed.unknownPoolCalls || 0);
+const usedTotalCost = active.sessionCostUsd ?? sessionUsed.totalCostUsd ?? 0;
+patchText(
+usedFootLeft,
+t('usedQuota.footTotal',{
+tok: formatTokens(usedTotalTok),
+cost: formatUsd(usedTotalCost),
+})
+);
+patchText(
+usedFootRight,
+sessionUsed.unknownPoolCalls > 0
+? t('usedQuota.footCallsUnknown',{
+calls: usedTotalCalls,
+unk: sessionUsed.unknownPoolCalls,
+})
+: hasSubagents
+? t('usedQuota.footCallsSub',{calls: usedTotalCalls})
+: t('usedQuota.footCalls',{calls: usedTotalCalls})
+);
+}
+return{
+el: panel,
+refs:{
+update,
+usedPoolsListEl,
+...(hoverPopover ?{hoverPopoverEl: hoverPopover.el} :{}),
+},
+};
+},
+});
+return { buildSessionUsedQuotaItems, syncUsedPoolQuotaRow, usedQuotaPoolRowSig, SessionUsedQuotaWidget };
+})();
+
 // --- src/components/widgets/AccountQuotaTrendCard.js ---
 const { resolveQuotaWindowBounds, buildQuotaWindowSeries, AccountQuotaTrendCard } = (() => {
 const POOL_COLORS = Object.freeze({
@@ -47014,6 +47647,16 @@ onClickSubElement: onClickSubElement
 onRestoreSubElement: onRestoreSubElement
 ?(restoreKey,extra)=> onRestoreSubElement('context',restoreKey,extra)
 : undefined,
+}),
+},
+used_quotas:{
+key: 'used_quotas',
+labelKey: 'module.used_quotas',
+create:({mode,preview,hoverInteractive})=>
+SessionUsedQuotaWidget({
+compactHover: mode === 'hover',
+preview,
+hoverInteractive,
 }),
 },
 quotas:{
@@ -51696,6 +52339,14 @@ precise: costVal > 0 && costVal < 0.1,
 });
 patchText(refs.costEl,costText);
 patchText(refs.callsVal,String(callsCount));
+if(refs.recentTimeEl){
+const recentStr =
+sortMode === 'recent' ? formatConvActivityTime(item.lastTimestampMs): '';
+patchAttr(refs.recentTimeEl,'hidden',!recentStr);
+if(recentStr){
+patchText(refs.recentTimeEl,`${recentStr} ·`);
+}
+}
 const sourceModels = Array.isArray(item.mergedModels)? item.mergedModels :[];
 const partitioned = partitionModelSegments(sourceModels,modelColorMap,{
 maxMain: 5,
@@ -51725,11 +52376,21 @@ segments: partitioned,
 : null;
 patchClasses(refs.hoverZoneEl,{'is-interactive': Boolean(refs.rowState.hoverPayload)});
 }
+function formatConvActivityTime(ms){
+const num = Number(ms || 0);
+if(!Number.isFinite(num)|| num <= 0)return '';
+const d = new Date(num);
+if(Number.isNaN(d.getTime()))return '';
+const pad =(n)=> String(n).padStart(2,'0');
+return `${d.getMonth()+ 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
 function createTopConversationRow(){
 const titleTextEl = h('span',{className: 'cons-row-title-text'});
+const currentBadgeEl = h('span',{className: 'cons-conv-current-tag',hidden: true});
 const wsBadgeEl = h('span',{className: 'cons-ws-sessions-tag text-mono',hidden: true});
 const titleEl = h('strong',{className: 'cons-row-title cons-top-conv-title'},[
 titleTextEl,
+currentBadgeEl,
 wsBadgeEl,
 ]);
 const pctBadge = h('span',{className: 'cons-share-pill text-mono',text: '0%'});
@@ -51740,6 +52401,7 @@ const rowState ={cascadeId: '',canJump: false,hoverPayload: null};
 const barHitEl = h('div',{className: 'cons-source-bar-hit'},[trackEl]);
 const topModelsEl = h('div',{className: 'cons-source-top-models',hidden: true});
 const fallbackMetaEl = h('span',{className: 'cons-top-conv-meta',hidden: true});
+const recentTimeEl = h('span',{className: 'cons-top-conv-time text-mono',hidden: true});
 const callsLbl = h('span',{text: t('cons.footCalls')});
 const callsVal = h('strong',{className: 'text-mono'});
 const hoverZoneEl = h('div',{className: 'cons-source-hover-zone'},[
@@ -51747,7 +52409,11 @@ barHitEl,
 h('div',{className: 'cons-item-foot cons-source-foot'},[
 topModelsEl,
 fallbackMetaEl,
-h('span',{className: 'legend-left cons-calls-stat'},[callsLbl,callsVal]),
+h('span',{className: 'legend-left cons-calls-stat'},[
+recentTimeEl,
+callsLbl,
+callsVal,
+]),
 ]),
 ]);
 attachUnifiedHoverZone(hoverZoneEl,[barHitEl,topModelsEl],rowState);
@@ -51775,6 +52441,7 @@ refs:{
 rowEl,
 titleEl,
 titleTextEl,
+currentBadgeEl,
 wsBadgeEl,
 pctBadge,
 totalTokEl,
@@ -51784,6 +52451,7 @@ barHitEl,
 trackEl,
 topModelsEl,
 fallbackMetaEl,
+recentTimeEl,
 callsLbl,
 callsVal,
 rowState,
@@ -51815,6 +52483,13 @@ refs.rowEl,
 refs.rowState.canJump ? `${baseTip} — ${t('cons.topConvJumpTip')}` : baseTip
 );
 patchText(refs.titleTextEl,title);
+if(refs.currentBadgeEl){
+const showCurrent = !isWorkspaceRow && Boolean(item.isCurrent);
+patchAttr(refs.currentBadgeEl,'hidden',!showCurrent);
+if(showCurrent){
+patchText(refs.currentBadgeEl,t('cons.convCurrentBadge'));
+}
+}
 if(refs.wsBadgeEl){
 const showWsBadge = isWorkspaceRow && Number(item.sessionCount || 0)> 0;
 patchAttr(refs.wsBadgeEl,'hidden',!showWsBadge);
@@ -51832,7 +52507,7 @@ precise: costVal > 0 && costVal < 0.1,
 });
 const tokBase = Number(bases?.tokens || 0);
 const costBase = Number(bases?.cost || 0);
-const useCostBasis = sortMode === 'cost' && costBase > 0;
+const useCostBasis = sortMode !== 'tokens' && costBase > 0;
 const share = useCostBasis
 ? +((costVal / costBase)* 100).toFixed(1)
 : tokBase > 0
@@ -51854,6 +52529,14 @@ patchText(refs.totalTokEl,formatTokensPrecise(total));
 patchText(refs.costEl,costText);
 }
 patchText(refs.callsVal,String(callsCount));
+if(refs.recentTimeEl){
+const recentStr =
+sortMode === 'recent' ? formatConvActivityTime(item.lastTimestampMs): '';
+patchAttr(refs.recentTimeEl,'hidden',!recentStr);
+if(recentStr){
+patchText(refs.recentTimeEl,`${recentStr} ·`);
+}
+}
 const convModels = Array.isArray(item.mergedModels)? item.mergedModels :[];
 const partitioned = partitionModelSegments(convModels,modelColorMap,{
 maxMain: 5,
@@ -52981,6 +53664,67 @@ resetTime: reset5hIso,
 weeklyUsedPct: 48,
 weeklyRemainingPct: 52,
 weeklyResetTime: resetWkIso,
+},
+sessionUsed:{
+cascadeId: 'mock-preview-conv',
+totalCalls: 26,
+totalTokens: 1754800,
+totalCostUsd: 0.42,
+unpricedCalls: 0,
+unknownPoolCalls: 0,
+unknownPoolTokens: 0,
+pools:[
+{
+poolKey: 'Gemini',
+poolLabel: 'Gemini',
+family: 'Gemini',
+calls: 18,
+totalTokens: 1236000,
+costUsd: 0.25,
+unpricedCalls: 0,
+has5h: true,
+hasWeekly: true,
+used5hPct: 12.4,
+observed5hPct: 12.4,
+estimated5hPct: 0,
+source5h: 'observed',
+win5hTokens: 1236000,
+win5hCostUsd: 0.25,
+win5hCalls: 18,
+usedWeeklyPct: 4.2,
+observedWeeklyPct: 4.2,
+estimatedWeeklyPct: 0,
+sourceWeekly: 'observed',
+winWeeklyTokens: 1236000,
+winWeeklyCostUsd: 0.25,
+winWeeklyCalls: 18,
+},
+{
+poolKey: 'Claude & GPT',
+poolLabel: 'Claude & GPT',
+family: 'Claude & GPT',
+calls: 8,
+totalTokens: 518800,
+costUsd: 0.17,
+unpricedCalls: 0,
+has5h: true,
+hasWeekly: true,
+used5hPct: 6.8,
+observed5hPct: 6.8,
+estimated5hPct: 0,
+source5h: 'observed',
+win5hTokens: 518800,
+win5hCostUsd: 0.17,
+win5hCalls: 8,
+usedWeeklyPct: 2.1,
+observedWeeklyPct: 2.1,
+estimatedWeeklyPct: 0,
+sourceWeekly: 'observed',
+winWeeklyTokens: 518800,
+winWeeklyCostUsd: 0.17,
+winWeeklyCalls: 8,
+},
+],
 },
 pools:[
 {
@@ -61293,7 +62037,7 @@ onClickChip:(metricKey,chipEl)=> openOverviewMetricMenu(metricKey,chipEl),
 const overviewModuleAddSlot = createCanvasAddSlot({
 dataTarget: 'overview-module',
 onClick:(btnEl)=>{
-if(draftOverviewModules.length >= 4)return;
+if(draftOverviewModules.length >= OVERVIEW_WIDGET_KEYS.length)return;
 canvasMenu.open({
 anchorEl: btnEl,
 mode: 'add',
@@ -61302,7 +62046,7 @@ title: t('settings.str.canvasAddModuleTitle'),
 items: draftOverviewModules,
 options: getOverviewModuleOptions(),
 onSelect:(nextVal)=>{
-if(draftOverviewModules.length >= 4 || draftOverviewModules.includes(nextVal))return;
+if(draftOverviewModules.length >= OVERVIEW_WIDGET_KEYS.length || draftOverviewModules.includes(nextVal))return;
 commitOverviewModules([...draftOverviewModules,nextVal]);
 },
 });
@@ -61557,10 +62301,11 @@ patchAttr(overviewMetricsHintEl,'hidden',metricsModuleActive);
 syncOverviewOverflowStrip();
 overviewModuleAddSlot.setState({
 visible:
-draftOverviewModules.length < 4 && hasUnusedOption(draftOverviewModules,moduleOpts),
+draftOverviewModules.length < OVERVIEW_WIDGET_KEYS.length &&
+hasUnusedOption(draftOverviewModules,moduleOpts),
 ariaLabel: t('settings.str.addOverviewModule',{
 count: draftOverviewModules.length,
-max: 4,
+max: OVERVIEW_WIDGET_KEYS.length,
 }),
 });
 overviewSection.refs.setBadge(
@@ -62051,7 +62796,7 @@ onClickChip:(metricKey,chipEl)=> openHoverMetricMenu(metricKey,chipEl),
 const hoverModuleAddSlot = createCanvasAddSlot({
 dataTarget: 'hover-module',
 onClick:(btnEl)=>{
-if(draftHoverModules.length >= 4)return;
+if(draftHoverModules.length >= OVERVIEW_WIDGET_KEYS.length)return;
 canvasMenu.open({
 anchorEl: btnEl,
 mode: 'add',
@@ -62060,7 +62805,7 @@ title: t('settings.str.canvasAddModuleTitle'),
 items: draftHoverModules,
 options: getOverviewModuleOptions(),
 onSelect:(nextVal)=>{
-if(draftHoverModules.length >= 4 || draftHoverModules.includes(nextVal))return;
+if(draftHoverModules.length >= OVERVIEW_WIDGET_KEYS.length || draftHoverModules.includes(nextVal))return;
 commitHoverModules([...draftHoverModules,nextVal]);
 },
 });
@@ -62287,10 +63032,11 @@ patchText(hoverMetricsInactiveHintEl,t('settings.str.hoverMetricsInactiveHint'))
 syncHoverOverflowStrip();
 hoverModuleAddSlot.setState({
 visible:
-draftHoverModules.length < 4 && hasUnusedOption(draftHoverModules,moduleOpts),
+draftHoverModules.length < OVERVIEW_WIDGET_KEYS.length &&
+hasUnusedOption(draftHoverModules,moduleOpts),
 ariaLabel: t('settings.str.addHoverModule',{
 count: draftHoverModules.length,
-max: 4,
+max: OVERVIEW_WIDGET_KEYS.length,
 }),
 label: isEmptyHover ? t('settings.str.hoverEmptyHint'): '',
 emptyState: isEmptyHover,
@@ -68664,6 +69410,7 @@ locale: localeSig,
 fxStatus: slice.fxStatus || null,
 };
 const modelsCurrencySig = `${modelsTotalsCtx.displayCurrency}|${slice.fxStatus?.source || 'builtin'}|${Number(slice.fxStatus?.fetchedAtMs || 0)}`;
+const activeCidLower = String(slice.activeCascadeId || '').trim().toLowerCase();
 const rawTopConvs = Array.isArray(cons.topConversations)? cons.topConversations :[];
 const allTopConvMergedModels =[];
 const topConvsWithModels = rawTopConvs.map((c)=>{
@@ -68671,7 +69418,13 @@ const mergedModels = mergeAndSortBucketModels(c.models);
 for(const m of mergedModels){
 allTopConvMergedModels.push(m);
 }
-return{...c,mergedModels};
+return{
+...c,
+isCurrent: Boolean(
+activeCidLower && String(c.cascadeId || '').toLowerCase()=== activeCidLower
+),
+mergedModels,
+};
 });
 const rawTopWorkspaces = Array.isArray(cons.topWorkspaces)? cons.topWorkspaces :[];
 const allWorkspaceMergedModels =[];
@@ -68835,6 +69588,7 @@ function getTopConvsSortOptions(){
 return[
 {value: 'cost',label: t('cons.topConvsSortCost')},
 {value: 'tokens',label: t('cons.topConvsSortTokens')},
+{value: 'recent',label: t('cons.topConvsSortRecent')},
 ];
 }
 const rankingTabSwitch = SegmentedControl({
@@ -68864,7 +69618,7 @@ ariaLabel: t('cons.topConvsSortAria'),
 modelValue: topConvsSortBy,
 options: getTopConvsSortOptions(),
 onUpdateModelValue:(nextSort)=>{
-if(nextSort !== 'cost' && nextSort !== 'tokens')return;
+if(nextSort !== 'cost' && nextSort !== 'tokens' && nextSort !== 'recent')return;
 topConvsSortBy = nextSort;
 topConvsSortSwitch.setValue(nextSort);
 onChange();
@@ -68897,16 +69651,21 @@ function getSelection(){return{activeRankingTab,modelsSortBy,topConvsSortBy};}
 function render(model,{slice,activePoolFilter,totalTokens,costUsd}){
 const{models,modelsTotalTok,modelsTotalCost,modelsTotalCalls,modelsMaxAvgTps,modelsTotalsCtx,modelsCurrencySig,topConvsWithModels,topWorkspacesWithModels,localeSig,modelColorMap} = model;
 
-const sortedTopConvs =[...topConvsWithModels].sort((a,b)=>
-topConvsSortBy === 'tokens'
-?(b.totalTokens || 0)-(a.totalTokens || 0)||(b.costUsd || 0)-(a.costUsd || 0)
-:(b.costUsd || 0)-(a.costUsd || 0)||(b.totalTokens || 0)-(a.totalTokens || 0)
+const sortRankingItem =(a,b)=>{
+if(topConvsSortBy === 'recent'){
+return(
+(b.lastTimestampMs || 0)-(a.lastTimestampMs || 0)||
+(b.costUsd || 0)-(a.costUsd || 0)||
+(b.totalTokens || 0)-(a.totalTokens || 0)
 );
-const sortedTopWorkspaces =[...topWorkspacesWithModels].sort((a,b)=>
-topConvsSortBy === 'tokens'
-?(b.totalTokens || 0)-(a.totalTokens || 0)||(b.costUsd || 0)-(a.costUsd || 0)
-:(b.costUsd || 0)-(a.costUsd || 0)||(b.totalTokens || 0)-(a.totalTokens || 0)
-);
+}
+if(topConvsSortBy === 'tokens'){
+return(b.totalTokens || 0)-(a.totalTokens || 0)||(b.costUsd || 0)-(a.costUsd || 0);
+}
+return(b.costUsd || 0)-(a.costUsd || 0)||(b.totalTokens || 0)-(a.totalTokens || 0);
+};
+const sortedTopConvs =[...topConvsWithModels].sort(sortRankingItem);
+const sortedTopWorkspaces =[...topWorkspacesWithModels].sort(sortRankingItem);
 if(activeRankingTab === 'workspaces' && sortedTopWorkspaces.length === 0){
 activeRankingTab = 'models';
 }
@@ -68992,7 +69751,7 @@ const seed = getCanonicalModelColorSeed(m);
 return `${m.displayText}:${m.totalTokens}:${m.inputTokens || 0}:${m.cacheReadTokens || 0}:${m.thinkingTokens || 0}:${m.responseTokens || 0}:${m.calls}:${modelColorMap.get(seed)|| ''}`;
 })
 .join('|');
-return `${localeSig}:${topConvsSortBy}:${c.cascadeId}:${c.title}:${c.totalTokens}:${c.inputTokens || 0}:${c.cacheReadTokens || 0}:${c.thinkingTokens || 0}:${c.responseTokens || 0}:${c.costUsd}:${c.unpricedCalls}:${c.calls}:${c.cacheHitPct}:${c.sourceName}:${c.canJump ? 1 : 0}:${topConvsBaseTokens}:${topConvsBaseCost.toFixed(4)}:${modelsSig}`;
+return `${localeSig}:${topConvsSortBy}:${c.cascadeId}:${c.isCurrent ? 1 : 0}:${c.lastTimestampMs || 0}:${c.title}:${c.totalTokens}:${c.inputTokens || 0}:${c.cacheReadTokens || 0}:${c.thinkingTokens || 0}:${c.responseTokens || 0}:${c.costUsd}:${c.unpricedCalls}:${c.calls}:${c.cacheHitPct}:${c.sourceName}:${c.canJump ? 1 : 0}:${topConvsBaseTokens}:${topConvsBaseCost.toFixed(4)}:${modelsSig}`;
 },
 createRow: createTopConversationRow,
 updateRow:(refs,c)=>
@@ -69016,7 +69775,7 @@ const seed = getCanonicalModelColorSeed(m);
 return `${m.displayText}:${m.totalTokens}:${m.inputTokens || 0}:${m.cacheReadTokens || 0}:${m.thinkingTokens || 0}:${m.responseTokens || 0}:${m.calls}:${modelColorMap.get(seed)|| ''}`;
 })
 .join('|');
-return `${localeSig}:${topConvsSortBy}:${w.workspaceKey}:${w.label}:${w.sessionCount}:${w.totalTokens}:${w.inputTokens || 0}:${w.cacheReadTokens || 0}:${w.thinkingTokens || 0}:${w.responseTokens || 0}:${w.costUsd}:${w.unpricedCalls}:${w.calls}:${w.cacheHitPct}:${w.latestCascadeId}:${w.canJump ? 1 : 0}:${topWsBaseTokens}:${topWsBaseCost.toFixed(4)}:${modelsSig}`;
+return `${localeSig}:${topConvsSortBy}:${w.workspaceKey}:${w.lastTimestampMs || 0}:${w.label}:${w.sessionCount}:${w.totalTokens}:${w.inputTokens || 0}:${w.cacheReadTokens || 0}:${w.thinkingTokens || 0}:${w.responseTokens || 0}:${w.costUsd}:${w.unpricedCalls}:${w.calls}:${w.cacheHitPct}:${w.latestCascadeId}:${w.canJump ? 1 : 0}:${topWsBaseTokens}:${topWsBaseCost.toFixed(4)}:${modelsSig}`;
 },
 createRow: createTopConversationRow,
 updateRow:(refs,w)=>
@@ -69939,6 +70698,7 @@ selection.activeRankingTab,
 selection.modelsSortBy,
 cons.topConversations,
 selection.topConvsSortBy,
+slice.activeCascadeId,
 cons.sourcesBreakdown,
 monthlyYear,
 currentMonthIdx,
@@ -70111,6 +70871,7 @@ showUpstreamModel: Boolean(st.telemetry?.settings?.showUpstreamModel),
 displayCurrency: normalizeDisplayCurrency(st.telemetry?.settings?.displayCurrency),
 fxStatus: st.telemetry?.fxStatus || null,
 isRemote: Boolean(st.telemetry?.endpoint?.isRemote),
+activeCascadeId: st.telemetry?.activeConversation?.cascadeId || '',
 safetyMonitor: st.telemetry?.safetyMonitor || null,
 }),
 (slice)=>{
