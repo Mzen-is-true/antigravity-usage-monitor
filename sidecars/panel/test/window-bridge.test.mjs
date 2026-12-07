@@ -9651,3 +9651,314 @@ test('Instant overlay settings push: CDP direct applySettings, stale-poll protec
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('Overlay hover popover smooth morph across slots, multi-session handoff, mid-morph relayout guard, and retract fade-out', async () => {
+  const appJs = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+  const stylesCss = fs.readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
+  assert.match(
+    stylesCss,
+    /\.wm-hover-tip:not\(\.is-preview\)\.is-morphing[\s\S]*?transition:\s*left 200ms var\(--ease-modern\),\s*top 200ms var\(--ease-modern\),\s*width 200ms var\(--ease-modern\),\s*height 200ms var\(--ease-modern\)/,
+    'Overlay CSS transitions left/top/width/height in lockstep (200ms var(--ease-modern))'
+  );
+  assert.match(
+    stylesCss,
+    /\.wm-hover-tip:not\(\.is-preview\)\.is-closing[\s\S]*?opacity:\s*0;/,
+    'Overlay CSS defines smooth fade-out retract class excluded from Settings preview'
+  );
+
+  const rootUuid = '77777777-8888-4999-aaaa-bbbbbbbbbbbb';
+  const { document: mockDocument, body, makeElement } = createMockDom({
+    defaultRect: { left: 820, right: 1080, top: 6, bottom: 32, width: 260, height: 26 },
+  });
+  const titlebar = makeElement('div');
+  titlebar.className = 'flex items-center @container/titlebar';
+  const titleRight = makeElement('div');
+  titleRight.className = 'flex items-center gap-1';
+  titlebar.appendChild(titleRight);
+  body.appendChild(titlebar);
+
+  const rafQueue = new Map();
+  let nextRafId = 1;
+  const flushRaf = () => {
+    const entries = [...rafQueue.entries()];
+    rafQueue.clear();
+    for (const [, fn] of entries) fn(Date.now());
+  };
+
+  let reducedMotion = false;
+  const winListeners = new Map();
+  const mockLocation = { pathname: `/c/${rootUuid}`, href: `http://localhost/c/${rootUuid}` };
+  const mockPayload = {
+    bundleVersion: 'ver-hover-morph',
+    settings: {
+      language: 'zh-CN',
+      themeAccent: 'host',
+      fontScale: 'md',
+      pluginUpdateMode: 'off',
+      windowMountMode: 'dual',
+      enableWindowOverlay: true,
+      showTopbarMultiSession: true,
+      topbarMultiSessionMode: 'always',
+      topbarCapsuleSlots: ['cache_hit', 'ttft', 'context'],
+      capsuleHoverMode: 'slot',
+      hoverInteractive: true,
+      hoverModules: ['metrics', 'context', 'quotas'],
+      overviewModules: ['metrics', 'context', 'quotas'],
+      overviewMetrics: ['tps', 'ttft', 'cache_hit', 'step_cost'],
+      stepTableColumns: ['step', 'model', 'tps', 'ttft', 'tokens_combo', 'cache', 'cost'],
+    },
+    quotas: { pools: [] },
+    conversations: [],
+    runningConversations: [],
+    activeConversation: {
+      cascadeId: rootUuid,
+      title: 'Hover Morph Test',
+      isRunning: false,
+      stepCount: 2,
+      latestTokPerSec: 42.5,
+      avgTokPerSec: 38.0,
+      latestTtftSec: 1.4,
+      cacheHitRate: 99.2,
+      context: {
+        totalTokens: 27400,
+        limitTokens: 512000,
+        compactionLimitTokens: 512000,
+        usedPct: 5.3,
+        messagesTokens: 12000,
+        toolResultsTokens: 0,
+        assistantTokens: 0,
+        userInputTokens: 0,
+        systemPromptTokens: 7900,
+        systemToolsTokens: 9700,
+      },
+      agents: [],
+      recentSteps: [],
+    },
+    consumption: { range: '7d', summary: {}, trendSeries: [], topModels: [], topConversations: [] },
+  };
+
+  const mockWindow = {
+    innerWidth: 1280,
+    innerHeight: 800,
+    location: mockLocation,
+    document: mockDocument,
+    __AGUsageMonitorBridge: { port: 49236, token: 'tok-morph', version: 'ver-hover-morph', platform: 'win32' },
+    requestAnimationFrame(fn) {
+      const id = nextRafId++;
+      rafQueue.set(id, fn);
+      return id;
+    },
+    cancelAnimationFrame(id) {
+      rafQueue.delete(id);
+    },
+    getComputedStyle() {
+      return { getPropertyValue: () => '' };
+    },
+    matchMedia(query) {
+      return { matches: query.includes('prefers-reduced-motion') ? reducedMotion : false };
+    },
+    addEventListener(type, fn) {
+      if (!winListeners.has(type)) winListeners.set(type, []);
+      winListeners.get(type).push(fn);
+    },
+    removeEventListener(type, fn) {
+      const arr = winListeners.get(type);
+      if (!arr) return;
+      const idx = arr.indexOf(fn);
+      if (idx >= 0) arr.splice(idx, 1);
+    },
+    async fetch() {
+      return { ok: true, status: 200, json: async () => mockPayload };
+    },
+  };
+  mockWindow.window = mockWindow;
+  mockWindow.globalThis = mockWindow;
+
+  const sandbox = vm.createContext({
+    window: mockWindow,
+    globalThis: mockWindow,
+    document: mockDocument,
+    location: mockLocation,
+    navigator: {},
+    URLSearchParams,
+    AbortController,
+    setTimeout,
+    clearTimeout,
+    setInterval,
+    clearInterval,
+    queueMicrotask,
+    requestAnimationFrame: mockWindow.requestAnimationFrame,
+    cancelAnimationFrame: mockWindow.cancelAnimationFrame,
+    fetch: mockWindow.fetch,
+    console,
+  });
+
+  vm.runInContext(appJs, sandbox);
+  await new Promise((r) => setTimeout(r, 50));
+  flushRaf();
+
+  const ov = mockWindow.__AGUsageMonitorOverlay;
+  const capsuleHost = mockDocument.getElementById('ag-usage-monitor-capsule');
+  const portalHost = mockDocument.getElementById('ag-usage-monitor-portal');
+  const multiBtn = capsuleHost.shadowRoot.querySelector('.wm-multi-btn');
+  const capsuleBtn = capsuleHost.shadowRoot.querySelector('.wm-capsule-btn');
+  const hoverTipEl = portalHost.shadowRoot.querySelector('.wm-hover-tip');
+  const multiPanelEl = portalHost.shadowRoot.querySelector('.wm-multi-panel');
+  const cacheSlot = capsuleBtn.querySelector('.wm-cap-slot[data-metric="cache_hit"]');
+  const ttftSlot = capsuleBtn.querySelector('.wm-cap-slot[data-metric="ttft"]');
+  const ctxSlot = capsuleBtn.querySelector('.wm-cap-slot[data-metric="context"]');
+
+  multiBtn.setRect({ left: 740, right: 816, top: 6, bottom: 32, width: 76, height: 26 });
+  capsuleBtn.setRect({ left: 820, right: 1080, top: 6, bottom: 32, width: 260, height: 26 });
+  cacheSlot.setRect({ left: 826, right: 890, top: 8, bottom: 30, width: 64, height: 22 });
+  ttftSlot.setRect({ left: 900, right: 960, top: 8, bottom: 30, width: 60, height: 22 });
+  ctxSlot.setRect({ left: 970, right: 1050, top: 8, bottom: 30, width: 80, height: 22 });
+
+  const wireDynamicBox = (el, getNaturalSize) => {
+    const readDim = (raw, fallback) => {
+      const n = parseFloat(raw);
+      return Number.isFinite(n) && n > 0 ? n : fallback;
+    };
+    Object.defineProperty(el, 'offsetWidth', {
+      configurable: true,
+      get() {
+        return readDim(el.style.width, getNaturalSize().width);
+      },
+    });
+    Object.defineProperty(el, 'offsetHeight', {
+      configurable: true,
+      get() {
+        return readDim(el.style.height, getNaturalSize().height);
+      },
+    });
+    el.getBoundingClientRect = () => {
+      const nat = getNaturalSize();
+      const left = Number.isFinite(parseFloat(el.style.left)) ? parseFloat(el.style.left) : 0;
+      const top = Number.isFinite(parseFloat(el.style.top)) ? parseFloat(el.style.top) : 0;
+      const width = readDim(el.style.width, nat.width);
+      const height = readDim(el.style.height, nat.height);
+      return { left, top, right: left + width, bottom: top + height, width, height };
+    };
+  };
+
+  wireDynamicBox(hoverTipEl, () =>
+    hoverTipEl.classList.contains('is-single-metric')
+      ? { width: 244, height: 136 }
+      : { width: 344, height: 410 }
+  );
+  wireDynamicBox(multiPanelEl, () =>
+    multiPanelEl.classList.contains('is-empty')
+      ? { width: 256, height: 92 }
+      : { width: 522, height: 260 }
+  );
+
+  try {
+    // 1. Fresh open on cache_hit slot (244x136, left = 858 - 122 = 736)
+    cacheSlot.dispatchEvent({ type: 'mouseenter', clientX: 858, clientY: 18 });
+    assert.equal(ov.isHoverOpen(), true);
+    assert.equal(hoverTipEl.classList.contains('is-morphing'), false, 'Fresh open uses pop-in, not morph');
+    assert.equal(hoverTipEl.style.left, '736px');
+
+    // 2. Move right from cache_hit -> ttft (same 244x136, shifts right to 930 - 122 = 808)
+    ttftSlot.dispatchEvent({ type: 'mouseenter', clientX: 930, clientY: 18 });
+    const singleSlotHost = hoverTipEl.querySelector('.wm-hover-single-slot');
+    assert.equal(hoverTipEl.style.left, '736px', 'Starts morph locked at previous left before animation frame');
+    assert.equal(singleSlotHost.classList.contains('is-content-enter-from'), true);
+    assert.equal(singleSlotHost.style.getPropertyValue('--wm-swap-x'), '8px', 'Moving right slides content in from +8px');
+
+    flushRaf();
+    assert.equal(hoverTipEl.classList.contains('is-morphing'), true, 'Morph transition enabled on rAF');
+    assert.equal(hoverTipEl.style.left, '808px', 'Transitions to new ttft left coordinate');
+    assert.equal(singleSlotHost.classList.contains('is-content-entering'), true);
+
+    // Complete left transition
+    hoverTipEl.dispatchEvent({ type: 'transitionend', target: hoverTipEl, propertyName: 'left' });
+    assert.equal(hoverTipEl.classList.contains('is-morphing'), false, 'Morph cleans up once transitioning properties settle');
+    assert.equal(hoverTipEl.style.width, '', 'Inline width lock cleared after morph');
+    assert.equal(hoverTipEl.style.height, '', 'Inline height lock cleared after morph');
+
+    // 3. Move right from ttft (244x136 @ 808) -> context (344x410 @ 1010 - 172 = 838)
+    Object.defineProperty(singleSlotHost, 'offsetWidth', { configurable: true, get: () => 328 });
+    ctxSlot.dispatchEvent({ type: 'mouseenter', clientX: 1010, clientY: 18 });
+    assert.equal(hoverTipEl.style.width, '244px', 'Starts from ttft width');
+    assert.equal(hoverTipEl.style.height, '136px', 'Starts from ttft height');
+    assert.equal(singleSlotHost.style.width, '328px', 'Inner content pinned to target width to avoid text wrap jitter');
+    flushRaf();
+    assert.equal(hoverTipEl.classList.contains('is-morphing'), true);
+    assert.equal(hoverTipEl.style.left, '838px');
+    assert.equal(hoverTipEl.style.width, '344px');
+    assert.equal(hoverTipEl.style.height, '410px');
+
+    // Settle all 3 changed properties (left, width, height)
+    hoverTipEl.dispatchEvent({ type: 'transitionend', target: hoverTipEl, propertyName: 'left' });
+    hoverTipEl.dispatchEvent({ type: 'transitionend', target: hoverTipEl, propertyName: 'width' });
+    assert.equal(hoverTipEl.classList.contains('is-morphing'), true, 'Remains morphing until height also completes');
+    hoverTipEl.dispatchEvent({ type: 'transitionend', target: hoverTipEl, propertyName: 'height' });
+    assert.equal(hoverTipEl.classList.contains('is-morphing'), false);
+    assert.equal(singleSlotHost.style.width, '', 'Inner content width lock released on settle');
+
+    // 4. Move left from context -> cache_hit verifies negative direction (-8px)
+    cacheSlot.dispatchEvent({ type: 'mouseenter', clientX: 858, clientY: 18 });
+    assert.equal(singleSlotHost.style.getPropertyValue('--wm-swap-x'), '-8px', 'Moving left slides content in from -8px');
+    flushRaf();
+    assert.equal(hoverTipEl.style.left, '736px');
+    hoverTipEl.dispatchEvent({ type: 'transitionend', target: hoverTipEl, propertyName: 'left' });
+    hoverTipEl.dispatchEvent({ type: 'transitionend', target: hoverTipEl, propertyName: 'width' });
+    hoverTipEl.dispatchEvent({ type: 'transitionend', target: hoverTipEl, propertyName: 'height' });
+
+    // 5. Cross-surface handoff: hoverTipEl -> multiBtn (0 运行中)
+    multiBtn.dispatchEvent({ type: 'mouseenter', clientX: 778, clientY: 18 });
+    assert.equal(ov.isHoverOpen(), false);
+    assert.equal(hoverTipEl.hasAttribute('hidden'), true, 'Previous hover tip hides immediately on handoff');
+    assert.equal(ov.isMultiOpen(), true);
+    assert.equal(multiPanelEl.style.left, '736px', 'multiPanelEl begins morph from hoverTipEl rect');
+    assert.equal(multiPanelEl.style.width, '244px');
+    flushRaf();
+    assert.equal(multiPanelEl.classList.contains('is-morphing'), true);
+    assert.equal(multiPanelEl.style.left, '740px', 'multiPanelEl morphs smoothly to multiBtn anchor');
+    assert.equal(multiPanelEl.style.width, '256px');
+    assert.equal(multiPanelEl.style.height, '92px');
+    multiPanelEl.dispatchEvent({ type: 'transitionend', target: multiPanelEl, propertyName: 'left' });
+    multiPanelEl.dispatchEvent({ type: 'transitionend', target: multiPanelEl, propertyName: 'width' });
+    multiPanelEl.dispatchEvent({ type: 'transitionend', target: multiPanelEl, propertyName: 'height' });
+    assert.equal(multiPanelEl.classList.contains('is-morphing'), false);
+
+    // 6. Reverse cross-surface handoff: multiPanelEl -> cacheSlot
+    cacheSlot.dispatchEvent({ type: 'mouseenter', clientX: 858, clientY: 18 });
+    assert.equal(ov.isMultiOpen(), false);
+    assert.equal(multiPanelEl.hasAttribute('hidden'), true, 'multiPanelEl hides immediately on reverse handoff');
+    assert.equal(ov.isHoverOpen(), true);
+    assert.equal(hoverTipEl.style.left, '740px', 'hoverTipEl begins morph from multiPanelEl rect');
+    assert.equal(hoverTipEl.style.width, '256px');
+    assert.equal(hoverTipEl.style.height, '92px');
+    flushRaf();
+    assert.equal(hoverTipEl.classList.contains('is-morphing'), true);
+    assert.equal(hoverTipEl.style.left, '736px');
+    assert.equal(hoverTipEl.style.width, '244px');
+    assert.equal(hoverTipEl.style.height, '136px');
+    hoverTipEl.dispatchEvent({ type: 'transitionend', target: hoverTipEl, propertyName: 'left' });
+    hoverTipEl.dispatchEvent({ type: 'transitionend', target: hoverTipEl, propertyName: 'width' });
+    hoverTipEl.dispatchEvent({ type: 'transitionend', target: hoverTipEl, propertyName: 'height' });
+
+    // 7. Smooth close retract when pointer leaves topbar, then transitionend hides DOM
+    mockDocument.dispatchEvent({ type: 'keydown', key: 'Escape' });
+    assert.equal(ov.isHoverOpen(), false, 'Logical open state flips false synchronously');
+    assert.equal(hoverTipEl.classList.contains('is-closing'), true, 'Applies smooth fade-out retract class');
+    assert.equal(hoverTipEl.hasAttribute('hidden'), false, 'Stays visible during 140ms retract transition');
+    hoverTipEl.dispatchEvent({ type: 'transitionend', target: hoverTipEl, propertyName: 'opacity' });
+    assert.equal(hoverTipEl.classList.contains('is-closing'), false);
+    assert.equal(hoverTipEl.hasAttribute('hidden'), true, 'Finalizes hidden after fade-out completes');
+
+    // 8. Reduced-motion mode bypasses morph/retract cleanly
+    reducedMotion = true;
+    cacheSlot.dispatchEvent({ type: 'mouseenter', clientX: 858, clientY: 18 });
+    ttftSlot.dispatchEvent({ type: 'mouseenter', clientX: 930, clientY: 18 });
+    assert.equal(hoverTipEl.classList.contains('is-morphing'), false, 'prefers-reduced-motion skips morph animation');
+    assert.equal(hoverTipEl.style.left, '808px');
+    mockDocument.dispatchEvent({ type: 'keydown', key: 'Escape' });
+    assert.equal(hoverTipEl.hasAttribute('hidden'), true, 'prefers-reduced-motion hides synchronously');
+  } finally {
+    ov?.dispose?.();
+  }
+  assert.equal(rafQueue.size, 0, 'dispose cancels any pending morph rAF');
+});

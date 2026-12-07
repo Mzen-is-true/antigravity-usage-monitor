@@ -518,7 +518,7 @@ export function mountWindowOverlay() {
       patchAttr(multiBtn, 'hidden', !showMulti);
       patchAttr(capsuleHost, 'data-multi', showMulti ? 'on' : 'off');
       if (!showMulti && panels.multiOpen) {
-        setMultiOpen(false);
+        setMultiOpen(false, { immediate: true, skipRecordClosed: true });
       }
 
       const multiStyle = normalizeMultiSessionCapsuleStyle(
@@ -615,8 +615,8 @@ export function mountWindowOverlay() {
           (slice.telemetry?.settings?.enableWindowOverlay === false || nextMountMode === 'sidebar')
         ) {
           if (panels.popoverOpen) setPopoverOpen(false);
-          if (panels.multiOpen) setMultiOpen(false);
-          if (panels.tooltipOpen) setTooltipOpen(false);
+          if (panels.multiOpen) setMultiOpen(false, { immediate: true, skipRecordClosed: true });
+          if (panels.tooltipOpen) setTooltipOpen(false, { immediate: true, skipRecordClosed: true });
         } else if (nextMountMode !== sessionSync.getMountMode()) {
           sessionSync.setMountMode(nextMountMode);
           ensureCapsuleDocked();

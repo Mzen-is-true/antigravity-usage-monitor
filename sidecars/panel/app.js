@@ -72062,6 +72062,9 @@ Math.max(280,vw - 24)
 );
 const isDockComposer = capsuleHost.getAttribute('data-dock')=== 'composer';
 if(panels.multiOpen){
+if(panels.isMultiMorphing?.()){
+panels.markMultiRelayout?.();
+} else{
 const mRect = multiBtn.getBoundingClientRect?.()|| bRect;
 const anchorRect = mRect.width > 0 || mRect.height > 0 ? mRect : bRect;
 const rightEdge = getRightSidebarLeftEdge(vw);
@@ -72106,6 +72109,8 @@ left = Math.min(left,maxRight - panelW);
 left = Math.max(minLeft,left);
 multiPanelEl.style.top = `${top}px`;
 multiPanelEl.style.left = `${left}px`;
+panels.syncMultiStableRect?.();
+}
 }
 const rightAnchorEdge =
 !topbarUpdateBtn.hasAttribute('hidden')&& topbarUpdateBtn.getBoundingClientRect
@@ -72232,6 +72237,9 @@ refreshActiveViewScrollbars();
 }
 }
 if(panels.tooltipOpen && !panels.popoverOpen && !panels.multiOpen){
+if(panels.isHoverMorphing?.()){
+panels.markHoverRelayout?.();
+} else{
 const rawW =
 Number(hoverTipEl.offsetWidth)||
 Number(hoverTipEl.getBoundingClientRect?.().width)||
@@ -72269,6 +72277,8 @@ left = Math.min(left,vw - tipW - 12);
 left = Math.max(minLeft,left);
 hoverTipEl.style.top = `${top}px`;
 hoverTipEl.style.left = `${left}px`;
+panels.syncHoverStableRect?.();
+}
 }
 }
 function updateResponsiveLayout(dockOverride = undefined){
@@ -72392,8 +72402,8 @@ if(document.body)resizeObserver.observe(document.body);
 } else if(isIdeExtensionChatFrame()){
 restorePatchedActionToolbar();
 if(panels.popoverOpen)setPopoverOpen(false);
-if(panels.multiOpen)setMultiOpen(false);
-if(panels.tooltipOpen)setTooltipOpen(false);
+if(panels.multiOpen)setMultiOpen(false,{immediate: true,skipRecordClosed: true});
+if(panels.tooltipOpen)setTooltipOpen(false,{immediate: true,skipRecordClosed: true});
 if(bodyOrDoc &&(capsuleHost.parentElement || capsuleHost.parentNode)!== bodyOrDoc){
 bodyOrDoc.appendChild(capsuleHost);
 }
@@ -72446,6 +72456,406 @@ return{positionFloatingElements,updateResponsiveLayout,ensureCapsuleDocked,sched
 return { createOverlayPlacement };
 })();
 
+// --- src/components/layout/overlay/overlayHoverMotion.js ---
+const { createHoverMotionCoordinator, resolveHorizontalDirection, getElementCenterX, createHoverSurfaceMotion, OVERLAY_HOVER_MORPH_MS } = (() => {
+const MORPH_DURATION_MS = 200;
+const MORPH_FALLBACK_MS = 245;
+const CONTENT_SWAP_FALLBACK_MS = 225;
+const RETRACT_FALLBACK_MS = 175;
+const HANDOFF_WINDOW_MS = 200;
+const CONTENT_SHIFT_PX = 8;
+
+function createHoverMotionCoordinator(){
+let recentClosed = null;
+function recordClosed({source,rect,anchorX,finishImmediate}){
+if(!rect || !(rect.width > 0)|| !(rect.height > 0))return;
+recentClosed ={
+source: String(source || ''),
+rect:{
+left: rect.left,
+top: rect.top,
+width: rect.width,
+height: rect.height,
+},
+anchorX: Number.isFinite(anchorX)? anchorX : rect.left + rect.width / 2,
+closedAt: Date.now(),
+finishImmediate: typeof finishImmediate === 'function' ? finishImmediate : null,
+};
+}
+function consumeHandoff(targetSource){
+if(!recentClosed)return null;
+const entry = recentClosed;
+recentClosed = null;
+if(entry.source === targetSource)return null;
+if(Date.now()- entry.closedAt > HANDOFF_WINDOW_MS)return null;
+entry.finishImmediate?.();
+return entry;
+}
+function clear(){
+recentClosed = null;
+}
+return{
+recordClosed,
+consumeHandoff,
+clear,
+};
+}
+
+function resolveHorizontalDirection(prevX,nextX){
+if(!Number.isFinite(prevX)|| !Number.isFinite(nextX))return 0;
+const delta = nextX - prevX;
+if(Math.abs(delta)< 2)return 0;
+return delta > 0 ? 1 : -1;
+}
+function getElementCenterX(el){
+const r = el?.getBoundingClientRect?.();
+if(!r || !(r.width > 0))return NaN;
+return r.left + r.width / 2;
+}
+
+function createHoverSurfaceMotion({el,isDisposed,onMorphSettled = null}){
+let morphTimer = null;
+let morphRaf = 0;
+let contentTimer = null;
+let retractTimer = null;
+let morphing = false;
+let closing = false;
+let pendingRelayout = false;
+let pendingMorphProps = new Set();
+let lockedContentEls =[];
+let animatedContentEls =[];
+let lastStableRect = null;
+function canAnimate(){
+if(typeof window === 'undefined')return false;
+if(
+typeof window.requestAnimationFrame !== 'function' ||
+typeof window.getComputedStyle !== 'function' ||
+typeof el.getBoundingClientRect !== 'function'
+){
+return false;
+}
+if(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches){
+return false;
+}
+return true;
+}
+function clearLockedContentStyles(){
+for(let i = 0;i < lockedContentEls.length;i += 1){
+const node = lockedContentEls[i];
+if(!node?.style)continue;
+node.style.width = '';
+node.style.flexShrink = '';
+}
+lockedContentEls =[];
+}
+function clearContentSwapClasses(){
+if(contentTimer){
+clearTimeout(contentTimer);
+contentTimer = null;
+}
+for(let i = 0;i < animatedContentEls.length;i += 1){
+const node = animatedContentEls[i];
+if(!node)continue;
+patchClasses(node,{
+'is-content-enter-from': false,
+'is-content-entering': false,
+});
+node.style?.removeProperty?.('--wm-swap-x');
+}
+animatedContentEls =[];
+}
+function clearMorphTimers(){
+if(morphRaf && typeof window !== 'undefined' && typeof window.cancelAnimationFrame === 'function'){
+window.cancelAnimationFrame(morphRaf);
+}
+morphRaf = 0;
+if(morphTimer){
+clearTimeout(morphTimer);
+morphTimer = null;
+}
+pendingMorphProps.clear();
+}
+function clearRetractTimer(){
+if(retractTimer){
+clearTimeout(retractTimer);
+retractTimer = null;
+}
+}
+function captureRect(){
+if(!el || el.hasAttribute?.('hidden')|| typeof el.getBoundingClientRect !== 'function'){
+return null;
+}
+const r = el.getBoundingClientRect();
+if(!r || !(r.width > 0)|| !(r.height > 0))return null;
+return{
+left: r.left,
+top: r.top,
+width: r.width,
+height: r.height,
+};
+}
+function syncStableRect(){
+if(morphing || closing)return;
+const rect = captureRect();
+if(rect){
+lastStableRect = rect;
+}
+}
+function unlockMorphGeometry(){
+clearMorphTimers();
+morphing = false;
+patchClasses(el,{'is-morphing': false});
+if(el.style){
+el.style.width = '';
+el.style.height = '';
+}
+clearLockedContentStyles();
+}
+function finishMorph(){
+if(!morphing)return;
+unlockMorphGeometry();
+if(isDisposed()){
+pendingRelayout = false;
+return;
+}
+const shouldRelayout = pendingRelayout;
+pendingRelayout = false;
+if(shouldRelayout){
+onMorphSettled?.();
+}
+syncStableRect();
+}
+function cancelMorph(){
+pendingRelayout = false;
+unlockMorphGeometry();
+clearContentSwapClasses();
+}
+function finalizeHidden(){
+clearRetractTimer();
+closing = false;
+lastStableRect = null;
+cancelMorph();
+patchClasses(el,{'is-closing': false,'is-instant': false});
+patchAttr(el,'hidden',true);
+}
+function cancelRetract(){
+clearRetractTimer();
+if(!closing)return;
+closing = false;
+patchClasses(el,{'is-closing': false});
+}
+function prepareFreshOpen({instant = false} ={}){
+clearRetractTimer();
+closing = false;
+cancelMorph();
+patchClasses(el,{
+'is-closing': false,
+'is-morphing': false,
+'is-instant': Boolean(instant),
+});
+patchAttr(el,'hidden',false);
+}
+function morphFrom(
+fromRect,
+{contentEls =[],direction = 0,animateContent = true,onMeasureAndPosition} ={}
+){
+clearRetractTimer();
+closing = false;
+cancelMorph();
+patchClasses(el,{
+'is-closing': false,
+'is-morphing': false,
+'is-instant': true,
+});
+patchAttr(el,'hidden',false);
+onMeasureAndPosition?.();
+const visibleContentEls =(Array.isArray(contentEls)? contentEls :[contentEls]).filter(
+(node)=> node && !node.hasAttribute?.('hidden')
+);
+if(!canAnimate()){
+syncStableRect();
+return false;
+}
+const parsedLeft = parseFloat(el.style?.left);
+const parsedTop = parseFloat(el.style?.top);
+const measuredRect = captureRect();
+const targetLeft = Number.isFinite(parsedLeft)? parsedLeft : measuredRect?.left ?? 0;
+const targetTop = Number.isFinite(parsedTop)? parsedTop : measuredRect?.top ?? 0;
+const targetW = Number(el.offsetWidth)|| measuredRect?.width || 0;
+const targetH = Number(el.offsetHeight)|| measuredRect?.height || 0;
+if(!(targetW > 0)|| !(targetH > 0)){
+syncStableRect();
+return false;
+}
+const validFrom =
+fromRect &&
+Number.isFinite(fromRect.left)&&
+Number.isFinite(fromRect.top)&&
+fromRect.width > 0 &&
+fromRect.height > 0;
+const dx = validFrom ? targetLeft - fromRect.left : 0;
+const dy = validFrom ? targetTop - fromRect.top : 0;
+const dw = validFrom ? targetW - fromRect.width : 0;
+const dh = validFrom ? targetH - fromRect.height : 0;
+const changedProps =[];
+if(Math.abs(dx)>= 1)changedProps.push('left');
+if(Math.abs(dy)>= 1)changedProps.push('top');
+if(Math.abs(dw)>= 1)changedProps.push('width');
+if(Math.abs(dh)>= 1)changedProps.push('height');
+const shouldMorphFrame = validFrom && changedProps.length > 0;
+const shouldSwapContent = Boolean(animateContent && visibleContentEls.length > 0);
+if(!shouldMorphFrame && !shouldSwapContent){
+syncStableRect();
+return false;
+}
+const contentWidths =[];
+if(shouldMorphFrame && Math.abs(dw)>= 2 && visibleContentEls.length > 0){
+for(let i = 0;i < visibleContentEls.length;i += 1){
+const node = visibleContentEls[i];
+const cw = Number(node.offsetWidth)|| Number(node.getBoundingClientRect?.().width)|| 0;
+if(cw > 0){
+contentWidths.push([node,cw]);
+}
+}
+}
+
+if(shouldMorphFrame){
+el.style.left = `${fromRect.left}px`;
+el.style.top = `${fromRect.top}px`;
+el.style.width = `${fromRect.width}px`;
+el.style.height = `${fromRect.height}px`;
+for(let i = 0;i < contentWidths.length;i += 1){
+const[node,cw]= contentWidths[i];
+if(node.style){
+node.style.width = `${cw}px`;
+node.style.flexShrink = '0';
+lockedContentEls.push(node);
+}
+}
+}
+if(shouldSwapContent){
+const shiftX = direction > 0 ? CONTENT_SHIFT_PX : direction < 0 ? -CONTENT_SHIFT_PX : 0;
+for(let i = 0;i < visibleContentEls.length;i += 1){
+const node = visibleContentEls[i];
+node.style?.setProperty?.('--wm-swap-x',`${shiftX}px`);
+patchClasses(node,{
+'is-content-enter-from': true,
+'is-content-entering': false,
+});
+animatedContentEls.push(node);
+}
+}
+
+void el.offsetWidth;
+if(shouldMorphFrame){
+morphing = true;
+pendingRelayout = false;
+pendingMorphProps = new Set(changedProps);
+}
+lastStableRect ={
+left: targetLeft,
+top: targetTop,
+width: targetW,
+height: targetH,
+};
+
+const launchTransition =()=>{
+morphRaf = 0;
+if(isDisposed()|| closing)return;
+if(shouldMorphFrame){
+patchClasses(el,{'is-morphing': true});
+el.style.left = `${targetLeft}px`;
+el.style.top = `${targetTop}px`;
+el.style.width = `${targetW}px`;
+el.style.height = `${targetH}px`;
+morphTimer = setTimeout(()=>{
+morphTimer = null;
+finishMorph();
+},MORPH_FALLBACK_MS);
+}
+if(shouldSwapContent){
+for(let i = 0;i < animatedContentEls.length;i += 1){
+patchClasses(animatedContentEls[i],{
+'is-content-enter-from': false,
+'is-content-entering': true,
+});
+}
+contentTimer = setTimeout(()=>{
+contentTimer = null;
+clearContentSwapClasses();
+},CONTENT_SWAP_FALLBACK_MS);
+}
+};
+morphRaf = window.requestAnimationFrame(launchTransition);
+return true;
+}
+function close({immediate = false} ={}){
+if(el.hasAttribute?.('hidden')&& !closing){
+cancelMorph();
+return;
+}
+if(immediate || !canAnimate()){
+finalizeHidden();
+return;
+}
+const visualRect = captureRect();
+const wasMorphing = morphing;
+unlockMorphGeometry();
+if(wasMorphing && visualRect && el.style){
+el.style.left = `${visualRect.left}px`;
+el.style.top = `${visualRect.top}px`;
+el.style.width = `${visualRect.width}px`;
+el.style.height = `${visualRect.height}px`;
+}
+clearContentSwapClasses();
+clearRetractTimer();
+closing = true;
+patchClasses(el,{'is-instant': false,'is-closing': true});
+retractTimer = setTimeout(()=>{
+retractTimer = null;
+if(closing)finalizeHidden();
+},RETRACT_FALLBACK_MS);
+}
+function onTransitionEnd(e){
+if(e?.target !== el)return;
+if(closing &&(e.propertyName === 'opacity' || e.propertyName === 'transform')){
+finalizeHidden();
+return;
+}
+if(morphing && pendingMorphProps.has(e.propertyName)){
+pendingMorphProps.delete(e.propertyName);
+if(pendingMorphProps.size === 0){
+finishMorph();
+}
+}
+}
+el.addEventListener?.('transitionend',onTransitionEnd);
+function destroy(){
+el.removeEventListener?.('transitionend',onTransitionEnd);
+finalizeHidden();
+}
+return{
+captureRect,
+getLastStableRect:()=> lastStableRect,
+syncStableRect,
+isMorphing:()=> morphing,
+isClosing:()=> closing,
+markPendingRelayout:()=>{
+if(morphing)pendingRelayout = true;
+},
+prepareFreshOpen,
+morphFrom,
+close,
+hideImmediate: finalizeHidden,
+cancelRetract,
+cancelMorph,
+destroy,
+};
+}
+const OVERLAY_HOVER_MORPH_MS = MORPH_DURATION_MS;
+return { createHoverMotionCoordinator, resolveHorizontalDirection, getElementCenterX, createHoverSurfaceMotion, OVERLAY_HOVER_MORPH_MS };
+})();
+
 // --- src/components/layout/overlay/overlayPanels.js ---
 const { createOverlayPanels } = (() => {
 const DEFAULT_CLIENT_HOVER_MODULES = DEFAULT_HOVER_MODULES;
@@ -72494,8 +72904,16 @@ return resolveOverlayCtxInspectorAgentId(telemetry,uiStore.getState().ctxInspect
 function handleHoverCtxAgentSelect(nextId){
 hoverCtxAgentOverride = String(nextId || 'auto');
 if(tooltipOpen && !isDisposed()){
+const fromRect = hoverMotion.captureRect();
+hoverMotion.morphFrom(fromRect,{
+contentEls: getHoverContentEls(),
+direction: 0,
+animateContent: false,
+onMeasureAndPosition:()=>{
 renderHoverWidgets();
 positionFloatingElements();
+},
+});
 }
 }
 let hasPointerCoords = Boolean(
@@ -72663,7 +73081,7 @@ getCtxAgentId: resolveHoverCtxAgentId,
 setCtxAgentId: handleHoverCtxAgentSelect,
 onLayoutChange:()=>{
 if(tooltipOpen && !isDisposed()){
-positionFloatingElements();
+morphHoverLayoutChange();
 }
 },
 });
@@ -72710,13 +73128,26 @@ singleSlotContainer.textContent = '';
 }
 function setHoveredSlot(slotKey,slotEl = null){
 const nextKey = String(slotKey || '').trim();
-const changed = activeHoverSlotKey !== nextKey || activeHoverSlotEl !==(slotEl || null);
+const prevSlotEl = activeHoverSlotEl;
+const changed = activeHoverSlotKey !== nextKey || prevSlotEl !==(slotEl || null);
+const shouldMorph = changed && tooltipOpen && getEffectiveCapsuleHoverMode()=== 'slot';
+const fromRect = shouldMorph ? hoverMotion.captureRect(): null;
+const direction = shouldMorph
+? resolveHorizontalDirection(getElementCenterX(prevSlotEl),getElementCenterX(slotEl))
+: 0;
 activeHoverSlotKey = nextKey;
 activeHoverSlotEl = slotEl || null;
 syncActiveSlotHighlight();
-if(changed && tooltipOpen && getEffectiveCapsuleHoverMode()=== 'slot'){
+if(shouldMorph){
+hoverMotion.morphFrom(fromRect,{
+contentEls: getHoverContentEls(),
+direction,
+animateContent: true,
+onMeasureAndPosition:()=>{
 renderHoverWidgets();
 positionFloatingElements();
+},
+});
 }
 }
 
@@ -72742,9 +73173,8 @@ showSessionExtras: true,
 isVisibleFn:()=> Boolean(multiOpen && !document.hidden && !isDisposed()),
 onSelectSession: inspectSessionInMonitor,
 onLayoutChange:()=>{
-if(multiOpen){
-patchClasses(multiPanelEl,{'is-instant': true});
-positionFloatingElements();
+if(multiOpen && !isDisposed()){
+morphMultiLayoutChange();
 }
 },
 });
@@ -72780,6 +73210,66 @@ scheduleMultiHoverClose();
 },
 [multiHeaderEl,multiEmptyEl,multiRunningWidget.el]
 );
+const hoverMotionCoordinator = createHoverMotionCoordinator();
+const hoverMotion = createHoverSurfaceMotion({
+el: hoverTipEl,
+isDisposed,
+onMorphSettled:()=>{
+if(tooltipOpen && !isDisposed()){
+positionFloatingElements();
+}
+},
+});
+const multiMotion = createHoverSurfaceMotion({
+el: multiPanelEl,
+isDisposed,
+onMorphSettled:()=>{
+if(multiOpen && !isDisposed()){
+positionFloatingElements();
+}
+},
+});
+function getHoverContentEls(){
+return getEffectiveCapsuleHoverMode()=== 'slot' && activeHoverSlotKey
+?[singleSlotContainer]
+:[hoverWidgetsContainer];
+}
+function getMultiContentEls(){
+return[multiHeaderEl,multiEmptyEl,multiRunningWidget.el];
+}
+function getCurrentHoverAnchorX(){
+if(getEffectiveCapsuleHoverMode()=== 'slot' && activeHoverSlotEl){
+const slotCenter = getElementCenterX(activeHoverSlotEl);
+if(Number.isFinite(slotCenter))return slotCenter;
+}
+return getElementCenterX(capsuleBtn);
+}
+function morphHoverLayoutChange(){
+const fromRect = hoverMotion.isMorphing()
+? hoverMotion.captureRect()
+: hoverMotion.getLastStableRect();
+hoverMotion.morphFrom(fromRect,{
+contentEls: getHoverContentEls(),
+direction: 0,
+animateContent: false,
+onMeasureAndPosition:()=>{
+positionFloatingElements();
+},
+});
+}
+function morphMultiLayoutChange(){
+const fromRect = multiMotion.isMorphing()
+? multiMotion.captureRect()
+: multiMotion.getLastStableRect();
+multiMotion.morphFrom(fromRect,{
+contentEls: getMultiContentEls(),
+direction: 0,
+animateContent: false,
+onMeasureAndPosition:()=>{
+positionFloatingElements();
+},
+});
+}
 
 uiStore.setState({monitorVisible: false});
 let appInstance = null;
@@ -72859,7 +73349,10 @@ if(refreshScrollbars)refreshActiveViewScrollbars();
 });
 layoutFrames.add(frameId);
 }
-function setMultiOpen(nextOpen,{pinned = false,instant = false} ={}){
+function setMultiOpen(
+nextOpen,
+{pinned = false,instant = false,immediate = false,skipRecordClosed = false} ={}
+){
 if(isDisposed())return;
 const targetOpen = Boolean(nextOpen);
 if(targetOpen && multiBtn.hasAttribute('hidden')){
@@ -72869,29 +73362,78 @@ if(targetOpen && multiLeaveTimer){
 clearTimeout(multiLeaveTimer);
 multiLeaveTimer = null;
 }
+const wasMultiOpen = multiOpen;
+let handoff = null;
 if(targetOpen){
-setTooltipOpen(false);
+if(tooltipOpen){
+const liveHoverRect = hoverMotion.captureRect();
+const liveHoverAnchorX = getCurrentHoverAnchorX();
+setTooltipOpen(false,{immediate: true,skipRecordClosed: true});
+if(!pinned && liveHoverRect){
+handoff ={rect: liveHoverRect,anchorX: liveHoverAnchorX};
+}
+}
 if(pinned && popoverOpen){
 setPopoverOpen(false);
 }
 }
 const nextPinned = targetOpen ? Boolean(pinned): false;
-const stateChanged = multiOpen !== targetOpen || multiPinned !== nextPinned;
+const stateChanged = wasMultiOpen !== targetOpen || multiPinned !== nextPinned;
+const closingRect = !targetOpen && wasMultiOpen ? multiMotion.captureRect(): null;
+const closingAnchorX = !targetOpen && wasMultiOpen ? getElementCenterX(multiBtn): NaN;
 multiOpen = targetOpen;
 multiPinned = nextPinned;
 patchClasses(multiBtn,{'is-open': multiOpen && multiPinned});
 patchAttr(multiBtn,'aria-expanded',multiOpen ? 'true' : 'false');
 patchAttr(multiPinBadge,'hidden',!multiPinned);
 if(!stateChanged)return;
-patchClasses(multiPanelEl,{'is-instant': Boolean(instant && multiOpen)});
-patchAttr(multiPanelEl,'hidden',!multiOpen);
 if(multiOpen){
+if(wasMultiOpen){
+renderCapsuleTelemetry();
+multiRunningWidget.refs.resumeTicker();
+positionFloatingElements();
+return;
+}
+if(!handoff && !pinned){
+handoff = hoverMotionCoordinator.consumeHandoff('multi');
+}
+const reenterRect = !handoff && !pinned && multiMotion.isClosing()? multiMotion.captureRect(): null;
+const fromRect = handoff?.rect || reenterRect;
+if(fromRect && !instant){
+const direction = handoff
+? resolveHorizontalDirection(handoff.anchorX,getElementCenterX(multiBtn))
+: 0;
+multiMotion.morphFrom(fromRect,{
+contentEls: getMultiContentEls(),
+direction,
+animateContent: true,
+onMeasureAndPosition:()=>{
+renderCapsuleTelemetry();
+multiRunningWidget.refs.resumeTicker();
+positionFloatingElements();
+},
+});
+if(!multiMotion.isMorphing()){
+queueLayoutSync();
+}
+} else{
+multiMotion.prepareFreshOpen({instant});
 renderCapsuleTelemetry();
 multiRunningWidget.refs.resumeTicker();
 positionFloatingElements();
 queueLayoutSync();
+}
 } else{
 multiRunningWidget.refs.pauseTicker();
+if(!skipRecordClosed && closingRect){
+hoverMotionCoordinator.recordClosed({
+source: 'multi',
+rect: closingRect,
+anchorX: closingAnchorX,
+finishImmediate:()=> multiMotion.hideImmediate(),
+});
+}
+multiMotion.close({immediate});
 }
 }
 function canOpenHoverTooltip(){
@@ -72907,7 +73449,10 @@ if(hoverMode === 'off')return hasUpd;
 if(hoverMode === 'slot')return Boolean(activeHoverSlotKey)|| hasUpd;
 return hoverMods.length > 0 || hasUpd;
 }
-function setTooltipOpen(nextOpen,{instant = false} ={}){
+function setTooltipOpen(
+nextOpen,
+{instant = false,immediate = false,skipRecordClosed = false} ={}
+){
 if(isDisposed())return;
 const targetOpen = Boolean(
 nextOpen && !popoverOpen && !(multiOpen && multiPinned)&& canOpenHoverTooltip()
@@ -72916,36 +73461,77 @@ if(targetOpen && hoverLeaveTimer){
 clearTimeout(hoverLeaveTimer);
 hoverLeaveTimer = null;
 }
+let handoff = null;
 if(targetOpen && multiOpen && !multiPinned){
-setMultiOpen(false);
+const liveMultiRect = multiMotion.captureRect();
+const liveMultiAnchorX = getElementCenterX(multiBtn);
+setMultiOpen(false,{immediate: true,skipRecordClosed: true});
+if(liveMultiRect){
+handoff ={rect: liveMultiRect,anchorX: liveMultiAnchorX};
+}
 }
 if(tooltipOpen === targetOpen)return;
+const closingRect = !targetOpen ? hoverMotion.captureRect(): null;
+const closingAnchorX = !targetOpen ? getCurrentHoverAnchorX(): NaN;
 tooltipOpen = targetOpen;
 if(!tooltipOpen && hoverLeaveTimer){
 clearTimeout(hoverLeaveTimer);
 hoverLeaveTimer = null;
 }
-patchClasses(hoverTipEl,{'is-instant': Boolean(instant && targetOpen)});
-patchAttr(hoverTipEl,'hidden',!tooltipOpen);
 if(tooltipOpen){
 syncActiveSlotHighlight();
+if(!handoff){
+handoff = hoverMotionCoordinator.consumeHandoff('hover');
+}
+const reenterRect = !handoff && hoverMotion.isClosing()? hoverMotion.captureRect(): null;
+const fromRect = handoff?.rect || reenterRect;
+if(fromRect && !instant){
+const direction = handoff
+? resolveHorizontalDirection(handoff.anchorX,getCurrentHoverAnchorX())
+: 0;
+hoverMotion.morphFrom(fromRect,{
+contentEls: getHoverContentEls(),
+direction,
+animateContent: true,
+onMeasureAndPosition:()=>{
+renderHoverWidgets();
+hoverWidgetHost.resumeTickers();
+positionFloatingElements();
+},
+});
+if(!hoverMotion.isMorphing()){
+queueLayoutSync();
+}
+} else{
+hoverMotion.prepareFreshOpen({instant});
 renderHoverWidgets();
 hoverWidgetHost.resumeTickers();
 positionFloatingElements();
 queueLayoutSync();
+}
 } else{
 hoverCtxAgentOverride = null;
 syncActiveSlotHighlight();
 hoverWidgetHost.pauseTickers();
+if(!skipRecordClosed && closingRect){
+hoverMotionCoordinator.recordClosed({
+source: 'hover',
+rect: closingRect,
+anchorX: closingAnchorX,
+finishImmediate:()=> hoverMotion.hideImmediate(),
+});
+}
+hoverMotion.close({immediate});
 }
 }
 function setPopoverOpen(nextOpen,{instant = false} ={}){
 if(isDisposed())return;
 const targetOpen = Boolean(nextOpen);
 if(targetOpen){
-setTooltipOpen(false);
+hoverMotionCoordinator.clear();
+setTooltipOpen(false,{immediate: true,skipRecordClosed: true});
 if(multiOpen){
-setMultiOpen(false);
+setMultiOpen(false,{immediate: true,skipRecordClosed: true});
 }
 }
 if(popoverOpen === targetOpen)return;
@@ -73004,7 +73590,7 @@ items: rawRunningList,
 hostRouteConversationId,
 });
 if(wasEmpty !== isEmpty){
-positionFloatingElements();
+morphMultiLayoutChange();
 }
 }
 function renderHoverWidgets(){
@@ -73034,7 +73620,7 @@ getCtxAgentId: resolveHoverCtxAgentId,
 setCtxAgentId: handleHoverCtxAgentSelect,
 onLayoutChange:()=>{
 if(tooltipOpen && !isDisposed()){
-positionFloatingElements();
+morphHoverLayoutChange();
 }
 },
 });
@@ -73133,18 +73719,18 @@ const hoverMode = getEffectiveCapsuleHoverMode();
 if(hoverMode === 'off'){
 patchAttr(hoverWidgetsContainer,'hidden',true);
 ensureSingleSlotContainerAttached(false);
-if(!showUpdatePrompt && tooltipOpen)setTooltipOpen(false);
+if(!showUpdatePrompt && tooltipOpen)setTooltipOpen(false,{immediate: true,skipRecordClosed: true});
 return;
 }
 if(hoverMode === 'slot'){
 patchAttr(hoverWidgetsContainer,'hidden',true);
 ensureSingleSlotContainerAttached(Boolean(activeHoverSlotKey));
-if(!activeHoverSlotKey && !showUpdatePrompt && tooltipOpen)setTooltipOpen(false);
+if(!activeHoverSlotKey && !showUpdatePrompt && tooltipOpen)setTooltipOpen(false,{immediate: true,skipRecordClosed: true});
 return;
 }
 ensureSingleSlotContainerAttached(false);
 patchAttr(hoverWidgetsContainer,'hidden',keys.length === 0);
-if(keys.length === 0 && !showUpdatePrompt && tooltipOpen)setTooltipOpen(false);
+if(keys.length === 0 && !showUpdatePrompt && tooltipOpen)setTooltipOpen(false,{immediate: true,skipRecordClosed: true});
 }
 function refreshLocale(){
 patchAttr(multiPanelEl,'aria-label',t('multi.ariaDialog'));
@@ -73160,6 +73746,9 @@ for(const frameId of layoutFrames)cancelAnimationFrame(frameId);
 layoutFrames.clear();
 cancelHoverClose();
 cancelMultiClose();
+hoverMotionCoordinator.clear();
+hoverMotion.cancelMorph();
+multiMotion.cancelMorph();
 hoverCtxAgentOverride = null;
 if(highlightedSlotEl){
 patchAttr(highlightedSlotEl,'data-slot-active',null);
@@ -73169,6 +73758,9 @@ multiRunningWidget.refs.stopLiveTicker();
 }
 scope.add(stopInteraction);
 scope.add(()=> popoverEl.removeEventListener('animationend',onPopoverAnimationEnd));
+scope.add(()=> hoverMotion.destroy());
+scope.add(()=> multiMotion.destroy());
+scope.add(()=> hoverMotionCoordinator.clear());
 scope.add(()=> multiRunningWidget.destroy());
 scope.add(()=> hoverWidgetHost.destroy());
 scope.add(()=> destroySingleSlotWidget());
@@ -73182,6 +73774,12 @@ isPointerInMultiZone,isPointerStillInCapsule,isPointerInHoverZone,
 isHoverInteractive: isHoverInteractiveEnabled,
 isSingleSlotHover:()=> getEffectiveCapsuleHoverMode()=== 'slot' && Boolean(activeHoverSlotKey),
 getHoverAnchorEl:()=> activeHoverSlotEl,
+isHoverMorphing:()=> hoverMotion.isMorphing(),
+markHoverRelayout:()=> hoverMotion.markPendingRelayout(),
+syncHoverStableRect:()=> hoverMotion.syncStableRect(),
+isMultiMorphing:()=> multiMotion.isMorphing(),
+markMultiRelayout:()=> multiMotion.markPendingRelayout(),
+syncMultiStableRect:()=> multiMotion.syncStableRect(),
 refreshActiveViewScrollbars,schedulePopoverLayoutSync,
 renderMultiRunningPanel,renderHoverWidgets,renderLoadingMulti,updateNotice,syncHoverAvailability,refreshLocale,
 scheduleHoverClose,cancelHoverClose,cancelMultiClose,stopInteraction,queueLayoutSync,
@@ -74054,7 +74652,7 @@ const showMulti = resolveEffectiveShowMulti(telemetry,runningCount);
 patchAttr(multiBtn,'hidden',!showMulti);
 patchAttr(capsuleHost,'data-multi',showMulti ? 'on' : 'off');
 if(!showMulti && panels.multiOpen){
-setMultiOpen(false);
+setMultiOpen(false,{immediate: true,skipRecordClosed: true});
 }
 const multiStyle = normalizeMultiSessionCapsuleStyle(
 telemetry.settings?.multiSessionCapsuleStyle
@@ -74143,8 +74741,8 @@ if(
 (slice.telemetry?.settings?.enableWindowOverlay === false || nextMountMode === 'sidebar')
 ){
 if(panels.popoverOpen)setPopoverOpen(false);
-if(panels.multiOpen)setMultiOpen(false);
-if(panels.tooltipOpen)setTooltipOpen(false);
+if(panels.multiOpen)setMultiOpen(false,{immediate: true,skipRecordClosed: true});
+if(panels.tooltipOpen)setTooltipOpen(false,{immediate: true,skipRecordClosed: true});
 } else if(nextMountMode !== sessionSync.getMountMode()){
 sessionSync.setMountMode(nextMountMode);
 ensureCapsuleDocked();

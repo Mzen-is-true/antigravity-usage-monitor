@@ -117,8 +117,8 @@
   white-space: nowrap;
   contain: layout style;
   transition:
-    background-color var(--dur-instant) var(--ease-fast),
-    color var(--dur-instant) var(--ease-fast);
+    background-color 150ms var(--ease-modern),
+    color 150ms var(--ease-modern);
 }
 
 .wm-multi-btn[hidden],
@@ -451,8 +451,8 @@
   padding: 0 6px;
   border-radius: var(--radius-xs);
   transition:
-    background-color var(--dur-instant) var(--ease-fast),
-    color var(--dur-instant) var(--ease-fast);
+    background-color 150ms var(--ease-modern),
+    color 150ms var(--ease-modern);
 }
 
 .wm-capsule-btn.is-slot-hover-mode .wm-cap-slot.is-graphic-only {
@@ -917,6 +917,60 @@
   animation: none !important;
 }
 
+/* 悬浮窗槽位平滑形变、跨浮层无缝接力、方向性内容渐显与柔和淡出收起 */
+.wm-hover-tip:not(.is-preview),
+.wm-multi-panel {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+.wm-hover-tip:not(.is-preview).is-morphing,
+.wm-multi-panel.is-morphing {
+  overflow: hidden;
+  will-change: left, top, width, height;
+  transition:
+    left 200ms var(--ease-modern),
+    top 200ms var(--ease-modern),
+    width 200ms var(--ease-modern),
+    height 200ms var(--ease-modern),
+    opacity 140ms var(--ease-modern),
+    transform 150ms var(--ease-modern);
+}
+
+.wm-hover-tip:not(.is-preview).is-closing,
+.wm-multi-panel.is-closing {
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(0, -4px, 0) scale(0.98);
+  animation: none;
+  will-change: opacity, transform;
+  transition:
+    opacity 140ms var(--ease-modern),
+    transform 150ms var(--ease-modern);
+}
+
+.wm-hover-tip.is-above:not(.is-preview).is-closing,
+.wm-multi-panel.is-above.is-closing {
+  transform: translate3d(0, 4px, 0) scale(0.98);
+}
+
+.wm-hover-widgets.is-content-enter-from,
+.wm-multi-panel > .is-content-enter-from {
+  opacity: 0.16;
+  transform: translate3d(var(--wm-swap-x, 0px), 0, 0);
+  transition: none;
+}
+
+.wm-hover-widgets.is-content-entering,
+.wm-multi-panel > .is-content-entering {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  will-change: opacity, transform;
+  transition:
+    opacity 170ms var(--ease-modern),
+    transform 200ms var(--ease-modern);
+}
+
 .wm-hover-tip .cell-label,
 .wm-hover-tip .legend-item,
 .wm-hover-tip .legend-left,
@@ -1135,9 +1189,16 @@
   .wm-od-track,
   .wm-cap-slot,
   .wm-cap-slot .wm-slot-text,
+  .wm-multi-btn,
   .wm-multi-label,
   .wm-ring-fill,
-  .wm-multi-dot {
+  .wm-multi-dot,
+  .wm-hover-tip:not(.is-preview).is-morphing,
+  .wm-hover-tip:not(.is-preview).is-closing,
+  .wm-multi-panel.is-morphing,
+  .wm-multi-panel.is-closing,
+  .wm-hover-widgets.is-content-entering,
+  .wm-multi-panel > .is-content-entering {
     transition: none !important;
   }
 }

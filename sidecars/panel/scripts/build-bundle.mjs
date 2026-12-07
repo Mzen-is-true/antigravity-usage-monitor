@@ -772,6 +772,7 @@ export const jsOrder = [
   'src/App.js',
   'src/components/layout/overlayHostAnchors.js',
   'src/components/layout/overlay/overlayPlacement.js',
+  'src/components/layout/overlay/overlayHoverMotion.js',
   'src/components/layout/overlay/overlayPanels.js',
   'src/components/layout/overlay/overlayTheme.js',
   'src/components/layout/overlay/overlaySessionSync.js',
