@@ -157,10 +157,6 @@ export const NetworkProxyCard = defineComponent({
       className: 'text-muted settings-panel-status proxy-header-status',
       text: '',
     });
-    const subtitleEl = h('span', {
-      className: 'settings-hint-text',
-      text: t('settings.oth.proxySubtitle'),
-    });
 
     function clearFeedbackTimer() {
       if (feedbackTimer) {
@@ -392,7 +388,10 @@ export const NetworkProxyCard = defineComponent({
         }
       },
     });
-    const modeRowEl = h('div', { className: 'form-row' }, [modeLabelEl, modeSwitch.el]);
+    const modeRowEl = h('div', { className: 'settings-inline-row is-wrap-narrow' }, [
+      modeLabelEl,
+      modeSwitch.el,
+    ]);
 
     // --- Manual Server Grid ---
     const serverLabelEl = h('span', {
@@ -1001,7 +1000,6 @@ export const NetworkProxyCard = defineComponent({
         showRestore = st.canRelaunch !== false;
       }
 
-      patchAttr(subtitleEl, 'hidden', false);
       patchAttr(statusBannerEl, 'hidden', !bannerMsg);
       patchClasses(statusBannerEl, {
         'is-active': bannerState === 'active',
@@ -1079,7 +1077,6 @@ export const NetworkProxyCard = defineComponent({
         ]),
         headerStatusEl,
       ]),
-      subtitleEl,
       runtimePillsEl,
       statusBannerEl,
       modeRowEl,
@@ -1135,7 +1132,6 @@ export const NetworkProxyCard = defineComponent({
 
     function refreshLabels() {
       patchText(titleEl, t('settings.oth.proxyTitle'));
-      patchText(subtitleEl, t('settings.oth.proxySubtitle'));
       patchText(modeLabelEl, t('settings.oth.proxyModeLabel'));
       patchText(serverLabelEl, t('settings.oth.proxyServerLabel'));
       patchText(clearAuthBtnText, t('settings.oth.proxyClearAuthBtn'));

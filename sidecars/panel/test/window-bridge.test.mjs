@@ -1360,7 +1360,7 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
         capsuleHost.shadowRoot.children.indexOf(capsuleBtn),
       'Multi-session button sits immediately to the left of telemetry capsule'
     );
-    assert.equal(capsuleHost.getAttribute('data-modern-ui'), 'true', 'Modern UI enabled out-of-the-box');
+    assert.equal(capsuleHost.hasAttribute('data-modern-ui'), false, 'Modern UI is sole baseline without data-modern-ui toggle attr');
     const readCapVal = (el) => el.getAttribute('data-od-value') ?? el.textContent;
     assert.equal(multiBtn.querySelector('.svg-icon'), null, 'Multi-session button has zero SVG clutter');
     assert.equal(multiBtn.classList.contains('is-running'), true);
@@ -1547,38 +1547,23 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
     assert.equal(accountPane.hasAttribute('hidden'), true);
     assert.equal(otherPane.hasAttribute('hidden'), true);
 
-    // --- Tab 0: 常规 (languageSwitch, themeAccent, fontScaleSwitch, modernUiSwitch, hostI18nDepth, pluginUpdateMode) ---
+    // --- Tab 0: 常规 (languageSwitch, currencySelect, themeAccent, fontScaleSwitch, hostI18nDepth, pluginUpdateMode) ---
     const generalSegControls = generalPane.querySelectorAll('.segmented');
     assert.equal(
       generalSegControls.length,
-      3,
-      'General tab has FontScale, Modern UI, and Host I18n depth segmented controls'
+      2,
+      'General tab has FontScale and Host I18n depth segmented controls (Modern UI toggle removed)'
     );
     const fontScaleBtns = generalSegControls[0].querySelectorAll('.seg-btn');
-    const modernUiBtns = generalSegControls[1].querySelectorAll('.seg-btn');
-    const hostI18nDepthBtns = generalSegControls[2].querySelectorAll('.seg-btn');
+    const hostI18nDepthBtns = generalSegControls[1].querySelectorAll('.seg-btn');
     assert.deepEqual(
       hostI18nDepthBtns.map((button) => button.textContent),
       ['浅度', '深度'],
       'Host I18n depth switch has 浅度 / 深度'
     );
-    assert.equal(modernUiBtns.length, 2, 'Modern UI switch has 开启 / 关闭');
-    assert.equal(modernUiBtns[0].textContent, '开启');
-    assert.equal(modernUiBtns[1].textContent, '关闭');
-
-    modernUiBtns[1].dispatchEvent({ type: 'click', stopPropagation() {} });
-    await new Promise((r) => setTimeout(r, 30));
-    assert.equal(mockSettings.modernUi, false);
-    assert.equal(mockSettings.experimentalModernUi, false);
+    assert.doesNotMatch(generalPane.textContent, /现代化 UI/, 'Modern UI toggle removed from General tab');
     assert.equal(portalHost.hasAttribute('data-modern-ui'), false);
     assert.equal(popoverEl.hasAttribute('data-modern-ui'), false);
-    modernUiBtns[0].dispatchEvent({ type: 'click', stopPropagation() {} });
-    await new Promise((r) => setTimeout(r, 30));
-    assert.equal(mockSettings.modernUi, true);
-    assert.equal(mockSettings.experimentalModernUi, true);
-    assert.equal(portalHost.getAttribute('data-modern-ui'), 'true');
-    assert.equal(capsuleHost.getAttribute('data-modern-ui'), 'true');
-    assert.equal(popoverEl.getAttribute('data-modern-ui'), 'true');
     const generalSelects = generalPane.querySelectorAll('.custom-select');
     assert.equal(
       generalSelects.length,
@@ -1776,13 +1761,13 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
     const mountSelectEl = sec0.querySelectorAll('.custom-select')[0];
 
     // Toggle windowMountSelect: dual -> composer -> sidebar -> dual (updating both live host & preview bar)
-    assert.ok(mountSelectEl.querySelector('.select-label').textContent.includes('顶部栏 + 侧边栏'));
+    assert.equal(mountSelectEl.querySelector('.select-label').textContent.trim(), '顶部栏');
     mountSelectEl.querySelector('.select-trigger').dispatchEvent({ type: 'click', stopPropagation() {} });
     mountSelectEl.querySelectorAll('.select-option')[1].dispatchEvent({ type: 'click', stopPropagation() {} });
     await new Promise((r) => setTimeout(r, 30));
     assert.equal(mockSettings.windowMountMode, 'composer', 'windowMountMode persisted as composer');
     assert.equal(mockSettings.enableWindowOverlay, true, 'enableWindowOverlay stays true in composer mode');
-    assert.ok(mountSelectEl.querySelector('.select-label').textContent.includes('输入框挂载'), 'UI reflects composer mode');
+    assert.equal(mountSelectEl.querySelector('.select-label').textContent.trim(), '输入框', 'UI reflects composer mode');
     assert.equal(previewCapsuleBar.getAttribute('data-mount-mode'), 'composer', 'Preview bar switches to composer mode');
     assert.equal(previewCapsuleBar.classList.contains('is-composer'), true);
 
@@ -2470,11 +2455,12 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
     subNavBtns[3].dispatchEvent({ type: 'click', stopPropagation() {} });
     await new Promise((r) => setTimeout(r, 20));
     assert.equal(otherPane.hasAttribute('hidden'), false);
-    const devPanel = otherPane.querySelector('.settings-developer-panel');
-    const devModeRow = otherPane.querySelector('.settings-dev-mode-row');
-    const riskyFeaturesRow = otherPane.querySelector('.settings-risky-features-row');
+    const maintPanel = otherPane.querySelector('.settings-maint-panel');
+    const devSection = maintPanel?.querySelector('.settings-developer-section');
+    const devModeRow = devSection?.querySelector('.settings-dev-mode-row');
+    const riskyFeaturesRow = devSection?.querySelector('.settings-risky-features-row');
     const contextPanel = otherPane.querySelector('.settings-context-panel');
-    assert.ok(devPanel && devModeRow && riskyFeaturesRow && contextPanel, 'Developer & Context panels exist in Other tab');
+    assert.ok(maintPanel && devSection && devModeRow && riskyFeaturesRow && contextPanel, 'Developer section lives at bottom of Cache & Reset panel');
     assert.equal(riskyFeaturesRow.hasAttribute('hidden'), true, 'High-Risk toggle hidden while Developer Mode is off');
     assert.equal(contextPanel.hasAttribute('hidden'), true, 'Model Context Settings hidden by default');
     assert.equal(accountRequests.length, 0, 'No account API calls occur while High-Risk gate is closed');
@@ -5380,7 +5366,7 @@ test('v1.5 feedback E2E: sticky bridge port/token across hot-reloads, CDP->HTTP 
   // 2. Verify frontend formatters, non-truncating compaction cell, custom token combo, trimmed model ID, adaptive width & CDP recovery
   const appJs = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
   const stylesCss = fs.readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
-  assert.match(stylesCss, /\.data-table\s+tbody\s+tr\.is-compaction\s*\{[^}]*--accent-primary/, 'Compaction row uses whole-row host accent tint');
+  assert.match(stylesCss, /\.data-table\s+tbody\s+tr\.is-compaction[^{]*\{[^}]*--accent-primary/, 'Compaction row uses whole-row host accent tint');
   assert.match(stylesCss, /\.wm-popover-panel\s*\{[^}]*--wm-popover-w,\s*540px/, 'Popover supports dynamic CSS width variable');
 
   const savedSettings = {
@@ -8649,10 +8635,10 @@ test('WindowOverlayShell enforces running_only visibility, right-sidebar multi-p
     /\.live-steps-list\s*\{[^}]*background:\s*transparent;/s,
     'Expanded step checklist stays flat without a nested card background'
   );
-  assert.match(
+  assert.doesNotMatch(
     stylesCss,
-    /\[data-modern-ui="true"\]\s+\.live-steps-list,[\s\S]*?background:\s*transparent;/,
-    'Modern UI expanded step checklist avoids double-stacked background fills'
+    /\[data-modern-ui="true"\]/,
+    'Unified baseline styles omit legacy [data-modern-ui="true"] attribute gates'
   );
   assert.match(
     stylesCss,

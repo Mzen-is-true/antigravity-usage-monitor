@@ -932,8 +932,8 @@ test('SessionMigrationCard stays hidden for single-client hosts and renders mult
     );
     assert.equal(builtCss.includes('--border-default'), false, 'Zero undefined --border-default tokens');
     assert.equal(builtCss.includes('--metric-good'), false, 'Zero undefined --metric-good tokens');
-    assert.match(builtCss, /\[data-modern-ui="true"\]\s+\.smig-scroll-host/);
-    assert.match(builtCss, /\[data-modern-ui="true"\]\s+\.smig-item:hover:not\(:disabled\)/);
+    assert.match(builtCss, /\.smig-scroll-host\s*\{/);
+    assert.match(builtCss, /\.smig-item:hover:not\(:disabled\)\s*\{/);
 
     // Verify large catalog (>200 sessions) paginates at 100 items, searches full catalog, and chunks >50 batch migrations
     const largeSessions = Array.from({ length: 245 }, (_, idx) => {

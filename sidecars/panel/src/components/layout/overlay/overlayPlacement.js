@@ -414,7 +414,7 @@ export function createOverlayPlacement({ capsuleHost, portalHost, capsuleBtn, mu
       let top;
       if (openPopAbove) {
         const maxPopH = Math.max(240, Math.floor(bRect.top - 20));
-        const targetPopH = Math.min(588, maxPopH);
+        const targetPopH = Math.min(608, maxPopH);
         popoverEl.style.height = `${targetPopH}px`;
         popoverEl.style.maxHeight = `${maxPopH}px`;
         const actualPopH = Math.min(Number(popoverEl.offsetHeight) || targetPopH, maxPopH);

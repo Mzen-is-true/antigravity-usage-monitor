@@ -2987,7 +2987,9 @@ test('P2 regressions: bundler regex-after-paren lexer, shared URI/prompt/atomic 
     accountQuotaRefreshMinutes: 180,
   });
   const parsedExport = JSON.parse(exported);
-  assert.equal(Object.keys(parsedExport.settings).length, 63);
+  assert.equal(Object.keys(parsedExport.settings).length, 62);
+  assert.equal('modernUi' in parsedExport.settings, false);
+  assert.equal('experimentalModernUi' in parsedExport.settings, false);
   assert.equal(parsedExport.settings.enableCliUsageHook, false);
   assert.equal(parsedExport.settings.detectExternalQuotaUsage, false);
   assert.equal('enableSafetyMonitor' in parsedExport.settings, false);
@@ -3010,11 +3012,18 @@ test('P2 regressions: bundler regex-after-paren lexer, shared URI/prompt/atomic 
   const reimported = parseImportedSettingsJson(
     JSON.stringify({
       ...parsedExport,
-      settings: { ...parsedExport.settings, orchestratorIdMode: 'full' },
+      settings: {
+        ...parsedExport.settings,
+        orchestratorIdMode: 'full',
+        modernUi: false,
+        experimentalModernUi: false,
+      },
     })
   );
   assert.equal(reimported.ok, true);
   assert.equal('orchestratorIdMode' in reimported.patch, false);
+  assert.equal('modernUi' in reimported.patch, false);
+  assert.equal('experimentalModernUi' in reimported.patch, false);
   assert.equal(reimported.patch.vsCodeMountMode, 'dual');
   assert.equal(reimported.patch.topbarMultiSessionMode, 'running_only');
   assert.equal(reimported.patch.showTopbarMultiSession, true);
@@ -3058,8 +3067,6 @@ test('P2 regressions: bundler regex-after-paren lexer, shared URI/prompt/atomic 
   assert.equal(legacyBentoImport.patch.overviewMetricStyle, 'large');
   assert.equal(reimported.patch.quotaDisplayMode, 'remaining');
   assert.equal(reimported.patch.quotaResetTimeFormat, 'exact');
-  assert.equal(reimported.patch.modernUi, false);
-  assert.equal(reimported.patch.experimentalModernUi, false);
   assert.equal(reimported.patch.modelDisplayMode, 'upstream_compact');
   assert.equal(reimported.patch.showUpstreamModel, true);
   assert.equal(reimported.patch.pluginUpdateMode, 'auto');

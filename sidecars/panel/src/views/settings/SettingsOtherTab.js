@@ -108,19 +108,11 @@ export const SettingsOtherTab = defineComponent({
       className: 'text-muted settings-feedback-text',
       text: '',
     });
-    const devStatusText = h('span', {
-      className: 'text-muted settings-panel-status',
-      text: '',
-    });
     const maintStatusText = h('span', {
       className: 'text-muted settings-panel-status',
       text: '',
     });
 
-    const showDevFeedback = InlineFeedback({
-      durationMs: 1500, onCleanup,
-      onChange: (text) => { patchText(devStatusText, text); patchAttr(devStatusText, 'title', text || null); },
-    }).show;
     const showExpFeedback = InlineFeedback({
       durationMs: 1500, onCleanup,
       node: expStatusText,
@@ -133,6 +125,7 @@ export const SettingsOtherTab = defineComponent({
       durationMs: 2500, onCleanup,
       onChange: (text) => { patchText(maintStatusText, text); patchAttr(maintStatusText, 'title', text || null); },
     }).show;
+    const showDevFeedback = showMaintFeedback;
     const showHostFeedback = InlineFeedback({
       durationMs: 1800, onCleanup,
       onChange: (text) => { patchText(hostStatusText, text); patchAttr(hostStatusText, 'title', text || null); },
@@ -491,8 +484,11 @@ export const SettingsOtherTab = defineComponent({
       ],
     }).el;
 
-    // --- Card 2.5: 开发者选项与高风险功能双层开关 ---
-    const devTitleEl = h('span', { text: t('settings.oth.devTitle') });
+    // --- Developer Options (mounted at the bottom of Cache & Reset card) ---
+    const devTitleEl = h('span', {
+      className: 'settings-subsection-title',
+      text: t('settings.oth.devTitle'),
+    });
     const devModeLabelEl = h('span', {
       className: 'settings-action-title',
       text: t('settings.oth.devModeLabel'),
@@ -637,16 +633,12 @@ export const SettingsOtherTab = defineComponent({
       getProps().onLayoutChange?.();
     }
 
-    const developerPanel = Panel({
-      className: 'settings-developer-panel',
-      headerClass: 'settings-panel-header',
-      title: [createSvgIcon('terminal', { size: 13 }), devTitleEl],
-      actions: devStatusText,
-      content: [
-        devModeRow,
-        riskyFeaturesRow,
-      ],
-    }).el;
+    const developerSection = h('div', { className: 'settings-developer-section' }, [
+      h('div', { className: 'settings-card-divider' }),
+      devTitleEl,
+      devModeRow,
+      riskyFeaturesRow,
+    ]);
 
     // --- Card 1.2: 应用代理（常规设置，位于运行设置上方） ---
     const networkProxyCard = NetworkProxyCard({
@@ -771,14 +763,14 @@ export const SettingsOtherTab = defineComponent({
         }
       },
     });
-    const ctxMainRow = SettingRow({ label: ctxMainLabelEl, control: ctxMainToggle.el }).el;
-    const ctxSwarmRow = SettingRow({ label: ctxSwarmLabelEl, control: ctxSwarmToggle.el }).el;
+    const ctxMainRow = SettingRow({ label: ctxMainLabelEl, control: ctxMainToggle.el, inline: true }).el;
+    const ctxSwarmRow = SettingRow({ label: ctxSwarmLabelEl, control: ctxSwarmToggle.el, inline: true }).el;
     const ctxSyncStatusEl = h('span', {
       className: 'settings-hint-text ctx-sync-status is-error',
       hidden: true,
     });
-    const ctxModelRow = SettingRow({ label: ctxModelLabel, control: ctxModelSelect.el }).el;
-    const ctxWindowRow = SettingRow({ label: ctxWindowLabel, control: ctxWindowSelect.el }).el;
+    const ctxModelRow = SettingRow({ label: ctxModelLabel, control: ctxModelSelect.el, inline: true }).el;
+    const ctxWindowRow = SettingRow({ label: ctxWindowLabel, control: ctxWindowSelect.el, inline: true }).el;
     const ctxControlsBody = h('div', { className: 'ctx-controls-body is-locked' }, [
       ctxBridgeNotice.el,
       ctxMainRow,
@@ -1259,6 +1251,7 @@ export const SettingsOtherTab = defineComponent({
     ]);
 
     const maintPanel = Panel({
+      className: 'settings-maint-panel',
       headerClass: 'settings-panel-header',
       title: [createSvgIcon('refresh', { size: 13 }), maintTitleEl],
       actions: maintStatusText,
@@ -1275,6 +1268,7 @@ export const SettingsOtherTab = defineComponent({
           h('div', { className: 'settings-action-info' }, [backupLabelEl, backupDescEl]),
           backupActionsWrap,
         ]),
+        developerSection,
       ],
     }).el;
 
@@ -1283,7 +1277,6 @@ export const SettingsOtherTab = defineComponent({
       networkProxyCard.el,
       hostIntegrationPanel,
       experimentalPanel,
-      developerPanel,
       baselinePanel,
       maintPanel,
     ]);
@@ -1472,7 +1465,8 @@ export const SettingsOtherTab = defineComponent({
         macWrapperRemoveBtn,
         quotaReserveToggle,
         exportReserveLogBtn,
-        developerPanel,
+        maintPanel,
+        developerSection,
         developerModeToggle,
         riskyFeaturesToggle,
         networkProxyCard,

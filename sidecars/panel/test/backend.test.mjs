@@ -1109,15 +1109,15 @@ test('preferences schema defaults match pre-refactor UI, migrate legacy none slo
   assert.equal(def.modernUi, true);
   assert.equal(def.experimentalModernUi, true);
 
-  // Upgrading from v1.5.2 settings.json (with experimentalModernUi: false and no modernUi key) enables modernUi=true
+  // Legacy settings.json or patches attempting modernUi: false normalize cleanly to true (Modern UI is sole baseline)
   const hFrom152 = backendHarness({ settings: { language: 'zh-CN', experimentalModernUi: false } });
   const loadedFrom152 = hFrom152.loadSettings();
   assert.equal(loadedFrom152.modernUi, true);
   assert.equal(loadedFrom152.experimentalModernUi, true);
   const optOutRes = hFrom152.executeSettingsAction({ modernUi: false });
   assert.equal(optOutRes.ok, true);
-  assert.equal(optOutRes.updated.modernUi, false);
-  assert.equal(hFrom152.loadSettings().modernUi, false);
+  assert.equal(optOutRes.updated.modernUi, true);
+  assert.equal(hFrom152.loadSettings().modernUi, true);
   assert.equal(def.pluginUpdateMode, 'manual');
   assert.equal(def.windowMountMode, 'dual');
   assert.equal(def.enableWindowOverlay, true);

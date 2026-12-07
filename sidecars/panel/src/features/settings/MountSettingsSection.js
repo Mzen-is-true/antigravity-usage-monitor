@@ -301,6 +301,12 @@ export function MountSettingsSection({
       const stageEd = StageRuleEditor({
         family: stageFamily,
         metricStageRules: sharedStyleBus.getMetricStageRules(),
+        onPreview: (nextRule) => {
+          const nextMap = { ...(sharedStyleBus.getMetricStageRules() || {}) };
+          if (!nextRule) delete nextMap[stageFamily];
+          else nextMap[stageFamily] = nextRule;
+          sharedStyleBus.previewMetricStageRules?.(nextMap);
+        },
         onChange: (nextRule) => {
           const nextMap = { ...(sharedStyleBus.getMetricStageRules() || {}) };
           if (!nextRule) delete nextMap[stageFamily];
@@ -889,7 +895,7 @@ export function MountSettingsSection({
     children: [
       mountPreviewCanvas,
       h('div', { className: 'settings-divider' }),
-      h('div', { className: 'form-row' }, [mountModeLabelEl, windowMountSelect.el]),
+      h('div', { className: 'settings-inline-row' }, [mountModeLabelEl, windowMountSelect.el]),
       mountBridgeNotice.el,
       h('div', { className: 'settings-inline-row is-wrap-narrow' }, [
         capsuleHoverModeLabelEl,

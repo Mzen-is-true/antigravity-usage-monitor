@@ -943,15 +943,8 @@ if(num >= 1024 && num <= 65535)return num;
 return 0;
 }
 
-function normalizeModernUi(val){
-if(val === undefined || val === null || val === '')return true;
-if(typeof val === 'string'){
-const lower = val.trim().toLowerCase();
-if(lower === 'false' || lower === '0' || lower === 'off')return false;
-if(lower === 'true' || lower === '1' || lower === 'on')return true;
+function normalizeModernUi(_val){
 return true;
-}
-return Boolean(val);
 }
 const CONTEXT_AGENT_MODES = Object.freeze(['main','auto']);
 const DEFAULT_CONTEXT_AGENT_MODE = 'main';
@@ -1039,12 +1032,8 @@ return true;
 return Boolean(val);
 }
 
-function normalizeExperimentalModernUi(val){
-if(typeof val === 'string'){
-const lower = val.trim().toLowerCase();
-return lower === 'true' || lower === '1' || lower === 'on';
-}
-return Boolean(val);
+function normalizeExperimentalModernUi(_val){
+return true;
 }
 
 function normalizeAutoConfigureLaunch(val){
@@ -2815,6 +2804,12 @@ warning:[
 'chevron-left':[
 {tag: 'path',attrs:{d: 'M9.8 4l-4 4 4 4'}},
 ],
+'chevrons-left':[
+{tag: 'path',attrs:{d: 'M8.5 4.2L4.7 8l3.8 3.8M12 4.2L8.2 8l3.8 3.8'}},
+],
+'chevrons-right':[
+{tag: 'path',attrs:{d: 'M4 4.2L7.8 8 4 11.8M7.5 4.2L11.3 8l-3.8 3.8'}},
+],
 layers:[
 {tag: 'path',attrs:{d: 'M8 2L2 5.2 8 8.4l6-3.2L8 2z'}},
 {tag: 'path',attrs:{d: 'M2 8.2L8 11.4l6-3.2'}},
@@ -3951,21 +3946,18 @@ const I18N_MESSAGES_ZH_CN = Object.freeze({
 
 'settings.gen.appearanceTitle': '界面与外观',
 'settings.gen.language': '界面语言',
+'settings.gen.languageDesc': '切换监控插件面板的界面语言',
 'settings.gen.langAuto': '跟随系统',
 'settings.gen.currencyLabel': '参考货币',
+'settings.gen.currencyDesc': '在美元主金额旁显示折算参考价，汇率自动更新',
 'settings.gen.currencyAuto': '跟随界面语言（{code} {symbol}）',
 'settings.gen.currencyAutoUsd': '跟随界面语言（仅 USD）',
 'settings.gen.currencyUsdOnly': '仅显示美元 (USD · 隐藏副标)',
 'settings.gen.currencyUsdOnlyHint': '主金额已是美元，已隐藏次级换算副标',
 'settings.gen.currencyRateMeta': '1 USD ≈ {rate} {code}（{meta}）',
 'settings.gen.currencySrcBuiltin': '内置参考汇率',
-'settings.gen.currencyRefreshBtn': '刷新汇率',
-'settings.gen.currencyRefreshingBtn': '刷新中…',
-'settings.gen.currencyRefreshTip': '立即从公共汇率源同步最新汇率',
-'settings.gen.currencySyncingMsg': '正在同步最新汇率…',
-'settings.gen.currencySyncedMsg': '汇率已更新',
-'settings.gen.currencySyncFallbackMsg': '汇率同步失败，继续使用缓存或内置参考汇率',
 'settings.gen.themeAccent': '主题色',
+'settings.gen.themeAccentDesc': '控制按钮、高亮与图表主强调色',
 'settings.gen.accentHost': '跟随宿主',
 'settings.gen.accentBlue': '经典蓝',
 'settings.gen.accentEmerald': '翡翠绿',
@@ -3974,13 +3966,12 @@ const I18N_MESSAGES_ZH_CN = Object.freeze({
 'settings.gen.accentCyan': '青碧色',
 'settings.gen.accentRose': '玫瑰红',
 'settings.gen.fontScale': '字体大小',
+'settings.gen.fontScaleDesc': '按比例缩放面板文字与控件紧凑度',
 'settings.gen.fontSm': '小',
 'settings.gen.fontMd': '标准',
 'settings.gen.fontLg': '大',
 'settings.gen.fontXl': '特大',
-'settings.gen.modernUi': '现代化 UI',
-'settings.gen.modernUiOff': '关闭',
-'settings.gen.modernUiOn': '开启',
+'settings.gen.presetDesc': '一键切换或保存胶囊、悬停、概览与明细布局',
 'settings.gen.updateTitle': '版本更新',
 'settings.gen.updateMode': '更新方式',
 'settings.gen.updateManual': '仅提示新版本，手动更新',
@@ -4054,8 +4045,8 @@ const I18N_MESSAGES_ZH_CN = Object.freeze({
 'settings.str.mountSection': 'App / IDE 挂载胶囊',
 'settings.str.mountBadge': '{count}/5 项',
 'settings.str.mountMode': '面板挂载方式',
-'settings.str.mountDual': '双栖挂载 (顶部栏 + 侧边栏)',
-'settings.str.mountComposer': '输入框挂载 (输入框 + 侧边栏)',
+'settings.str.mountDual': '顶部栏',
+'settings.str.mountComposer': '输入框',
 'settings.str.mountSidebar': '仅侧边栏',
 'settings.str.mountVsCodeComposer': '输入框',
 'settings.str.mountVsCodeTopbar': '顶部栏',
@@ -4208,7 +4199,7 @@ const I18N_MESSAGES_ZH_CN = Object.freeze({
 'settings.oth.remoteSshLabel': 'IDE Remote-SSH 远端遥测',
 'settings.oth.remoteSshDesc': '自动识别 IDE Remote-SSH 窗口',
 'settings.oth.detectExternalQuotaLabel': '检测非自用额度',
-'settings.oth.detectExternalQuotaDesc': '检测同账号多设备或共享池的非本机额度消耗，并在可用额度进度条中以虚线分段标出（独享账号建议关闭）',
+'settings.oth.detectExternalQuotaDesc': '检测同账号多设备或共享池的非本机额度消耗，在可用额度进度条中标出',
 'settings.oth.macWrapperLabel': 'macOS 受管启动器 (.app)',
 'settings.oth.macWrapperDesc': '当前已在 ~/Applications 下创建带参启动器，可在此随时一键清理',
 'settings.oth.macRemoveWrapperBtn': '移除 macOS 启动器',
@@ -4226,9 +4217,8 @@ const I18N_MESSAGES_ZH_CN = Object.freeze({
 'settings.oth.devTitle': '开发者选项',
 'settings.oth.devModeLabel': '开发者模式',
 'settings.oth.riskyFeaturesLabel': '高风险功能',
-'settings.oth.riskyFeaturesDesc': '显示「账号」凭证管理与「模型上下文设置」入口（仍需逐项确认风险提示）；关闭后立即停用并重锁',
+'settings.oth.riskyFeaturesDesc': '显示「账号」凭证管理与「模型上下文设置」入口；关闭后立即停用并重锁',
 'settings.oth.proxyTitle': '应用代理',
-'settings.oth.proxySubtitle': '为监控插件与 Antigravity 宿主配置代理',
 'settings.oth.proxyModeLabel': '代理模式',
 'settings.oth.proxyModeOff': '关闭',
 'settings.oth.proxyModeSystem': '跟随系统',
@@ -4475,6 +4465,17 @@ const I18N_MESSAGES_ZH_CN = Object.freeze({
 'ui.dt.prevMonth': '上个月',
 'ui.dt.nextMonth': '下个月',
 'ui.dt.hourMinute': '时 / 分',
+'ui.dt.prevYear': '上一年',
+'ui.dt.nextYear': '下一年',
+'ui.dt.toggleMonthView': '切换年月选择',
+'ui.dt.today': '今天',
+'ui.dt.now': '此刻',
+'ui.dt.confirm': '确定',
+'ui.dt.hourAria': '小时',
+'ui.dt.minuteAria': '分钟',
+'ui.dt.toggleTimeGrid': '展开或收起时间快选',
+'ui.dt.hoursHeading': '时',
+'ui.dt.minutesHeading': '分',
 'ui.num.decrease': '减少数值',
 'ui.num.increase': '增加数值',
 'ui.seg.defaultAria': '分段切换器',
@@ -5487,21 +5488,18 @@ const I18N_MESSAGES_ZH_TW = Object.freeze({
 "settings.resetBtn": "恢復預設",
 "settings.gen.appearanceTitle": "介面與外觀",
 "settings.gen.language": "介面語言",
+"settings.gen.languageDesc": "切換監控外掛面板的介面語言",
 "settings.gen.langAuto": "跟隨系統",
 "settings.gen.currencyLabel": "參考貨幣",
+"settings.gen.currencyDesc": "在美元主金額旁顯示換算參考價，匯率自動更新",
 "settings.gen.currencyAuto": "跟隨介面語言（{code} {symbol}）",
 "settings.gen.currencyAutoUsd": "跟隨介面語言（僅 USD）",
 "settings.gen.currencyUsdOnly": "僅顯示美元 (USD · 隱藏副標)",
 "settings.gen.currencyUsdOnlyHint": "主金額已是美元，已隱藏次級換算副標",
 "settings.gen.currencyRateMeta": "1 USD ≈ {rate} {code}（{meta}）",
 "settings.gen.currencySrcBuiltin": "內建參考匯率",
-"settings.gen.currencyRefreshBtn": "更新匯率",
-"settings.gen.currencyRefreshingBtn": "更新中…",
-"settings.gen.currencyRefreshTip": "立即從公開匯率來源同步最新匯率",
-"settings.gen.currencySyncingMsg": "正在同步最新匯率…",
-"settings.gen.currencySyncedMsg": "匯率已更新",
-"settings.gen.currencySyncFallbackMsg": "匯率同步失敗，繼續使用快取或內建參考匯率",
 "settings.gen.themeAccent": "主題色",
+"settings.gen.themeAccentDesc": "控制按鈕、高亮與圖表主強調色",
 "settings.gen.accentHost": "跟隨宿主",
 "settings.gen.accentBlue": "經典藍",
 "settings.gen.accentEmerald": "翡翠綠",
@@ -5510,13 +5508,12 @@ const I18N_MESSAGES_ZH_TW = Object.freeze({
 "settings.gen.accentCyan": "青碧色",
 "settings.gen.accentRose": "玫瑰紅",
 "settings.gen.fontScale": "字體大小",
+"settings.gen.fontScaleDesc": "按比例縮放面板文字與控制項緊湊度",
 "settings.gen.fontSm": "小",
 "settings.gen.fontMd": "標準",
 "settings.gen.fontLg": "大",
 "settings.gen.fontXl": "特大",
-"settings.gen.modernUi": "現代化 UI",
-"settings.gen.modernUiOff": "關閉",
-"settings.gen.modernUiOn": "開啟",
+"settings.gen.presetDesc": "一鍵切換或儲存膠囊、懸停、概覽與明細版面",
 "settings.gen.updateTitle": "版本更新",
 "settings.gen.updateMode": "更新方式",
 "settings.gen.updateManual": "僅提示新版本，手動更新",
@@ -5588,8 +5585,8 @@ const I18N_MESSAGES_ZH_TW = Object.freeze({
 "settings.str.mountSection": "App / IDE 掛載膠囊",
 "settings.str.mountBadge": "{count}/5 項目",
 "settings.str.mountMode": "面板掛載方式",
-"settings.str.mountDual": "雙重掛載 (標題列 + 側邊欄)",
-"settings.str.mountComposer": "輸入框掛載 (輸入框 + 側邊欄)",
+"settings.str.mountDual": "頂部列",
+"settings.str.mountComposer": "輸入框",
 "settings.str.mountSidebar": "僅側邊欄",
 "settings.str.mountVsCodeComposer": "輸入框",
 "settings.str.mountVsCodeTopbar": "頂部列",
@@ -5741,7 +5738,7 @@ const I18N_MESSAGES_ZH_TW = Object.freeze({
 "settings.oth.remoteSshLabel": "IDE Remote-SSH 遠端遙測",
 "settings.oth.remoteSshDesc": "自動辨識 IDE Remote-SSH 視窗",
 "settings.oth.detectExternalQuotaLabel": "偵測非自用額度",
-"settings.oth.detectExternalQuotaDesc": "偵測同帳號多裝置或共享池的非本機額度消耗，並在可用額度進度條中以虛線分段標示（獨享帳號建議關閉）",
+"settings.oth.detectExternalQuotaDesc": "偵測同帳號多裝置或共享池的非本機額度消耗，在可用額度進度條中標示",
 "settings.oth.macWrapperLabel": "macOS 受管啟動器 (.app)",
 "settings.oth.macWrapperDesc": "目前已於 ~/Applications 下安裝受管偵錯連接埠啟動器，可隨時在此一鍵移除",
 "settings.oth.macRemoveWrapperBtn": "移除 macOS 啟動器",
@@ -5759,9 +5756,8 @@ const I18N_MESSAGES_ZH_TW = Object.freeze({
 "settings.oth.devTitle": "開發者選項",
 "settings.oth.devModeLabel": "開發者模式",
 "settings.oth.riskyFeaturesLabel": "高風險功能",
-"settings.oth.riskyFeaturesDesc": "顯示「帳號」憑證管理與「模型上下文設定」入口（仍須逐項確認風險提示）；關閉後立即停用並重新鎖定",
+"settings.oth.riskyFeaturesDesc": "顯示「帳號」憑證管理與「模型上下文設定」入口；關閉後立即停用並重新鎖定",
 "settings.oth.proxyTitle": "應用代理",
-"settings.oth.proxySubtitle": "為監控外掛與 Antigravity 宿主設定代理",
 "settings.oth.proxyModeLabel": "代理模式",
 "settings.oth.proxyModeOff": "關閉",
 "settings.oth.proxyModeSystem": "跟隨系統",
@@ -6005,6 +6001,17 @@ const I18N_MESSAGES_ZH_TW = Object.freeze({
 "ui.dt.prevMonth": "上個月",
 "ui.dt.nextMonth": "下個月",
 "ui.dt.hourMinute": "時 / 分",
+"ui.dt.prevYear": "上一年",
+"ui.dt.nextYear": "下一年",
+"ui.dt.toggleMonthView": "切換年月選擇",
+"ui.dt.today": "今天",
+"ui.dt.now": "此刻",
+"ui.dt.confirm": "確定",
+"ui.dt.hourAria": "小時",
+"ui.dt.minuteAria": "分鐘",
+"ui.dt.toggleTimeGrid": "展開或收合時間快選",
+"ui.dt.hoursHeading": "時",
+"ui.dt.minutesHeading": "分",
 "ui.num.decrease": "減少數值",
 "ui.num.increase": "增加數值",
 "ui.seg.defaultAria": "分段切換器",
@@ -7034,21 +7041,18 @@ const I18N_MESSAGES_EN_US = Object.freeze({
 
 'settings.gen.appearanceTitle': 'Interface & Appearance',
 'settings.gen.language': 'Language',
+'settings.gen.languageDesc': 'Display language for the monitor panel UI',
 'settings.gen.langAuto': 'Follow System',
 'settings.gen.currencyLabel': 'Display Currency',
+'settings.gen.currencyDesc': 'Show converted cost next to USD; rates update automatically',
 'settings.gen.currencyAuto': 'Follow UI Language ({code} {symbol})',
 'settings.gen.currencyAutoUsd': 'Follow UI Language (USD Only)',
 'settings.gen.currencyUsdOnly': 'USD Only (Hide Secondary)',
 'settings.gen.currencyUsdOnlyHint': 'Primary totals are already in USD; secondary estimate hidden',
 'settings.gen.currencyRateMeta': '1 USD ≈ {rate} {code} ({meta})',
 'settings.gen.currencySrcBuiltin': 'Built-in fallback rate',
-'settings.gen.currencyRefreshBtn': 'Refresh FX',
-'settings.gen.currencyRefreshingBtn': 'Refreshing…',
-'settings.gen.currencyRefreshTip': 'Sync latest live exchange rates',
-'settings.gen.currencySyncingMsg': 'Syncing exchange rates…',
-'settings.gen.currencySyncedMsg': 'Exchange rates updated',
-'settings.gen.currencySyncFallbackMsg': 'FX sync failed; using cached or built-in rates',
 'settings.gen.themeAccent': 'Accent Color',
+'settings.gen.themeAccentDesc': 'Primary highlight color for controls and charts',
 'settings.gen.accentHost': 'Host',
 'settings.gen.accentBlue': 'Blue',
 'settings.gen.accentEmerald': 'Emerald',
@@ -7057,13 +7061,12 @@ const I18N_MESSAGES_EN_US = Object.freeze({
 'settings.gen.accentCyan': 'Cyan',
 'settings.gen.accentRose': 'Rose',
 'settings.gen.fontScale': 'Font Size',
+'settings.gen.fontScaleDesc': 'Scale panel typography and control sizing',
 'settings.gen.fontSm': 'Small',
 'settings.gen.fontMd': 'Default',
 'settings.gen.fontLg': 'Large',
 'settings.gen.fontXl': 'XL',
-'settings.gen.modernUi': 'Modern UI',
-'settings.gen.modernUiOff': 'Off',
-'settings.gen.modernUiOn': 'On',
+'settings.gen.presetDesc': 'Switch or save capsule, hover, overview & table layouts',
 'settings.gen.updateTitle': 'Updates & Pricing',
 'settings.gen.updateMode': 'Update Policy',
 'settings.gen.updateManual': 'Notify only, update manually',
@@ -7137,8 +7140,8 @@ const I18N_MESSAGES_EN_US = Object.freeze({
 'settings.str.mountSection': 'App / IDE Capsule',
 'settings.str.mountBadge': '{count}/5 slots',
 'settings.str.mountMode': 'Panel Mount Mode',
-'settings.str.mountDual': 'Dual Mount (Titlebar + Sidebar)',
-'settings.str.mountComposer': 'Composer Mount (Input Box + Sidebar)',
+'settings.str.mountDual': 'Top Bar',
+'settings.str.mountComposer': 'Input Box',
 'settings.str.mountSidebar': 'Sidebar Only',
 'settings.str.mountVsCodeComposer': 'Input Box',
 'settings.str.mountVsCodeTopbar': 'Top Bar',
@@ -7291,7 +7294,7 @@ const I18N_MESSAGES_EN_US = Object.freeze({
 'settings.oth.remoteSshLabel': 'IDE Remote-SSH Telemetry',
 'settings.oth.remoteSshDesc': 'Automatically detect IDE Remote-SSH windows',
 'settings.oth.detectExternalQuotaLabel': 'Detect Non-Self Quota Usage',
-'settings.oth.detectExternalQuotaDesc': 'Detect quota consumption from other devices or shared pools on the same account and highlight it with a dashed bar segment (leave off for solo accounts)',
+'settings.oth.detectExternalQuotaDesc': 'Detect quota consumption from other devices or shared pools on the same account and highlight it in the available quota bar',
 'settings.oth.macWrapperLabel': 'Managed macOS Launcher (.app)',
 'settings.oth.macWrapperDesc': 'A managed debug-port launcher is currently installed in ~/Applications and can be removed anytime',
 'settings.oth.macRemoveWrapperBtn': 'Remove macOS Launcher',
@@ -7309,9 +7312,8 @@ const I18N_MESSAGES_EN_US = Object.freeze({
 'settings.oth.devTitle': 'Developer Options',
 'settings.oth.devModeLabel': 'Developer Mode',
 'settings.oth.riskyFeaturesLabel': 'High-Risk Features',
-'settings.oth.riskyFeaturesDesc': 'Shows Account credentials & Model Context Settings (each still requires risk confirmation); turning off disables and re-locks them',
+'settings.oth.riskyFeaturesDesc': 'Shows Account credentials & Model Context Settings; turning off immediately disables and re-locks them',
 'settings.oth.proxyTitle': 'Application Proxy',
-'settings.oth.proxySubtitle': 'Configure proxy for this plugin and Antigravity host',
 'settings.oth.proxyModeLabel': 'Proxy Mode',
 'settings.oth.proxyModeOff': 'Off',
 'settings.oth.proxyModeSystem': 'System',
@@ -7558,6 +7560,17 @@ const I18N_MESSAGES_EN_US = Object.freeze({
 'ui.dt.prevMonth': 'Previous month',
 'ui.dt.nextMonth': 'Next month',
 'ui.dt.hourMinute': 'Hr / Min',
+'ui.dt.prevYear': 'Previous year',
+'ui.dt.nextYear': 'Next year',
+'ui.dt.toggleMonthView': 'Toggle month & year picker',
+'ui.dt.today': 'Today',
+'ui.dt.now': 'Now',
+'ui.dt.confirm': 'Done',
+'ui.dt.hourAria': 'Hour',
+'ui.dt.minuteAria': 'Minute',
+'ui.dt.toggleTimeGrid': 'Toggle quick time picker',
+'ui.dt.hoursHeading': 'Hour',
+'ui.dt.minutesHeading': 'Min',
 'ui.num.decrease': 'Decrease value',
 'ui.num.increase': 'Increase value',
 'ui.seg.defaultAria': 'Segmented switcher',
@@ -8570,21 +8583,18 @@ const I18N_MESSAGES_JA_JP = Object.freeze({
 "settings.resetBtn": "リセット",
 "settings.gen.appearanceTitle": "インターフェースと外観",
 "settings.gen.language": "言語",
+"settings.gen.languageDesc": "モニターパネル UI の表示言語を切り替えます",
 "settings.gen.langAuto": "システムに合わせる",
 "settings.gen.currencyLabel": "参考通貨",
+"settings.gen.currencyDesc": "USD の横に換算参考額を表示します（為替レート自動更新）",
 "settings.gen.currencyAuto": "表示言語に合わせる（{code} {symbol}）",
 "settings.gen.currencyAutoUsd": "表示言語に合わせる（USD のみ）",
 "settings.gen.currencyUsdOnly": "USD のみ（換算表示を隠す）",
 "settings.gen.currencyUsdOnlyHint": "メイン表示が USD のため、換算サブ表示を非表示にしています",
 "settings.gen.currencyRateMeta": "1 USD ≈ {rate} {code}（{meta}）",
 "settings.gen.currencySrcBuiltin": "内蔵参考レート",
-"settings.gen.currencyRefreshBtn": "レート更新",
-"settings.gen.currencyRefreshingBtn": "更新中…",
-"settings.gen.currencyRefreshTip": "最新の公開為替レートを取得します",
-"settings.gen.currencySyncingMsg": "為替レートを同期しています…",
-"settings.gen.currencySyncedMsg": "為替レートを更新しました",
-"settings.gen.currencySyncFallbackMsg": "同期に失敗しました。キャッシュまたは内蔵レートを使用します",
 "settings.gen.themeAccent": "アクセントカラー",
+"settings.gen.themeAccentDesc": "ボタンやハイライト、グラフのメイン強調色を設定します",
 "settings.gen.accentHost": "ホスト準拠",
 "settings.gen.accentBlue": "ブルー",
 "settings.gen.accentEmerald": "エメラルド",
@@ -8593,13 +8603,12 @@ const I18N_MESSAGES_JA_JP = Object.freeze({
 "settings.gen.accentCyan": "シアン",
 "settings.gen.accentRose": "ローズ",
 "settings.gen.fontScale": "フォントサイズ",
+"settings.gen.fontScaleDesc": "パネル全体の文字サイズとコントロールの大きさを調整します",
 "settings.gen.fontSm": "小",
 "settings.gen.fontMd": "標準",
 "settings.gen.fontLg": "大",
 "settings.gen.fontXl": "特大",
-"settings.gen.modernUi": "モダン UI",
-"settings.gen.modernUiOff": "オフ",
-"settings.gen.modernUiOn": "オン",
+"settings.gen.presetDesc": "カプセル・ホバー・概要・明細のレイアウトを一括切替／保存",
 "settings.gen.updateTitle": "更新と料金表",
 "settings.gen.updateMode": "更新ポリシー",
 "settings.gen.updateManual": "通知のみ（手動で更新）",
@@ -8671,8 +8680,8 @@ const I18N_MESSAGES_JA_JP = Object.freeze({
 "settings.str.mountSection": "App / IDE カプセル",
 "settings.str.mountBadge": "{count}/5 枠",
 "settings.str.mountMode": "パネル配置モード",
-"settings.str.mountDual": "デュアル配置 (タイトルバー + サイドバー)",
-"settings.str.mountComposer": "入力欄配置 (入力欄 + サイドバー)",
+"settings.str.mountDual": "トップバー",
+"settings.str.mountComposer": "入力欄",
 "settings.str.mountSidebar": "サイドバーのみ",
 "settings.str.mountVsCodeComposer": "入力欄",
 "settings.str.mountVsCodeTopbar": "トップバー",
@@ -8824,7 +8833,7 @@ const I18N_MESSAGES_JA_JP = Object.freeze({
 "settings.oth.remoteSshLabel": "IDE Remote-SSH リモート計測",
 "settings.oth.remoteSshDesc": "IDE Remote-SSH ウィンドウを自動検出します",
 "settings.oth.detectExternalQuotaLabel": "非自用クォータ消費を検出",
-"settings.oth.detectExternalQuotaDesc": "同一アカウントの別端末や共有プールによる非ローカル消費を検出し、クォータバーに破線セグメントで表示します（個人利用時はオフ推奨）",
+"settings.oth.detectExternalQuotaDesc": "同一アカウントの別端末や共有プールによる非ローカル消費を検出し、利用可能クォータバーに表示します",
 "settings.oth.macWrapperLabel": "管理下の macOS ランチャー (.app)",
 "settings.oth.macWrapperDesc": "~/Applications にデバッグポート付きランチャーが作成済みです。いつでも削除できます",
 "settings.oth.macRemoveWrapperBtn": "macOS ランチャーを削除",
@@ -8842,9 +8851,8 @@ const I18N_MESSAGES_JA_JP = Object.freeze({
 "settings.oth.devTitle": "開発者向けオプション",
 "settings.oth.devModeLabel": "開発者モード",
 "settings.oth.riskyFeaturesLabel": "高リスク機能",
-"settings.oth.riskyFeaturesDesc": "「アカウント」管理と「モデルコンテキスト設定」を表示します（各機能のリスク確認は維持）。オフにすると即座に無効化・再ロックされます",
+"settings.oth.riskyFeaturesDesc": "「アカウント」管理と「モデルコンテキスト設定」の入口を表示します。オフにすると即座に無効化・再ロックされます",
 "settings.oth.proxyTitle": "アプリプロキシ",
-"settings.oth.proxySubtitle": "プラグインと Antigravity ホストのプロキシを設定します",
 "settings.oth.proxyModeLabel": "プロキシモード",
 "settings.oth.proxyModeOff": "オフ",
 "settings.oth.proxyModeSystem": "システムに従う",
@@ -9088,6 +9096,17 @@ const I18N_MESSAGES_JA_JP = Object.freeze({
 "ui.dt.prevMonth": "前月",
 "ui.dt.nextMonth": "翌月",
 "ui.dt.hourMinute": "時 / 分",
+"ui.dt.prevYear": "前年",
+"ui.dt.nextYear": "翌年",
+"ui.dt.toggleMonthView": "年月の選択を切替",
+"ui.dt.today": "今日",
+"ui.dt.now": "現在",
+"ui.dt.confirm": "確定",
+"ui.dt.hourAria": "時",
+"ui.dt.minuteAria": "分",
+"ui.dt.toggleTimeGrid": "時刻クイック選択を開閉",
+"ui.dt.hoursHeading": "時",
+"ui.dt.minutesHeading": "分",
 "ui.num.decrease": "数値を減らす",
 "ui.num.increase": "数値を増やす",
 "ui.seg.defaultAria": "セグメント切替",
@@ -10099,21 +10118,18 @@ const I18N_MESSAGES_KO_KR = Object.freeze({
 "settings.resetBtn": "기본값 복원",
 "settings.gen.appearanceTitle": "인터페이스 및 모양",
 "settings.gen.language": "언어",
+"settings.gen.languageDesc": "모니터 패널 UI의 표시 언어를 설정합니다",
 "settings.gen.langAuto": "시스템 설정 따르기",
 "settings.gen.currencyLabel": "참고 통화",
+"settings.gen.currencyDesc": "USD 금액 옆에 환산 참고가를 표시하며 환율은 자동 갱신됩니다",
 "settings.gen.currencyAuto": "인터페이스 언어 따르기 ({code} {symbol})",
 "settings.gen.currencyAutoUsd": "인터페이스 언어 따르기 (USD만 표시)",
 "settings.gen.currencyUsdOnly": "USD만 표시 (보조 환산 숨김)",
 "settings.gen.currencyUsdOnlyHint": "기본 금액이 이미 USD이므로 보조 환산 표시를 숨깁니다",
 "settings.gen.currencyRateMeta": "1 USD ≈ {rate} {code} ({meta})",
 "settings.gen.currencySrcBuiltin": "내장 참고 환율",
-"settings.gen.currencyRefreshBtn": "환율 새로고침",
-"settings.gen.currencyRefreshingBtn": "새로고침 중…",
-"settings.gen.currencyRefreshTip": "최신 공개 환율을 즉시 동기화합니다",
-"settings.gen.currencySyncingMsg": "최신 환율 동기화 중…",
-"settings.gen.currencySyncedMsg": "환율이 업데이트되었습니다",
-"settings.gen.currencySyncFallbackMsg": "환율 동기화 실패; 캐시 또는 내장 환율을 사용합니다",
 "settings.gen.themeAccent": "강조 색상",
+"settings.gen.themeAccentDesc": "버튼, 강조 표시 및 차트의 기본 강조 색상",
 "settings.gen.accentHost": "호스트 따르기",
 "settings.gen.accentBlue": "블루",
 "settings.gen.accentEmerald": "에메랄드",
@@ -10122,13 +10138,12 @@ const I18N_MESSAGES_KO_KR = Object.freeze({
 "settings.gen.accentCyan": "시안",
 "settings.gen.accentRose": "로즈",
 "settings.gen.fontScale": "글꼴 크기",
+"settings.gen.fontScaleDesc": "패널 글자 크기와 컨트롤 비율을 함께 조절합니다",
 "settings.gen.fontSm": "작게",
 "settings.gen.fontMd": "기본",
 "settings.gen.fontLg": "크게",
 "settings.gen.fontXl": "아주 크게",
-"settings.gen.modernUi": "모던 UI",
-"settings.gen.modernUiOff": "끔",
-"settings.gen.modernUiOn": "켬",
+"settings.gen.presetDesc": "캡슐·호버·개요·상세 레이아웃을 한 번에 전환하거나 저장",
 "settings.gen.updateTitle": "업데이트 및 요금표",
 "settings.gen.updateMode": "업데이트 정책",
 "settings.gen.updateManual": "알림만 표시, 수동 업데이트",
@@ -10200,8 +10215,8 @@ const I18N_MESSAGES_KO_KR = Object.freeze({
 "settings.str.mountSection": "앱 / IDE 캡슐",
 "settings.str.mountBadge": "{count}/5 슬롯",
 "settings.str.mountMode": "패널 마운트 방식",
-"settings.str.mountDual": "듀얼 마운트 (제목 표시줄 + 사이드바)",
-"settings.str.mountComposer": "입력창 마운트 (입력창 + 사이드바)",
+"settings.str.mountDual": "상단 바",
+"settings.str.mountComposer": "입력창",
 "settings.str.mountSidebar": "사이드바 전용",
 "settings.str.mountVsCodeComposer": "입력창",
 "settings.str.mountVsCodeTopbar": "상단 바",
@@ -10353,7 +10368,7 @@ const I18N_MESSAGES_KO_KR = Object.freeze({
 "settings.oth.remoteSshLabel": "IDE Remote-SSH 원격 텔레메트리",
 "settings.oth.remoteSshDesc": "IDE Remote-SSH 창을 자동 감지",
 "settings.oth.detectExternalQuotaLabel": "비자체 할당량 사용 감지",
-"settings.oth.detectExternalQuotaDesc": "동일 계정의 다른 기기나 공유 풀에서 발생한 외부 소비를 감지해 할당량 막대에 점선 구간으로 표시합니다 (단독 사용 시 끄기 권장)",
+"settings.oth.detectExternalQuotaDesc": "동일 계정의 다른 기기나 공유 풀에서 발생한 외부 소비를 감지해 사용 가능 할당량 막대에 표시합니다",
 "settings.oth.macWrapperLabel": "macOS 관리형 런처 (.app)",
 "settings.oth.macWrapperDesc": "현재 ~/Applications에 디버그 포트 관리형 런처가 설치되어 있으며 언제든 제거할 수 있습니다",
 "settings.oth.macRemoveWrapperBtn": "macOS 런처 제거",
@@ -10371,9 +10386,8 @@ const I18N_MESSAGES_KO_KR = Object.freeze({
 "settings.oth.devTitle": "개발자 옵션",
 "settings.oth.devModeLabel": "개발자 모드",
 "settings.oth.riskyFeaturesLabel": "고위험 기능",
-"settings.oth.riskyFeaturesDesc": "「계정」 자격 증명 관리와 「모델 컨텍스트 설정」을 표시합니다(각 위험 확인은 유지). 끄면 즉시 비활성화 및 재잠금됩니다",
+"settings.oth.riskyFeaturesDesc": "「계정」 자격 증명 관리와 「모델 컨텍스트 설정」 진입점을 표시합니다. 끄면 즉시 비활성화 및 재잠금됩니다",
 "settings.oth.proxyTitle": "앱 프록시",
-"settings.oth.proxySubtitle": "플러그인과 Antigravity 호스트의 프록시를 설정합니다",
 "settings.oth.proxyModeLabel": "프록시 모드",
 "settings.oth.proxyModeOff": "끄기",
 "settings.oth.proxyModeSystem": "시스템 따름",
@@ -10617,6 +10631,17 @@ const I18N_MESSAGES_KO_KR = Object.freeze({
 "ui.dt.prevMonth": "이전 달",
 "ui.dt.nextMonth": "다음 달",
 "ui.dt.hourMinute": "시 / 분",
+"ui.dt.prevYear": "이전 연도",
+"ui.dt.nextYear": "다음 연도",
+"ui.dt.toggleMonthView": "연/월 선택 전환",
+"ui.dt.today": "오늘",
+"ui.dt.now": "현재",
+"ui.dt.confirm": "확인",
+"ui.dt.hourAria": "시",
+"ui.dt.minuteAria": "분",
+"ui.dt.toggleTimeGrid": "시간 빠른 선택 열기/닫기",
+"ui.dt.hoursHeading": "시",
+"ui.dt.minutesHeading": "분",
 "ui.num.decrease": "값 감소",
 "ui.num.increase": "값 증가",
 "ui.seg.defaultAria": "세그먼트 전환기",
@@ -11628,21 +11653,18 @@ const I18N_MESSAGES_DE_DE = Object.freeze({
 "settings.resetBtn": "Zurücksetzen",
 "settings.gen.appearanceTitle": "Oberfläche & Darstellung",
 "settings.gen.language": "Sprache",
+"settings.gen.languageDesc": "Anzeigesprache der Monitor-Panel-Oberfläche",
 "settings.gen.langAuto": "System folgen",
 "settings.gen.currencyLabel": "Referenzwährung",
+"settings.gen.currencyDesc": "Zeigt umgerechnete Beträge neben USD an; Kurse aktualisieren sich automatisch",
 "settings.gen.currencyAuto": "UI-Sprache folgen ({code} {symbol})",
 "settings.gen.currencyAutoUsd": "UI-Sprache folgen (nur USD)",
 "settings.gen.currencyUsdOnly": "Nur USD (Umrechnung ausblenden)",
 "settings.gen.currencyUsdOnlyHint": "Hauptbeträge sind bereits in USD; Zweitwährung ausgeblendet",
 "settings.gen.currencyRateMeta": "1 USD ≈ {rate} {code} ({meta})",
 "settings.gen.currencySrcBuiltin": "Integrierter Referenzkurs",
-"settings.gen.currencyRefreshBtn": "Kurs aktualisieren",
-"settings.gen.currencyRefreshingBtn": "Aktualisiere…",
-"settings.gen.currencyRefreshTip": "Aktuelle Wechselkurse sofort synchronisieren",
-"settings.gen.currencySyncingMsg": "Wechselkurse werden synchronisiert…",
-"settings.gen.currencySyncedMsg": "Wechselkurse aktualisiert",
-"settings.gen.currencySyncFallbackMsg": "Synchronisierung fehlgeschlagen; gespeicherter oder integrierter Kurs aktiv",
 "settings.gen.themeAccent": "Akzentfarbe",
+"settings.gen.themeAccentDesc": "Primäre Akzentfarbe für Steuerelemente und Diagramme",
 "settings.gen.accentHost": "Host",
 "settings.gen.accentBlue": "Blau",
 "settings.gen.accentEmerald": "Smaragd",
@@ -11651,13 +11673,12 @@ const I18N_MESSAGES_DE_DE = Object.freeze({
 "settings.gen.accentCyan": "Cyan",
 "settings.gen.accentRose": "Rosé",
 "settings.gen.fontScale": "Schriftgröße",
+"settings.gen.fontScaleDesc": "Skaliert Schriftgröße und Steuerelemente im Panel",
 "settings.gen.fontSm": "Klein",
 "settings.gen.fontMd": "Standard",
 "settings.gen.fontLg": "Groß",
 "settings.gen.fontXl": "XL",
-"settings.gen.modernUi": "Moderne UI",
-"settings.gen.modernUiOff": "Aus",
-"settings.gen.modernUiOn": "Ein",
+"settings.gen.presetDesc": "Kapsel-, Hover-, Übersichts- & Tabellenlayouts wechseln oder speichern",
 "settings.gen.updateTitle": "Updates & Preise",
 "settings.gen.updateMode": "Update-Richtlinie",
 "settings.gen.updateManual": "Nur benachrichtigen, manuell aktualisieren",
@@ -11729,8 +11750,8 @@ const I18N_MESSAGES_DE_DE = Object.freeze({
 "settings.str.mountSection": "App-/IDE-Kapsel",
 "settings.str.mountBadge": "{count}/5 Slots",
 "settings.str.mountMode": "Panel-Andockmodus",
-"settings.str.mountDual": "Dual (Titelleiste + Seitenleiste)",
-"settings.str.mountComposer": "Composer (Eingabefeld + Seitenleiste)",
+"settings.str.mountDual": "Obere Leiste",
+"settings.str.mountComposer": "Eingabefeld",
 "settings.str.mountSidebar": "Nur Seitenleiste",
 "settings.str.mountVsCodeComposer": "Eingabefeld",
 "settings.str.mountVsCodeTopbar": "Obere Leiste",
@@ -11882,7 +11903,7 @@ const I18N_MESSAGES_DE_DE = Object.freeze({
 "settings.oth.remoteSshLabel": "IDE-Remote-SSH-Telemetrie",
 "settings.oth.remoteSshDesc": "IDE-Remote-SSH-Fenster automatisch erkennen",
 "settings.oth.detectExternalQuotaLabel": "Fremd-Kontingentverbrauch erkennen",
-"settings.oth.detectExternalQuotaDesc": "Erkennt Kontingentverbrauch anderer Geräte oder geteilter Pools desselben Kontos und markiert ihn gestrichelt in der Leiste (für Einzelkonten aus lassen)",
+"settings.oth.detectExternalQuotaDesc": "Erkennt Kontingentverbrauch anderer Geräte oder geteilter Pools desselben Kontos und markiert ihn in der Kontingentleiste",
 "settings.oth.macWrapperLabel": "Verwalteter macOS-Launcher (.app)",
 "settings.oth.macWrapperDesc": "Ein verwalteter Debug-Port-Launcher ist derzeit in ~/Applications installiert und kann jederzeit entfernt werden",
 "settings.oth.macRemoveWrapperBtn": "macOS-Launcher entfernen",
@@ -11900,9 +11921,8 @@ const I18N_MESSAGES_DE_DE = Object.freeze({
 "settings.oth.devTitle": "Entwickleroptionen",
 "settings.oth.devModeLabel": "Entwicklermodus",
 "settings.oth.riskyFeaturesLabel": "Hochrisiko-Funktionen",
-"settings.oth.riskyFeaturesDesc": "Zeigt „Konto“-Verwaltung und „Modell-Kontexteinstellungen“ an (Risikohinweise bleiben aktiv); beim Ausschalten sofort deaktiviert und neu gesperrt",
+"settings.oth.riskyFeaturesDesc": "Zeigt „Konto“-Verwaltung und „Modell-Kontexteinstellungen“ an; beim Ausschalten sofort deaktiviert und neu gesperrt",
 "settings.oth.proxyTitle": "App-Proxy",
-"settings.oth.proxySubtitle": "Konfiguriert den Proxy für Plugin und Antigravity-Host",
 "settings.oth.proxyModeLabel": "Proxy-Modus",
 "settings.oth.proxyModeOff": "Aus",
 "settings.oth.proxyModeSystem": "System",
@@ -12146,6 +12166,17 @@ const I18N_MESSAGES_DE_DE = Object.freeze({
 "ui.dt.prevMonth": "Vorheriger Monat",
 "ui.dt.nextMonth": "Nächster Monat",
 "ui.dt.hourMinute": "Std / Min",
+"ui.dt.prevYear": "Vorheriges Jahr",
+"ui.dt.nextYear": "Nächstes Jahr",
+"ui.dt.toggleMonthView": "Monats- & Jahresauswahl umschalten",
+"ui.dt.today": "Heute",
+"ui.dt.now": "Jetzt",
+"ui.dt.confirm": "OK",
+"ui.dt.hourAria": "Stunde",
+"ui.dt.minuteAria": "Minute",
+"ui.dt.toggleTimeGrid": "Schnellauswahl für Uhrzeit umschalten",
+"ui.dt.hoursHeading": "Std",
+"ui.dt.minutesHeading": "Min",
 "ui.num.decrease": "Wert verringern",
 "ui.num.increase": "Wert erhöhen",
 "ui.seg.defaultAria": "Segmentauswahl",
@@ -13157,21 +13188,18 @@ const I18N_MESSAGES_FR_FR = Object.freeze({
 "settings.resetBtn": "Réinitialiser",
 "settings.gen.appearanceTitle": "Interface et apparence",
 "settings.gen.language": "Langue",
+"settings.gen.languageDesc": "Langue d’affichage du panneau de suivi",
 "settings.gen.langAuto": "Système",
 "settings.gen.currencyLabel": "Devise de référence",
+"settings.gen.currencyDesc": "Affiche l’estimation convertie à côté de l’USD ; taux mis à jour automatiquement",
 "settings.gen.currencyAuto": "Suivre la langue ({code} {symbol})",
 "settings.gen.currencyAutoUsd": "Suivre la langue (USD uniquement)",
 "settings.gen.currencyUsdOnly": "USD uniquement (masquer la conversion)",
 "settings.gen.currencyUsdOnlyHint": "Les montants principaux sont déjà en USD ; conversion masquée",
 "settings.gen.currencyRateMeta": "1 USD ≈ {rate} {code} ({meta})",
 "settings.gen.currencySrcBuiltin": "Taux de référence intégré",
-"settings.gen.currencyRefreshBtn": "Actualiser taux",
-"settings.gen.currencyRefreshingBtn": "Actualisation…",
-"settings.gen.currencyRefreshTip": "Synchroniser les derniers taux de change",
-"settings.gen.currencySyncingMsg": "Synchronisation des taux de change…",
-"settings.gen.currencySyncedMsg": "Taux de change mis à jour",
-"settings.gen.currencySyncFallbackMsg": "Échec de synchronisation ; taux en cache ou intégré utilisé",
 "settings.gen.themeAccent": "Couleur d'accent",
+"settings.gen.themeAccentDesc": "Couleur d’accentuation des contrôles et graphiques",
 "settings.gen.accentHost": "Hôte",
 "settings.gen.accentBlue": "Bleu",
 "settings.gen.accentEmerald": "Émeraude",
@@ -13180,13 +13208,12 @@ const I18N_MESSAGES_FR_FR = Object.freeze({
 "settings.gen.accentCyan": "Cyan",
 "settings.gen.accentRose": "Rose",
 "settings.gen.fontScale": "Taille de police",
+"settings.gen.fontScaleDesc": "Ajuste proportionnellement le texte et les contrôles",
 "settings.gen.fontSm": "Petite",
 "settings.gen.fontMd": "Normale",
 "settings.gen.fontLg": "Grande",
 "settings.gen.fontXl": "XL",
-"settings.gen.modernUi": "Interface moderne",
-"settings.gen.modernUiOff": "Désactivé",
-"settings.gen.modernUiOn": "Activé",
+"settings.gen.presetDesc": "Appliquer ou enregistrer les dispositions capsule, survol, aperçu et tableau",
 "settings.gen.updateTitle": "Mises à jour et tarifs",
 "settings.gen.updateMode": "Mises à jour",
 "settings.gen.updateManual": "Notifier, mise à jour manuelle",
@@ -13258,8 +13285,8 @@ const I18N_MESSAGES_FR_FR = Object.freeze({
 "settings.str.mountSection": "Capsule App / IDE",
 "settings.str.mountBadge": "{count}/5 empl.",
 "settings.str.mountMode": "Mode d’ancrage",
-"settings.str.mountDual": "Double ancrage (Barre de titre + Latérale)",
-"settings.str.mountComposer": "Ancrage saisie (Zone de saisie + Latérale)",
+"settings.str.mountDual": "Barre supérieure",
+"settings.str.mountComposer": "Zone de saisie",
 "settings.str.mountSidebar": "Barre latérale seule",
 "settings.str.mountVsCodeComposer": "Zone de saisie",
 "settings.str.mountVsCodeTopbar": "Barre supérieure",
@@ -13411,7 +13438,7 @@ const I18N_MESSAGES_FR_FR = Object.freeze({
 "settings.oth.remoteSshLabel": "Télémétrie IDE Remote-SSH",
 "settings.oth.remoteSshDesc": "Détecte automatiquement les fenêtres IDE Remote-SSH",
 "settings.oth.detectExternalQuotaLabel": "Détecter la consommation externe",
-"settings.oth.detectExternalQuotaDesc": "Détecte la consommation de quota d'autres appareils ou pools partagés du même compte et l'affiche en segment pointillé (désactivé conseillé en usage solo)",
+"settings.oth.detectExternalQuotaDesc": "Détecte la consommation de quota d'autres appareils ou pools partagés du même compte et la signale dans la barre de quota",
 "settings.oth.macWrapperLabel": "Lanceur macOS géré (.app)",
 "settings.oth.macWrapperDesc": "Un lanceur géré avec port de débogage est installé dans ~/Applications et peut être supprimé à tout moment",
 "settings.oth.macRemoveWrapperBtn": "Supprimer le lanceur macOS",
@@ -13429,9 +13456,8 @@ const I18N_MESSAGES_FR_FR = Object.freeze({
 "settings.oth.devTitle": "Options développeur",
 "settings.oth.devModeLabel": "Mode développeur",
 "settings.oth.riskyFeaturesLabel": "Fonctions à haut risque",
-"settings.oth.riskyFeaturesDesc": "Affiche la gestion « Compte » et les « Paramètres de contexte » (les avertissements restent requis) ; la désactivation les coupe et les reverrouille",
+"settings.oth.riskyFeaturesDesc": "Affiche la gestion « Compte » et les « Paramètres de contexte » ; la désactivation les coupe et les reverrouille immédiatement",
 "settings.oth.proxyTitle": "Proxy d’application",
-"settings.oth.proxySubtitle": "Configure le proxy pour ce plugin et l’hôte Antigravity",
 "settings.oth.proxyModeLabel": "Mode proxy",
 "settings.oth.proxyModeOff": "Désactivé",
 "settings.oth.proxyModeSystem": "Système",
@@ -13675,6 +13701,17 @@ const I18N_MESSAGES_FR_FR = Object.freeze({
 "ui.dt.prevMonth": "Mois précédent",
 "ui.dt.nextMonth": "Mois suivant",
 "ui.dt.hourMinute": "Hr / Min",
+"ui.dt.prevYear": "Année précédente",
+"ui.dt.nextYear": "Année suivante",
+"ui.dt.toggleMonthView": "Choisir le mois et l’année",
+"ui.dt.today": "Aujourd’hui",
+"ui.dt.now": "Maint.",
+"ui.dt.confirm": "OK",
+"ui.dt.hourAria": "Heure",
+"ui.dt.minuteAria": "Minute",
+"ui.dt.toggleTimeGrid": "Afficher la sélection rapide de l’heure",
+"ui.dt.hoursHeading": "Hr",
+"ui.dt.minutesHeading": "Min",
 "ui.num.decrease": "Diminuer la valeur",
 "ui.num.increase": "Augmenter la valeur",
 "ui.seg.defaultAria": "Sélecteur segmenté",
@@ -14704,21 +14741,18 @@ const I18N_MESSAGES_VI_VN = Object.freeze({
 
 'settings.gen.appearanceTitle': 'Giao diện & Hiển thị',
 'settings.gen.language': 'Ngôn ngữ',
+'settings.gen.languageDesc': 'Ngôn ngữ hiển thị cho giao diện bảng theo dõi',
 'settings.gen.langAuto': 'Theo hệ thống',
 'settings.gen.currencyLabel': 'Tiền tệ hiển thị',
+'settings.gen.currencyDesc': 'Hiển thị giá quy đổi cạnh USD; tỉ giá tự động cập nhật',
 'settings.gen.currencyAuto': 'Theo ngôn ngữ ({code} {symbol})',
 'settings.gen.currencyAutoUsd': 'Theo ngôn ngữ (Chỉ USD)',
 'settings.gen.currencyUsdOnly': 'Chỉ USD (Ẩn quy đổi)',
 'settings.gen.currencyUsdOnlyHint': 'Tổng chính đã là USD; đã ẩn ước tính quy đổi phụ',
 'settings.gen.currencyRateMeta': '1 USD ≈ {rate} {code} ({meta})',
 'settings.gen.currencySrcBuiltin': 'Tỉ giá dự phòng tích hợp',
-'settings.gen.currencyRefreshBtn': 'Cập nhật tỉ giá',
-'settings.gen.currencyRefreshingBtn': 'Đang cập nhật…',
-'settings.gen.currencyRefreshTip': 'Đồng bộ tỉ giá hối đoái trực tiếp mới nhất',
-'settings.gen.currencySyncingMsg': 'Đang đồng bộ tỉ giá…',
-'settings.gen.currencySyncedMsg': 'Đã cập nhật tỉ giá',
-'settings.gen.currencySyncFallbackMsg': 'Đồng bộ tỉ giá thất bại; dùng tỉ giá lưu sẵn',
 'settings.gen.themeAccent': 'Màu nhấn',
+'settings.gen.themeAccentDesc': 'Màu nhấn chính cho nút bấm và biểu đồ',
 'settings.gen.accentHost': 'Theo App',
 'settings.gen.accentBlue': 'Xanh dương',
 'settings.gen.accentEmerald': 'Ngọc lục',
@@ -14727,13 +14761,12 @@ const I18N_MESSAGES_VI_VN = Object.freeze({
 'settings.gen.accentCyan': 'Xanh lơ',
 'settings.gen.accentRose': 'Hồng',
 'settings.gen.fontScale': 'Cỡ chữ',
+'settings.gen.fontScaleDesc': 'Điều chỉnh tỷ lệ chữ và kích thước điều khiển',
 'settings.gen.fontSm': 'Nhỏ',
 'settings.gen.fontMd': 'Mặc định',
 'settings.gen.fontLg': 'Lớn',
 'settings.gen.fontXl': 'Rất lớn',
-'settings.gen.modernUi': 'Giao diện hiện đại',
-'settings.gen.modernUiOff': 'Tắt',
-'settings.gen.modernUiOn': 'Bật',
+'settings.gen.presetDesc': 'Chuyển nhanh hoặc lưu bố cục capsule, hover, tổng quan & bảng',
 'settings.gen.updateTitle': 'Cập nhật & Bảng giá',
 'settings.gen.updateMode': 'Chính sách cập nhật',
 'settings.gen.updateManual': 'Chỉ thông báo, tự cập nhật',
@@ -14807,8 +14840,8 @@ const I18N_MESSAGES_VI_VN = Object.freeze({
 'settings.str.mountSection': 'Capsule App / IDE',
 'settings.str.mountBadge': '{count}/5 ô',
 'settings.str.mountMode': 'Vị trí gắn bảng',
-'settings.str.mountDual': 'Gắn đôi (Thanh tiêu đề + Sidebar)',
-'settings.str.mountComposer': 'Gắn khung nhập (Ô nhập liệu + Sidebar)',
+'settings.str.mountDual': 'Thanh trên',
+'settings.str.mountComposer': 'Ô nhập liệu',
 'settings.str.mountSidebar': 'Chỉ Sidebar',
 'settings.str.mountVsCodeComposer': 'Ô nhập liệu',
 'settings.str.mountVsCodeTopbar': 'Thanh trên',
@@ -14961,7 +14994,7 @@ const I18N_MESSAGES_VI_VN = Object.freeze({
 'settings.oth.remoteSshLabel': 'Đo lường IDE Remote-SSH',
 'settings.oth.remoteSshDesc': 'Tự động phát hiện các cửa sổ IDE Remote-SSH',
 'settings.oth.detectExternalQuotaLabel': 'Phát hiện hạn mức ngoài máy',
-'settings.oth.detectExternalQuotaDesc': 'Phát hiện lượng tiêu thụ từ thiết bị khác hoặc nhóm dùng chung cùng tài khoản và đánh dấu bằng đoạn nét đứt trên thanh hạn mức (khuyên tắt khi dùng cá nhân)',
+'settings.oth.detectExternalQuotaDesc': 'Phát hiện lượng tiêu thụ từ thiết bị khác hoặc nhóm dùng chung cùng tài khoản và đánh dấu trên thanh hạn mức khả dụng',
 'settings.oth.macWrapperLabel': 'Trình khởi chạy macOS (.app)',
 'settings.oth.macWrapperDesc': 'Trình khởi chạy có cờ debug-port hiện đang cài trong ~/Applications và có thể gỡ bất kỳ lúc nào',
 'settings.oth.macRemoveWrapperBtn': 'Gỡ trình khởi chạy macOS',
@@ -14979,9 +15012,8 @@ const I18N_MESSAGES_VI_VN = Object.freeze({
 'settings.oth.devTitle': 'Tùy chọn nhà phát triển',
 'settings.oth.devModeLabel': 'Chế độ nhà phát triển',
 'settings.oth.riskyFeaturesLabel': 'Tính năng rủi ro cao',
-'settings.oth.riskyFeaturesDesc': 'Hiện mục Tài khoản & Cài đặt Context Model (mỗi mục vẫn yêu cầu xác nhận rủi ro); tắt đi sẽ khóa và ẩn lại',
+'settings.oth.riskyFeaturesDesc': 'Hiện mục Tài khoản & Cài đặt Context Model; tắt đi sẽ lập tức vô hiệu hóa và khóa lại',
 'settings.oth.proxyTitle': 'Proxy ứng dụng',
-'settings.oth.proxySubtitle': 'Cấu hình proxy cho plugin và host Antigravity',
 'settings.oth.proxyModeLabel': 'Chế độ Proxy',
 'settings.oth.proxyModeOff': 'Tắt',
 'settings.oth.proxyModeSystem': 'Theo hệ thống',
@@ -15228,6 +15260,17 @@ const I18N_MESSAGES_VI_VN = Object.freeze({
 'ui.dt.prevMonth': 'Tháng trước',
 'ui.dt.nextMonth': 'Tháng sau',
 'ui.dt.hourMinute': 'Giờ / Phút',
+'ui.dt.prevYear': 'Năm trước',
+'ui.dt.nextYear': 'Năm sau',
+'ui.dt.toggleMonthView': 'Chuyển chế độ chọn tháng/năm',
+'ui.dt.today': 'Hôm nay',
+'ui.dt.now': 'Bây giờ',
+'ui.dt.confirm': 'Xong',
+'ui.dt.hourAria': 'Giờ',
+'ui.dt.minuteAria': 'Phút',
+'ui.dt.toggleTimeGrid': 'Bật/tắt bảng chọn giờ nhanh',
+'ui.dt.hoursHeading': 'Giờ',
+'ui.dt.minutesHeading': 'Phút',
 'ui.num.decrease': 'Giảm giá trị',
 'ui.num.increase': 'Tăng giá trị',
 'ui.seg.defaultAria': 'Bộ chuyển phân đoạn',
@@ -16258,21 +16301,18 @@ const I18N_MESSAGES_RU_RU = Object.freeze({
 
 'settings.gen.appearanceTitle': 'Интерфейс и внешний вид',
 'settings.gen.language': 'Язык',
+'settings.gen.languageDesc': 'Язык интерфейса панели мониторинга',
 'settings.gen.langAuto': 'Как в системе',
 'settings.gen.currencyLabel': 'Валюта отображения',
+'settings.gen.currencyDesc': 'Показывать пересчёт рядом с USD; курсы обновляются автоматически',
 'settings.gen.currencyAuto': 'По языку интерфейса ({code} {symbol})',
 'settings.gen.currencyAutoUsd': 'По языку интерфейса (только USD)',
 'settings.gen.currencyUsdOnly': 'Только USD (скрыть пересчёт)',
 'settings.gen.currencyUsdOnlyHint': 'Основные суммы уже в USD; дополнительный пересчёт скрыт',
 'settings.gen.currencyRateMeta': '1 USD ≈ {rate} {code} ({meta})',
 'settings.gen.currencySrcBuiltin': 'Встроенный резервный курс',
-'settings.gen.currencyRefreshBtn': 'Обновить курсы',
-'settings.gen.currencyRefreshingBtn': 'Обновление…',
-'settings.gen.currencyRefreshTip': 'Синхронизировать актуальные курсы валют',
-'settings.gen.currencySyncingMsg': 'Синхронизация курсов валют…',
-'settings.gen.currencySyncedMsg': 'Курсы валют обновлены',
-'settings.gen.currencySyncFallbackMsg': 'Сбой синхронизации курсов; используются кэшированные или встроенные значения',
 'settings.gen.themeAccent': 'Акцентный цвет',
+'settings.gen.themeAccentDesc': 'Основной акцентный цвет элементов и графиков',
 'settings.gen.accentHost': 'Как в хосте',
 'settings.gen.accentBlue': 'Синий',
 'settings.gen.accentEmerald': 'Изумрудный',
@@ -16281,13 +16321,12 @@ const I18N_MESSAGES_RU_RU = Object.freeze({
 'settings.gen.accentCyan': 'Голубой',
 'settings.gen.accentRose': 'Розовый',
 'settings.gen.fontScale': 'Размер шрифта',
+'settings.gen.fontScaleDesc': 'Масштаб шрифта и элементов интерфейса панели',
 'settings.gen.fontSm': 'Мелкий',
 'settings.gen.fontMd': 'Обычный',
 'settings.gen.fontLg': 'Крупный',
 'settings.gen.fontXl': 'XL',
-'settings.gen.modernUi': 'Modern UI',
-'settings.gen.modernUiOff': 'Выкл',
-'settings.gen.modernUiOn': 'Вкл',
+'settings.gen.presetDesc': 'Переключение и сохранение схем капсулы, обзора и таблицы',
 'settings.gen.updateTitle': 'Обновления и тарифы',
 'settings.gen.updateMode': 'Политика обновлений',
 'settings.gen.updateManual': 'Только уведомлять, обновлять вручную',
@@ -16361,8 +16400,8 @@ const I18N_MESSAGES_RU_RU = Object.freeze({
 'settings.str.mountSection': 'Капсула в App / IDE',
 'settings.str.mountBadge': '{count}/5 слотов',
 'settings.str.mountMode': 'Режим встройки панели',
-'settings.str.mountDual': 'Двойная встройка (Заголовок + Боковая панель)',
-'settings.str.mountComposer': 'В поле ввода (Поле ввода + Боковая панель)',
+'settings.str.mountDual': 'Верхняя панель',
+'settings.str.mountComposer': 'Поле ввода',
 'settings.str.mountSidebar': 'Только боковая панель',
 'settings.str.mountVsCodeComposer': 'Поле ввода',
 'settings.str.mountVsCodeTopbar': 'Верхняя панель',
@@ -16515,7 +16554,7 @@ const I18N_MESSAGES_RU_RU = Object.freeze({
 'settings.oth.remoteSshLabel': 'Телеметрия IDE Remote-SSH',
 'settings.oth.remoteSshDesc': 'Автоматически определять окна IDE Remote-SSH',
 'settings.oth.detectExternalQuotaLabel': 'Отслеживать внешний расход квоты',
-'settings.oth.detectExternalQuotaDesc': 'Определять расход квоты с других устройств или из общих пулов того же аккаунта и выделять его пунктирным сегментом шкалы (для личного аккаунта оставьте выкл.)',
+'settings.oth.detectExternalQuotaDesc': 'Определять расход квоты с других устройств или из общих пулов того же аккаунта и отмечать его на шкале доступной квоты',
 'settings.oth.macWrapperLabel': 'Управляемый лаунчер macOS (.app)',
 'settings.oth.macWrapperDesc': 'В ~/Applications установлен управляемый лаунчер с портом отладки; его можно удалить в любой момент',
 'settings.oth.macRemoveWrapperBtn': 'Удалить лаунчер macOS',
@@ -16533,9 +16572,8 @@ const I18N_MESSAGES_RU_RU = Object.freeze({
 'settings.oth.devTitle': 'Параметры разработчика',
 'settings.oth.devModeLabel': 'Режим разработчика',
 'settings.oth.riskyFeaturesLabel': 'Функции повышенного риска',
-'settings.oth.riskyFeaturesDesc': 'Показывает разделы «Аккаунт» и «Лимиты контекста моделей» (каждый требует отдельного подтверждения риска); выключение блокирует их обратно',
+'settings.oth.riskyFeaturesDesc': 'Показывает разделы «Аккаунт» и «Лимиты контекста моделей»; выключение сразу отключает и блокирует их обратно',
 'settings.oth.proxyTitle': 'Прокси приложения',
-'settings.oth.proxySubtitle': 'Настраивает прокси для плагина и хоста Antigravity',
 'settings.oth.proxyModeLabel': 'Режим прокси',
 'settings.oth.proxyModeOff': 'Выкл',
 'settings.oth.proxyModeSystem': 'Системный',
@@ -16782,6 +16820,17 @@ const I18N_MESSAGES_RU_RU = Object.freeze({
 'ui.dt.prevMonth': 'Предыдущий месяц',
 'ui.dt.nextMonth': 'Следующий месяц',
 'ui.dt.hourMinute': 'Час / Мин',
+'ui.dt.prevYear': 'Предыдущий год',
+'ui.dt.nextYear': 'Следующий год',
+'ui.dt.toggleMonthView': 'Выбор месяца и года',
+'ui.dt.today': 'Сегодня',
+'ui.dt.now': 'Сейчас',
+'ui.dt.confirm': 'ОК',
+'ui.dt.hourAria': 'Часы',
+'ui.dt.minuteAria': 'Минуты',
+'ui.dt.toggleTimeGrid': 'Показать быстрый выбор времени',
+'ui.dt.hoursHeading': 'Час',
+'ui.dt.minutesHeading': 'Мин',
 'ui.num.decrease': 'Уменьшить значение',
 'ui.num.increase': 'Увеличить значение',
 'ui.seg.defaultAria': 'Переключатель режимов',
@@ -17102,7 +17151,7 @@ return { createDisposableScope };
 })();
 
 // --- src/core/appearance.js ---
-const { THEME_ACCENT_PRESETS, FONT_SCALE_FACTORS, PANEL_SCALE_FACTORS, normalizeClientThemeAccent, normalizeClientFontScale, normalizeClientModernUi, resolveSettingsModernUi, isModernUiActiveForElement, parseCssColorLuminance, hasNativeHostTheme, captureNativeHostThemeSnapshot, detectHostColorScheme, syncHostThemeFallback, applyAppearanceToRoot } = (() => {
+const { THEME_ACCENT_PRESETS, FONT_SCALE_FACTORS, PANEL_SCALE_FACTORS, normalizeClientThemeAccent, normalizeClientFontScale, parseCssColorLuminance, hasNativeHostTheme, captureNativeHostThemeSnapshot, detectHostColorScheme, syncHostThemeFallback, applyAppearanceToRoot } = (() => {
 const THEME_ACCENT_PRESETS = Object.freeze([
 {key: 'host',labelKey: 'settings.gen.accentHost',cssColor: ''},
 {key: 'blue',labelKey: 'settings.gen.accentBlue',cssColor: 'hsl(217 84% 53%)'},
@@ -17131,46 +17180,6 @@ return THEME_ACCENT_PRESETS.some((p)=> p.key === val)? val : 'host';
 function normalizeClientFontScale(raw){
 const val = String(raw ?? '').trim().toLowerCase();
 return Object.prototype.hasOwnProperty.call(FONT_SCALE_FACTORS,val)? val : 'md';
-}
-function normalizeClientModernUi(raw){
-if(raw === undefined || raw === null || raw === '')return true;
-if(typeof raw === 'string'){
-const lower = raw.trim().toLowerCase();
-if(lower === 'false' || lower === '0' || lower === 'off')return false;
-if(lower === 'true' || lower === '1' || lower === 'on')return true;
-return true;
-}
-return Boolean(raw);
-}
-function resolveSettingsModernUi(settings){
-if(!settings || typeof settings !== 'object')return true;
-if(settings.modernUi !== undefined){
-return normalizeClientModernUi(settings.modernUi);
-}
-if(settings.experimentalModernUi !== undefined){
-return normalizeClientModernUi(settings.experimentalModernUi);
-}
-return true;
-}
-
-function isModernUiActiveForElement(el){
-let cur = el || null;
-while(cur){
-if(typeof cur.getAttribute === 'function' && cur.getAttribute('data-modern-ui')=== 'true'){
-return true;
-}
-if(cur.parentNode){
-cur = cur.parentNode;
-} else if(cur.host){
-cur = cur.host;
-} else{
-break;
-}
-}
-if(typeof document !== 'undefined' && document.documentElement){
-return document.documentElement.getAttribute?.('data-modern-ui')=== 'true';
-}
-return false;
 }
 const LIGHT_THEME_CLASSES = new Set([
 'light',
@@ -17808,12 +17817,6 @@ setOrClearStyleVar(targetEl,'--user-accent-contrast','');
 setAttrIfChanged(targetEl,'data-accent',preset.key);
 const colorScheme = detectHostColorScheme(targetEl,{fallbackHostTheme});
 setAttrIfChanged(targetEl,'data-color-scheme',colorScheme);
-const isModernUi = resolveSettingsModernUi(settings);
-if(isModernUi){
-setAttrIfChanged(targetEl,'data-modern-ui','true');
-} else{
-removeAttrIfPresent(targetEl,'data-modern-ui');
-}
 if(includeFontScale){
 const scaleKey = normalizeClientFontScale(settings?.fontScale);
 const factor = FONT_SCALE_FACTORS[scaleKey]?? 1;
@@ -17827,7 +17830,7 @@ setOrClearStyleVar(targetEl,'--ui-panel-scale','');
 removeAttrIfPresent(targetEl,'data-font-scale');
 }
 }
-return { THEME_ACCENT_PRESETS, FONT_SCALE_FACTORS, PANEL_SCALE_FACTORS, normalizeClientThemeAccent, normalizeClientFontScale, normalizeClientModernUi, resolveSettingsModernUi, isModernUiActiveForElement, parseCssColorLuminance, hasNativeHostTheme, captureNativeHostThemeSnapshot, detectHostColorScheme, syncHostThemeFallback, applyAppearanceToRoot };
+return { THEME_ACCENT_PRESETS, FONT_SCALE_FACTORS, PANEL_SCALE_FACTORS, normalizeClientThemeAccent, normalizeClientFontScale, parseCssColorLuminance, hasNativeHostTheme, captureNativeHostThemeSnapshot, detectHostColorScheme, syncHostThemeFallback, applyAppearanceToRoot };
 })();
 
 // --- src/core/domPatch.js ---
@@ -19184,8 +19187,45 @@ return { AppToast };
 
 // --- src/components/settings/SettingRow.js ---
 const { SettingRow } = (() => {
-function SettingRow({label,control,description = null,className = ''}){
-return{el: h('div',{className:('form-row ' + className).trim()},[label,control,description])};
+function SettingRow({
+label,
+control,
+subtitle = null,
+description = null,
+inline = false,
+wrapNarrow = false,
+hidden = false,
+className = '',
+}){
+if(inline){
+const inlineClass = `settings-inline-row${wrapNarrow ? ' is-wrap-narrow' : ''}${subtitle ? ' has-subtitle' : ''}`;
+const leftNode = subtitle
+? h('div',{className: 'settings-inline-info'},[label,subtitle])
+: label;
+if(description){
+return{
+el: h(
+'div',
+{className:('form-row ' + className).trim(),...(hidden ?{hidden: true} :{})},
+[h('div',{className: inlineClass},[leftNode,control]),description]
+),
+};
+}
+return{
+el: h(
+'div',
+{className:(inlineClass + ' ' + className).trim(),...(hidden ?{hidden: true} :{})},
+[leftNode,control]
+),
+};
+}
+return{
+el: h(
+'div',
+{className:('form-row ' + className).trim(),...(hidden ?{hidden: true} :{})},
+[label,subtitle,control,description]
+),
+};
 }
 return { SettingRow };
 })();
@@ -21424,18 +21464,6 @@ normField('language',normalizeLanguageSetting),
 normField('displayCurrency',normalizeDisplayCurrency),
 normField('themeAccent',normalizeThemeAccent),
 normField('fontScale',normalizeFontScale),
-{
-exportTo:(src,out)=>{
-out.modernUi = src.modernUi !== undefined ? normalizeModernUi(src.modernUi): true;
-},
-importTo:(src,hasKey,patch)=>{
-if(hasKey('modernUi')){
-const val = normalizeModernUi(src.modernUi);
-patch.modernUi = val;
-patch.experimentalModernUi = val;
-}
-},
-},
 normField('weeklyLimitMode',normalizeWeeklyLimitMode),
 positiveBudgetField('weeklyTokenBudget',150000000),
 positiveBudgetField('weeklyCostBudget',100),
@@ -25384,7 +25412,6 @@ return false;
 }
 if((pSet?.themeAccent ?? 'host')!==(nSet?.themeAccent ?? 'host'))return false;
 if((pSet?.fontScale ?? 'md')!==(nSet?.fontScale ?? 'md'))return false;
-if(resolveSettingsModernUi(pSet)!== resolveSettingsModernUi(nSet))return false;
 if((prev.hostPlatform || '')!==(next.hostPlatform || ''))return false;
 if(getHostThemeSignature(prev.hostTheme)!== getHostThemeSignature(next.hostTheme))return false;
 if(
@@ -27476,8 +27503,12 @@ return { seedActiveBundleVersion, setOverlayStepsDemand, captureEndpointContext,
 })();
 
 // --- src/store/settingsActions.js ---
-const { saveSettingsPatch, saveModelContextWindow, resetAllSettings } = (() => {
-let settingsWriteChain = Promise.resolve();
+const { flushPendingSettingsWrites, saveSettingsPatch, saveModelContextWindow, resetAllSettings } = (() => {
+let activeSettingsWrite = null;
+let pendingSettingsBatch = null;
+let pendingBatchTimer = null;
+let settingsBarrierChain = Promise.resolve();
+let unloadFlushBound = false;
 const TELEMETRY_RECOMPUTE_SETTING_KEYS = new Set([
 'weeklyLimitMode',
 'weeklyTokenBudget',
@@ -27499,9 +27530,182 @@ const TELEMETRY_RECOMPUTE_SETTING_KEYS = new Set([
 'contextWindowMainEnabled',
 'contextWindowSwarmEnabled',
 ]);
-function enqueueSettingsWrite(task){
-const run = settingsWriteChain.then(task,task);
-settingsWriteChain = run.catch(()=>{});
+const IMMEDIATE_BARRIER_SETTING_KEYS = new Set([
+'developerModeEnabled',
+'riskyFeaturesEnabled',
+'accountSwitchRiskAccepted',
+'contextWindowRiskAccepted',
+]);
+function areSettingValuesEqual(a,b){
+if(Object.is(a,b))return true;
+if(!a || !b || typeof a !== 'object' || typeof b !== 'object')return false;
+if(Array.isArray(a)!== Array.isArray(b))return false;
+if(Array.isArray(a)){
+if(a.length !== b.length)return false;
+for(let i = 0;i < a.length;i += 1){
+if(!areSettingValuesEqual(a[i],b[i]))return false;
+}
+return true;
+}
+const keysA = Object.keys(a);
+const keysB = Object.keys(b);
+if(keysA.length !== keysB.length)return false;
+for(let i = 0;i < keysA.length;i += 1){
+const k = keysA[i];
+if(!Object.prototype.hasOwnProperty.call(b,k))return false;
+if(!areSettingValuesEqual(a[k],b[k]))return false;
+}
+return true;
+}
+function clearPendingBatchTimer(){
+if(pendingBatchTimer !== null){
+clearTimeout(pendingBatchTimer);
+pendingBatchTimer = null;
+}
+}
+function ensureUnloadFlushHook(){
+if(unloadFlushBound || typeof window === 'undefined' || typeof window.addEventListener !== 'function'){
+return;
+}
+unloadFlushBound = true;
+const flushSoon =()=>{
+void flushPendingSettingsWrites();
+};
+window.addEventListener('pagehide',flushSoon);
+window.addEventListener('beforeunload',flushSoon);
+}
+function rollbackBatchTransactions(batch){
+const rollbackTargets = new Map();
+for(let i = batch.transactions.length - 1;i >= 0;i -= 1){
+const tx = batch.transactions[i];
+const rolledKeys = rollbackSettingsMutation(tx);
+for(const key of rolledKeys){
+if(!rollbackTargets.has(key)){
+rollbackTargets.set(key,tx.previousValues.get(key));
+}
+}
+}
+if(rollbackTargets.size > 0){
+const curTelemetry = telemetryStore.getState().telemetry;
+if(
+batch.baseTelemetry?.settings &&
+curTelemetry === batch.optimisticTelemetry &&
+rollbackTargets.size === Object.keys(batch.patch).length
+){
+let baseMatchesRollback = true;
+for(const[key,prevVal]of rollbackTargets.entries()){
+if(!Object.is(batch.baseTelemetry.settings[key],prevVal)){
+baseMatchesRollback = false;
+break;
+}
+}
+if(baseMatchesRollback){
+telemetryStore.setState({telemetry: batch.baseTelemetry});
+return;
+}
+}
+if(curTelemetry?.settings){
+const rolledBackSettings ={...curTelemetry.settings};
+for(const[key,prevVal]of rollbackTargets.entries()){
+rolledBackSettings[key]= prevVal;
+}
+telemetryStore.setState({
+telemetry:{...curTelemetry,settings: rolledBackSettings},
+});
+}
+}
+}
+function finalizeCommittedBatch(batch,res){
+const serverSettings = extractReturnedSettings(res);
+let committedRev = 0;
+for(let i = 0;i < batch.transactions.length;i += 1){
+committedRev = commitSettingsMutation(batch.transactions[i],serverSettings);
+}
+const curTelemetry = telemetryStore.getState().telemetry;
+if(curTelemetry?.settings){
+const nextSettings = mergeSettingsTransactionResult(
+curTelemetry.settings,
+{...batch.patch,...serverSettings},
+committedRev
+);
+telemetryStore.setState({
+telemetry:{...curTelemetry,settings: nextSettings},
+});
+}
+const patchKeys = Object.keys(batch.patch);
+const needsTelemetryRecompute = patchKeys.some((k)=> TELEMETRY_RECOMPUTE_SETTING_KEYS.has(k));
+if(
+Object.prototype.hasOwnProperty.call(batch.patch,'weeklyLimitMode')||
+Object.prototype.hasOwnProperty.call(batch.patch,'weeklyTokenBudget')||
+Object.prototype.hasOwnProperty.call(batch.patch,'weeklyCostBudget')
+){
+clearConsumptionRangeCache();
+clearConversationViewCache();
+} else if(Object.prototype.hasOwnProperty.call(batch.patch,'showStepSafetyReview')){
+clearConversationViewCache();
+}
+if(needsTelemetryRecompute){
+invalidateTelemetryPoll();
+void fetchTelemetry({force: false});
+}
+return serverSettings || batch.patch;
+}
+function pumpSettingsWriteQueue({forceFlushTimer = false} ={}){
+if(activeSettingsWrite || !pendingSettingsBatch)return;
+if(pendingBatchTimer !== null){
+if(!forceFlushTimer)return;
+clearPendingBatchTimer();
+}
+const batch = pendingSettingsBatch;
+pendingSettingsBatch = null;
+const run =(async()=>{
+let res = null;
+try{
+res = await postSettingsPatch(batch.patch);
+} catch(err){
+rollbackBatchTransactions(batch);
+batch.reject(err);
+return;
+}
+const result = finalizeCommittedBatch(batch,res);
+batch.resolve(result);
+})();
+const tracked = run.finally(()=>{
+if(activeSettingsWrite === tracked){
+activeSettingsWrite = null;
+}
+if(pendingSettingsBatch && pendingBatchTimer === null){
+pumpSettingsWriteQueue();
+}
+});
+activeSettingsWrite = tracked;
+}
+async function flushPendingSettingsWrites(){
+clearPendingBatchTimer();
+if(!activeSettingsWrite && pendingSettingsBatch){
+pumpSettingsWriteQueue({forceFlushTimer: true});
+}
+while(activeSettingsWrite || pendingSettingsBatch){
+if(activeSettingsWrite){
+await activeSettingsWrite.catch(()=>{});
+}
+if(!activeSettingsWrite && pendingSettingsBatch){
+pumpSettingsWriteQueue({forceFlushTimer: true});
+}
+}
+}
+function enqueueSettingsBarrier(task){
+const run = settingsBarrierChain.then(
+async()=>{
+await flushPendingSettingsWrites();
+return task();
+},
+async()=>{
+await flushPendingSettingsWrites();
+return task();
+}
+);
+settingsBarrierChain = run.catch(()=>{});
 return run;
 }
 function extractReturnedSettings(res){
@@ -27518,7 +27722,7 @@ return res;
 }
 return null;
 }
-async function saveSettingsPatch(patch){
+async function saveSettingsPatch(patch,{debounceMs = 0,immediate = false} ={}){
 const safePatch = patch && typeof patch === 'object' ?{...patch} :{};
 if(Object.prototype.hasOwnProperty.call(safePatch,'language')){
 safePatch.language = normalizeI18nLanguage(safePatch.language);
@@ -27528,13 +27732,6 @@ safePatch.themeAccent = normalizeClientThemeAccent(safePatch.themeAccent);
 }
 if(Object.prototype.hasOwnProperty.call(safePatch,'fontScale')){
 safePatch.fontScale = normalizeClientFontScale(safePatch.fontScale);
-}
-if(Object.prototype.hasOwnProperty.call(safePatch,'modernUi')){
-const normModern = normalizeClientModernUi(safePatch.modernUi);
-safePatch.modernUi = normModern;
-safePatch.experimentalModernUi = normModern;
-} else if(Object.prototype.hasOwnProperty.call(safePatch,'experimentalModernUi')){
-safePatch.experimentalModernUi = normalizeClientModernUi(safePatch.experimentalModernUi);
 }
 if(Object.prototype.hasOwnProperty.call(safePatch,'weeklyLimitMode')){
 safePatch.weeklyLimitMode = normalizeWeeklyLimitMode(safePatch.weeklyLimitMode);
@@ -27817,76 +28014,81 @@ safePatch.windowMountMode = safePatch.enableWindowOverlay ? 'dual' : 'sidebar';
 if(Object.prototype.hasOwnProperty.call(safePatch,'vsCodeMountMode')){
 safePatch.vsCodeMountMode = normalizeVsCodeMountMode(safePatch.vsCodeMountMode);
 }
+const patchKeys = Object.keys(safePatch);
+if(patchKeys.length === 0){
+return telemetryStore.getState().telemetry?.settings ||{};
+}
 const prevTelemetry = telemetryStore.getState().telemetry;
-const transaction = beginSettingsMutation(safePatch,prevTelemetry?.settings);
-const patchKeys = transaction.keys;
-const prevKeyValues = transaction.previousValues;
+const currentSettingsObj = prevTelemetry?.settings || null;
+if(currentSettingsObj && !immediate){
+const isNoop = patchKeys.every((key)=>{
+const baselineVal =
+pendingSettingsBatch && Object.prototype.hasOwnProperty.call(pendingSettingsBatch.patch,key)
+? pendingSettingsBatch.patch[key]
+: currentSettingsObj[key];
+return areSettingValuesEqual(baselineVal,safePatch[key]);
+});
+if(isNoop){
+if(pendingSettingsBatch)return pendingSettingsBatch.promise;
+if(activeSettingsWrite){
+await activeSettingsWrite.catch(()=>{});
+}
+return telemetryStore.getState().telemetry?.settings || safePatch;
+}
+}
+ensureUnloadFlushHook();
+const transaction = beginSettingsMutation(safePatch,currentSettingsObj);
 let optimisticTelemetry = null;
 if(prevTelemetry?.settings){
 optimisticTelemetry ={
 ...prevTelemetry,
 settings:{...prevTelemetry.settings,...safePatch},
 };
-telemetryStore.setState({telemetry: optimisticTelemetry});
-}
-let res = null;
-try{
-res = await enqueueSettingsWrite(()=>
-postSettingsPatch(safePatch)
-);
-} catch(err){
-const rollbackKeys = rollbackSettingsMutation(transaction);
-if(rollbackKeys.length > 0){
-const curTelemetry = telemetryStore.getState().telemetry;
-if(
-optimisticTelemetry &&
-curTelemetry === optimisticTelemetry &&
-rollbackKeys.length === patchKeys.length &&
-rollbackKeys.every((key)=> Object.is(prevTelemetry.settings[key],prevKeyValues.get(key)))
-){
-telemetryStore.setState({telemetry: prevTelemetry});
-} else if(curTelemetry?.settings){
-const rolledBackSettings ={...curTelemetry.settings};
-for(const key of rollbackKeys){
-rolledBackSettings[key]= prevKeyValues.get(key);
-}
 telemetryStore.setState({
-telemetry:{...curTelemetry,settings: rolledBackSettings},
+telemetry: optimisticTelemetry,
 });
 }
-}
-throw err;
-}
-const serverSettings = extractReturnedSettings(res);
-const committedRev = commitSettingsMutation(transaction,serverSettings);
-const curTelemetry = telemetryStore.getState().telemetry;
-if(curTelemetry?.settings){
-const nextSettings = mergeSettingsTransactionResult(curTelemetry.settings,{...safePatch,...serverSettings},committedRev);
-telemetryStore.setState({
-telemetry:{...curTelemetry,settings: nextSettings},
+if(!pendingSettingsBatch){
+let resolveBatch;
+let rejectBatch;
+const promise = new Promise((resolve,reject)=>{
+resolveBatch = resolve;
+rejectBatch = reject;
 });
+pendingSettingsBatch ={
+patch:{},
+transactions:[],
+baseTelemetry: prevTelemetry,
+optimisticTelemetry,
+promise,
+resolve: resolveBatch,
+reject: rejectBatch,
+};
+} else{
+pendingSettingsBatch.optimisticTelemetry = optimisticTelemetry;
 }
-const needsTelemetryRecompute = patchKeys.some((k)=> TELEMETRY_RECOMPUTE_SETTING_KEYS.has(k));
-if(
-Object.prototype.hasOwnProperty.call(safePatch,'weeklyLimitMode')||
-Object.prototype.hasOwnProperty.call(safePatch,'weeklyTokenBudget')||
-Object.prototype.hasOwnProperty.call(safePatch,'weeklyCostBudget')
-){
-clearConsumptionRangeCache();
-clearConversationViewCache();
-} else if(Object.prototype.hasOwnProperty.call(safePatch,'showStepSafetyReview')){
-clearConversationViewCache();
+Object.assign(pendingSettingsBatch.patch,safePatch);
+pendingSettingsBatch.transactions.push(transaction);
+const batchPromise = pendingSettingsBatch.promise;
+const hasBarrierKey = patchKeys.some((k)=> IMMEDIATE_BARRIER_SETTING_KEYS.has(k));
+const effectiveDebounceMs =
+immediate || hasBarrierKey ? 0 : Math.max(0,Number(debounceMs)|| 0);
+if(effectiveDebounceMs > 0){
+clearPendingBatchTimer();
+pendingBatchTimer = setTimeout(()=>{
+pendingBatchTimer = null;
+pumpSettingsWriteQueue();
+},effectiveDebounceMs);
+} else{
+clearPendingBatchTimer();
+pumpSettingsWriteQueue({forceFlushTimer: true});
 }
-if(needsTelemetryRecompute){
-invalidateTelemetryPoll();
-void fetchTelemetry({force: false});
-}
-return serverSettings || safePatch;
+return batchPromise;
 }
 async function saveModelContextWindow(modelId,option){
 const myRev = advanceSettingsRevision();
 const context = captureEndpointContext();
-const result = await enqueueSettingsWrite(()=> postModelContextWindow(modelId,option,context));
+const result = await enqueueSettingsBarrier(()=> postModelContextWindow(modelId,option,context));
 assertRequestContext(context);
 if(Object.prototype.hasOwnProperty.call(result ||{},'modelContextWindows')){
 commitContextWindow(myRev,result.modelContextWindows);
@@ -27907,7 +28109,7 @@ return telemetryStore.getState().telemetry?.settings?.modelContextWindows;
 }
 async function resetAllSettings(){
 const myRev = advanceSettingsRevision();
-const res = await enqueueSettingsWrite(()=>
+const res = await enqueueSettingsBarrier(()=>
 postSettingsReset()
 );
 const serverSettings = extractReturnedSettings(res);
@@ -27927,7 +28129,7 @@ clearConversationViewCache();
 void fetchTelemetry({force: false});
 return res;
 }
-return { saveSettingsPatch, saveModelContextWindow, resetAllSettings };
+return { flushPendingSettingsWrites, saveSettingsPatch, saveModelContextWindow, resetAllSettings };
 })();
 
 // --- src/store/sessionActions.js ---
@@ -29430,29 +29632,79 @@ const CustomColorPicker = defineComponent({
 name: 'CustomColorPicker',
 setup({props,onCleanup}){
 const onChange = typeof props?.onChange === 'function' ? props.onChange :()=>{};
+const onPreview = typeof props?.onPreview === 'function' ? props.onPreview : null;
 const initialHex = normalizeHexColor(props?.value)|| '#38bdf8';
 let hsv = hexToHsv(initialHex);
 let currentHex = hsvToHex(hsv.h,hsv.s,hsv.v);
+let lastCommittedHex = currentHex;
 let activeDragCleanup = null;
-let throttleTimer = null;
-let pendingEmitHex = '';
-function flushThrottledEmit(hexToEmit){
-if(throttleTimer){
-clearTimeout(throttleTimer);
-throttleTimer = null;
+let dragDirty = false;
+let previewRafId = 0;
+let pendingPreviewHex = '';
+function cancelScheduledPreview(){
+if(previewRafId && typeof cancelAnimationFrame === 'function'){
+cancelAnimationFrame(previewRafId);
 }
-pendingEmitHex = '';
-if(hexToEmit)onChange(hexToEmit);
+previewRafId = 0;
+pendingPreviewHex = '';
 }
-function scheduleThrottledEmit(hex){
-pendingEmitHex = hex;
-if(throttleTimer)return;
-throttleTimer = setTimeout(()=>{
-throttleTimer = null;
-const latest = pendingEmitHex;
-pendingEmitHex = '';
-if(latest)onChange(latest);
-},72);
+function emitPreview(hex){
+if(!onPreview || !hex)return;
+pendingPreviewHex = hex;
+if(typeof requestAnimationFrame !== 'function'){
+const latest = pendingPreviewHex;
+pendingPreviewHex = '';
+onPreview(latest);
+return;
+}
+if(previewRafId)return;
+previewRafId = requestAnimationFrame(()=>{
+previewRafId = 0;
+const latest = pendingPreviewHex;
+pendingPreviewHex = '';
+if(latest)onPreview(latest);
+});
+}
+function commitHex(hexToCommit){
+cancelScheduledPreview();
+dragDirty = false;
+const clean = normalizeHexColor(hexToCommit);
+if(!clean || clean === lastCommittedHex)return;
+lastCommittedHex = clean;
+onChange(clean);
+}
+function handlePadKeydown(e,kind){
+const step = e?.shiftKey ? 0.1 : 0.03;
+let handled = false;
+if(kind === 'sv'){
+if(e.key === 'ArrowRight'){
+hsv ={h: hsv.h,s: clamp01(hsv.s + step),v: hsv.v};
+handled = true;
+} else if(e.key === 'ArrowLeft'){
+hsv ={h: hsv.h,s: clamp01(hsv.s - step),v: hsv.v};
+handled = true;
+} else if(e.key === 'ArrowUp'){
+hsv ={h: hsv.h,s: hsv.s,v: clamp01(hsv.v + step)};
+handled = true;
+} else if(e.key === 'ArrowDown'){
+hsv ={h: hsv.h,s: hsv.s,v: clamp01(hsv.v - step)};
+handled = true;
+}
+} else if(e.key === 'ArrowRight' || e.key === 'ArrowUp'){
+hsv ={h:(hsv.h +(e?.shiftKey ? 15 : 5))% 360,s: hsv.s,v: hsv.v};
+handled = true;
+} else if(e.key === 'ArrowLeft' || e.key === 'ArrowDown'){
+hsv ={h:(hsv.h -(e?.shiftKey ? 15 : 5)+ 360)% 360,s: hsv.s,v: hsv.v};
+handled = true;
+}
+if(!handled)return;
+e.preventDefault();
+e.stopPropagation();
+const nextHex = hsvToHex(hsv.h,hsv.s,hsv.v);
+currentHex = nextHex;
+dragDirty = true;
+syncVisuals();
+emitPreview(nextHex);
 }
 const svThumbEl = h('span',{className: 'cp-sv-thumb','aria-hidden': 'true'});
 const svPadEl = h(
@@ -29463,6 +29715,13 @@ role: 'slider',
 tabindex: '0',
 'aria-label': t('settings.str.stageCustomHex'),
 onPointerdown:(e)=> startTrackDrag(e,'sv'),
+onKeydown:(e)=> handlePadKeydown(e,'sv'),
+onKeyup:()=>{
+if(dragDirty)commitHex(currentHex);
+},
+onBlur:()=>{
+if(dragDirty)commitHex(currentHex);
+},
 },
 [svThumbEl]
 );
@@ -29475,6 +29734,13 @@ role: 'slider',
 tabindex: '0',
 'aria-label': 'Hue',
 onPointerdown:(e)=> startTrackDrag(e,'hue'),
+onKeydown:(e)=> handlePadKeydown(e,'hue'),
+onKeyup:()=>{
+if(dragDirty)commitHex(currentHex);
+},
+onBlur:()=>{
+if(dragDirty)commitHex(currentHex);
+},
 },
 [hueThumbEl]
 );
@@ -29496,8 +29762,22 @@ const parsed = normalizeHexColor(raw);
 if(!parsed)return;
 hsv = hexToHsv(parsed,hsv.h);
 currentHex = parsed;
+dragDirty = true;
 syncVisuals({skipInput: true});
-flushThrottledEmit(parsed);
+emitPreview(parsed);
+},
+onKeydown:(e)=>{
+if(e.key !== 'Enter')return;
+e.stopPropagation();
+const parsed = normalizeHexColor(hexInputEl.value);
+if(!parsed){
+hexInputEl.value = currentHex;
+return;
+}
+hsv = hexToHsv(parsed,hsv.h);
+currentHex = parsed;
+syncVisuals();
+commitHex(parsed);
 },
 onChange:(e)=>{
 e.stopPropagation();
@@ -29509,7 +29789,16 @@ return;
 hsv = hexToHsv(parsed,hsv.h);
 currentHex = parsed;
 syncVisuals();
-flushThrottledEmit(parsed);
+commitHex(parsed);
+},
+onBlur:()=>{
+const parsed = normalizeHexColor(hexInputEl.value);
+if(parsed && parsed !== lastCommittedHex){
+hsv = hexToHsv(parsed,hsv.h);
+currentHex = parsed;
+syncVisuals();
+commitHex(parsed);
+}
 },
 });
 const hexRowEl = h('div',{className: 'cp-hex-row'},[previewDotEl,hexInputEl]);
@@ -29550,9 +29839,12 @@ const changed = nextHex !== currentHex;
 currentHex = nextHex;
 syncVisuals();
 if(commitNow){
-flushThrottledEmit(nextHex);
-} else if(changed){
-scheduleThrottledEmit(nextHex);
+commitHex(nextHex);
+} else{
+dragDirty = true;
+if(changed){
+emitPreview(nextHex);
+}
 }
 }
 function stopActiveDrag(){
@@ -29567,6 +29859,7 @@ if(e && e.button != null && e.button !== 0)return;
 e?.preventDefault?.();
 e?.stopPropagation?.();
 stopActiveDrag();
+dragDirty = true;
 applyPoint(kind,e?.clientX,e?.clientY,false);
 const onMove =(ev)=>{
 ev?.preventDefault?.();
@@ -29577,7 +29870,7 @@ stopActiveDrag();
 if(ev && Number.isFinite(Number(ev.clientX))){
 applyPoint(kind,ev.clientX,ev.clientY,true);
 } else{
-flushThrottledEmit(currentHex);
+commitHex(currentHex);
 }
 };
 const docTarget = typeof document !== 'undefined' ? document : null;
@@ -29593,6 +29886,8 @@ docTarget?.removeEventListener?.('pointercancel',onUp);
 function setValue(nextHex){
 const clean = normalizeHexColor(nextHex);
 if(!clean)return;
+if(activeDragCleanup || dragDirty)return;
+lastCommittedHex = clean;
 if(clean === currentHex){
 syncVisuals();
 return;
@@ -29602,17 +29897,21 @@ currentHex = clean;
 syncVisuals();
 }
 function setHidden(hidden){
-if(hidden)stopActiveDrag();
+if(hidden){
+stopActiveDrag();
+if(dragDirty){
+commitHex(currentHex);
+}
+}
 patchAttr(rootEl,'hidden',Boolean(hidden));
 }
 syncVisuals();
 onCleanup(()=>{
 stopActiveDrag();
-if(throttleTimer){
-clearTimeout(throttleTimer);
-throttleTimer = null;
+if(dragDirty){
+commitHex(currentHex);
 }
-pendingEmitHex = '';
+cancelScheduledPreview();
 });
 return{
 el: rootEl,
@@ -29635,68 +29934,175 @@ const WEEKDAY_KEYS =[
 'ui.dt.wdaySat',
 'ui.dt.wdaySun',
 ];
-function buildCalendarDays(viewYear,viewMonth,selectedDate){
+const QUICK_HOURS = Array.from({length: 24},(_,i)=> i);
+const QUICK_MINUTES = Array.from({length: 12},(_,i)=> i * 5);
+const monthLabelCache = new Map();
+function getLocalizedMonthLabels(locale){
+const key = String(locale || 'en-US');
+if(monthLabelCache.has(key))return monthLabelCache.get(key);
+let labels = null;
+if(typeof Intl !== 'undefined' && typeof Intl.DateTimeFormat === 'function'){
+try{
+const fmt = new Intl.DateTimeFormat([key],{month: 'short'});
+labels = Array.from({length: 12},(_,m)=> fmt.format(new Date(2026,m,15)));
+} catch{
+labels = null;
+}
+}
+if(!labels || labels.length !== 12){
+labels = Array.from({length: 12},(_,m)=> String(m + 1).padStart(2,'0'));
+}
+monthLabelCache.set(key,labels);
+return labels;
+}
+function pad2(n){
+return String(Math.max(0,Math.floor(Number(n)|| 0))).padStart(2,'0');
+}
+function toDayStamp(y,m,d){
+return new Date(y,m,d).getTime();
+}
+function dateMsToDayStamp(ms){
+const num = Number(ms);
+if(!Number.isFinite(num)|| num <= 0)return null;
+const d = new Date(num);
+return toDayStamp(d.getFullYear(),d.getMonth(),d.getDate());
+}
+function buildCalendarDays(viewYear,viewMonth,selectedDate,rangeInfo ={}){
 const firstDay = new Date(viewYear,viewMonth,1);
 
 const startOffset =(firstDay.getDay()+ 6)% 7;
+const now = new Date();
+const todayStamp = toDayStamp(now.getFullYear(),now.getMonth(),now.getDate());
+const selectedStamp = selectedDate
+? toDayStamp(selectedDate.getFullYear(),selectedDate.getMonth(),selectedDate.getDate())
+: null;
+const{rangeMinStamp = null,rangeMaxStamp = null,peerStamp = null,hoverMinStamp = null,hoverMaxStamp = null} =
+rangeInfo;
+const hasRange = rangeMinStamp !== null && rangeMaxStamp !== null;
+const hasHoverRange = hoverMinStamp !== null && hoverMaxStamp !== null;
 const cells =[];
 for(let i = 0;i < 42;i++){
 const cellDate = new Date(viewYear,viewMonth,1 - startOffset + i);
 const y = cellDate.getFullYear();
 const m = cellDate.getMonth();
 const d = cellDate.getDate();
+const stamp = toDayStamp(y,m,d);
 const isCurrentMonth = m === viewMonth;
-const isSelected =
-selectedDate &&
-selectedDate.getFullYear()=== y &&
-selectedDate.getMonth()=== m &&
-selectedDate.getDate()=== d;
+const isSelected = selectedStamp !== null && stamp === selectedStamp;
+const isToday = stamp === todayStamp;
+const isRangeStart = hasRange && stamp === rangeMinStamp;
+const isRangeEnd = hasRange && stamp === rangeMaxStamp;
+const isInRange = hasRange && stamp > rangeMinStamp && stamp < rangeMaxStamp;
+const isRangePeer = peerStamp !== null && stamp === peerStamp && !isSelected;
+const isHoverInRange =
+hasHoverRange && stamp >= hoverMinStamp && stamp <= hoverMaxStamp && !isSelected;
 cells.push({
 key: `${y}-${m}-${d}`,
 year: y,
 month: m,
 day: d,
+stamp,
 isCurrentMonth,
 isSelected,
+isToday,
+isRangeStart,
+isRangeEnd,
+isRangeSingle: isRangeStart && isRangeEnd,
+isInRange,
+isRangePeer,
+isHoverInRange,
 });
 }
 return cells;
 }
 const CustomDateTimePicker = defineComponent({
 name: 'CustomDateTimePicker',
-setup({getProps,emit,onCleanup}){
+setup({getProps,setProps,emit,onCleanup}){
 let isOpen = false;
+let panelMode = 'calendar';
+let timeDrawerOpen = false;
+let hoveredDayStamp = null;
 const initialDate = new Date(getProps().modelValue || Date.now());
 let viewYear = initialDate.getFullYear();
 let viewMonth = initialDate.getMonth();
-const triggerText = h('span',{className: 'text-mono'});
+const triggerIcon = createSvgIcon('calendar',{size: 13,className: 'dt-trigger-icon'});
+const triggerText = h('span',{className: 'dt-trigger-text text-mono'});
+const triggerChevron = createSvgIcon('chevron-down',{size: 12,className: 'dt-trigger-chevron'});
 const triggerBtn = h(
 'button',
 {
 type: 'button',
 className: 'dt-trigger',
 'aria-expanded': 'false',
+'aria-haspopup': 'dialog',
 onClick:(e)=>{
 e.stopPropagation();
 togglePopover(!isOpen);
 },
+onKeydown:(e)=>{
+if(e.key === 'Escape' && isOpen){
+e.preventDefault();
+togglePopover(false);
+} else if((e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ')&& !isOpen){
+e.preventDefault();
+togglePopover(true);
+}
 },
-[createSvgIcon('calendar',{size: 13}),triggerText]
+},
+[triggerIcon,triggerText,triggerChevron]
 );
-const monthTitle = h('span',{className: 'text-mono'});
+const monthTitleText = h('span',{className: 'text-mono'});
+const monthToggleChevron = createSvgIcon('chevron-down',{size: 11,className: 'dt-month-chevron'});
+const monthToggleBtn = h(
+'button',
+{
+type: 'button',
+className: 'dt-month-toggle',
+'aria-label': t('ui.dt.toggleMonthView'),
+'aria-pressed': 'false',
+onClick:(e)=>{
+e.stopPropagation();
+panelMode = panelMode === 'month' ? 'calendar' : 'month';
+hoveredDayStamp = null;
+renderCalendar();
+positionPopover();
+},
+},
+[monthTitleText,monthToggleChevron]
+);
+const prevYearBtn = h(
+'button',
+{
+type: 'button',
+className: 'icon-btn dt-nav-btn',
+'aria-label': t('ui.dt.prevYear'),
+onClick:(e)=>{
+e.stopPropagation();
+viewYear -= 1;
+hoveredDayStamp = null;
+renderCalendar();
+},
+},
+[createSvgIcon('chevrons-left',{size: 12})]
+);
 const prevMonthBtn = h(
 'button',
 {
 type: 'button',
-className: 'icon-btn',
+className: 'icon-btn dt-nav-btn',
 'aria-label': t('ui.dt.prevMonth'),
 onClick:(e)=>{
 e.stopPropagation();
+if(panelMode === 'month'){
+viewYear -= 1;
+} else{
 viewMonth -= 1;
 if(viewMonth < 0){
 viewMonth = 11;
 viewYear -= 1;
 }
+}
+hoveredDayStamp = null;
 renderCalendar();
 },
 },
@@ -29706,105 +30112,402 @@ const nextMonthBtn = h(
 'button',
 {
 type: 'button',
-className: 'icon-btn',
+className: 'icon-btn dt-nav-btn',
 'aria-label': t('ui.dt.nextMonth'),
 onClick:(e)=>{
 e.stopPropagation();
+if(panelMode === 'month'){
+viewYear += 1;
+} else{
 viewMonth += 1;
 if(viewMonth > 11){
 viewMonth = 0;
 viewYear += 1;
 }
+}
+hoveredDayStamp = null;
 renderCalendar();
 },
 },
 [createSvgIcon('chevron-right',{size: 12})]
 );
-const navBar = h('div',{className: 'dt-nav'},[prevMonthBtn,monthTitle,nextMonthBtn]);
+const nextYearBtn = h(
+'button',
+{
+type: 'button',
+className: 'icon-btn dt-nav-btn',
+'aria-label': t('ui.dt.nextYear'),
+onClick:(e)=>{
+e.stopPropagation();
+viewYear += 1;
+hoveredDayStamp = null;
+renderCalendar();
+},
+},
+[createSvgIcon('chevrons-right',{size: 12})]
+);
+const navBar = h('div',{className: 'dt-nav'},[
+h('div',{className: 'dt-nav-group'},[prevYearBtn,prevMonthBtn]),
+monthToggleBtn,
+h('div',{className: 'dt-nav-group'},[nextMonthBtn,nextYearBtn]),
+]);
 const weekdaySpans = WEEKDAY_KEYS.map((key)=>
 h('span',{className: 'dt-weekday',text: t(key)})
 );
 const weekdayRow = h('div',{className: 'dt-weekdays'},weekdaySpans);
-const daysGrid = h('div',{className: 'dt-days'});
-const hourValSpan = h('strong',{className: 'text-mono',text: '00'});
-const minValSpan = h('strong',{className: 'text-mono',text: '00'});
-function adjustTime(part,delta){
+const daysGrid = h('div',{
+className: 'dt-days',
+role: 'grid',
+onMouseleave:()=>{
+if(hoveredDayStamp !== null){
+hoveredDayStamp = null;
+renderCalendar();
+}
+},
+onKeydown:(e)=>{
+const stepMap ={
+ArrowLeft: -1,
+ArrowRight: 1,
+ArrowUp: -7,
+ArrowDown: 7,
+};
+const delta = stepMap[e.key];
+if(!delta)return;
+e.preventDefault();
+const cur = new Date(getProps().modelValue || Date.now());
+cur.setDate(cur.getDate()+ delta);
+commitDateMs(cur.getTime());
+},
+});
+const calendarBody = h('div',{className: 'dt-calendar-body'},[weekdayRow,daysGrid]);
+const monthButtons = Array.from({length: 12},(_,mIdx)=>
+h('button',{
+type: 'button',
+className: 'dt-month-cell',
+'data-month': String(mIdx),
+onClick:(e)=>{
+e.stopPropagation();
+viewMonth = mIdx;
+panelMode = 'calendar';
+renderCalendar();
+positionPopover();
+},
+})
+);
+const monthGrid = h('div',{className: 'dt-month-grid',hidden: true},monthButtons);
+function commitDateMs(nextMs){
+const normalized = Number(nextMs);
+if(!Number.isFinite(normalized)|| normalized <= 0)return;
+const d = new Date(normalized);
+viewYear = d.getFullYear();
+viewMonth = d.getMonth();
+setProps({modelValue: normalized});
+emit('update:modelValue',normalized);
+}
+function setTimeParts(hours,minutes){
+const cur = new Date(getProps().modelValue || Date.now());
+const nextH = Math.min(23,Math.max(0,Math.floor(Number(hours)|| 0)));
+const nextM = Math.min(59,Math.max(0,Math.floor(Number(minutes)|| 0)));
+cur.setHours(nextH,nextM,0,0);
+commitDateMs(cur.getTime());
+}
+function stepTimePart(part,delta){
 const cur = new Date(getProps().modelValue || Date.now());
 if(part === 'hour'){
-cur.setHours(cur.getHours()+ delta);
+const nextH =(cur.getHours()+ delta + 24)% 24;
+cur.setHours(nextH,cur.getMinutes(),0,0);
 } else{
-cur.setMinutes(cur.getMinutes()+ delta);
+const nextM =(cur.getMinutes()+ delta + 60)% 60;
+cur.setHours(cur.getHours(),nextM,0,0);
 }
-const nextMs = cur.getTime();
-viewYear = cur.getFullYear();
-viewMonth = cur.getMonth();
-emit('update:modelValue',nextMs);
+commitDateMs(cur.getTime());
 }
+function parseAndCommitTimeInput(part,rawText,{clampPartial = false} ={}){
+const digits = String(rawText ?? '').replace(/\D/g,'').slice(0,2);
+if(!digits){
+if(clampPartial)syncTimeInputs();
+return false;
+}
+const num = Number(digits);
+if(!Number.isFinite(num))return false;
+const cur = new Date(getProps().modelValue || Date.now());
+if(part === 'hour'){
+const clamped = Math.min(23,Math.max(0,num));
+if(digits.length === 2 || clampPartial){
+cur.setHours(clamped,cur.getMinutes(),0,0);
+commitDateMs(cur.getTime());
+return digits.length === 2;
+}
+} else{
+const clamped = Math.min(59,Math.max(0,num));
+if(digits.length === 2 || clampPartial){
+cur.setHours(cur.getHours(),clamped,0,0);
+commitDateMs(cur.getTime());
+return digits.length === 2;
+}
+}
+return false;
+}
+const hourInput = h('input',{
+type: 'text',
+inputMode: 'numeric',
+maxLength: 2,
+className: 'dt-time-input is-hour text-mono',
+'aria-label': t('ui.dt.hourAria'),
+value: '00',
+onFocus:(e)=> e.target?.select?.(),
+onClick:(e)=> e.stopPropagation(),
+onInput:(e)=>{
+const digits = String(e.target?.value || '').replace(/\D/g,'').slice(0,2);
+if(e.target && e.target.value !== digits)e.target.value = digits;
+if(digits.length === 2){
+parseAndCommitTimeInput('hour',digits);
+minInput.focus?.();
+minInput.select?.();
+}
+},
+onBlur:()=>{
+parseAndCommitTimeInput('hour',hourInput.value,{clampPartial: true});
+syncTimeInputs();
+},
+onKeydown:(e)=>{
+if(e.key === 'ArrowUp'){
+e.preventDefault();
+stepTimePart('hour',1);
+} else if(e.key === 'ArrowDown'){
+e.preventDefault();
+stepTimePart('hour',-1);
+} else if(e.key === 'ArrowRight' || e.key === ':'){
+e.preventDefault();
+parseAndCommitTimeInput('hour',hourInput.value,{clampPartial: true});
+minInput.focus?.();
+minInput.select?.();
+} else if(e.key === 'Enter'){
+e.preventDefault();
+parseAndCommitTimeInput('hour',hourInput.value,{clampPartial: true});
+confirmAndClose();
+}
+},
+});
+const minInput = h('input',{
+type: 'text',
+inputMode: 'numeric',
+maxLength: 2,
+className: 'dt-time-input is-minute text-mono',
+'aria-label': t('ui.dt.minuteAria'),
+value: '00',
+onFocus:(e)=> e.target?.select?.(),
+onClick:(e)=> e.stopPropagation(),
+onInput:(e)=>{
+const digits = String(e.target?.value || '').replace(/\D/g,'').slice(0,2);
+if(e.target && e.target.value !== digits)e.target.value = digits;
+if(digits.length === 2){
+parseAndCommitTimeInput('minute',digits);
+}
+},
+onBlur:()=>{
+parseAndCommitTimeInput('minute',minInput.value,{clampPartial: true});
+syncTimeInputs();
+},
+onKeydown:(e)=>{
+if(e.key === 'ArrowUp'){
+e.preventDefault();
+stepTimePart('minute',e.shiftKey ? 5 : 1);
+} else if(e.key === 'ArrowDown'){
+e.preventDefault();
+stepTimePart('minute',e.shiftKey ? -5 : -1);
+} else if(e.key === 'ArrowLeft' &&(minInput.selectionStart || 0)=== 0){
+e.preventDefault();
+hourInput.focus?.();
+hourInput.select?.();
+} else if(e.key === 'Enter'){
+e.preventDefault();
+parseAndCommitTimeInput('minute',minInput.value,{clampPartial: true});
+confirmAndClose();
+}
+},
+});
+const handleHourWheel =(e)=>{
+e.preventDefault();
+stepTimePart('hour',e.deltaY < 0 ? 1 : -1);
+};
+const handleMinWheel =(e)=>{
+e.preventDefault();
+const step = e.shiftKey ? 5 : 1;
+stepTimePart('minute',e.deltaY < 0 ? step : -step);
+};
+hourInput.addEventListener?.('wheel',handleHourWheel,{passive: false});
+minInput.addEventListener?.('wheel',handleMinWheel,{passive: false});
+onCleanup(()=>{
+hourInput.removeEventListener?.('wheel',handleHourWheel);
+minInput.removeEventListener?.('wheel',handleMinWheel);
+});
+const timeDrawerToggleChevron = createSvgIcon('chevron-down',{size: 11});
+const timeDrawerToggleBtn = h(
+'button',
+{
+type: 'button',
+className: 'dt-time-grid-toggle',
+'aria-label': t('ui.dt.toggleTimeGrid'),
+'aria-expanded': 'false',
+onClick:(e)=>{
+e.stopPropagation();
+timeDrawerOpen = !timeDrawerOpen;
+syncTimeDrawer();
+positionPopover();
+},
+},
+[timeDrawerToggleChevron]
+);
+const hoursHeadingEl = h('span',{
+className: 'dt-time-grid-heading',
+text: t('ui.dt.hoursHeading'),
+});
+const hourGridBtns = QUICK_HOURS.map((hr)=>
+h('button',{
+type: 'button',
+className: 'dt-time-chip text-mono',
+'data-hour': String(hr),
+text: pad2(hr),
+onClick:(e)=>{
+e.stopPropagation();
+const cur = new Date(getProps().modelValue || Date.now());
+setTimeParts(hr,cur.getMinutes());
+},
+})
+);
+const minutesHeadingEl = h('span',{
+className: 'dt-time-grid-heading',
+text: t('ui.dt.minutesHeading'),
+});
+const minGridBtns = QUICK_MINUTES.map((min)=>
+h('button',{
+type: 'button',
+className: 'dt-time-chip text-mono',
+'data-minute': String(min),
+text: pad2(min),
+onClick:(e)=>{
+e.stopPropagation();
+const cur = new Date(getProps().modelValue || Date.now());
+setTimeParts(cur.getHours(),min);
+},
+})
+);
+const timeDrawerEl = h('div',{className: 'dt-time-drawer',hidden: true},[
+h('div',{className: 'dt-time-grid-section'},[
+hoursHeadingEl,
+h('div',{className: 'dt-time-grid is-hours'},hourGridBtns),
+]),
+h('div',{className: 'dt-time-grid-section'},[
+minutesHeadingEl,
+h('div',{className: 'dt-time-grid is-minutes'},minGridBtns),
+]),
+]);
 const hourMinLabelEl = h('span',{className: 'text-muted',text: t('ui.dt.hourMinute')});
 const timeRow = h('div',{className: 'dt-time-row'},[
+h('span',{className: 'dt-time-label'},[
+createSvgIcon('clock',{size: 12,className: 'dt-time-icon'}),
 hourMinLabelEl,
+]),
 h('div',{className: 'dt-time-controls'},[
-h('div',{className: 'dt-mini-step'},[
-h('button',{
-type: 'button',
-className: 'dt-mini-btn',
-text: '-',
-onClick:(e)=>{
-e.stopPropagation();
-adjustTime('hour',-1);
-},
-}),
-hourValSpan,
-h('button',{
-type: 'button',
-className: 'dt-mini-btn',
-text: '+',
-onClick:(e)=>{
-e.stopPropagation();
-adjustTime('hour',1);
-},
-}),
+h('div',{className: 'dt-time-pill'},[
+hourInput,
+h('span',{className: 'dt-time-colon',text: ':'}),
+minInput,
 ]),
-h('span',{text: ':'}),
-h('div',{className: 'dt-mini-step'},[
-h('button',{
+timeDrawerToggleBtn,
+]),
+]);
+const todayBtn = h('button',{
 type: 'button',
-className: 'dt-mini-btn',
-text: '-',
+className: 'dt-quick-btn',
+text: t('ui.dt.today'),
 onClick:(e)=>{
 e.stopPropagation();
-adjustTime('minute',-5);
+const now = new Date();
+const cur = new Date(getProps().modelValue || Date.now());
+cur.setFullYear(now.getFullYear(),now.getMonth(),now.getDate());
+panelMode = 'calendar';
+commitDateMs(cur.getTime());
 },
-}),
-minValSpan,
-h('button',{
+});
+const startOfDayBtn = h('button',{
 type: 'button',
-className: 'dt-mini-btn',
-text: '+',
+className: 'dt-quick-btn text-mono',
+text: '00:00',
 onClick:(e)=>{
 e.stopPropagation();
-adjustTime('minute',5);
+setTimeParts(0,0);
 },
-}),
-]),
-]),
+});
+const endOfDayBtn = h('button',{
+type: 'button',
+className: 'dt-quick-btn text-mono',
+text: '23:59',
+onClick:(e)=>{
+e.stopPropagation();
+setTimeParts(23,59);
+},
+});
+const nowBtn = h('button',{
+type: 'button',
+className: 'dt-quick-btn',
+text: t('ui.dt.now'),
+onClick:(e)=>{
+e.stopPropagation();
+const now = new Date();
+now.setSeconds(0,0);
+panelMode = 'calendar';
+commitDateMs(now.getTime());
+},
+});
+const confirmBtn = h('button',{
+type: 'button',
+className: 'dt-confirm-btn',
+text: t('ui.dt.confirm'),
+onClick:(e)=>{
+e.stopPropagation();
+confirmAndClose();
+},
+});
+const footerRow = h('div',{className: 'dt-footer'},[
+h('div',{className: 'dt-quick-group'},[todayBtn,startOfDayBtn,endOfDayBtn,nowBtn]),
+confirmBtn,
 ]);
 const popoverEl = h(
 'div',
 {
 className: 'dt-popover',
+role: 'dialog',
 hidden: true,
+onClick:(e)=> e.stopPropagation(),
+onKeydown:(e)=>{
+if(e.key === 'Escape'){
+e.preventDefault();
+e.stopPropagation();
+togglePopover(false);
+triggerBtn.focus?.();
+}
 },
-[navBar,weekdayRow,daysGrid,timeRow]
+},
+[navBar,calendarBody,monthGrid,timeRow,timeDrawerEl,footerRow]
 );
 const rootEl = h('div',{className: 'datetime-picker'},[triggerBtn,popoverEl]);
+function confirmAndClose(){
+const curMs = Number(getProps().modelValue || Date.now());
+togglePopover(false);
+if(typeof getProps().onConfirm === 'function'){
+getProps().onConfirm(curMs);
+}
+emit('confirm',curMs);
+}
 function positionPopover(){
 if(!isOpen)return;
 positionAnchoredPopup(rootEl,triggerBtn,popoverEl,{
 margin: 6,
 gap: 4,
 maxHeight: 0,
-minFlipSpace: 260,
+minFlipSpace: 310,
 });
 }
 let boundReposition = false;
@@ -29827,13 +30530,19 @@ window.removeEventListener('scroll',handleViewportChange,true);
 }
 function togglePopover(nextOpen){
 isOpen = Boolean(nextOpen);
+patchClasses(rootEl,{'is-open': isOpen});
 patchAttr(popoverEl,'hidden',!isOpen);
 patchAttr(triggerBtn,'aria-expanded',isOpen ? 'true' : 'false');
+patchSvgIcon(triggerChevron,isOpen ? 'chevron-up' : 'chevron-down');
 setRepositionListeners(isOpen);
 if(isOpen){
+panelMode = 'calendar';
+timeDrawerOpen = false;
+hoveredDayStamp = null;
 const cur = new Date(getProps().modelValue || Date.now());
 viewYear = cur.getFullYear();
 viewMonth = cur.getMonth();
+syncTimeDrawer();
 renderCalendar();
 positionPopover();
 }
@@ -29841,21 +30550,96 @@ positionPopover();
 function selectDay(cell){
 const cur = new Date(getProps().modelValue || Date.now());
 cur.setFullYear(cell.year,cell.month,cell.day);
-const nextMs = cur.getTime();
-viewYear = cell.year;
-viewMonth = cell.month;
-emit('update:modelValue',nextMs);
+hoveredDayStamp = null;
+commitDateMs(cur.getTime());
+}
+function syncTimeInputs(){
+const cur = new Date(getProps().modelValue || Date.now());
+const hh = pad2(cur.getHours());
+const mm = pad2(cur.getMinutes());
+const activeEl = typeof document !== 'undefined' ? document.activeElement : null;
+if(activeEl !== hourInput && hourInput.value !== hh){
+hourInput.value = hh;
+}
+if(activeEl !== minInput && minInput.value !== mm){
+minInput.value = mm;
+}
+}
+function syncTimeDrawer(){
+patchAttr(timeDrawerEl,'hidden',!timeDrawerOpen);
+patchAttr(timeDrawerToggleBtn,'aria-expanded',timeDrawerOpen ? 'true' : 'false');
+patchClasses(timeDrawerToggleBtn,{'is-active': timeDrawerOpen});
+patchSvgIcon(timeDrawerToggleChevron,timeDrawerOpen ? 'chevron-up' : 'chevron-down');
+if(!timeDrawerOpen)return;
+const cur = new Date(getProps().modelValue || Date.now());
+const curH = cur.getHours();
+const curM = cur.getMinutes();
+for(let i = 0;i < hourGridBtns.length;i += 1){
+patchClasses(hourGridBtns[i],{'is-active': QUICK_HOURS[i]=== curH});
+}
+for(let i = 0;i < minGridBtns.length;i += 1){
+patchClasses(minGridBtns[i],{'is-active': QUICK_MINUTES[i]=== curM});
+}
+}
+function resolveRangeInfo(){
+const{rangeStartMs,rangeEndMs,rangeRole} = getProps();
+const sStamp = dateMsToDayStamp(rangeStartMs);
+const eStamp = dateMsToDayStamp(rangeEndMs);
+let rangeMinStamp = null;
+let rangeMaxStamp = null;
+let peerStamp = null;
+if(sStamp !== null && eStamp !== null){
+rangeMinStamp = Math.min(sStamp,eStamp);
+rangeMaxStamp = Math.max(sStamp,eStamp);
+if(rangeRole === 'start')peerStamp = eStamp;
+else if(rangeRole === 'end')peerStamp = sStamp;
+}
+let hoverMinStamp = null;
+let hoverMaxStamp = null;
+if(hoveredDayStamp !== null && peerStamp !== null){
+hoverMinStamp = Math.min(hoveredDayStamp,peerStamp);
+hoverMaxStamp = Math.max(hoveredDayStamp,peerStamp);
+}
+return{rangeMinStamp,rangeMaxStamp,peerStamp,hoverMinStamp,hoverMaxStamp};
+}
+function renderMonthGrid(selectedDate){
+const labels = getLocalizedMonthLabels(getEffectiveLocale());
+const selYear = selectedDate.getFullYear();
+const selMonth = selectedDate.getMonth();
+const now = new Date();
+const nowYear = now.getFullYear();
+const nowMonth = now.getMonth();
+for(let i = 0;i < monthButtons.length;i += 1){
+const btn = monthButtons[i];
+patchText(btn,labels[i]);
+patchClasses(btn,{
+'is-active': viewYear === selYear && i === selMonth,
+'is-viewing': i === viewMonth,
+'is-today': viewYear === nowYear && i === nowMonth,
+});
+}
 }
 function renderCalendar(){
 const cur = new Date(getProps().modelValue || Date.now());
-const pad =(n)=> String(n).padStart(2,'0');
-patchText(monthTitle,`${viewYear}-${pad(viewMonth + 1)}`);
-patchText(hourValSpan,pad(cur.getHours()));
-patchText(minValSpan,pad(cur.getMinutes()));
-const cells = buildCalendarDays(viewYear,viewMonth,cur);
+const isMonthMode = panelMode === 'month';
+patchText(monthTitleText,isMonthMode ? String(viewYear): `${viewYear}-${pad2(viewMonth + 1)}`);
+patchAttr(monthToggleBtn,'aria-pressed',isMonthMode ? 'true' : 'false');
+patchClasses(monthToggleBtn,{'is-active': isMonthMode});
+patchSvgIcon(monthToggleChevron,isMonthMode ? 'chevron-up' : 'chevron-down');
+patchAttr(calendarBody,'hidden',isMonthMode);
+patchAttr(monthGrid,'hidden',!isMonthMode);
+syncTimeInputs();
+if(timeDrawerOpen)syncTimeDrawer();
+if(isMonthMode){
+renderMonthGrid(cur);
+return;
+}
+const rangeInfo = resolveRangeInfo();
+const cells = buildCalendarDays(viewYear,viewMonth,cur,rangeInfo);
 patchKeyedList(daysGrid,cells,{
 keyFn:(c)=> c.key,
-sigFn:(c)=> `${c.key}:${c.isCurrentMonth}:${c.isSelected}`,
+sigFn:(c)=>
+`${c.key}:${c.isCurrentMonth}:${c.isSelected}:${c.isToday}:${c.isRangeStart}:${c.isRangeEnd}:${c.isRangeSingle}:${c.isInRange}:${c.isRangePeer}:${c.isHoverInRange}`,
 createRow:(cell)=>{
 const btn = h('button',{
 type: 'button',
@@ -29863,6 +30647,15 @@ className: 'dt-day',
 onClick:(e)=>{
 e.stopPropagation();
 selectDay(cell);
+},
+onMouseenter:()=>{
+const{rangeStartMs,rangeEndMs,rangeRole} = getProps();
+if((rangeRole === 'start' || rangeRole === 'end')&& rangeStartMs && rangeEndMs){
+if(hoveredDayStamp !== cell.stamp){
+hoveredDayStamp = cell.stamp;
+renderCalendar();
+}
+}
 },
 });
 return{el: btn,refs:{}};
@@ -29872,14 +30665,23 @@ patchText(el,cell.day);
 patchClasses(el,{
 'is-selected': cell.isSelected,
 'is-outside': !cell.isCurrentMonth,
+'is-today': cell.isToday,
+'is-range-start': cell.isRangeStart,
+'is-range-end': cell.isRangeEnd,
+'is-range-single': cell.isRangeSingle,
+'is-in-range': cell.isInRange,
+'is-range-peer': cell.isRangePeer,
+'is-hover-in-range': cell.isHoverInRange,
 });
 patchAttr(el,'data-date-key',cell.key);
+patchAttr(el,'aria-selected',cell.isSelected ? 'true' : 'false');
 },
 });
 }
 function syncDisplay(){
 const ms = Number(getProps().modelValue || Date.now());
 patchText(triggerText,formatCompactDateTime(ms));
+syncTimeInputs();
 if(isOpen){
 renderCalendar();
 }
@@ -29889,19 +30691,39 @@ if(isOpen && !isEventInside(e,rootEl)){
 togglePopover(false);
 }
 };
+const handleDocKeydown =(e)=>{
+if(isOpen && e.key === 'Escape'){
+e.preventDefault();
+togglePopover(false);
+triggerBtn.focus?.();
+}
+};
 if(typeof document !== 'undefined' && document.addEventListener){
 document.addEventListener('click',handleDocClick,true);
+document.addEventListener('keydown',handleDocKeydown);
 onCleanup(()=>{
 setRepositionListeners(false);
 document.removeEventListener('click',handleDocClick,true);
+document.removeEventListener('keydown',handleDocKeydown);
 });
 } else{
 onCleanup(()=> setRepositionListeners(false));
 }
 function syncI18nLabels(){
+patchAttr(prevYearBtn,'aria-label',t('ui.dt.prevYear'));
+patchAttr(nextYearBtn,'aria-label',t('ui.dt.nextYear'));
 patchAttr(prevMonthBtn,'aria-label',t('ui.dt.prevMonth'));
 patchAttr(nextMonthBtn,'aria-label',t('ui.dt.nextMonth'));
+patchAttr(monthToggleBtn,'aria-label',t('ui.dt.toggleMonthView'));
+patchAttr(hourInput,'aria-label',t('ui.dt.hourAria'));
+patchAttr(minInput,'aria-label',t('ui.dt.minuteAria'));
+patchAttr(timeDrawerToggleBtn,'aria-label',t('ui.dt.toggleTimeGrid'));
 patchText(hourMinLabelEl,t('ui.dt.hourMinute'));
+patchText(hoursHeadingEl,t('ui.dt.hoursHeading'));
+patchText(minutesHeadingEl,t('ui.dt.minutesHeading'));
+patchText(todayBtn,t('ui.dt.today'));
+patchText(nowBtn,t('ui.dt.now'));
+patchText(confirmBtn,t('ui.dt.confirm'));
 for(let i = 0;i < WEEKDAY_KEYS.length;i += 1){
 patchText(weekdaySpans[i],t(WEEKDAY_KEYS[i]));
 }
@@ -29918,8 +30740,27 @@ onCleanup(unsubI18n);
 syncDisplay();
 return{
 el: rootEl,
-refs:{triggerBtn,triggerText,popoverEl,daysGrid,hourValSpan,minValSpan},
+refs:{
+triggerBtn,
+triggerText,
+popoverEl,
+daysGrid,
+monthGrid,
+monthToggleBtn,
+hourInput,
+minInput,
+timeDrawerEl,
+todayBtn,
+startOfDayBtn,
+endOfDayBtn,
+nowBtn,
+confirmBtn,
+},
 onPropsChange: syncDisplay,
+methods:{
+open:()=> togglePopover(true),
+close:()=> togglePopover(false),
+},
 };
 },
 });
@@ -30364,10 +31205,6 @@ enable: Object.freeze([
 visibility: Object.freeze([
 {value: 'show',labelKey: 'settings.str.show'},
 {value: 'hide',labelKey: 'settings.str.hide'},
-]),
-modernUi: Object.freeze([
-{value: 'on',labelKey: 'settings.gen.modernUiOn'},
-{value: 'off',labelKey: 'settings.gen.modernUiOff'},
 ]),
 });
 function resolveToggleOptions(props){
@@ -39880,10 +40717,9 @@ patchClasses(refs.btn,{
 });
 refs.btn.onclick =()=>{
 if(item.mode === 'toggle-expand'){
-const modern = isModernUiActiveForElement(ctxPanel);
 const startH = Number(ctxInspectorBar.offsetHeight || 0);
 clearCtxExpandAnim();
-if(!modern || !(startH > 0)){
+if(!(startH > 0)){
 ctxPillsExpanded = !ctxPillsExpanded;
 if(latestData)update({data: latestData});
 onLayoutChange?.();
@@ -42596,8 +43432,7 @@ options: getTimeRangeOptions(),
 onUpdateModelValue:(nextRange)=>{
 selectedRange = nextRange || 'cycle';
 if(selectedRange === 'custom'){
-startPicker.setValue(draftStartMs);
-endPicker.setValue(draftEndMs);
+syncRangePickers();
 }
 rangeSwitch.setProps({modelValue: selectedRange,options: getTimeRangeOptions()});
 hideHover();
@@ -42606,18 +43441,36 @@ renderChart();
 });
 const startPicker = CustomDateTimePicker({
 modelValue: draftStartMs,
+rangeStartMs: draftStartMs,
+rangeEndMs: draftEndMs,
+rangeRole: 'start',
 onUpdateModelValue:(ms)=>{
 draftStartMs = ms;
-startPicker.setValue(ms);
+syncRangePickers();
 },
 });
 const endPicker = CustomDateTimePicker({
 modelValue: draftEndMs,
+rangeStartMs: draftStartMs,
+rangeEndMs: draftEndMs,
+rangeRole: 'end',
 onUpdateModelValue:(ms)=>{
 draftEndMs = ms;
-endPicker.setValue(ms);
+syncRangePickers();
 },
 });
+function syncRangePickers(){
+startPicker.setProps({
+modelValue: draftStartMs,
+rangeStartMs: draftStartMs,
+rangeEndMs: draftEndMs,
+});
+endPicker.setProps({
+modelValue: draftEndMs,
+rangeStartMs: draftStartMs,
+rangeEndMs: draftEndMs,
+});
+}
 const applyCustomLabel = h('span',{text: t('cons.applyFilter')});
 const applyCustomBtn = h(
 'button',
@@ -42634,8 +43487,7 @@ customStartMs = lo;
 customEndMs = hi;
 draftStartMs = lo;
 draftEndMs = hi;
-startPicker.setValue(lo);
-endPicker.setValue(hi);
+syncRangePickers();
 renderChart();
 }
 },
@@ -43968,12 +44820,6 @@ const collapsedMarginTop = -Math.max(0,Math.round(parentGap));
 const wasMidAnim = Boolean(refs.subAnimTimer);
 clearSubExpandAnim(refs);
 manualSubExpandMap.set(item.cascadeId,nextExpanded);
-const modern = isModernUiActiveForElement(refs.cardEl);
-if(!modern){
-if(latestUpdateArgs)update(latestUpdateArgs);
-onLayoutChange?.();
-return;
-}
 if(nextExpanded){
 if(latestUpdateArgs)update(latestUpdateArgs);
 const endH = Number(host.offsetHeight || host.scrollHeight || 0);
@@ -45589,11 +46435,11 @@ return{el: digitEl,trackEl,kind: 'digit',digit: initialDigit};
 function patchCapsuleOdometerText(
 el,
 nextValue,
-{resetKey = '',modernUi = undefined} ={}
+{resetKey = '',modernUi = true} ={}
 ){
 if(!el)return false;
 const nextStr = String(nextValue ?? '');
-const isModern = typeof modernUi === 'boolean' ? modernUi : isModernUiActiveForElement(el);
+const isModern = modernUi !== false;
 const prev = capsuleOdometerState.get(el);
 if(!isModern || !/\d/.test(nextStr)){
 if(prev?.active){
@@ -51203,6 +52049,7 @@ name: 'StageRuleEditor',
 setup({props,onCleanup}){
 const isChannelMode = Boolean(props?.channelKey);
 const onChange = typeof props?.onChange === 'function' ? props.onChange :()=>{};
+const onPreview = typeof props?.onPreview === 'function' ? props.onPreview : null;
 const onResize = typeof props?.onResize === 'function' ? props.onResize :()=>{};
 const standalone = Boolean(props?.standalone);
 const rootEl = h('div',{
@@ -51281,6 +52128,11 @@ swatchBar.appendChild(customDotBtn);
 const customPicker = CustomColorPicker({
 value: currentHex || '#38bdf8',
 hidden: true,
+onPreview:(hex)=>{
+currentHex = hex;
+syncChannelUi();
+onPreview?.(hex);
+},
 onChange:(hex)=>{
 currentHex = hex;
 syncChannelUi();
@@ -51431,6 +52283,15 @@ swatchBar.appendChild(stageCustomDotBtn);
 const stageCustomPicker = CustomColorPicker({
 value: '#38bdf8',
 hidden: true,
+onPreview:(hex)=>{
+if(activeStageIdx < 0 || activeStageIdx >= rule.colors.length)return;
+const nextColors =[...rule.colors];
+nextColors[activeStageIdx]= hex;
+rule = normalizeSingleMetricStageRule(family,{...rule,colors: nextColors});
+syncRowDisplays();
+syncSwatchPanel();
+onPreview?.(rule);
+},
 onChange:(hex)=>{
 if(activeStageIdx < 0 || activeStageIdx >= rule.colors.length)return;
 const nextColors =[...rule.colors];
@@ -51577,21 +52438,78 @@ return { StageRuleEditor };
 })();
 
 // --- src/components/settings/StructurePresetBar.js ---
-const { StructurePresetBar } = (() => {
+const { resolveMatchingStructurePresetId, StructurePresetBar } = (() => {
 const BUILTIN_PRESET_LABEL_KEYS = Object.freeze({
 default_full: 'settings.str.presetDefaultFull',
 compact_focus: 'settings.str.presetCompactFocus',
 });
+const BUILTIN_PRESET_SIGNATURES = Object.freeze(
+Object.entries(BUILT_IN_STRUCTURE_PRESETS).map(([id,snapshot])=>({
+id,
+sig: JSON.stringify(snapshot),
+}))
+);
+
+function resolveMatchingStructurePresetId(settings,customPresets =[],preferredId = ''){
+if(!settings || typeof settings !== 'object')return '';
+const currentSig = JSON.stringify(normalizeStructurePresetSnapshot(settings));
+const customs = Array.isArray(customPresets)? customPresets :[];
+if(preferredId){
+const prefBuiltin = BUILTIN_PRESET_SIGNATURES.find((b)=> b.id === preferredId);
+if(prefBuiltin && prefBuiltin.sig === currentSig)return prefBuiltin.id;
+const prefCustom = customs.find((p)=> p?.id === preferredId);
+if(prefCustom && JSON.stringify(normalizeStructurePresetSnapshot(prefCustom.snapshot))=== currentSig){
+return prefCustom.id;
+}
+}
+for(let i = 0;i < BUILTIN_PRESET_SIGNATURES.length;i += 1){
+if(BUILTIN_PRESET_SIGNATURES[i].sig === currentSig){
+return BUILTIN_PRESET_SIGNATURES[i].id;
+}
+}
+for(let i = 0;i < customs.length;i += 1){
+const p = customs[i];
+if(p?.id && JSON.stringify(normalizeStructurePresetSnapshot(p.snapshot))=== currentSig){
+return p.id;
+}
+}
+return '';
+}
 const StructurePresetBar = defineComponent({
 name: 'StructurePresetBar',
 setup({getProps,onCleanup}){
+let isOpen = false;
 let isSaving = false;
-const labelTextEl = h('span',{text: t('settings.str.presetLabel')});
-const labelEl = h('span',{className: 'structure-preset-label'},[
-createSvgIcon('sparkles',{size: 12}),
-labelTextEl,
-]);
-const chipsHostEl = h('div',{className: 'structure-preset-left'});
+let boundReposition = false;
+const leadIcon = createSvgIcon('sparkles',{size: 13});
+const triggerLabelEl = h('span',{className: 'select-label'});
+const chevronIcon = createSvgIcon('chevron-down',{size: 13});
+const triggerBtn = h(
+'button',
+{
+type: 'button',
+className: 'select-trigger structure-preset-trigger',
+role: 'combobox',
+'aria-haspopup': 'listbox',
+'aria-expanded': 'false',
+'aria-label': t('settings.str.presetLabel'),
+onClick:(e)=>{
+e.stopPropagation();
+toggleOpen(!isOpen);
+},
+onKeydown:(e)=>{
+if(e.key === 'Escape' && isOpen){
+e.preventDefault();
+toggleOpen(false);
+} else if((e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ')&& !isOpen){
+e.preventDefault();
+toggleOpen(true);
+}
+},
+},
+[leadIcon,triggerLabelEl,chevronIcon]
+);
+const chipsContainerEl = h('div',{className: 'select-options-list structure-preset-list'});
 const saveBtnLabelEl = h('span',{text: t('settings.str.presetSaveBtn')});
 const saveBtn = h(
 'button',
@@ -51603,19 +52521,21 @@ e.stopPropagation();
 openSaveForm();
 },
 },
-[createSvgIcon('plus',{size: 11}),saveBtnLabelEl]
+[createSvgIcon('plus',{size: 12}),saveBtnLabelEl]
 );
 const nameInput = h('input',{
 type: 'text',
 className: 'structure-preset-input',
 maxlength: '32',
 placeholder: t('settings.str.presetNamePlaceholder'),
+onClick:(e)=> e.stopPropagation(),
 onKeydown:(e)=>{
 if(e.key === 'Enter'){
 e.preventDefault();
 commitSaveForm();
 } else if(e.key === 'Escape'){
 e.preventDefault();
+e.stopPropagation();
 closeSaveForm();
 }
 },
@@ -51624,45 +52544,116 @@ const confirmBtn = h(
 'button',
 {
 type: 'button',
-className: 'structure-preset-chip is-active',
+className: 'structure-preset-form-btn is-confirm',
 title: t('settings.str.presetConfirmSave'),
+'aria-label': t('settings.str.presetConfirmSave'),
 onClick:(e)=>{
 e.stopPropagation();
 commitSaveForm();
 },
 },
-[createSvgIcon('check',{size: 11})]
+[createSvgIcon('check',{size: 12})]
 );
 const cancelBtn = h(
 'button',
 {
 type: 'button',
-className: 'structure-preset-chip',
+className: 'structure-preset-form-btn',
 title: t('ui.action.cancel'),
+'aria-label': t('ui.action.cancel'),
 onClick:(e)=>{
 e.stopPropagation();
 closeSaveForm();
 },
 },
-[createSvgIcon('close',{size: 11})]
+[createSvgIcon('close',{size: 12})]
 );
 const saveFormEl = h(
 'div',
 {className: 'structure-preset-save-form',hidden: true},
 [nameInput,confirmBtn,cancelBtn]
 );
-const saveWrapEl = h('div',{className: 'structure-preset-save-wrap'},[saveBtn,saveFormEl]);
-const rootEl = h('div',{className: 'structure-preset-bar'},[chipsHostEl,saveWrapEl]);
+const saveWrapEl = h('div',{className: 'structure-preset-menu-footer'},[saveBtn,saveFormEl]);
+const menuEl = h(
+'div',
+{
+className: 'select-menu structure-preset-menu',
+role: 'listbox',
+hidden: true,
+onMousedown:(e)=> e.stopPropagation(),
+},
+[chipsContainerEl,saveWrapEl]
+);
+const rootEl = h('div',{className: 'structure-preset-select'},[triggerBtn,menuEl]);
+function positionMenu(){
+if(!isOpen)return;
+positionAnchoredPopup(rootEl,triggerBtn,menuEl,{
+margin: 6,
+gap: 4,
+maxHeight: 268,
+minFlipSpace: 140,
+});
+}
+function handleViewportChange(e){
+if(!isOpen)return;
+if(e?.type === 'scroll' &&(e.target === menuEl || e.target === chipsContainerEl))return;
+positionMenu();
+}
+function setRepositionListeners(active){
+if(active === boundReposition)return;
+boundReposition = active;
+if(typeof window !== 'undefined' && window.addEventListener){
+if(active){
+window.addEventListener('resize',handleViewportChange,{passive: true});
+window.addEventListener('scroll',handleViewportChange,true);
+} else{
+window.removeEventListener('resize',handleViewportChange);
+window.removeEventListener('scroll',handleViewportChange,true);
+}
+}
+}
+function handleOutsideMousedown(e){
+if(!isOpen)return;
+if(!isEventInside(e,rootEl)){
+toggleOpen(false);
+}
+}
+function handleGlobalKeydown(e){
+if(!isOpen)return;
+if(e.key === 'Escape'){
+e.preventDefault();
+toggleOpen(false);
+triggerBtn.focus?.();
+}
+}
+function toggleOpen(nextOpen){
+const target = Boolean(nextOpen);
+if(target === isOpen)return;
+isOpen = target;
+patchClasses(rootEl,{'is-open': isOpen});
+patchAttr(triggerBtn,'aria-expanded',isOpen ? 'true' : 'false');
+patchAttr(menuEl,'hidden',!isOpen);
+if(isOpen){
+syncView();
+positionMenu();
+setRepositionListeners(true);
+} else{
+if(isSaving)closeSaveForm();
+setRepositionListeners(false);
+}
+}
 function openSaveForm(){
 isSaving = true;
 nameInput.value = '';
 syncSaveControls();
+if(isOpen)positionMenu();
 nameInput.focus?.();
 }
 function closeSaveForm(){
 isSaving = false;
 nameInput.value = '';
 syncSaveControls();
+if(isOpen)positionMenu();
 }
 function commitSaveForm(){
 const name = String(nameInput.value || '').trim();
@@ -51679,39 +52670,49 @@ const customPresets = Array.isArray(getProps().customPresets)? getProps().custom
 const canSaveMore = customPresets.length < MAX_CUSTOM_STRUCTURE_PRESETS;
 patchAttr(saveBtn,'hidden',isSaving || !canSaveMore);
 patchAttr(saveFormEl,'hidden',!isSaving);
+patchAttr(saveWrapEl,'hidden',!isSaving && !canSaveMore);
 }
 function syncView(){
 const props = getProps();
 const activeId = String(props.activePresetId || '');
 const customPresets = Array.isArray(props.customPresets)? props.customPresets :[];
-patchText(labelTextEl,t('settings.str.presetLabel'));
+patchAttr(triggerBtn,'aria-label',t('settings.str.presetLabel'));
 patchText(saveBtnLabelEl,t('settings.str.presetSaveBtn'));
 patchAttr(nameInput,'placeholder',t('settings.str.presetNamePlaceholder'));
 patchAttr(confirmBtn,'title',t('settings.str.presetConfirmSave'));
+patchAttr(confirmBtn,'aria-label',t('settings.str.presetConfirmSave'));
 patchAttr(cancelBtn,'title',t('ui.action.cancel'));
-const allItems =[
-...Object.entries(BUILT_IN_STRUCTURE_PRESETS).map(([id,snapshot])=>({
+patchAttr(cancelBtn,'aria-label',t('ui.action.cancel'));
+const builtinEntries = Object.entries(BUILT_IN_STRUCTURE_PRESETS).map(([id,snapshot],idx,arr)=>({
 id,
 name: t(BUILTIN_PRESET_LABEL_KEYS[id]|| 'settings.str.presetDefaultFull'),
 builtin: true,
+dividerAfter: customPresets.length > 0 && idx === arr.length - 1,
 preset:{id,snapshot},
-})),
-...customPresets.map((p)=>({
+}));
+const customEntries = customPresets.map((p)=>({
 id: p.id,
 name: p.name,
 builtin: false,
+dividerAfter: false,
 preset: p,
-})),
-];
-if(chipsHostEl.firstChild !== labelEl){
-chipsHostEl.insertBefore(labelEl,chipsHostEl.firstChild);
-}
-
+}));
+const allItems =[...builtinEntries,...customEntries];
+const activeItem = allItems.find((item)=> item.id === activeId);
+const triggerText = activeItem ? activeItem.name : t('cons.rangeCustom');
+patchText(triggerLabelEl,triggerText);
+patchAttr(triggerBtn,'title',triggerText);
 patchKeyedList(chipsContainerEl,allItems,{
 keyFn:(item)=> item.id,
-sigFn:(item)=> `${item.id}::${item.name}::${item.builtin}::${item.id === activeId}`,
+sigFn:(item)=>
+`${item.id}::${item.name}::${item.builtin}::${item.id === activeId}::${item.dividerAfter}`,
 createRow:(item)=>{
-const textSpan = h('span',{className: 'structure-preset-chip-text'});
+const textSpan = h('span',{className: 'select-option-text structure-preset-chip-text'});
+const checkIcon = createSvgIcon('check',{
+size: 12,
+className: 'structure-preset-option-check',
+});
+patchAttr(checkIcon,'hidden',true);
 const delBtn = h(
 'button',
 {
@@ -51724,50 +52725,92 @@ e.stopPropagation();
 getProps().onDeletePreset?.(item.id);
 },
 },
-[createSvgIcon('close',{size: 10})]
+[createSvgIcon('close',{size: 11})]
 );
-const chipBtn = h(
-'button',
+const rightWrap = h('span',{className: 'structure-preset-option-actions'},[
+checkIcon,
+delBtn,
+]);
+const applyItem =()=>{
+getProps().onApplyPreset?.(item.preset);
+toggleOpen(false);
+};
+const rowEl = h(
+'div',
 {
-type: 'button',
-className: 'structure-preset-chip',
+className: 'select-option structure-preset-option structure-preset-chip',
+role: 'option',
+tabindex: '0',
 onClick:(e)=>{
 e.stopPropagation();
-getProps().onApplyPreset?.(item.preset);
+applyItem();
+},
+onKeydown:(e)=>{
+if(e.key === 'Enter' || e.key === ' '){
+e.preventDefault();
+e.stopPropagation();
+applyItem();
+}
 },
 },
-[textSpan,delBtn]
+[textSpan,rightWrap]
 );
-return{el: chipBtn,refs:{textSpan,delBtn}};
+return{el: rowEl,refs:{textSpan,checkIcon,delBtn}};
 },
 updateRow:(refs,item,_idx,el)=>{
+const isSelected = item.id === activeId;
 patchText(refs.textSpan,item.name);
-patchClasses(el,{'is-active': item.id === activeId});
+patchClasses(el,{
+'is-selected': isSelected,
+'is-active': isSelected,
+'has-divider': item.dividerAfter,
+});
+patchAttr(el,'aria-selected',isSelected ? 'true' : 'false');
 patchAttr(el,'data-preset-id',item.id);
+patchAttr(refs.checkIcon,'hidden',!isSelected);
 patchAttr(refs.delBtn,'hidden',item.builtin);
 patchAttr(refs.delBtn,'aria-label',t('settings.str.presetDeleteAria'));
 },
 });
 syncSaveControls();
+if(isOpen)positionMenu();
 }
-const chipsContainerEl = h('div',{className: 'structure-preset-left'});
-chipsHostEl.appendChild(labelEl);
-chipsHostEl.appendChild(chipsContainerEl);
+if(typeof document !== 'undefined' && document.addEventListener){
+document.addEventListener('mousedown',handleOutsideMousedown);
+document.addEventListener('keydown',handleGlobalKeydown);
+}
 const unsubI18n = i18nStore.subscribe(
 (st)=> st.locale,
 ()=> syncView(),
 {immediate: false}
 );
-onCleanup(unsubI18n);
+onCleanup(()=>{
+setRepositionListeners(false);
+if(typeof document !== 'undefined' && document.removeEventListener){
+document.removeEventListener('mousedown',handleOutsideMousedown);
+document.removeEventListener('keydown',handleGlobalKeydown);
+}
+unsubI18n();
+});
 syncView();
 return{
 el: rootEl,
-refs:{saveBtn,nameInput,chipsContainerEl},
+refs:{
+triggerBtn,
+menuEl,
+saveBtn,
+nameInput,
+confirmBtn,
+cancelBtn,
+chipsContainerEl,
+open:()=> toggleOpen(true),
+close:()=> toggleOpen(false),
+},
 onPropsChange: syncView,
 };
 },
 });
-return { StructurePresetBar };
+return { resolveMatchingStructurePresetId, StructurePresetBar };
 })();
 
 // --- src/components/settings/ThemeColorPicker.js ---
@@ -52358,10 +53401,6 @@ const headerStatusEl = h('span',{
 className: 'text-muted settings-panel-status proxy-header-status',
 text: '',
 });
-const subtitleEl = h('span',{
-className: 'settings-hint-text',
-text: t('settings.oth.proxySubtitle'),
-});
 function clearFeedbackTimer(){
 if(feedbackTimer){
 clearTimeout(feedbackTimer);
@@ -52578,7 +53617,10 @@ if(!destroyed)syncView();
 }
 },
 });
-const modeRowEl = h('div',{className: 'form-row'},[modeLabelEl,modeSwitch.el]);
+const modeRowEl = h('div',{className: 'settings-inline-row is-wrap-narrow'},[
+modeLabelEl,
+modeSwitch.el,
+]);
 
 const serverLabelEl = h('span',{
 className: 'form-label',
@@ -53165,7 +54207,6 @@ activeMode === 'system'
 bannerState = 'warn';
 showRestore = st.canRelaunch !== false;
 }
-patchAttr(subtitleEl,'hidden',false);
 patchAttr(statusBannerEl,'hidden',!bannerMsg);
 patchClasses(statusBannerEl,{
 'is-active': bannerState === 'active',
@@ -53237,7 +54278,6 @@ titleEl,
 ]),
 headerStatusEl,
 ]),
-subtitleEl,
 runtimePillsEl,
 statusBannerEl,
 modeRowEl,
@@ -53291,7 +54331,6 @@ syncView();
 }
 function refreshLabels(){
 patchText(titleEl,t('settings.oth.proxyTitle'));
-patchText(subtitleEl,t('settings.oth.proxySubtitle'));
 patchText(modeLabelEl,t('settings.oth.proxyModeLabel'));
 patchText(serverLabelEl,t('settings.oth.proxyServerLabel'));
 patchText(clearAuthBtnText,t('settings.oth.proxyClearAuthBtn'));
@@ -55831,11 +56870,13 @@ const depthHintEl = h('span',{
 className: 'settings-hint-text',
 text: t('settings.hostI18n.depthLightHint'),
 });
-const depthRowEl = h('div',{className: 'form-row',hidden: true},[
-depthLabelEl,
-depthSwitch.el,
-depthHintEl,
-]);
+const depthRowEl = SettingRow({
+label: depthLabelEl,
+control: depthSwitch.el,
+description: depthHintEl,
+inline: true,
+hidden: true,
+}).el;
 
 const updatePackBtnText = h('span',{text: t('settings.hostI18n.redownloadBtn')});
 const updatePackBtn = h(
@@ -55944,6 +56985,7 @@ const collectBtn = h(
 {
 type: 'button',
 className: 'btn-secondary',
+hidden: true,
 onClick: async()=>{
 if(isCollecting || destroyed)return;
 isCollecting = true;
@@ -56019,7 +57061,7 @@ props.onLayoutChange?.();
 },
 [createSvgIcon('search',{size: 12}),collectBtnText]
 );
-const packBarEl = h('div',{className: 'host-i18n-pack-bar'},[
+const packBarEl = h('div',{className: 'host-i18n-pack-bar',hidden: true},[
 updatePackBtn,
 collectBtn,
 ]);
@@ -56033,10 +57075,7 @@ titleEl,
 ]),
 statusMsgEl,
 ]),
-h('div',{className: 'form-row'},[
-langLabelEl,
-langSelect.el,
-]),
+SettingRow({label: langLabelEl,control: langSelect.el,inline: true}).el,
 depthRowEl,
 packBarEl,
 collectResultBoxEl,
@@ -56073,6 +57112,8 @@ draftDepth === 'deep'
 : t('settings.hostI18n.depthLightHint')
 );
 patchAttr(updatePackBtn,'hidden',!enabled);
+patchAttr(collectBtn,'hidden',!enabled);
+patchAttr(packBarEl,'hidden',!enabled);
 if(enabled){
 const hasUpdate = Boolean(activePack?.updateAvailable);
 patchText(
@@ -56086,6 +57127,12 @@ patchClasses(updatePackBtn,{
 'btn-secondary': !hasUpdate,
 });
 patchAttr(updatePackBtn,'disabled',isBusy);
+} else{
+lastCollected = null;
+patchAttr(collectResultBoxEl,'hidden',true);
+patchAttr(collectResultActionsEl,'hidden',true);
+patchAttr(copyCollectedBtn,'hidden',true);
+patchAttr(exportCollectedBtn,'hidden',true);
 }
 bridgeNotice.refs.update({
 visible: enabled,
@@ -56173,6 +57220,9 @@ el: rootEl,
 refs:{
 langSelect,
 depthSwitch,
+collectBtn,
+packBarEl,
+collectResultBoxEl,
 load,
 beginVisit,
 renderBridgeStatus,
@@ -56188,6 +57238,7 @@ return { HostI18nCard };
 const { SettingsGeneralTab } = (() => {
 const normalizeClientDisplayCurrency = normalizeDisplayCurrency;
 const normalizeClientUpdateMode = normalizePluginUpdateMode;
+const FX_AUTO_REFRESH_TTL_MS = 24 * 60 * 60 * 1000;
 function getLanguageOptions(){
 return[
 {value: 'auto',label: t('settings.gen.langAuto')},
@@ -56214,7 +57265,7 @@ resolved = '';
 currencyDisplayNameCache.set(key,resolved);
 return resolved;
 }
-function getDisplayCurrencyOptions(){
+function getDisplayCurrencyOptions(fxStatus = null){
 const locale = getEffectiveLocale();
 const autoCode = resolveEffectiveCurrency(DEFAULT_DISPLAY_CURRENCY,locale);
 const autoProfile = CURRENCY_CATALOG[autoCode]|| CURRENCY_CATALOG.USD;
@@ -56225,9 +57276,32 @@ autoCode === 'USD'
 code: autoCode,
 symbol: autoProfile.symbol.trim(),
 });
+const autoCaption = formatFxRateCaption({
+displayCurrency: DEFAULT_DISPLAY_CURRENCY,
+locale,
+fxStatus,
+});
+const autoRateInfo = autoCode === 'USD' ? null : resolveCurrencyRateInfo(autoCode,fxStatus);
+const autoRateStr = autoRateInfo
+? formatFxRateValue(autoRateInfo.rate,autoRateInfo.zeroDecimal)
+: '';
+const usdHint = t('settings.gen.currencyUsdOnlyHint');
 const opts =[
-{value: DEFAULT_DISPLAY_CURRENCY,label: autoLabel},
-{value: 'USD',label: t('settings.gen.currencyUsdOnly')},
+{
+value: DEFAULT_DISPLAY_CURRENCY,
+label: autoLabel,
+shortLabel: autoRateStr ? `${autoLabel} · 1 USD ≈ ${autoRateStr}` : autoLabel,
+subLabel: autoCaption,
+meta: autoRateStr ? `≈ ${autoRateStr}` : '',
+title: autoCaption,
+},
+{
+value: 'USD',
+label: t('settings.gen.currencyUsdOnly'),
+subLabel: usdHint,
+title: usdHint,
+dividerAfter: true,
+},
 ];
 for(const code of SUPPORTED_CURRENCY_CODES){
 if(code === 'USD')continue;
@@ -56235,7 +57309,21 @@ const profile = CURRENCY_CATALOG[code];
 const sym = profile?.symbol ? profile.symbol.trim(): '';
 const locName = getLocalizedCurrencyName(code,locale);
 const label = locName ? `${code} (${sym}) · ${locName}` : `${code} (${sym})`;
-opts.push({value: code,label});
+const info = resolveCurrencyRateInfo(code,fxStatus);
+const rateStr = formatFxRateValue(info.rate,info.zeroDecimal);
+const caption = formatFxRateCaption({
+displayCurrency: code,
+locale,
+fxStatus,
+});
+opts.push({
+value: code,
+label,
+shortLabel: `${code} (${sym}) · 1 USD ≈ ${rateStr}`,
+subLabel: caption,
+meta: `≈ ${rateStr}`,
+title: caption,
+});
 }
 return opts;
 }
@@ -56274,11 +57362,14 @@ let draftLanguage = 'auto';
 let draftDisplayCurrency = DEFAULT_DISPLAY_CURRENCY;
 let draftThemeAccent = 'host';
 let draftFontScale = 'md';
-let draftModernUi = true;
 let draftPluginUpdateMode = 'manual';
+let draftStructurePresets =[];
+let activePresetId = '';
 let latestSettings = null;
 let latestCloudStatus = null;
 let latestFxStatus = null;
+let fxAutoSyncInFlight = false;
+let fxAutoSyncAttemptedAt = 0;
 let appearanceSaveSeq = 0;
 const appearanceStatusText = h('span',{
 className: 'text-muted settings-feedback-text',
@@ -56295,25 +57386,38 @@ const showCloudFeedback = cloudFeedback.show;
 
 const appearanceTitleEl = h('span',{text: t('settings.gen.appearanceTitle')});
 const langLabelEl = h('span',{className: 'form-label',text: t('settings.gen.language')});
+const langDescEl = h('span',{
+className: 'settings-action-desc',
+text: t('settings.gen.languageDesc'),
+});
 const currencyLabelEl = h('span',{
 className: 'form-label',
 text: t('settings.gen.currencyLabel'),
 });
-const currencyHintEl = h('span',{
-className: 'settings-hint-text',
-text: formatFxRateCaption({
-displayCurrency: draftDisplayCurrency,
-fxStatus: latestFxStatus,
-}),
+const currencyDescEl = h('span',{
+className: 'settings-action-desc',
+text: t('settings.gen.currencyDesc'),
 });
 const accentLabelEl = h('span',{
 className: 'form-label',
 text: t('settings.gen.themeAccent'),
 });
+const accentDescEl = h('span',{
+className: 'settings-action-desc',
+text: t('settings.gen.themeAccentDesc'),
+});
 const fontLabelEl = h('span',{className: 'form-label',text: t('settings.gen.fontScale')});
-const modernUiLabelEl = h('span',{
+const fontDescEl = h('span',{
+className: 'settings-action-desc',
+text: t('settings.gen.fontScaleDesc'),
+});
+const presetLabelEl = h('span',{
 className: 'form-label',
-text: t('settings.gen.modernUi'),
+text: t('settings.str.presetLabel'),
+});
+const presetDescEl = h('span',{
+className: 'settings-action-desc',
+text: t('settings.gen.presetDesc'),
 });
 async function saveAppearancePatch(patch,{notifyLayout = false} ={}){
 const saveToken = ++appearanceSaveSeq;
@@ -56347,73 +57451,48 @@ await saveAppearancePatch({language: nextLang});
 const currencySelect = CustomSelect({
 ariaLabel: t('settings.gen.currencyLabel'),
 modelValue: draftDisplayCurrency,
-options: getDisplayCurrencyOptions(),
+options: getDisplayCurrencyOptions(latestFxStatus),
 onUpdateModelValue: async(val)=>{
 const nextCurrency = normalizeClientDisplayCurrency(val);
 draftDisplayCurrency = nextCurrency;
 syncCurrencyControls();
+maybeAutoRefreshFx();
 await saveAppearancePatch({displayCurrency: nextCurrency});
 },
 });
-const refreshFxBtnText = h('span',{text: t('settings.gen.currencyRefreshBtn')});
-const refreshFxBtn = h(
-'button',
-{
-type: 'button',
-className: 'btn-secondary currency-fx-refresh-btn',
-title: t('settings.gen.currencyRefreshTip'),
-onClick: async()=>{
-patchAttr(refreshFxBtn,'disabled',true);
-patchText(refreshFxBtnText,t('settings.gen.currencyRefreshingBtn'));
-showAppearanceFeedback(t('settings.gen.currencySyncingMsg'),0);
-try{
-const res = await triggerFxSync();
+function isFxStatusStale(fx){
+if(!fx || typeof fx !== 'object')return true;
+if(fx.source === 'builtin')return true;
+const fetchedAt = Number(fx.fetchedAtMs || 0);
+return !(fetchedAt > 0)|| Date.now()- fetchedAt > FX_AUTO_REFRESH_TTL_MS;
+}
+function maybeAutoRefreshFx(){
+if(disposed || fxAutoSyncInFlight)return;
+const effectiveCode = resolveEffectiveCurrency(draftDisplayCurrency,getEffectiveLocale());
+if(effectiveCode === 'USD')return;
+if(!isFxStatusStale(latestFxStatus))return;
+if(fxAutoSyncAttemptedAt > 0 && Date.now()- fxAutoSyncAttemptedAt < 5 * 60 * 1000)return;
+fxAutoSyncInFlight = true;
+fxAutoSyncAttemptedAt = Date.now();
+Promise.resolve(triggerFxSync())
+.then((res)=>{
 if(disposed)return;
 if(res?.fxStatus){
 latestFxStatus = res.fxStatus;
 syncCurrencyControls();
 }
-if(res?.ok && res?.fxStatus && res.fxStatus.source !== 'builtin' && !res.fxStatus.lastError){
-showAppearanceFeedback(t('settings.gen.currencySyncedMsg'),2600);
-} else{
-showAppearanceFeedback(
-res?.fxStatus?.lastError || t('settings.gen.currencySyncFallbackMsg'),
-3500
-);
+})
+.catch(()=>{})
+.finally(()=>{
+fxAutoSyncInFlight = false;
+});
 }
-} catch(error){
-console.error('FX rate sync failed',error);
-if(disposed)return;
-showAppearanceFeedback(t('settings.gen.currencySyncFallbackMsg'),3500);
-} finally{
-if(!disposed){
-patchAttr(refreshFxBtn,'disabled',false);
-patchText(refreshFxBtnText,t('settings.gen.currencyRefreshBtn'));
-}
-}
-},
-},
-[createSvgIcon('refresh',{size: 12}),refreshFxBtnText]
-);
 function syncCurrencyControls(){
-const effectiveCode = resolveEffectiveCurrency(draftDisplayCurrency,getEffectiveLocale());
 currencySelect.setProps({
 ariaLabel: t('settings.gen.currencyLabel'),
 modelValue: draftDisplayCurrency,
-options: getDisplayCurrencyOptions(),
+options: getDisplayCurrencyOptions(latestFxStatus),
 });
-patchAttr(refreshFxBtn,'hidden',effectiveCode === 'USD');
-patchAttr(refreshFxBtn,'title',t('settings.gen.currencyRefreshTip'));
-if(!refreshFxBtn.hasAttribute('disabled')){
-patchText(refreshFxBtnText,t('settings.gen.currencyRefreshBtn'));
-}
-patchText(
-currencyHintEl,
-formatFxRateCaption({
-displayCurrency: draftDisplayCurrency,
-fxStatus: latestFxStatus,
-})
-);
 }
 syncCurrencyControls();
 const themeColorPicker = ThemeColorPicker({
@@ -56436,43 +57515,91 @@ fontScaleSwitch.setValue(nextScale);
 await saveAppearancePatch({fontScale: nextScale},{notifyLayout: true});
 },
 });
-const modernUiSwitch = ToggleSwitch({
-ariaLabelKey: 'settings.gen.modernUi',
-preset: 'modernUi',
-modelValue: 'on',
-onUpdateModelValue: async(val)=>{
-const nextModernUi = val !== 'off';
-draftModernUi = nextModernUi;
-modernUiSwitch.setValue(nextModernUi ? 'on' : 'off');
-if(!isWindowOverlayMode()&& typeof document !== 'undefined' && document.documentElement){
-applyAppearanceToRoot(
-document.documentElement,
-{
-...(latestSettings ||{}),
-themeAccent: draftThemeAccent,
-fontScale: draftFontScale,
-modernUi: nextModernUi,
-experimentalModernUi: nextModernUi,
+const presetBar = StructurePresetBar({
+activePresetId,
+customPresets: draftStructurePresets,
+onApplyPreset:(preset)=>{
+const snap = normalizeStructurePresetSnapshot(preset?.snapshot ||{});
+const patch ={
+...snap,
+showTopbarMultiSession: snap.topbarMultiSessionMode !== 'hide',
+overviewMetricStyle: deriveMetricCardStyleFromLayout(
+snap.overviewMetricRows,
+snap.overviewMetrics,
+snap.overviewMetricSizes
+),
+hoverMetricStyle: deriveMetricCardStyleFromLayout(
+snap.hoverMetricRows,
+snap.hoverMetrics,
+snap.hoverMetricSizes
+),
+};
+activePresetId = String(preset?.id || '');
+latestSettings ={...(latestSettings ||{}),...patch};
+presetBar.setProps({activePresetId,customPresets: draftStructurePresets});
+void saveAppearancePatch(patch,{notifyLayout: true});
 },
-{includeFontScale: true}
-);
+onSavePreset:(name)=>{
+const snapshot = normalizeStructurePresetSnapshot(latestSettings ||{});
+const id = `custom_${Date.now().toString(36)}`;
+draftStructurePresets = normalizeStructurePresets([
+...draftStructurePresets,
+{id,name,snapshot},
+]);
+activePresetId = id;
+latestSettings ={...(latestSettings ||{}),structurePresets: draftStructurePresets};
+presetBar.setProps({activePresetId,customPresets: draftStructurePresets});
+void saveAppearancePatch({structurePresets: draftStructurePresets});
+},
+onDeletePreset:(id)=>{
+draftStructurePresets = draftStructurePresets.filter((p)=> p.id !== id);
+if(activePresetId === id){
+activePresetId = resolveMatchingStructurePresetId(latestSettings,draftStructurePresets);
 }
-await saveAppearancePatch({modernUi: nextModernUi},{notifyLayout: true});
+latestSettings ={...(latestSettings ||{}),structurePresets: draftStructurePresets};
+presetBar.setProps({activePresetId,customPresets: draftStructurePresets});
+void saveAppearancePatch({structurePresets: draftStructurePresets});
 },
 });
 const appearancePanel = Panel({
 title:[createSvgIcon('sliders',{size: 13}),appearanceTitleEl],
 actions: appearanceStatusText,
 content:[
-SettingRow({label: langLabelEl,control: languageSwitch.el}).el,
-h('div',{className: 'form-row'},[
-currencyLabelEl,
-h('div',{className: 'currency-control-row'},[currencySelect.el,refreshFxBtn]),
-currencyHintEl,
-]),
-SettingRow({label: accentLabelEl,control: themeColorPicker.el}).el,
-SettingRow({label: fontLabelEl,control: fontScaleSwitch.el}).el,
-SettingRow({label: modernUiLabelEl,control: modernUiSwitch.el}).el,
+SettingRow({
+label: langLabelEl,
+subtitle: langDescEl,
+control: languageSwitch.el,
+inline: true,
+wrapNarrow: true,
+}).el,
+SettingRow({
+label: currencyLabelEl,
+subtitle: currencyDescEl,
+control: currencySelect.el,
+inline: true,
+wrapNarrow: true,
+}).el,
+SettingRow({
+label: accentLabelEl,
+subtitle: accentDescEl,
+control: themeColorPicker.el,
+inline: true,
+wrapNarrow: true,
+}).el,
+SettingRow({
+label: fontLabelEl,
+subtitle: fontDescEl,
+control: fontScaleSwitch.el,
+inline: true,
+wrapNarrow: true,
+}).el,
+SettingRow({
+label: presetLabelEl,
+subtitle: presetDescEl,
+control: presetBar.el,
+inline: true,
+wrapNarrow: true,
+}).el,
 ]}).el;
 
 const updateTitleEl = h('span',{text: t('settings.gen.updateTitle')});
@@ -56615,7 +57742,7 @@ const cloudPanel = Panel({
 title:[createSvgIcon('bolt',{size: 13}),updateTitleEl],
 actions: cloudStatusMsg,
 content:[
-SettingRow({label: updateModeLabelEl,control: autoUpdateSelect.el}).el,
+SettingRow({label: updateModeLabelEl,control: autoUpdateSelect.el,inline: true}).el,
 h('div',{className: 'dual-grid'},[
 h('div',{className: 'matrix-cell'},[
 pricingCellLabelEl,
@@ -56644,10 +57771,15 @@ draftLanguage = normalizeI18nLanguage(settings.language);
 draftDisplayCurrency = normalizeClientDisplayCurrency(settings.displayCurrency);
 draftThemeAccent = normalizeClientThemeAccent(settings.themeAccent);
 draftFontScale = normalizeClientFontScale(settings.fontScale);
-draftModernUi = resolveSettingsModernUi(settings);
 draftPluginUpdateMode = normalizeClientUpdateMode(
 settings.pluginUpdateMode,
 settings.autoUpdatePlugin
+);
+draftStructurePresets = normalizeStructurePresets(settings.structurePresets);
+activePresetId = resolveMatchingStructurePresetId(
+settings,
+draftStructurePresets,
+activePresetId
 );
 languageSwitch.setProps({
 ariaLabel: t('settings.gen.language'),
@@ -56660,8 +57792,9 @@ fontScaleSwitch.setProps({
 modelValue: draftFontScale,
 options: getFontScaleOptions(),
 });
-modernUiSwitch.setProps({
-modelValue: draftModernUi ? 'on' : 'off',
+presetBar.setProps({
+activePresetId,
+customPresets: draftStructurePresets,
 });
 autoUpdateSelect.setProps({
 modelValue: draftPluginUpdateMode,
@@ -56672,6 +57805,7 @@ function renderFxStatus(fx){
 if(!fx)return;
 latestFxStatus = fx;
 syncCurrencyControls();
+maybeAutoRefreshFx();
 }
 function renderCloudStatus(cs){
 if(!cs)return;
@@ -56727,10 +57861,15 @@ showCloudFeedback(cs.lastUpdateError || cs.lastUpdateResult.message,5500);
 function refreshLabels(){
 patchText(appearanceTitleEl,t('settings.gen.appearanceTitle'));
 patchText(langLabelEl,t('settings.gen.language'));
+patchText(langDescEl,t('settings.gen.languageDesc'));
 patchText(currencyLabelEl,t('settings.gen.currencyLabel'));
+patchText(currencyDescEl,t('settings.gen.currencyDesc'));
 patchText(accentLabelEl,t('settings.gen.themeAccent'));
+patchText(accentDescEl,t('settings.gen.themeAccentDesc'));
 patchText(fontLabelEl,t('settings.gen.fontScale'));
-patchText(modernUiLabelEl,t('settings.gen.modernUi'));
+patchText(fontDescEl,t('settings.gen.fontScaleDesc'));
+patchText(presetLabelEl,t('settings.str.presetLabel'));
+patchText(presetDescEl,t('settings.gen.presetDesc'));
 patchText(updateTitleEl,t('settings.gen.updateTitle'));
 patchText(updateModeLabelEl,t('settings.gen.updateMode'));
 patchText(pricingCellLabelEl,t('settings.gen.pricingLabel'));
@@ -56748,9 +57887,6 @@ themeColorPicker.refs.refreshLabels();
 fontScaleSwitch.setProps({
 modelValue: draftFontScale,
 options: getFontScaleOptions(),
-});
-modernUiSwitch.setProps({
-modelValue: draftModernUi ? 'on' : 'off',
 });
 autoUpdateSelect.setProps({
 modelValue: draftPluginUpdateMode,
@@ -56770,7 +57906,7 @@ languageSwitch.destroy();
 currencySelect.destroy();
 themeColorPicker.destroy();
 fontScaleSwitch.destroy();
-modernUiSwitch.destroy();
+presetBar.destroy();
 autoUpdateSelect.destroy();
 hostI18nCard.destroy();
 });
@@ -56779,10 +57915,9 @@ el: rootEl,
 refs:{
 languageSwitch,
 currencySelect,
-refreshFxBtn,
 themeColorPicker,
 fontScaleSwitch,
-modernUiSwitch,
+presetBar,
 autoUpdateSelect,
 syncPricingBtn,
 updatePluginBtn,
@@ -57033,7 +58168,9 @@ function createModuleSubEditor({
 mode = 'overview',
 getDraft,
 commitModuleConfigs,
+previewStageRule = null,
 commitStageRule,
+previewChannelColor = null,
 commitChannelColor,
 slotMenu,
 }){
@@ -57053,7 +58190,7 @@ const nextAll = normalizeModuleConfigs({
 });
 commitModuleConfigs(nextAll);
 }
-function updateStageFamily(family,nextRuleOrNull){
+function updateStageFamily(family,nextRuleOrNull,{preview = false} ={}){
 const draft = getDraft()||{};
 const nextRules ={...(draft.metricStageRules ||{})};
 if(!nextRuleOrNull){
@@ -57061,9 +58198,14 @@ delete nextRules[family];
 } else{
 nextRules[family]= nextRuleOrNull;
 }
-commitStageRule(normalizeMetricStageRules(nextRules));
+const normalized = normalizeMetricStageRules(nextRules);
+if(preview){
+previewStageRule?.(normalized);
+} else{
+commitStageRule(normalized);
 }
-function updateChannelColor(channelKey,nextHexOrEmpty){
+}
+function updateChannelColor(channelKey,nextHexOrEmpty,{preview = false} ={}){
 const draft = getDraft()||{};
 const nextColors ={...(draft.contextChannelColors ||{})};
 if(!nextHexOrEmpty){
@@ -57071,7 +58213,12 @@ delete nextColors[channelKey];
 } else{
 nextColors[channelKey]= nextHexOrEmpty;
 }
-commitChannelColor(normalizeContextChannelColors(nextColors));
+const normalized = normalizeContextChannelColors(nextColors);
+if(preview){
+previewChannelColor?.(normalized);
+} else{
+commitChannelColor(normalized);
+}
 }
 function buildContextModuleControls(disposers){
 const cfg = getEffectiveConfig('context');
@@ -57152,6 +58299,7 @@ const stageEd = StageRuleEditor({
 family: 'context',
 title: t('settings.str.stageContextTitle'),
 metricStageRules: getDraft()?.metricStageRules,
+onPreview:(rule)=> updateStageFamily('context',rule,{preview: true}),
 onChange:(rule)=> updateStageFamily('context',rule),
 onResize:()=> slotMenu.refreshLayout?.(),
 });
@@ -57246,6 +58394,7 @@ const stageEd = StageRuleEditor({
 family: 'quota',
 title: t('settings.str.stageQuotaTitle'),
 metricStageRules: getDraft()?.metricStageRules,
+onPreview:(rule)=> updateStageFamily('quota',rule,{preview: true}),
 onChange:(rule)=> updateStageFamily('quota',rule),
 onResize:()=> slotMenu.refreshLayout?.(),
 });
@@ -57350,6 +58499,7 @@ family: 'context',
 standalone: true,
 title: t('settings.str.stageContextTitle'),
 metricStageRules: getDraft()?.metricStageRules,
+onPreview:(rule)=> updateStageFamily('context',rule,{preview: true}),
 onChange:(rule)=> updateStageFamily('context',rule),
 onResize:()=> slotMenu.refreshLayout?.(),
 });
@@ -57390,6 +58540,7 @@ channelKey: chKey,
 standalone: true,
 title: t('settings.str.ctxColorTitle'),
 currentColor: getDraft()?.contextChannelColors?.[chKey]|| '',
+onPreview:(hex)=> updateChannelColor(chKey,hex,{preview: true}),
 onChange:(hex)=> updateChannelColor(chKey,hex),
 onResize:()=> slotMenu.refreshLayout?.(),
 });
@@ -57463,6 +58614,7 @@ family: 'quota',
 standalone: true,
 title: t('settings.str.stageQuotaTitle'),
 metricStageRules: getDraft()?.metricStageRules,
+onPreview:(rule)=> updateStageFamily('quota',rule,{preview: true}),
 onChange:(rule)=> updateStageFamily('quota',rule),
 onResize:()=> slotMenu.refreshLayout?.(),
 });
@@ -57754,6 +58906,12 @@ if(stageFamily && sharedStyleBus){
 const stageEd = StageRuleEditor({
 family: stageFamily,
 metricStageRules: sharedStyleBus.getMetricStageRules(),
+onPreview:(nextRule)=>{
+const nextMap ={...(sharedStyleBus.getMetricStageRules()||{})};
+if(!nextRule)delete nextMap[stageFamily];
+else nextMap[stageFamily]= nextRule;
+sharedStyleBus.previewMetricStageRules?.(nextMap);
+},
 onChange:(nextRule)=>{
 const nextMap ={...(sharedStyleBus.getMetricStageRules()||{})};
 if(!nextRule)delete nextMap[stageFamily];
@@ -58255,7 +59413,9 @@ metricStageRules: sharedStyleBus?.getMetricStageRules?.()||{},
 contextChannelColors: sharedStyleBus?.getContextChannelColors?.()||{},
 }),
 commitModuleConfigs: commitOverviewModuleConfigs,
+previewStageRule:(rules)=> sharedStyleBus?.previewMetricStageRules?.(rules),
 commitStageRule:(rules)=> sharedStyleBus?.commitMetricStageRules?.(overviewSection,rules),
+previewChannelColor:(colors)=> sharedStyleBus?.previewContextChannelColors?.(colors),
 commitChannelColor:(colors)=>
 sharedStyleBus?.commitContextChannelColors?.(overviewSection,colors),
 slotMenu: canvasMenu,
@@ -58311,6 +59471,12 @@ if(stageFamily && sharedStyleBus){
 const stageEd = StageRuleEditor({
 family: stageFamily,
 metricStageRules: sharedStyleBus.getMetricStageRules(),
+onPreview:(nextRule)=>{
+const nextMap ={...(sharedStyleBus.getMetricStageRules()||{})};
+if(!nextRule)delete nextMap[stageFamily];
+else nextMap[stageFamily]= nextRule;
+sharedStyleBus.previewMetricStageRules?.(nextMap);
+},
 onChange:(nextRule)=>{
 const nextMap ={...(sharedStyleBus.getMetricStageRules()||{})};
 if(!nextRule)delete nextMap[stageFamily];
@@ -58999,7 +60165,9 @@ metricStageRules: sharedStyleBus?.getMetricStageRules?.()||{},
 contextChannelColors: sharedStyleBus?.getContextChannelColors?.()||{},
 }),
 commitModuleConfigs: commitHoverModuleConfigs,
+previewStageRule:(rules)=> sharedStyleBus?.previewMetricStageRules?.(rules),
 commitStageRule:(rules)=> sharedStyleBus?.commitMetricStageRules?.(hoverSection,rules),
+previewChannelColor:(colors)=> sharedStyleBus?.previewContextChannelColors?.(colors),
 commitChannelColor:(colors)=>
 sharedStyleBus?.commitContextChannelColors?.(hoverSection,colors),
 slotMenu: canvasMenu,
@@ -59058,6 +60226,12 @@ if(stageFamily && sharedStyleBus){
 const stageEd = StageRuleEditor({
 family: stageFamily,
 metricStageRules: sharedStyleBus.getMetricStageRules(),
+onPreview:(nextRule)=>{
+const nextMap ={...(sharedStyleBus.getMetricStageRules()||{})};
+if(!nextRule)delete nextMap[stageFamily];
+else nextMap[stageFamily]= nextRule;
+sharedStyleBus.previewMetricStageRules?.(nextMap);
+},
 onChange:(nextRule)=>{
 const nextMap ={...(sharedStyleBus.getMetricStageRules()||{})};
 if(!nextRule)delete nextMap[stageFamily];
@@ -59799,6 +60973,12 @@ if(stageFamily && sharedStyleBus){
 const stageEd = StageRuleEditor({
 family: stageFamily,
 metricStageRules: sharedStyleBus.getMetricStageRules(),
+onPreview:(nextRule)=>{
+const nextMap ={...(sharedStyleBus.getMetricStageRules()||{})};
+if(!nextRule)delete nextMap[stageFamily];
+else nextMap[stageFamily]= nextRule;
+sharedStyleBus.previewMetricStageRules?.(nextMap);
+},
 onChange:(nextRule)=>{
 const nextMap ={...(sharedStyleBus.getMetricStageRules()||{})};
 if(!nextRule)delete nextMap[stageFamily];
@@ -60455,6 +61635,12 @@ if(stageFamily && sharedStyleBus){
 const stageEd = StageRuleEditor({
 family: stageFamily,
 metricStageRules: sharedStyleBus.getMetricStageRules(),
+onPreview:(nextRule)=>{
+const nextMap ={...(sharedStyleBus.getMetricStageRules()||{})};
+if(!nextRule)delete nextMap[stageFamily];
+else nextMap[stageFamily]= nextRule;
+sharedStyleBus.previewMetricStageRules?.(nextMap);
+},
 onChange:(nextRule)=>{
 const nextMap ={...(sharedStyleBus.getMetricStageRules()||{})};
 if(!nextRule)delete nextMap[stageFamily];
@@ -61017,7 +62203,7 @@ capsuleSlotConfigs:{},
 children:[
 mountPreviewCanvas,
 h('div',{className: 'settings-divider'}),
-h('div',{className: 'form-row'},[mountModeLabelEl,windowMountSelect.el]),
+h('div',{className: 'settings-inline-row'},[mountModeLabelEl,windowMountSelect.el]),
 mountBridgeNotice.el,
 h('div',{className: 'settings-inline-row is-wrap-narrow'},[
 capsuleHoverModeLabelEl,
@@ -61253,8 +62439,6 @@ let latestHostPlatform = 'win32';
 let latestQuotas = null;
 let draftMetricStageRules ={};
 let draftContextChannelColors ={};
-let draftStructurePresets =[];
-let activePresetId = '';
 let rootEl = null;
 const canvasMenu = CanvasSlotMenu({
 getHostEl:()=> rootEl,
@@ -61370,89 +62554,26 @@ syncHoverSectionMeta();
 syncOverviewSectionMeta();
 syncStepsSectionMeta();
 }
-function getActiveFeedbackSection(){
-if(activeThirdTab === 'hover')return hoverSection;
-if(activeThirdTab === 'overview')return overviewSection;
-if(activeThirdTab === 'steps')return stepsSection;
-return mountSection;
-}
-const presetBar = StructurePresetBar({
-activePresetId,
-customPresets: draftStructurePresets,
-onApplyPreset:(preset)=>{
-closeCanvasMenu();
-const snap = normalizeStructurePresetSnapshot(preset?.snapshot ||{});
-const patch ={
-...snap,
-showTopbarMultiSession: snap.topbarMultiSessionMode !== 'hide',
-overviewMetricStyle: deriveMetricCardStyleFromLayout(
-snap.overviewMetricRows,
-snap.overviewMetrics,
-snap.overviewMetricSizes
-),
-hoverMetricStyle: deriveMetricCardStyleFromLayout(
-snap.hoverMetricRows,
-snap.hoverMetrics,
-snap.hoverMetricSizes
-),
-};
-activePresetId = String(preset?.id || '');
-renderSettings({...(latestSettings ||{}),...patch});
-presetBar.setProps({activePresetId,customPresets: draftStructurePresets});
-props.onLayoutChange?.();
-void persistStructurePatch(getActiveFeedbackSection(),patch);
-},
-onSavePreset:(name)=>{
-const snapshot = normalizeStructurePresetSnapshot({
-...mountSettings.getDraftSettings(),
-...cliSettings.getDraftSettings(),
-...hoverSettings.getDraftSettings(),
-...overviewSettings.getDraftSettings(),
-...stepColumns.getDraftSettings(),
-metricStageRules: draftMetricStageRules,
-contextChannelColors: draftContextChannelColors,
-});
-const id = `custom_${Date.now().toString(36)}`;
-draftStructurePresets = normalizeStructurePresets([
-...draftStructurePresets,
-{id,name,snapshot},
-]);
-activePresetId = id;
-presetBar.setProps({activePresetId,customPresets: draftStructurePresets});
-void persistStructurePatch(getActiveFeedbackSection(),{
-structurePresets: draftStructurePresets,
-});
-},
-onDeletePreset:(id)=>{
-draftStructurePresets = draftStructurePresets.filter((p)=> p.id !== id);
-if(activePresetId === id)activePresetId = '';
-presetBar.setProps({activePresetId,customPresets: draftStructurePresets});
-void persistStructurePatch(getActiveFeedbackSection(),{
-structurePresets: draftStructurePresets,
-});
-},
-});
 const sharedStyleBus ={
 getMetricStageRules:()=> draftMetricStageRules,
 getContextChannelColors:()=> draftContextChannelColors,
-markCustomMutated:()=>{
-if(activePresetId){
-activePresetId = '';
-presetBar.setProps({activePresetId});
-}
+markCustomMutated:()=>{},
+previewMetricStageRules:(nextRules)=>{
+draftMetricStageRules = normalizeMetricStageRules(nextRules);
+refreshActivePreview();
+},
+previewContextChannelColors:(nextColors)=>{
+draftContextChannelColors = normalizeContextChannelColors(nextColors);
+refreshActivePreview();
 },
 commitMetricStageRules:(sectionComp,nextRules)=>{
 draftMetricStageRules = normalizeMetricStageRules(nextRules);
-activePresetId = '';
-presetBar.setProps({activePresetId});
 syncAllStructureSections();
 props.onLayoutChange?.();
 void persistStructurePatch(sectionComp,{metricStageRules: draftMetricStageRules});
 },
 commitContextChannelColors:(sectionComp,nextColors)=>{
 draftContextChannelColors = normalizeContextChannelColors(nextColors);
-activePresetId = '';
-presetBar.setProps({activePresetId});
 syncAllStructureSections();
 props.onLayoutChange?.();
 void persistStructurePatch(sectionComp,{
@@ -61566,7 +62687,6 @@ syncPreviewTickers();
 props.onLayoutChange?.();
 }
 rootEl = h('div',{className: 'settings-tab-stack settings-structure-stack'},[
-presetBar.el,
 mountSection.el,
 cliSection.el,
 hoverSection.el,
@@ -61589,8 +62709,6 @@ if(cliStatusLine !== undefined)latestCliStatusLine = cliStatusLine;
 if(quotas !== undefined)latestQuotas = quotas;
 draftMetricStageRules = normalizeMetricStageRules(settings.metricStageRules);
 draftContextChannelColors = normalizeContextChannelColors(settings.contextChannelColors);
-draftStructurePresets = normalizeStructurePresets(settings.structurePresets);
-presetBar.setProps({activePresetId,customPresets: draftStructurePresets});
 
 mountSettings.renderSettings(settings,{windowBridge: latestWindowBridge,hostPlatform: latestHostPlatform,quotas: latestQuotas});
 cliSettings.renderSettings(settings,{cliStatusLine: latestCliStatusLine,quotas: latestQuotas});
@@ -61650,7 +62768,6 @@ applyActiveThirdTab(activeThirdTab);
 onCleanup(()=>{
 disposed = true;
 unsubUi();
-presetBar.destroy();
 canvasMenu.destroy();
 stepColumns.destroy();
 overviewSettings.destroy();
@@ -61662,7 +62779,6 @@ return{
 el: rootEl,
 refs:{
 thirdNavBar,
-presetBar,
 canvasMenu,
 capsulePreviewWidget,
 mountAddSlot,
@@ -63695,18 +64811,10 @@ const expStatusText = h('span',{
 className: 'text-muted settings-feedback-text',
 text: '',
 });
-const devStatusText = h('span',{
-className: 'text-muted settings-panel-status',
-text: '',
-});
 const maintStatusText = h('span',{
 className: 'text-muted settings-panel-status',
 text: '',
 });
-const showDevFeedback = InlineFeedback({
-durationMs: 1500,onCleanup,
-onChange:(text)=>{patchText(devStatusText,text);patchAttr(devStatusText,'title',text || null);},
-}).show;
 const showExpFeedback = InlineFeedback({
 durationMs: 1500,onCleanup,
 node: expStatusText,
@@ -63719,6 +64827,7 @@ const showMaintFeedback = InlineFeedback({
 durationMs: 2500,onCleanup,
 onChange:(text)=>{patchText(maintStatusText,text);patchAttr(maintStatusText,'title',text || null);},
 }).show;
+const showDevFeedback = showMaintFeedback;
 const showHostFeedback = InlineFeedback({
 durationMs: 1800,onCleanup,
 onChange:(text)=>{patchText(hostStatusText,text);patchAttr(hostStatusText,'title',text || null);},
@@ -64062,7 +65171,10 @@ exportReserveLogBtn,
 ],
 }).el;
 
-const devTitleEl = h('span',{text: t('settings.oth.devTitle')});
+const devTitleEl = h('span',{
+className: 'settings-subsection-title',
+text: t('settings.oth.devTitle'),
+});
 const devModeLabelEl = h('span',{
 className: 'settings-action-title',
 text: t('settings.oth.devModeLabel'),
@@ -64202,16 +65314,12 @@ riskyFeaturesToggle.setProps({modelValue: riskyEnabled ? 'on' : 'off'});
 patchAttr(riskyFeaturesRow,'hidden',!devEnabled);
 getProps().onLayoutChange?.();
 }
-const developerPanel = Panel({
-className: 'settings-developer-panel',
-headerClass: 'settings-panel-header',
-title:[createSvgIcon('terminal',{size: 13}),devTitleEl],
-actions: devStatusText,
-content:[
+const developerSection = h('div',{className: 'settings-developer-section'},[
+h('div',{className: 'settings-card-divider'}),
+devTitleEl,
 devModeRow,
 riskyFeaturesRow,
-],
-}).el;
+]);
 
 const networkProxyCard = NetworkProxyCard({
 onLayoutChange:()=> getProps().onLayoutChange?.(),
@@ -64334,14 +65442,14 @@ renderContextWindows();
 }
 },
 });
-const ctxMainRow = SettingRow({label: ctxMainLabelEl,control: ctxMainToggle.el}).el;
-const ctxSwarmRow = SettingRow({label: ctxSwarmLabelEl,control: ctxSwarmToggle.el}).el;
+const ctxMainRow = SettingRow({label: ctxMainLabelEl,control: ctxMainToggle.el,inline: true}).el;
+const ctxSwarmRow = SettingRow({label: ctxSwarmLabelEl,control: ctxSwarmToggle.el,inline: true}).el;
 const ctxSyncStatusEl = h('span',{
 className: 'settings-hint-text ctx-sync-status is-error',
 hidden: true,
 });
-const ctxModelRow = SettingRow({label: ctxModelLabel,control: ctxModelSelect.el}).el;
-const ctxWindowRow = SettingRow({label: ctxWindowLabel,control: ctxWindowSelect.el}).el;
+const ctxModelRow = SettingRow({label: ctxModelLabel,control: ctxModelSelect.el,inline: true}).el;
+const ctxWindowRow = SettingRow({label: ctxWindowLabel,control: ctxWindowSelect.el,inline: true}).el;
 const ctxControlsBody = h('div',{className: 'ctx-controls-body is-locked'},[
 ctxBridgeNotice.el,
 ctxMainRow,
@@ -64799,6 +65907,7 @@ importJsonBtn,
 importFileInput,
 ]);
 const maintPanel = Panel({
+className: 'settings-maint-panel',
 headerClass: 'settings-panel-header',
 title:[createSvgIcon('refresh',{size: 13}),maintTitleEl],
 actions: maintStatusText,
@@ -64815,6 +65924,7 @@ h('div',{className: 'settings-action-block'},[
 h('div',{className: 'settings-action-info'},[backupLabelEl,backupDescEl]),
 backupActionsWrap,
 ]),
+developerSection,
 ],
 }).el;
 const rootEl = h('div',{className: 'settings-tab-stack'},[
@@ -64822,7 +65932,6 @@ modelPanel,
 networkProxyCard.el,
 hostIntegrationPanel,
 experimentalPanel,
-developerPanel,
 baselinePanel,
 maintPanel,
 ]);
@@ -65005,7 +66114,8 @@ cliUsageHookDescEl,
 macWrapperRemoveBtn,
 quotaReserveToggle,
 exportReserveLogBtn,
-developerPanel,
+maintPanel,
+developerSection,
 developerModeToggle,
 riskyFeaturesToggle,
 networkProxyCard,
@@ -66546,8 +67656,7 @@ const nowMs = Date.now();
 draftStartMs = floorToStartOfMinuteMs(nowMs - 24 * 3600 * 1000);
 draftEndMs = ceilToEndOfMinuteMs(nowMs);
 hasUncommittedCustomDraft = false;
-startPicker.setValue(draftStartMs);
-endPicker.setValue(draftEndMs);
+syncRangePickers();
 selectConsumptionTimeRange('custom',{
 customStartMs: draftStartMs,
 customEndMs: draftEndMs,
@@ -66557,8 +67666,7 @@ return;
 draftStartMs = st.customStartMs;
 draftEndMs = st.customEndMs;
 hasUncommittedCustomDraft = false;
-startPicker.setValue(draftStartMs);
-endPicker.setValue(draftEndMs);
+syncRangePickers();
 } else{
 hasUncommittedCustomDraft = false;
 }
@@ -66567,20 +67675,38 @@ selectConsumptionTimeRange(nextRange);
 });
 const startPicker = CustomDateTimePicker({
 modelValue: draftStartMs,
+rangeStartMs: draftStartMs,
+rangeEndMs: draftEndMs,
+rangeRole: 'start',
 onUpdateModelValue:(ms)=>{
 draftStartMs = ms;
 hasUncommittedCustomDraft = true;
-startPicker.setValue(ms);
+syncRangePickers();
 },
 });
 const endPicker = CustomDateTimePicker({
 modelValue: draftEndMs,
+rangeStartMs: draftStartMs,
+rangeEndMs: draftEndMs,
+rangeRole: 'end',
 onUpdateModelValue:(ms)=>{
 draftEndMs = ms;
 hasUncommittedCustomDraft = true;
-endPicker.setValue(ms);
+syncRangePickers();
 },
 });
+function syncRangePickers(){
+startPicker.setProps({
+modelValue: draftStartMs,
+rangeStartMs: draftStartMs,
+rangeEndMs: draftEndMs,
+});
+endPicker.setProps({
+modelValue: draftEndMs,
+rangeStartMs: draftStartMs,
+rangeEndMs: draftEndMs,
+});
+}
 const applyCustomBtnLabel = h('span',{text: t('cons.applyFilter')});
 const applyCustomBtn = h(
 'button',
@@ -66598,8 +67724,7 @@ draftStartMs = minMs;
 draftEndMs = maxMs;
 hasUncommittedCustomDraft = false;
 hasCommittedCustomRange = true;
-startPicker.setValue(minMs);
-endPicker.setValue(maxMs);
+syncRangePickers();
 selectConsumptionTimeRange('custom',{
 customStartMs: minMs,
 customEndMs: maxMs,
@@ -66774,8 +67899,7 @@ draftStartMs = minMs;
 draftEndMs = maxMs;
 hasUncommittedCustomDraft = false;
 hasCommittedCustomRange = true;
-startPicker.setValue(minMs);
-endPicker.setValue(maxMs);
+syncRangePickers();
 selectConsumptionTimeRange('custom',{
 customStartMs: minMs,
 customEndMs: maxMs,
@@ -66900,8 +68024,7 @@ patchAttr(customRangeBar,'hidden',slice.range !== 'custom');
 if(!hasUncommittedCustomDraft){
 draftStartMs = slice.customStartMs;
 draftEndMs = slice.customEndMs;
-startPicker.setValue(draftStartMs);
-endPicker.setValue(draftEndMs);
+syncRangePickers();
 }
 const isCustomWeeklyMode =
 slice.weeklyLimitMode === 'custom_tokens' || slice.weeklyLimitMode === 'custom_cost';
@@ -68863,9 +69986,7 @@ const allConversationSteps = hasSubagents
 currentTableSteps = tableSteps;
 currentAllConvSteps = allConversationSteps;
 currentDisplaySettings = displaySettings;
-const shouldAnimateNewRows = Boolean(
-allowNewRowFade && slice.experimentalModernUi && !showModels
-);
+const shouldAnimateNewRows = Boolean(allowNewRowFade && !showModels);
 if(!showModels){
 const colKeys = normalizeClientStepColumns(slice.stepTableColumns);
 renderStepTable(tableSteps,slice.cascadeId,colKeys,locale,{
@@ -68945,7 +70066,6 @@ stepTableColumns: st.telemetry?.settings?.stepTableColumns,
 stepColumnConfigs: st.telemetry?.settings?.stepColumnConfigs,
 metricStageRules: st.telemetry?.settings?.metricStageRules,
 fontScale: normalizeClientFontScale(st.telemetry?.settings?.fontScale),
-experimentalModernUi: resolveSettingsModernUi(st.telemetry?.settings),
 }),
 (slice)=>{
 latestSlice = slice;
@@ -70841,7 +71961,7 @@ const openPopAbove =
 let top;
 if(openPopAbove){
 const maxPopH = Math.max(240,Math.floor(bRect.top - 20));
-const targetPopH = Math.min(588,maxPopH);
+const targetPopH = Math.min(608,maxPopH);
 popoverEl.style.height = `${targetPopH}px`;
 popoverEl.style.maxHeight = `${maxPopH}px`;
 const actualPopH = Math.min(Number(popoverEl.offsetHeight)|| targetPopH,maxPopH);
@@ -71831,7 +72951,6 @@ function syncPortalAppearance(settings){
 applyAppearanceToRoot(capsuleHost,settings,{includeFontScale: false});
 applyAppearanceToRoot(portalHost,settings,{includeFontScale: true});
 const scaleKey = normalizeClientFontScale(settings?.fontScale);
-const isModernUi = resolveSettingsModernUi(settings);
 const colorScheme = portalHost.getAttribute?.('data-color-scheme')|| 'light';
 for(const el of panelElements){
 if(el.getAttribute?.('data-font-scale')!== scaleKey){
@@ -71839,13 +72958,6 @@ el.setAttribute?.('data-font-scale',scaleKey);
 }
 if(el.getAttribute?.('data-color-scheme')!== colorScheme){
 el.setAttribute?.('data-color-scheme',colorScheme);
-}
-if(isModernUi){
-if(el.getAttribute?.('data-modern-ui')!== 'true'){
-el.setAttribute?.('data-modern-ui','true');
-}
-} else if(el.hasAttribute?.('data-modern-ui')){
-el.removeAttribute?.('data-modern-ui');
 }
 }
 }

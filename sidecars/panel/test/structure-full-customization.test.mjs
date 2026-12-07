@@ -46,6 +46,7 @@ import { MetricMatrixWidget } from '../src/components/widgets/MetricMatrixWidget
 import { QuotaPoolsWidget } from '../src/components/widgets/QuotaPoolsWidget.js';
 import { LiveActivityWidget } from '../src/components/widgets/LiveActivityWidget.js';
 import { CapsuleBarWidget } from '../src/components/widgets/CapsuleBarWidget.js';
+import { SettingsGeneralTab } from '../src/views/settings/SettingsGeneralTab.js';
 import { SettingsStructureTab } from '../src/views/settings/SettingsStructureTab.js';
 import { StageRuleEditor } from '../src/components/settings/StageRuleEditor.js';
 import { hexToHsv, hsvToHex } from '../src/components/ui/CustomColorPicker.js';
@@ -522,7 +523,7 @@ test('4. Capsule compact/full (简/繁), mini bar, multi-session style, single-s
   }
 });
 
-test('5. SettingsStructureTab presets (apply/save/delete), Hover/Overview sync isolation, and Step column customization', (t) => {
+test('5. SettingsGeneralTab layout preset dropdown (apply/save/delete), Structure tab zero top preset chrome, and Step column customization', (t) => {
   const dom = setupDomEnv(t);
   setI18nLanguage('zh-CN');
 
@@ -532,17 +533,31 @@ test('5. SettingsStructureTab presets (apply/save/delete), Hover/Overview sync i
     { sync: true }
   );
 
+  const genTab = SettingsGeneralTab({ onLayoutChange() {} });
   const tab = SettingsStructureTab({ onLayoutChange() {} });
   try {
-    tab.refs.renderSettings({
+    const initialSettings = {
+      language: 'zh-CN',
       hoverSyncOverviewMetrics: true,
       overviewModuleConfigs: { quotas: { showTierBadge: false } },
       hoverModuleConfigs: {},
       structurePresets: [],
-    });
+    };
+    genTab.refs.renderSettings(initialSettings);
+    tab.refs.renderSettings(initialSettings);
+
+    // Structure tab keeps top space 100% free of preset bar
+    assert.equal(tab.el.querySelector('.structure-preset-select'), null);
+    assert.equal(tab.el.querySelector('.structure-preset-bar'), null);
+
+    // Layout preset dropdown lives inside General -> Appearance card
+    const presetTrigger = genTab.refs.presetBar.refs.triggerBtn;
+    assert.equal(presetTrigger.querySelector('.select-label')?.textContent, '自定义');
+    presetTrigger.dispatchEvent({ type: 'click', stopPropagation() {} });
+    assert.equal(genTab.refs.presetBar.refs.menuEl.hasAttribute('hidden'), false);
 
     // Built-in default preset ('默认') matches updated factory defaults
-    const defaultChip = tab.el.querySelector('[data-preset-id="default_full"]');
+    const defaultChip = genTab.el.querySelector('[data-preset-id="default_full"]');
     assert.equal(defaultChip?.querySelector('.structure-preset-chip-text')?.textContent, '默认');
     assert.equal(BUILT_IN_STRUCTURE_PRESETS.default_full.capsuleHoverMode, 'slot');
     assert.equal(BUILT_IN_STRUCTURE_PRESETS.default_full.hoverSyncOverviewMetrics, false);
@@ -560,30 +575,35 @@ test('5. SettingsStructureTab presets (apply/save/delete), Hover/Overview sync i
       'time',
     ]);
 
-    // Apply built-in 'compact_focus' preset via StructurePresetBar
-    const compactChip = tab.el.querySelector('[data-preset-id="compact_focus"]');
-    assert.ok(compactChip, 'Built-in compact_focus preset chip rendered');
+    // Apply built-in 'compact_focus' preset via StructurePresetBar dropdown
+    const compactChip = genTab.el.querySelector('[data-preset-id="compact_focus"]');
+    assert.ok(compactChip, 'Built-in compact_focus preset option rendered');
     compactChip.dispatchEvent({ type: 'click', stopPropagation() {} });
+    assert.equal(presetTrigger.querySelector('.select-label')?.textContent, '极简聚焦');
+    assert.equal(genTab.refs.presetBar.refs.menuEl.hasAttribute('hidden'), true);
+    tab.refs.renderSettings({ ...initialSettings, ...BUILT_IN_STRUCTURE_PRESETS.compact_focus });
     assert.equal(
       tab.refs.hoverSyncOverviewToggle.el.querySelector('.seg-btn.is-active')?.getAttribute('data-seg-value'),
       'off',
       'compact_focus decouples hover from overview'
     );
 
-    // Save a custom preset and delete it
-    const saveBtn = tab.refs.presetBar.refs.saveBtn;
+    // Re-open dropdown, save a custom preset and delete it
+    presetTrigger.dispatchEvent({ type: 'click', stopPropagation() {} });
+    const saveBtn = genTab.refs.presetBar.refs.saveBtn;
     saveBtn.dispatchEvent({ type: 'click', stopPropagation() {} });
-    const nameInput = tab.refs.presetBar.refs.nameInput;
+    const nameInput = genTab.refs.presetBar.refs.nameInput;
     nameInput.value = '夜班极简';
     nameInput.dispatchEvent({ type: 'keydown', key: 'Enter', preventDefault() {} });
-    const customChips = tab.el
+    const customChips = genTab.el
       .querySelectorAll('.structure-preset-chip')
       .filter((el) => el.getAttribute('data-preset-id')?.startsWith('custom_'));
     assert.equal(customChips.length, 1, 'Custom preset saved and displayed');
+    assert.equal(presetTrigger.querySelector('.select-label')?.textContent, '夜班极简');
 
     const delBtn = customChips[0].querySelector('.structure-preset-del');
     delBtn.dispatchEvent({ type: 'click', stopPropagation() {} });
-    const afterDelChips = tab.el
+    const afterDelChips = genTab.el
       .querySelectorAll('.structure-preset-chip')
       .filter((el) => el.getAttribute('data-preset-id')?.startsWith('custom_'));
     assert.equal(afterDelChips.length, 0, 'Custom preset deleted cleanly');
@@ -625,6 +645,7 @@ test('5. SettingsStructureTab presets (apply/save/delete), Hover/Overview sync i
     assert.equal(costCell.refs.valEl.textContent, '0.850', 'Compact cost strips $');
     assert.equal(costCell.refs.valEl.getAttribute('class'), 'step-cost-value', 'Per-column color=false removes tone class');
   } finally {
+    genTab.destroy();
     tab.destroy();
     uiStore.setState(prevUi, { sync: true });
     dom.cleanup();

@@ -28,14 +28,10 @@ import { hasArgonWeeklyQuotaPool } from '../../registries/metricRegistry.js';
 import { saveSettingsPatch } from '../../store/settingsActions.js';
 import { getVisibleMonitorView, uiStore } from '../../store/uiStore.js';
 import { CanvasSlotMenu } from '../../components/settings/CanvasSlotMenu.js';
-import { StructurePresetBar } from '../../components/settings/StructurePresetBar.js';
 import { buildStructurePreviewTelemetry } from '../../components/settings/structurePreviewMock.js';
 import {
-  deriveMetricCardStyleFromLayout,
   normalizeContextChannelColors,
   normalizeMetricStageRules,
-  normalizeStructurePresetSnapshot,
-  normalizeStructurePresets,
 } from '../../../shared/settings-normalization.mjs';
 
 const STRUCTURE_THIRD_TABS = Object.freeze([
@@ -62,8 +58,6 @@ export const SettingsStructureTab = defineComponent({
     let latestQuotas = null;
     let draftMetricStageRules = {};
     let draftContextChannelColors = {};
-    let draftStructurePresets = [];
-    let activePresetId = '';
 
     let rootEl = null;
     const canvasMenu = CanvasSlotMenu({
@@ -187,91 +181,26 @@ export const SettingsStructureTab = defineComponent({
       syncStepsSectionMeta();
     }
 
-    function getActiveFeedbackSection() {
-      if (activeThirdTab === 'hover') return hoverSection;
-      if (activeThirdTab === 'overview') return overviewSection;
-      if (activeThirdTab === 'steps') return stepsSection;
-      return mountSection;
-    }
-
-    const presetBar = StructurePresetBar({
-      activePresetId,
-      customPresets: draftStructurePresets,
-      onApplyPreset: (preset) => {
-        closeCanvasMenu();
-        const snap = normalizeStructurePresetSnapshot(preset?.snapshot || {});
-        const patch = {
-          ...snap,
-          showTopbarMultiSession: snap.topbarMultiSessionMode !== 'hide',
-          overviewMetricStyle: deriveMetricCardStyleFromLayout(
-            snap.overviewMetricRows,
-            snap.overviewMetrics,
-            snap.overviewMetricSizes
-          ),
-          hoverMetricStyle: deriveMetricCardStyleFromLayout(
-            snap.hoverMetricRows,
-            snap.hoverMetrics,
-            snap.hoverMetricSizes
-          ),
-        };
-        activePresetId = String(preset?.id || '');
-        renderSettings({ ...(latestSettings || {}), ...patch });
-        presetBar.setProps({ activePresetId, customPresets: draftStructurePresets });
-        props.onLayoutChange?.();
-        void persistStructurePatch(getActiveFeedbackSection(), patch);
-      },
-      onSavePreset: (name) => {
-        const snapshot = normalizeStructurePresetSnapshot({
-          ...mountSettings.getDraftSettings(),
-          ...cliSettings.getDraftSettings(),
-          ...hoverSettings.getDraftSettings(),
-          ...overviewSettings.getDraftSettings(),
-          ...stepColumns.getDraftSettings(),
-          metricStageRules: draftMetricStageRules,
-          contextChannelColors: draftContextChannelColors,
-        });
-        const id = `custom_${Date.now().toString(36)}`;
-        draftStructurePresets = normalizeStructurePresets([
-          ...draftStructurePresets,
-          { id, name, snapshot },
-        ]);
-        activePresetId = id;
-        presetBar.setProps({ activePresetId, customPresets: draftStructurePresets });
-        void persistStructurePatch(getActiveFeedbackSection(), {
-          structurePresets: draftStructurePresets,
-        });
-      },
-      onDeletePreset: (id) => {
-        draftStructurePresets = draftStructurePresets.filter((p) => p.id !== id);
-        if (activePresetId === id) activePresetId = '';
-        presetBar.setProps({ activePresetId, customPresets: draftStructurePresets });
-        void persistStructurePatch(getActiveFeedbackSection(), {
-          structurePresets: draftStructurePresets,
-        });
-      },
-    });
-
     const sharedStyleBus = {
       getMetricStageRules: () => draftMetricStageRules,
       getContextChannelColors: () => draftContextChannelColors,
-      markCustomMutated: () => {
-        if (activePresetId) {
-          activePresetId = '';
-          presetBar.setProps({ activePresetId });
-        }
+      markCustomMutated: () => {},
+      previewMetricStageRules: (nextRules) => {
+        draftMetricStageRules = normalizeMetricStageRules(nextRules);
+        refreshActivePreview();
+      },
+      previewContextChannelColors: (nextColors) => {
+        draftContextChannelColors = normalizeContextChannelColors(nextColors);
+        refreshActivePreview();
       },
       commitMetricStageRules: (sectionComp, nextRules) => {
         draftMetricStageRules = normalizeMetricStageRules(nextRules);
-        activePresetId = '';
-        presetBar.setProps({ activePresetId });
         syncAllStructureSections();
         props.onLayoutChange?.();
         void persistStructurePatch(sectionComp, { metricStageRules: draftMetricStageRules });
       },
       commitContextChannelColors: (sectionComp, nextColors) => {
         draftContextChannelColors = normalizeContextChannelColors(nextColors);
-        activePresetId = '';
-        presetBar.setProps({ activePresetId });
         syncAllStructureSections();
         props.onLayoutChange?.();
         void persistStructurePatch(sectionComp, {
@@ -394,7 +323,6 @@ export const SettingsStructureTab = defineComponent({
     }
 
     rootEl = h('div', { className: 'settings-tab-stack settings-structure-stack' }, [
-      presetBar.el,
       mountSection.el,
       cliSection.el,
       hoverSection.el,
@@ -418,8 +346,6 @@ export const SettingsStructureTab = defineComponent({
       if (quotas !== undefined) latestQuotas = quotas;
       draftMetricStageRules = normalizeMetricStageRules(settings.metricStageRules);
       draftContextChannelColors = normalizeContextChannelColors(settings.contextChannelColors);
-      draftStructurePresets = normalizeStructurePresets(settings.structurePresets);
-      presetBar.setProps({ activePresetId, customPresets: draftStructurePresets });
       // Apply every region draft before refreshing previews that read one another.
       mountSettings.renderSettings(settings, { windowBridge: latestWindowBridge, hostPlatform: latestHostPlatform, quotas: latestQuotas });
       cliSettings.renderSettings(settings, { cliStatusLine: latestCliStatusLine, quotas: latestQuotas });
@@ -487,7 +413,6 @@ export const SettingsStructureTab = defineComponent({
     onCleanup(() => {
       disposed = true;
       unsubUi();
-      presetBar.destroy();
       canvasMenu.destroy();
       stepColumns.destroy();
       overviewSettings.destroy();
@@ -500,7 +425,6 @@ export const SettingsStructureTab = defineComponent({
       el: rootEl,
       refs: {
         thirdNavBar,
-        presetBar,
         canvasMenu,
         capsulePreviewWidget,
         mountAddSlot,

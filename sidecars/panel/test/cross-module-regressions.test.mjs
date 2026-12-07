@@ -1002,8 +1002,8 @@ test('post-compaction context preserves static channels + checkpoint summary, ca
   const stylesCss = fs.readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
   assert.match(stylesCss, /\.wm-ctx-seg\s*\{[^}]*width:\s*58px;/);
   assert.match(stylesCss, /\.wm-ctx-pct\s*\{[^}]*max-width:\s*none;[^}]*overflow:\s*visible;[^}]*text-overflow:\s*clip;/s);
-  assert.match(stylesCss, /\.data-table\s+tbody\s+tr\.is-compaction\s*\{[^}]*var\(--accent-primary\)/);
-  assert.doesNotMatch(stylesCss, /\.data-table\s+tbody\s+tr\.is-compaction\s*\{[^}]*--metric-info/);
+  assert.match(stylesCss, /\.data-table\s+tbody\s+tr\.is-compaction[^{]*\{[^}]*var\(--accent-primary\)/);
+  assert.doesNotMatch(stylesCss, /\.data-table\s+tbody\s+tr\.is-compaction[^{]*\{[^}]*--metric-info/);
   assert.match(stylesCss, /\.long-pill-nav\s*\{[^}]*container-type:\s*inline-size;[^}]*minmax\(0,\s*1fr\)[^}]*overflow:\s*hidden;/s);
   assert.match(stylesCss, /\.pill-tab\s*\{[^}]*min-width:\s*0;/s);
   assert.match(stylesCss, /@container\s*\(max-width:\s*30em\)\s*\{[\s\S]*?\.pill-tab-badge\s*\{\s*display:\s*none\s*!important;/);
@@ -2366,12 +2366,12 @@ test('Conversation undo UI & SQLite persistence: reverted steps keep distinct ke
     globalThis.window = prevWin;
   }
 
-  // 4. Compiled CSS bundle includes classic & modern-ui gray/dimmed styles for .is-reverted
+  // 4. Compiled CSS bundle includes baseline gray/dimmed styles for .is-reverted (covering striped rows)
   const { readFileSync: readBundleFileSync } = await import('node:fs');
   const stylesCss = readBundleFileSync(new URL('../styles.css', import.meta.url), 'utf8');
-  assert.match(stylesCss, /\.data-table\s+tbody\s+tr\.is-reverted\s*\{/);
+  assert.match(stylesCss, /\.data-table\s+tbody\s+tr\.is-reverted[^{]*\{/);
   assert.match(stylesCss, /\.data-table\s+tbody\s+tr\.is-reverted\s+td\s*\{[^}]*opacity:\s*0\.62/);
-  assert.match(stylesCss, /\[data-modern-ui="true"\]\s+\.data-table\s+tbody\s+tr\.is-reverted/);
+  assert.match(stylesCss, /\.data-table\.is-virtualized\s+tbody\s+tr\.is-stripe-even\.is-reverted/);
 });
 
 test('Running sessions 3-way mode, update_steps forwarding/UI, bracketless progress pills, and 7-locale i18n', async () => {

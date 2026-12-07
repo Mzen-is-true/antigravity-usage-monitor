@@ -917,7 +917,7 @@ test('StepsDetailView total summary cards, session anomaly strip, click-to-filte
   }
 });
 
-test('Compiled styles.css centers odometer capsule slot text and ships both classic & modern-ui anomaly styles', () => {
+test('Compiled styles.css centers odometer capsule slot text and ships unified baseline anomaly styles', () => {
   const builtCss = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
 
   // Capsule bar alignment fix: centered by default for fixed-width slots, flex-start for ctx-pct and multi-label
@@ -932,23 +932,20 @@ test('Compiled styles.css centers odometer capsule slot text and ships both clas
     'Context percentage slot stays left-aligned next to its progress ring'
   );
 
-  // Universal Classic + Modern UI compaction & anomaly styling (anomaly overrides compaction if both occur)
-  const classicCompactIdx = builtCss.indexOf('tr.is-compaction {');
-  const classicWarnIdx = builtCss.indexOf('tr.is-anomaly-warn {');
-  assert.ok(classicCompactIdx > 0 && classicWarnIdx > classicCompactIdx, 'Classic tr.is-compaction precedes tr.is-anomaly-warn');
-  assert.match(builtCss, /tr\.is-compaction\s*\{[^}]*var\(--accent-primary\)/);
-  assert.match(builtCss, /\[data-modern-ui="true"\][\s\S]*?tr\.is-compaction[\s\S]*?var\(--accent-primary\)/);
+  // Baseline compaction & anomaly styling (anomaly overrides compaction if both occur)
+  const compactIdx = builtCss.indexOf('.data-table tbody tr.is-compaction');
+  const warnIdx = builtCss.indexOf('.data-table tbody tr.is-anomaly-warn');
+  assert.ok(compactIdx > 0 && warnIdx > compactIdx, 'tr.is-compaction precedes tr.is-anomaly-warn');
+  assert.match(builtCss, /\.data-table\s+tbody\s+tr\.is-compaction[^{]*\{[^}]*var\(--accent-primary\)/);
   assert.match(builtCss, /\.step-anomaly-tip\.is-compaction[\s\S]*?var\(--accent-primary\)/);
   assert.doesNotMatch(builtCss, /\.step-ttft-compaction/);
-  assert.match(builtCss, /tr\.is-anomaly-warn\s*\{/);
-  assert.match(builtCss, /tr\.is-anomaly-danger\s*\{/);
-  assert.match(builtCss, /\[data-modern-ui="true"\][\s\S]*?tr\.is-anomaly-warn/);
-  assert.match(builtCss, /\.form-row\s*>\s*\.custom-select\s*>\s*\.select-trigger\s*\{[^}]*border:\s*none;[^}]*border-radius:\s*var\(--radius-pill\)/s);
+  assert.match(builtCss, /\.data-table\s+tbody\s+tr\.is-anomaly-warn[^{]*\{/);
+  assert.match(builtCss, /\.data-table\s+tbody\s+tr\.is-anomaly-danger[^{]*\{/);
+  assert.doesNotMatch(builtCss, /\[data-modern-ui="true"\]/);
+  assert.match(builtCss, /\.form-row\s*>\s*\.custom-select\s*>\s*\.select-trigger[^{]*\{[^}]*border:\s*none;[^}]*border-radius:\s*var\(--radius-pill\)[^}]*var\(--modern-pill-select-bg\)/s);
   assert.match(builtCss, /\.steps-header-filters\s*\{[\s\S]*?justify-content:\s*flex-end;[\s\S]*?margin-left:\s*auto;/);
   assert.match(builtCss, /\.steps-inline-scope-select,\s*\.steps-inline-model-select\s*\{[\s\S]*?flex:\s*0\s+1\s+auto;/);
-  assert.match(builtCss, /\.steps-inline-scope-select\s+\.select-trigger[\s\S]*?border-radius:\s*var\(--radius-pill\)/);
-  assert.match(builtCss, /\[data-modern-ui="true"\]\s*\.form-row\s*>\s*\.custom-select\s*>\s*\.select-trigger\s*\{[^}]*border-radius:\s*var\(--radius-pill\)[^}]*var\(--modern-pill-select-bg\)/);
-  assert.match(builtCss, /\[data-modern-ui="true"\]\s*\.steps-inline-scope-select\s+\.select-trigger,[\s\S]*?border-radius:\s*var\(--radius-pill\)[\s\S]*?var\(--modern-pill-select-bg\)/);
+  assert.match(builtCss, /\.steps-inline-scope-select\s+\.select-trigger,[\s\S]*?border-radius:\s*var\(--radius-pill\)[\s\S]*?var\(--modern-pill-select-bg\)/);
   assert.match(builtCss, /\.step-anomaly-tag\s*\{/);
   assert.match(builtCss, /\.step-anomaly-tip\s*\{/);
   assert.match(builtCss, /\.steps-anomaly-strip\s*\{/);
@@ -959,11 +956,10 @@ test('Compiled styles.css centers odometer capsule slot text and ships both clas
   assert.doesNotMatch(builtCss, /\.models-analytics-pane\s*\{[^}]*padding:\s*var\(--space-3\)\s+0\s+2px/);
   assert.match(builtCss, /\.trend-tip-sub\.is-grid\s*\{[\s\S]*?grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/);
   assert.match(builtCss, /\.trend-tip-anomaly/);
-  assert.match(builtCss, /\[data-modern-ui="true"\]\s*\.step-anomaly-tip/);
   assert.match(builtCss, /\.progress-track\.ctx-segment-meter\s*\{[\s\S]*?height:\s*6px;/);
   assert.match(builtCss, /\.progress-track\.ctx-segment-meter\s+\.progress-seg\s*\{[\s\S]*?border-radius:\s*2px;/);
   assert.match(builtCss, /\.progress-track\.ctx-segment-meter\s+\.progress-seg\.is-active\.has-sep\s*\{[\s\S]*?margin-left:\s*2px;/);
-  assert.match(builtCss, /\.step-anomaly-tip\.is-timing\s*\{/);
+  assert.match(builtCss, /\.step-anomaly-tip\.is-timing\s+\.step-anomaly-tip-title\s*\{/);
   assert.match(builtCss, /\.step-anomaly-tip-row\.is-kv\s*\{[\s\S]*?justify-content:\s*space-between;/);
 });
 

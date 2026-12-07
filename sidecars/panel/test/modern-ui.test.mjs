@@ -12,7 +12,6 @@ import { SUPPORTED_LOCALE_ENTRIES } from '../shared/settings-normalization.mjs';
 import {
   applyAppearanceToRoot,
   detectHostColorScheme,
-  normalizeClientModernUi,
   parseCssColorLuminance,
 } from '../src/core/appearance.js';
 import { createTrendAreaChart } from '../src/components/charts/TrendAreaChart.js';
@@ -56,44 +55,38 @@ import {
 } from '../src/registries/metricRegistry.js';
 import { buildStructurePreviewTelemetry } from '../src/components/settings/structurePreviewMock.js';
 
-test('modernUi schema normalization defaults to true, upgrades 1.5.2 settings without modernUi key to true, and respects explicit false', () => {
+test('modernUi schema normalization always promotes Modern UI as sole baseline while accepting legacy inputs', () => {
   assert.equal(DEFAULT_SETTINGS_SCHEMA.language, 'auto');
   assert.equal(DEFAULT_SETTINGS_SCHEMA.modernUi, true);
   assert.equal(DEFAULT_SETTINGS_SCHEMA.experimentalModernUi, true);
   assert.equal(normalizeModernUi(undefined), true);
-  assert.equal(normalizeModernUi(false), false);
-  assert.equal(normalizeModernUi('off'), false);
+  assert.equal(normalizeModernUi(false), true);
+  assert.equal(normalizeModernUi('off'), true);
   assert.equal(normalizeModernUi(true), true);
   assert.equal(normalizeModernUi('true'), true);
   assert.equal(normalizeModernUi('on'), true);
-  assert.equal(normalizeExperimentalModernUi(undefined), false);
-  assert.equal(normalizeClientModernUi(undefined), true);
-  assert.equal(normalizeClientModernUi('on'), true);
-  assert.equal(normalizeClientModernUi(false), false);
-  assert.equal(normalizeClientModernUi('off'), false);
+  assert.equal(normalizeExperimentalModernUi(undefined), true);
+  assert.equal(normalizeExperimentalModernUi(false), true);
 
-  // Fresh 1.5.3 install -> language='auto', modernUi=true
   assert.equal(normalizeFullSettings({}).language, 'auto');
   assert.equal(normalizeFullSettings({}).modernUi, true);
   assert.equal(normalizeFullSettings({}).experimentalModernUi, true);
 
-  // 1.5.2 persisted settings.json (where experimentalModernUi: false was written by default, no modernUi key) -> upgrades to true!
   const upgradedFrom152 = normalizeFullSettings({ experimentalModernUi: false });
   assert.equal(upgradedFrom152.modernUi, true);
   assert.equal(upgradedFrom152.experimentalModernUi, true);
 
-  // Explicit 1.5.3 user opt-out (`modernUi: false`) -> stays false!
-  const explicitOff153 = normalizeFullSettings({ modernUi: false, experimentalModernUi: true });
-  assert.equal(explicitOff153.modernUi, false);
-  assert.equal(explicitOff153.experimentalModernUi, false);
+  const legacyFalse = normalizeFullSettings({ modernUi: false, experimentalModernUi: false });
+  assert.equal(legacyFalse.modernUi, true);
+  assert.equal(legacyFalse.experimentalModernUi, true);
 
   assert.equal(
     isEquivalentTelemetry(
       { settings: { modernUi: false } },
       { settings: { modernUi: true } }
     ),
-    false,
-    'isEquivalentTelemetry must detect modernUi changes'
+    true,
+    'Legacy modernUi difference is ignored because Modern UI is always active'
   );
 });
 
@@ -155,7 +148,7 @@ test('detectHostColorScheme accurately distinguishes light vs dark host polarity
   assert.equal(detectHostColorScheme(document.documentElement), 'dark');
 });
 
-test('applyAppearanceToRoot and SettingsGeneralTab toggle data-modern-ui + data-color-scheme and bundle includes crisp light-mode rules', async (t) => {
+test('applyAppearanceToRoot stamps data-color-scheme, SettingsGeneralTab omits Modern UI toggle & manual FX button, and compiled styles ship unified baseline rules', async (t) => {
   const prevLocale = i18nStore.getState().locale;
   const prevDoc = globalThis.document;
   const prevWin = globalThis.window;
@@ -199,38 +192,36 @@ test('applyAppearanceToRoot and SettingsGeneralTab toggle data-modern-ui + data-
 
   setI18nLanguage('zh-CN');
 
-  // 1. Default off -> no data-modern-ui attribute, stamps data-color-scheme="light"
-  applyAppearanceToRoot(document.documentElement, { experimentalModernUi: false });
+  // 1. applyAppearanceToRoot stamps data-color-scheme cleanly and never writes data-modern-ui
+  applyAppearanceToRoot(document.documentElement, { themeAccent: 'host', fontScale: 'md' });
   assert.equal(document.documentElement.hasAttribute('data-modern-ui'), false);
-  assert.equal(document.documentElement.getAttribute('data-color-scheme'), 'light');
-
-  applyAppearanceToRoot(document.documentElement, { experimentalModernUi: true });
-  assert.equal(document.documentElement.getAttribute('data-modern-ui'), 'true');
   assert.equal(document.documentElement.getAttribute('data-color-scheme'), 'light');
 
   document.body.className = 'vscode-dark';
-  applyAppearanceToRoot(document.documentElement, { experimentalModernUi: true });
+  applyAppearanceToRoot(document.documentElement, { themeAccent: 'host', fontScale: 'md' });
+  assert.equal(document.documentElement.hasAttribute('data-modern-ui'), false);
   assert.equal(document.documentElement.getAttribute('data-color-scheme'), 'dark');
 
   document.body.className = 'vscode-light';
-  applyAppearanceToRoot(document.documentElement, { experimentalModernUi: false });
-  assert.equal(document.documentElement.hasAttribute('data-modern-ui'), false);
+  applyAppearanceToRoot(document.documentElement, { themeAccent: 'host', fontScale: 'md' });
   assert.equal(document.documentElement.getAttribute('data-color-scheme'), 'light');
 
-  // 2. SettingsGeneralTab renders '现代化 UI' (开启 / 关闭) and data-driven Language CustomSelect
+  // 2. SettingsGeneralTab omits Modern UI switch & manual FX refresh button, uses inline rows, and embeds FX rate into currency select
   tab = SettingsGeneralTab({});
   document.body.appendChild(tab.el);
   tab.refs.renderSettings({
     language: 'auto',
+    displayCurrency: 'auto',
     themeAccent: 'host',
     fontScale: 'md',
-    modernUi: false,
-    experimentalModernUi: false,
     pluginUpdateMode: 'manual',
   });
 
-  assert.match(tab.el.textContent, /现代化 UI/);
+  assert.doesNotMatch(tab.el.textContent, /现代化 UI/);
   assert.doesNotMatch(tab.el.textContent, /实验性/);
+  assert.equal(tab.refs.modernUiSwitch, undefined);
+  assert.equal(tab.el.querySelector('.currency-fx-refresh-btn'), null);
+  assert.ok(tab.el.querySelectorAll('.settings-inline-row').length >= 4);
   assert.equal(tab.refs.languageSwitch.el.querySelector('.select-label').textContent, '跟随系统');
   tab.refs.languageSwitch.el
     .querySelector('.select-trigger')
@@ -245,25 +236,13 @@ test('applyAppearanceToRoot and SettingsGeneralTab toggle data-modern-ui + data-
     .querySelector('.select-trigger')
     .dispatchEvent({ type: 'click', stopPropagation() {} });
 
-  const modernBtns = tab.refs.modernUiSwitch.el.querySelectorAll('.seg-btn');
-  assert.deepEqual(
-    modernBtns.map((b) => b.textContent),
-    ['开启', '关闭']
-  );
-  assert.equal(modernBtns[1].classList.contains('is-active'), true);
-
-  // Click '开启' (index 0)
-  modernBtns[0].dispatchEvent({ type: 'click', stopPropagation() {} });
-  await new Promise((r) => setTimeout(r, 15));
-
-  assert.equal(document.documentElement.getAttribute('data-modern-ui'), 'true');
-  assert.equal(savedPatches.length, 1);
-  assert.equal(savedPatches[0].modernUi, true);
-
-  // 3. Built styles.css contains modern-ui borderless, sliding glider, and host-derived light-mode rules
+  // 3. Built styles.css ships unified baseline borderless, sliding glider, and host-derived light-mode rules without [data-modern-ui="true"]
   const builtStyles = fs.readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
-  assert.match(builtStyles, /\[data-modern-ui="true"\]\s+\.panel/);
-  assert.match(builtStyles, /\[data-modern-ui="true"\]\[data-color-scheme="light"\]/);
+  assert.doesNotMatch(builtStyles, /\[data-modern-ui="true"\]/);
+  assert.doesNotMatch(builtStyles, /src\/styles\/modern-ui\.css/);
+  assert.match(builtStyles, /--panel-bg:\s*var\(--modern-surface-card\);/);
+  assert.match(builtStyles, /\.panel\s*\{[^}]*background:\s*var\(--panel-bg\);/s);
+  assert.match(builtStyles, /:root\[data-color-scheme="light"\],\s*:host\(\[data-color-scheme="light"\]\)/);
   assert.match(builtStyles, /--surface-elevated:\s*var\(\s*--card,/);
   assert.match(builtStyles, /--surface-elevated-light:\s*var\(\s*--card,/);
   assert.match(builtStyles, /--surface-glider-light:\s*var\(\s*--card,/);
@@ -279,14 +258,13 @@ test('applyAppearanceToRoot and SettingsGeneralTab toggle data-modern-ui + data-
   assert.match(builtStyles, /--modern-surface-card:\s*var\(--surface-elevated-light\);/);
   assert.match(builtStyles, /--modern-glider-bg:\s*var\(--surface-glider-light\);/);
   assert.match(builtStyles, /:host\(\.wm-capsule-host\)\s*\{[^}]*font-family:\s*var\(--host-font-sans,/);
-  const modernUiSection = builtStyles.slice(builtStyles.indexOf('/* --- src/styles/modern-ui.css --- */'));
-  assert.doesNotMatch(modernUiSection, /hsl\(216\s+/);
-  assert.doesNotMatch(modernUiSection, /hsl\(220\s+14%/);
-  assert.doesNotMatch(modernUiSection, /rgb\(15 23 42/);
-  assert.doesNotMatch(modernUiSection, /#ffffff/i);
+  const nonTokenStyles = builtStyles.slice(builtStyles.indexOf('/* --- src/styles/base.css --- */'));
+  assert.doesNotMatch(nonTokenStyles, /hsl\(216\s+/);
+  assert.doesNotMatch(nonTokenStyles, /hsl\(220\s+14%/);
+  assert.doesNotMatch(nonTokenStyles, /rgb\(15 23 42/);
   assert.match(
     builtStyles,
-    /\[data-modern-ui="true"\]\s+\.ctx-agent-pill\.is-more-toggle\s*\{[^}]*color:\s*var\(--text-secondary\);/
+    /\.ctx-agent-pill\.is-more-toggle\s*\{[^}]*color:\s*var\(--text-secondary\);/
   );
   assert.match(builtStyles, /\.seg-glider\.is-ready/);
   assert.match(builtStyles, /\.thirdnav-glider/);
@@ -294,7 +272,7 @@ test('applyAppearanceToRoot and SettingsGeneralTab toggle data-modern-ui + data-
   assert.doesNotMatch(builtStyles, /#000000/);
   assert.match(
     builtStyles,
-    /\[data-modern-ui="true"\]\s+\.dual-grid\s*>\s*\.matrix-cell\s*\{[^}]*background:\s*transparent;/
+    /\.dual-grid\s*>\s*\.matrix-cell\s*\{[^}]*background:\s*transparent;/
   );
   assert.match(
     builtStyles,
@@ -302,16 +280,11 @@ test('applyAppearanceToRoot and SettingsGeneralTab toggle data-modern-ui + data-
   );
   assert.match(
     builtStyles,
-    /\[data-modern-ui="true"\]\s+\.steps-data-table\s+tbody\s+tr\.is-step-entering/
-  );
-  assert.doesNotMatch(
-    builtStyles,
-    /(?:^|\n)\.steps-data-table\s+tbody\s+tr\.is-step-entering/,
-    'Step row enter animation must ONLY exist under [data-modern-ui="true"]'
+    /\.steps-data-table\s+tbody\s+tr\.is-step-entering/
   );
   assert.match(
     builtStyles,
-    /\[data-modern-ui="true"\]\s+\.trend-tooltip\.is-tracking\s*\{[^}]*150ms/
+    /\.trend-tooltip\.is-tracking\s*\{[^}]*150ms/
   );
   assert.match(
     builtStyles,
@@ -323,11 +296,7 @@ test('applyAppearanceToRoot and SettingsGeneralTab toggle data-modern-ui + data-
   );
   assert.match(
     builtStyles,
-    /\[data-modern-ui="true"\]\s+\.trend-tip-sub,\s*\[data-modern-ui="true"\]\s+\.trend-tip-cost\s*\{[^}]*background:\s*transparent;/
-  );
-  assert.match(
-    builtStyles,
-    /\[data-modern-ui="true"\]\.wm-multi-panel\s+\.live-task-card[\s\S]*?background:\s*transparent;/
+    /\.wm-multi-panel\s+\.live-task-card[\s\S]*?background:\s*transparent;/
   );
   assert.match(
     builtStyles,
@@ -336,13 +305,13 @@ test('applyAppearanceToRoot and SettingsGeneralTab toggle data-modern-ui + data-
   );
   assert.match(
     builtStyles,
-    /\.wm-multi-panel\s+\.live-task-card\s*\{[^}]*gap:\s*7px;[^}]*padding:\s*10px\s+0;/s,
+    /\.wm-multi-panel\s+\.live-task-card\s*\{[^}]*gap:\s*7px;[^}]*padding:\s*8px\s+0;/s,
     'Floating multi-session task cards must match sidebar 7px row gap and 0px horizontal inset alignment'
   );
   assert.match(
     builtStyles,
-    /\[data-modern-ui="true"\]\.wm-multi-panel\s+\.live-task-card:last-child[\s\S]*?padding-bottom:\s*0;/,
-    'Modern UI multi-session panel must preserve symmetric bottom padding on last task card'
+    /\.wm-multi-panel\s+\.live-task-card:last-child[\s\S]*?padding-bottom:\s*0;/,
+    'Multi-session panel must preserve symmetric bottom padding on last task card'
   );
   assert.match(
     builtStyles,
@@ -1066,14 +1035,14 @@ test('saveSettingsPatch prevents stale in-flight telemetry polls from snapping s
     globalThis.window = prevWin;
   });
 
-  // 1. Start background telemetry poll (capturing stale settings: experimentalModernUi=false, fontScale='md')
+  // 1. Start background telemetry poll (capturing stale settings: themeAccent='host', fontScale='md')
   const stalePollPromise = fetchTelemetry({ force: false });
   assert.equal(telemetryGetCalls, 1);
 
-  // 2. While poll is in flight, user toggles experimentalModernUi -> true AND rapidly switches fontScale -> 'lg'
-  const save1 = saveSettingsPatch({ experimentalModernUi: true });
+  // 2. While poll is in flight, user changes themeAccent -> 'blue' AND rapidly switches fontScale -> 'lg'
+  const save1 = saveSettingsPatch({ themeAccent: 'blue' });
   const save2 = saveSettingsPatch({ fontScale: 'lg' });
-  assert.equal(telemetryStore.getState().telemetry.settings.experimentalModernUi, true);
+  assert.equal(telemetryStore.getState().telemetry.settings.themeAccent, 'blue');
   assert.equal(telemetryStore.getState().telemetry.settings.fontScale, 'lg');
 
   // 3. Stale poll returns BEFORE POST finishes -> live stepCount updates to 2, yet settings NEVER snap back!
@@ -1081,9 +1050,9 @@ test('saveSettingsPatch prevents stale in-flight telemetry polls from snapping s
   await stalePollPromise;
   assert.equal(telemetryStore.getState().telemetry.activeConversation.stepCount, 2);
   assert.equal(
-    telemetryStore.getState().telemetry.settings.experimentalModernUi,
-    true,
-    'Stale in-flight poll must not revert pending experimentalModernUi'
+    telemetryStore.getState().telemetry.settings.themeAccent,
+    'blue',
+    'Stale in-flight poll must not revert pending themeAccent'
   );
   assert.equal(
     telemetryStore.getState().telemetry.settings.fontScale,
@@ -1094,20 +1063,20 @@ test('saveSettingsPatch prevents stale in-flight telemetry polls from snapping s
   // 4. First POST completes; second serialized POST executes right after -> both settle WITHOUT forcing extra telemetry GET
   resolveSlowPost();
   await Promise.all([save1, save2]);
-  assert.deepEqual(postOrder, [{ experimentalModernUi: true }, { fontScale: 'lg' }]);
+  assert.deepEqual(postOrder, [{ themeAccent: 'blue' }, { fontScale: 'lg' }]);
   assert.equal(
     telemetryGetCalls,
     1,
     'Pure UI setting patches must not block on an unnecessary forced /api/telemetry reload'
   );
-  assert.equal(telemetryStore.getState().telemetry.settings.experimentalModernUi, true);
+  assert.equal(telemetryStore.getState().telemetry.settings.themeAccent, 'blue');
   assert.equal(telemetryStore.getState().telemetry.settings.fontScale, 'lg');
 
   // 5. Subsequent fresh poll started after commit observes authoritative diskSettings and retires local overlay cleanly
   await fetchTelemetry({ force: false });
   assert.equal(telemetryGetCalls, 2);
   assert.equal(telemetryStore.getState().telemetry.activeConversation.stepCount, 3);
-  assert.equal(telemetryStore.getState().telemetry.settings.experimentalModernUi, true);
+  assert.equal(telemetryStore.getState().telemetry.settings.themeAccent, 'blue');
   assert.equal(telemetryStore.getState().telemetry.settings.fontScale, 'lg');
 });
 
@@ -1432,14 +1401,13 @@ test('Capsule odometer digit rolling (0.15s) and color transition (0.1s) stay st
   host.appendChild(slotText);
   document.body.appendChild(host);
 
-  // 1. Classic UI (no data-modern-ui): strictly plain text, zero odometer reels
-  patchCapsuleOdometerText(slotText, '37.2 t/s', { resetKey: 'tps' });
+  // 1. Explicit plain-text override ({ modernUi: false }): strictly plain text, zero odometer reels
+  patchCapsuleOdometerText(slotText, '37.2 t/s', { resetKey: 'tps', modernUi: false });
   assert.equal(slotText.textContent, '37.2 t/s');
   assert.equal(slotText.querySelectorAll('.wm-od-digit').length, 0);
   assert.equal(slotText.hasAttribute('data-od-active'), false);
 
-  // 2. Enable Modern UI: builds 3 digit reels in place and preserves reel identity across digit updates
-  host.setAttribute('data-modern-ui', 'true');
+  // 2. Default baseline mode: builds 3 digit reels in place without needing data-modern-ui attr
   patchCapsuleOdometerText(slotText, '37.2 t/s', { resetKey: 'tps' });
   assert.equal(slotText.getAttribute('data-od-active'), '1');
   assert.equal(slotText.getAttribute('data-od-value'), '37.2 t/s');
@@ -1481,33 +1449,27 @@ test('Capsule odometer digit rolling (0.15s) and color transition (0.1s) stay st
   assert.equal(onesTrack.style.getPropertyValue('--od-val'), '2');
   assert.equal(fracTrack.style.getPropertyValue('--od-val'), '6');
 
-  // 3. Disable Modern UI: restores clean plain text with zero leftover odometer DOM
-  host.removeAttribute('data-modern-ui');
-  patchCapsuleOdometerText(slotText, '12.6 t/s', { resetKey: 'tps' });
+  // 3. Explicit plain-text fallback restores clean plain text with zero leftover odometer DOM
+  patchCapsuleOdometerText(slotText, '12.6 t/s', { resetKey: 'tps', modernUi: false });
   assert.equal(slotText.textContent, '12.6 t/s');
   assert.equal(slotText.querySelectorAll('.wm-od-digit').length, 0);
   assert.equal(slotText.hasAttribute('data-od-active'), false);
 
-  // 4. Compiled CSS strictly scopes 150ms roll & 100ms color transition under [data-modern-ui="true"]
+  // 4. Compiled CSS ships 150ms odometer roll & 100ms color transition directly at baseline
   const builtStyles = fs.readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
   assert.match(builtStyles, /\.steps-inline-scope-select\s+\.select-menu[\s\S]*?left:\s*auto;\s*right:\s*0;/);
   assert.match(
     builtStyles,
-    /\[data-modern-ui="true"\]\s+\.select-menu,[\s\S]*?animation:\s*anim-modern-tip-fade\s+120ms/
+    /\.select-menu\s*\{[\s\S]*?animation:\s*anim-modern-tip-fade\s+120ms/
   );
-  assert.match(builtStyles, /\[data-modern-ui="true"\]\s+\.select-menu\.is-above/);
+  assert.match(builtStyles, /\.select-menu\.is-above/);
   assert.match(
     builtStyles,
-    /\[data-modern-ui="true"\]\s+\.wm-od-track\s*\{[^}]*transition:\s*transform\s+150ms/
+    /\.wm-od-track\s*\{[^}]*transition:\s*transform\s+150ms/
   );
   assert.match(
     builtStyles,
-    /\[data-modern-ui="true"\]\s+\.wm-multi-label\s*\{[^}]*transition:\s*color\s+100ms/
-  );
-  assert.doesNotMatch(
-    builtStyles,
-    /(?:^|\n)\.wm-od-track\s*\{/,
-    'Odometer roll CSS must ONLY exist under [data-modern-ui="true"]'
+    /\.wm-multi-label\s*\{[^}]*transition:\s*color\s+100ms/
   );
   // 5. Breakdown popovers translate on GPU layer only (no top/left layout transition jitter)
   assert.match(
@@ -1516,7 +1478,7 @@ test('Capsule odometer digit rolling (0.15s) and color transition (0.1s) stay st
   );
   assert.match(
     builtStyles,
-    /\[data-modern-ui="true"\]\s+\.cons-breakdown-popover\.is-tracking\s*\{\s*transition:\s*transform\s+150ms\s+var\(--ease-modern\);\s*\}/
+    /\.cons-breakdown-popover\.is-tracking\s*\{\s*transition:\s*transform\s+150ms\s+var\(--ease-modern\);\s*\}/
   );
   assert.match(
     builtStyles,
@@ -1524,11 +1486,11 @@ test('Capsule odometer digit rolling (0.15s) and color transition (0.1s) stay st
   );
   assert.match(
     builtStyles,
-    /\[data-modern-ui="true"\]\s+\.trend-tooltip\.is-rich-breakdown\.is-tracking\s*\{\s*transition:\s*transform\s+150ms\s+var\(--ease-modern\);\s*\}/
+    /\.trend-tooltip\.is-rich-breakdown\.is-tracking\s*\{\s*transition:\s*transform\s+150ms\s+var\(--ease-modern[^;]+\);\s*\}/
   );
   assert.match(
     builtStyles,
-    /@starting-style\s*\{[\s\S]*?\[data-modern-ui="true"\]\s+\.wm-od-track\s*\{\s*transform:\s*translate3d\(0,\s*0,\s*0\);/
+    /@starting-style\s*\{[\s\S]*?\.wm-od-track\s*\{\s*transform:\s*translate3d\(0,\s*0,\s*0\);/
   );
   assert.match(
     builtStyles,
@@ -1660,17 +1622,17 @@ test('Capsule odometer digit rolling (0.15s) and color transition (0.1s) stay st
   assert.equal(capSlots[1].textSpan.hasAttribute('data-od-active'), false);
 });
 
-test('modern-ui floating hover tooltip rules exclude inline .wm-hover-tip.is-preview inside Shadow DOM popover', () => {
+test('floating hover tooltip rules exclude inline .wm-hover-tip.is-preview inside Shadow DOM popover', () => {
   const stylesCss = fs.readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
   assert.match(
     stylesCss,
-    /:host\(\[data-modern-ui="true"\]\)\s+\.wm-hover-tip:not\(\.is-preview\)/,
-    'Shadow DOM modern-ui floating .wm-hover-tip chrome must not bleed into inline Settings preview'
+    /\.wm-hover-tip\.is-above:not\(\.is-preview\)/,
+    'Floating .wm-hover-tip.is-above animation must not bleed into inline Settings preview'
   );
   assert.doesNotMatch(
     stylesCss,
-    /:host\(\[data-modern-ui="true"\]\)\s+\.wm-hover-tip(?:\.is-above)?\s*[,{]/,
-    'No unguarded :host([data-modern-ui="true"]) .wm-hover-tip rule may override .wm-hover-tip.is-preview'
+    /:host\(\[data-modern-ui="true"\]\)\s+\.wm-hover-tip/,
+    'No legacy :host([data-modern-ui="true"]) .wm-hover-tip rule may override .wm-hover-tip.is-preview'
   );
   assert.match(
     stylesCss,
@@ -3201,28 +3163,28 @@ test('StepsDetailView eliminates stacked vertical top gaps across filter toolbar
   );
   assert.match(
     builtStyles,
-    /\[data-modern-ui="true"\]\s+\.table-scroll-host\s*\{[^}]*border-top:\s*none;[^}]*padding-top:\s*0;/s,
-    'Modern UI borderless table-scroll-host resets padding-top to 0'
+    /\.table-scroll-host\s*\{[^}]*padding-top:\s*0;[^}]*border:\s*none;/s,
+    'Baseline borderless table-scroll-host resets padding-top to 0'
   );
   assert.match(
     builtStyles,
-    /\[data-modern-ui="true"\]\s+\.models-analytics-pane\s*\{[^}]*padding-top:\s*0;/s,
-    'Modern UI models-analytics-pane removes redundant top padding without overriding right scrollbar inset'
+    /\.models-analytics-pane\s*\{[^}]*padding-top:\s*0;/s,
+    'Baseline models-analytics-pane removes redundant top padding without overriding right scrollbar inset'
   );
   assert.doesNotMatch(
     builtStyles,
-    /\[data-modern-ui="true"\]\s+\.models-analytics-pane\s*\{[^}]*\bpadding\s*:/,
-    'Modern UI models-analytics-pane must not use shorthand padding: that clobbers scrollbar padding-right'
+    /\.models-analytics-pane\s*\{[^}]*\bpadding\s*:/,
+    'Baseline models-analytics-pane must not use shorthand padding: that clobbers scrollbar padding-right'
   );
   assert.match(
     builtStyles,
-    /\[data-modern-ui="true"\]\s+\.sstep-card\s*\{[^}]*padding:\s*0\s+2px;/s,
-    'Modern UI borderless sstep-card removes stacked vertical card padding above session trend header'
+    /\.sstep-card\s*\{[^}]*padding:\s*0\s+2px;/s,
+    'Baseline borderless sstep-card removes stacked vertical card padding above session trend header'
   );
   assert.match(
     builtStyles,
-    /\[data-modern-ui="true"\]\s+\.steps-anomaly-filterbar\s*\{[^}]*margin:\s*0;/s,
-    'Modern UI anomaly filter bar removes stacked top/bottom margin on top of panel gap'
+    /\.steps-anomaly-filterbar\s*\{[^}]*margin:\s*0;/s,
+    'Baseline anomaly filter bar removes stacked top/bottom margin on top of panel gap'
   );
 });
 
