@@ -6,7 +6,6 @@
  */
 
 import { defineComponent } from '../../core/component.js';
-import { isModernUiActiveForElement } from '../../core/appearance.js';
 import {
   h,
   patchAttr,
@@ -687,13 +686,6 @@ export const LiveActivityWidget = defineComponent({
                 const wasMidAnim = Boolean(refs.subAnimTimer);
                 clearSubExpandAnim(refs);
                 manualSubExpandMap.set(item.cascadeId, nextExpanded);
-
-                const modern = isModernUiActiveForElement(refs.cardEl);
-                if (!modern) {
-                  if (latestUpdateArgs) update(latestUpdateArgs);
-                  onLayoutChange?.();
-                  return;
-                }
 
                 if (nextExpanded) {
                   if (latestUpdateArgs) update(latestUpdateArgs);

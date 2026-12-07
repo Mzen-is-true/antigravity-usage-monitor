@@ -2,7 +2,7 @@
  * @fileoverview Overlay host typography, theme mirroring and appearance observers.
  */
 
-import { applyAppearanceToRoot, normalizeClientFontScale, resolveSettingsModernUi } from '../../../core/appearance.js';
+import { applyAppearanceToRoot, normalizeClientFontScale } from '../../../core/appearance.js';
 
 
 export function createOverlayTheme({ capsuleHost, portalHost, panelElements, isDisposed, getSettings }) {
@@ -10,7 +10,6 @@ export function createOverlayTheme({ capsuleHost, portalHost, panelElements, isD
     applyAppearanceToRoot(capsuleHost, settings, { includeFontScale: false });
     applyAppearanceToRoot(portalHost, settings, { includeFontScale: true });
     const scaleKey = normalizeClientFontScale(settings?.fontScale);
-    const isModernUi = resolveSettingsModernUi(settings);
     const colorScheme = portalHost.getAttribute?.('data-color-scheme') || 'light';
     for (const el of panelElements) {
       if (el.getAttribute?.('data-font-scale') !== scaleKey) {
@@ -18,13 +17,6 @@ export function createOverlayTheme({ capsuleHost, portalHost, panelElements, isD
       }
       if (el.getAttribute?.('data-color-scheme') !== colorScheme) {
         el.setAttribute?.('data-color-scheme', colorScheme);
-      }
-      if (isModernUi) {
-        if (el.getAttribute?.('data-modern-ui') !== 'true') {
-          el.setAttribute?.('data-modern-ui', 'true');
-        }
-      } else if (el.hasAttribute?.('data-modern-ui')) {
-        el.removeAttribute?.('data-modern-ui');
       }
     }
   }

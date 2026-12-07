@@ -4,7 +4,6 @@
  * real-UI structure preview (`SettingsStructureTab.js`), ensuring 100% DOM/CSS parity.
  */
 
-import { isModernUiActiveForElement } from '../../core/appearance.js';
 import { defineComponent } from '../../core/component.js';
 import {
   areSlotListsEqual,
@@ -103,17 +102,17 @@ function createOdometerDigitReel(initialDigit) {
 }
 
 /**
- * 在实验性新 UI (`[data-modern-ui="true"]`) 下将胶囊数字渲染为 0.15s 老虎机垂直滚轮；
- * 经典 UI 或无数字占位文本（如 `-- t/s`）严格退回原生纯文本 `patchText`，零多余 DOM 与动画。
+ * 将胶囊数字渲染为 0.15s 老虎机垂直滚轮；
+ * 无数字占位文本（如 `-- t/s`）或显式关闭滚轮时退回原生纯文本 `patchText`，零多余 DOM 与动画。
  */
 export function patchCapsuleOdometerText(
   el,
   nextValue,
-  { resetKey = '', modernUi = undefined } = {}
+  { resetKey = '', modernUi = true } = {}
 ) {
   if (!el) return false;
   const nextStr = String(nextValue ?? '');
-  const isModern = typeof modernUi === 'boolean' ? modernUi : isModernUiActiveForElement(el);
+  const isModern = modernUi !== false;
   const prev = capsuleOdometerState.get(el);
 
   if (!isModern || !/\d/.test(nextStr)) {

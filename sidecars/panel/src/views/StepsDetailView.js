@@ -5,7 +5,7 @@
  * - 总汇总视图提供会话线性走势图、多模型同图趋势拟合曲线与极简高密度模型总览卡片。
  */
 
-import { normalizeClientFontScale, resolveSettingsModernUi } from '../core/appearance.js';
+import { normalizeClientFontScale } from '../core/appearance.js';
 import { mergeSelectedAgentUnits, normalizeMultiModelSelection } from '../features/steps/stepsViewModel.js';
 import { createStepsSummaryPanel } from '../features/steps/StepsSummaryPanel.js';
 import { defineComponent } from '../core/component.js';
@@ -692,9 +692,7 @@ export const StepsDetailView = defineComponent({
       currentTableSteps = tableSteps;
       currentAllConvSteps = allConversationSteps;
       currentDisplaySettings = displaySettings;
-      const shouldAnimateNewRows = Boolean(
-        allowNewRowFade && slice.experimentalModernUi && !showModels
-      );
+      const shouldAnimateNewRows = Boolean(allowNewRowFade && !showModels);
       if (!showModels) {
         const colKeys = normalizeClientStepColumns(slice.stepTableColumns);
         renderStepTable(tableSteps, slice.cascadeId, colKeys, locale, {
@@ -777,7 +775,6 @@ export const StepsDetailView = defineComponent({
         stepColumnConfigs: st.telemetry?.settings?.stepColumnConfigs,
         metricStageRules: st.telemetry?.settings?.metricStageRules,
         fontScale: normalizeClientFontScale(st.telemetry?.settings?.fontScale),
-        experimentalModernUi: resolveSettingsModernUi(st.telemetry?.settings),
       }),
       (slice) => {
         latestSlice = slice;

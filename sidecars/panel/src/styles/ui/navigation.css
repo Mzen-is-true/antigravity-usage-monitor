@@ -6,8 +6,8 @@
   grid-template-columns: repeat(var(--pill-count, 4), minmax(0, 1fr));
   align-items: center;
   padding: 3px;
-  background: var(--surface-panel);
-  border: 1px solid var(--border-hairline);
+  background: var(--modern-nav-track-bg);
+  border: none;
   border-radius: var(--radius-pill);
   overflow: hidden;
   user-select: none;
@@ -19,11 +19,12 @@
   bottom: 3px;
   left: 3px;
   width: calc((100% - 6px) / var(--pill-count, 4));
-  background: var(--accent-primary-soft);
-  border: 1px solid var(--accent-primary-border);
+  background: var(--modern-glider-bg);
+  border: none;
+  box-shadow: var(--modern-glider-shadow);
   border-radius: var(--radius-pill);
   transform: translate3d(calc(var(--active-index, 0) * 100%), 0, 0);
-  transition: transform var(--dur-fast) var(--ease-fast);
+  transition: transform 230ms var(--ease-modern);
   pointer-events: none;
   z-index: 0;
 }
@@ -49,7 +50,13 @@
   overflow: hidden;
   cursor: pointer;
   white-space: nowrap;
-  transition: color var(--dur-instant) var(--ease-fast);
+  transition:
+    color 160ms var(--ease-modern),
+    transform 140ms var(--ease-modern);
+}
+
+.pill-tab:active {
+  transform: scale(0.97);
 }
 
 .pill-tab .svg-icon {
@@ -119,22 +126,23 @@
 }
 
 .pill-tab.is-active {
-  color: var(--accent-primary);
+  color: var(--modern-active-accent);
   font-weight: 600;
 }
 
 .pill-tab.is-active .svg-icon {
-  color: var(--accent-primary);
+  color: var(--modern-active-accent);
   stroke-width: 1.8;
 }
 
 .pill-tab.is-active .pill-tab-badge {
-  color: var(--accent-primary);
+  color: var(--modern-active-accent);
   opacity: 0.92;
 }
 
-/* --- 6. 微边框分段控制器 (Micro-Bezel Sliding Segmented Control) --- */
+/* --- 6. 分段控制器 (Sliding Segmented Control) --- */
 .segmented {
+  --seg-pad: 2px;
   position: relative;
   display: inline-flex;
   flex-wrap: wrap;
@@ -143,8 +151,9 @@
   width: fit-content;
   gap: 2px;
   max-width: 100%;
-  padding: 0;
-  background: transparent;
+  padding: var(--segmented-padding, 2px);
+  border-radius: var(--segmented-radius, var(--radius-xs));
+  background: var(--segmented-surface, var(--modern-inline-track-bg));
   border: none;
   user-select: none;
 }
@@ -155,8 +164,10 @@
   left: 0;
   width: var(--glider-w, 0px);
   height: var(--glider-h, 0px);
+  border: none;
   border-radius: var(--radius-xs);
-  background: var(--accent-primary-soft);
+  background: var(--modern-glider-bg);
+  box-shadow: var(--modern-glider-shadow);
   transform: translate3d(var(--glider-x, 0px), var(--glider-y, 0px), 0);
   opacity: 0;
   pointer-events: none;
@@ -174,9 +185,9 @@
 
 .seg-glider.is-ready {
   transition:
-    transform var(--dur-fast) var(--ease-fast),
-    width var(--dur-fast) var(--ease-fast),
-    height var(--dur-fast) var(--ease-fast);
+    transform 220ms var(--ease-modern),
+    width 220ms var(--ease-modern),
+    height 180ms var(--ease-modern);
 }
 
 .seg-btn {
@@ -196,8 +207,8 @@
   border-radius: var(--radius-xs);
   cursor: pointer;
   transition:
-    background-color var(--dur-instant) var(--ease-fast),
-    color var(--dur-instant) var(--ease-fast);
+    color 160ms var(--ease-modern),
+    transform 140ms var(--ease-modern);
 }
 
 .seg-btn:hover {
@@ -205,9 +216,14 @@
   background: var(--surface-hover);
 }
 
+.seg-btn:active {
+  transform: scale(0.97);
+}
+
 .seg-btn.is-active {
-  background: var(--accent-primary-soft);
-  color: var(--accent-primary);
+  background: var(--modern-glider-bg);
+  box-shadow: var(--modern-glider-shadow);
+  color: var(--modern-active-accent);
   font-weight: 600;
 }
 
@@ -218,76 +234,20 @@
 
 .segmented.has-glider .seg-btn.is-active {
   background: transparent;
-  color: var(--accent-primary);
+  box-shadow: none;
+  color: var(--modern-active-accent);
   font-weight: 600;
 }
 
 .segmented--binary {
-  --seg-pad: 0px;
   display: inline-grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .segmented--binary.has-glider > .seg-glider {
-  top: var(--seg-pad, 0px);
-  left: var(--seg-pad, 0px);
-  width: calc((100% - 2 * var(--seg-pad, 0px) - 2px) / 2);
-  height: calc(100% - 2 * var(--seg-pad, 0px));
+  top: var(--seg-pad, 2px);
+  left: var(--seg-pad, 2px);
+  width: calc((100% - 2 * var(--seg-pad, 2px) - 2px) / 2);
+  height: calc(100% - 2 * var(--seg-pad, 2px));
   transform: translate3d(calc(var(--seg-active-idx, 0) * (100% + 2px)), 0, 0);
-}
-
-[data-modern-ui="true"] .long-pill-nav {
-  border: none;
-  background: var(--modern-nav-track-bg);
-}
-
-[data-modern-ui="true"] .segmented {
-  --seg-pad: 2px;
-  padding: var(--segmented-padding, 2px);
-  border-radius: var(--segmented-radius, var(--radius-xs));
-  background: var(--segmented-surface, var(--modern-inline-track-bg));
-}
-
-[data-modern-ui="true"] .pill-glider {
-  border: none;
-  background: var(--modern-glider-bg);
-  box-shadow: var(--modern-glider-shadow);
-  transition: transform 230ms var(--ease-modern);
-}
-
-[data-modern-ui="true"] .seg-glider {
-  border: none;
-  background: var(--modern-glider-bg);
-  box-shadow: var(--modern-glider-shadow);
-}
-
-[data-modern-ui="true"] .seg-glider.is-ready {
-  transition:
-    transform 220ms var(--ease-modern),
-    width 220ms var(--ease-modern),
-    height 180ms var(--ease-modern);
-}
-
-[data-modern-ui="true"] .segmented:not(.has-glider) .seg-btn.is-active {
-  background: var(--modern-glider-bg);
-  box-shadow: var(--modern-glider-shadow);
-}
-
-[data-modern-ui="true"] .pill-tab,
-[data-modern-ui="true"] .seg-btn {
-  transition:
-    color 160ms var(--ease-modern),
-    transform 140ms var(--ease-modern);
-}
-
-[data-modern-ui="true"] .pill-tab:active,
-[data-modern-ui="true"] .seg-btn:active {
-  transform: scale(0.97);
-}
-
-[data-modern-ui="true"] .pill-tab.is-active,
-[data-modern-ui="true"] .pill-tab.is-active .svg-icon,
-[data-modern-ui="true"] .pill-tab.is-active .pill-tab-badge,
-[data-modern-ui="true"] .seg-btn.is-active {
-  color: var(--modern-active-accent);
 }

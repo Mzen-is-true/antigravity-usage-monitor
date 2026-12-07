@@ -1196,20 +1196,13 @@ export function normalizeStandalonePort(port) {
 }
 
 /**
- * 归一化现代化 UI 开关（默认 `true`）。
+ * 现代化 UI 已作为唯一基准视觉方案（忽略历史 `false` 配置，恒返回 `true`）。
  *
- * @param {unknown} val
+ * @param {unknown} _val
  * @returns {boolean}
  */
-export function normalizeModernUi(val) {
-  if (val === undefined || val === null || val === '') return true;
-  if (typeof val === 'string') {
-    const lower = val.trim().toLowerCase();
-    if (lower === 'false' || lower === '0' || lower === 'off') return false;
-    if (lower === 'true' || lower === '1' || lower === 'on') return true;
-    return true;
-  }
-  return Boolean(val);
+export function normalizeModernUi(_val) {
+  return true;
 }
 
 export const CONTEXT_AGENT_MODES = Object.freeze(['main', 'auto']);
@@ -1361,17 +1354,13 @@ export function normalizeExperimentalQuotaReservation(val) {
 }
 
 /**
- * 归一化旧版实验性新 UI 字段（保留兼容，缺省返回 `false`）。
+ * 兼容旧版实验性新 UI 字段（现代化 UI 已作为唯一基准，恒返回 `true`）。
  *
- * @param {unknown} val
+ * @param {unknown} _val
  * @returns {boolean}
  */
-export function normalizeExperimentalModernUi(val) {
-  if (typeof val === 'string') {
-    const lower = val.trim().toLowerCase();
-    return lower === 'true' || lower === '1' || lower === 'on';
-  }
-  return Boolean(val);
+export function normalizeExperimentalModernUi(_val) {
+  return true;
 }
 
 /**

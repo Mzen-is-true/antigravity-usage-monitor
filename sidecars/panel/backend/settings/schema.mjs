@@ -513,8 +513,7 @@ export function normalizeFullSettings(rawInput) {
     safeRaw.topbarMultiSessionMode,
     safeRaw.showTopbarMultiSession
   );
-  const modernUi =
-    safeRaw.modernUi !== undefined ? normalizeModernUi(safeRaw.modernUi) : true;
+  const modernUi = normalizeModernUi(safeRaw.modernUi);
   const developerModeEnabled = normalizeDeveloperModeEnabled(safeRaw.developerModeEnabled);
   const riskyFeaturesEnabled = normalizeRiskyFeaturesEnabled(
     safeRaw.riskyFeaturesEnabled,

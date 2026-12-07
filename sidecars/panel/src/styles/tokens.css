@@ -10,10 +10,10 @@
   --font-sans: var(--host-font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", Roboto, sans-serif);
   --font-mono: var(--host-font-mono, ui-monospace, SFMono-Regular, "SF Mono", Menlo, Monaco, "Cascadia Mono", Consolas, monospace);
 
-  /* Architectural Geometry: Only Top Nav uses --radius-pill */
+  /* Architectural Geometry */
   --radius-pill: 999px;
-  --radius-sm: 4px;
-  --radius-xs: 2px;
+  --radius-sm: 10px;
+  --radius-xs: 7px;
 
   /* Host-Bridged Surfaces (Antigravity 2.0 + Antigravity IDE --vscode-* + safe fallback) */
   --surface-bg: var(--background, var(--vscode-sideBar-background, var(--vscode-editor-background, hsl(0 0% 100%))));
@@ -181,26 +181,45 @@
   --ctx-output: hsl(190 80% 38%);
 
   /* Elevation & Shadows */
-  --shadow-popover: 0 4px 12px rgb(0 0 0 / 0.22);
-  --shadow-overlay: 0 16px 38px rgb(0 0 0 / 0.38), 0 3px 10px rgb(0 0 0 / 0.22);
+  --shadow-popover: 0 10px 28px rgb(0 0 0 / 0.28), 0 2px 8px rgb(0 0 0 / 0.14);
+  --shadow-overlay: 0 22px 52px rgb(0 0 0 / 0.42), 0 4px 16px rgb(0 0 0 / 0.20);
+  --shadow-chip: 0 1px 4px rgb(0 0 0 / 0.14);
 
   /* Fast Hardware-Accelerated Motion Tokens */
   --ease-fast: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-modern: cubic-bezier(0.16, 1, 0.3, 1);
   --dur-instant: 90ms;
-  --dur-fast: 140ms;
-  --dur-normal: 180ms;
+  --dur-fast: 180ms;
+  --dur-normal: 240ms;
+
+/* Modern Surface & Interactive Tokens */
+  --modern-canvas-bg: var(--surface-bg);
+  --modern-surface-card: var(--surface-elevated);
+  --modern-surface-subtle: var(--surface-muted-fill);
+  --modern-surface-hover: var(--surface-secondary-fill);
+  --modern-pill-select-bg: var(--surface-muted-fill);
+  --modern-pill-select-hover: var(--surface-secondary-fill);
+  --modern-pill-select-open: color-mix(in srgb, var(--text-primary) 13%, var(--modern-surface-card));
+  --modern-card-shadow: none;
+  --modern-nav-track-bg: var(--modern-surface-card);
+  --modern-inline-track-bg: var(--surface-muted-fill);
+  --modern-glider-bg: color-mix(in srgb, var(--accent-primary) 17%, var(--surface-muted-fill));
+  --modern-glider-shadow: none;
+  --modern-progress-track: var(--surface-secondary-fill);
+  --modern-stripe-bg: color-mix(in srgb, var(--text-primary) 2.2%, transparent);
+  --modern-active-accent: color-mix(in srgb, var(--accent-primary) 86%, var(--text-primary) 14%);
 
   /* Spacing & Density */
   --space-2: 6px;
   --space-3: 8px;
   --space-4: 10px;
   --space-5: 12px;
-  --panel-bg: var(--surface-panel);
-  --panel-border: 1px solid var(--border-card);
-  --panel-shadow: none;
-  --popover-bg: var(--surface-panel);
-  --popover-border: 1px solid var(--border-card);
-  --popover-strong-border: 1px solid var(--border-strong);
+  --panel-bg: var(--modern-surface-card);
+  --panel-border: none;
+  --panel-shadow: var(--modern-card-shadow);
+  --popover-bg: var(--modern-surface-card);
+  --popover-border: none;
+  --popover-strong-border: none;
   --focus-ring: 0 0 0 1.5px color-mix(in srgb, var(--user-accent-primary, var(--ring, var(--accent-primary))) 55%, transparent);
 
   --space-form-gap: 5px;
@@ -208,6 +227,28 @@
   --control-button-height: 28px;
   --control-small-button-height: 20px;
   --control-select-height: 24px;
+}
+
+:root[data-color-scheme="light"],
+:host([data-color-scheme="light"]),
+[data-color-scheme="light"] {
+  --modern-canvas-bg: color-mix(in srgb, var(--surface-bg) 94.5%, var(--text-primary) 5.5%);
+  --modern-surface-card: var(--surface-elevated-light);
+  --modern-surface-subtle: var(--surface-muted-fill);
+  --modern-surface-hover: var(--surface-secondary-fill);
+  --modern-pill-select-bg: var(--surface-muted-fill);
+  --modern-pill-select-hover: var(--surface-secondary-fill);
+  --modern-pill-select-open: color-mix(in srgb, var(--text-primary) 12.5%, var(--modern-surface-card));
+  --modern-card-shadow: 0 1px 3px rgb(0 0 0 / 0.045), 0 4px 14px rgb(0 0 0 / 0.028);
+  --modern-nav-track-bg: var(--surface-muted-fill);
+  --modern-inline-track-bg: var(--surface-muted-fill);
+  --modern-glider-bg: var(--surface-glider-light);
+  --modern-glider-shadow: 0 1px 2px rgb(0 0 0 / 0.08), 0 1px 1px rgb(0 0 0 / 0.04);
+  --modern-progress-track: var(--surface-secondary-fill);
+  --modern-stripe-bg: color-mix(in srgb, var(--text-primary) 2.2%, transparent);
+  --modern-active-accent: var(--accent-primary);
+  --shadow-popover: 0 10px 28px rgb(0 0 0 / 0.10), 0 2px 8px rgb(0 0 0 / 0.05);
+  --shadow-overlay: 0 20px 48px rgb(0 0 0 / 0.14), 0 4px 14px rgb(0 0 0 / 0.06);
 }
 
 :root[data-color-scheme="dark"],

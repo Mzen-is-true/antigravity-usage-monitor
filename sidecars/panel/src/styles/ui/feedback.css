@@ -10,11 +10,12 @@
   gap: 8px;
   padding: 8px 10px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--border-hairline);
-  background: var(--surface-panel);
+  border: none;
+  background: var(--modern-surface-card);
   box-shadow: var(--shadow-popover);
   color: var(--text-primary);
   pointer-events: auto;
+  animation: anim-modern-tip-fade 120ms var(--ease-modern);
 }
 
 .app-toast[hidden] {
@@ -67,7 +68,7 @@
   flex-shrink: 0;
   height: 24px;
   padding: 0 9px;
-  border: 1px solid var(--border-hairline);
+  border: none;
   border-radius: var(--radius-xs);
   background: var(--accent-primary-soft);
   color: var(--accent-primary);
@@ -124,15 +125,4 @@
   font-size: var(--fs-sm);
   color: var(--text-secondary);
   white-space: nowrap;
-}
-
-[data-modern-ui="true"] .app-toast {
-  border: none;
-  background: var(--modern-surface-card);
-  box-shadow: var(--shadow-popover);
-  animation: anim-modern-tip-fade 120ms var(--ease-modern);
-}
-
-[data-modern-ui="true"] .app-toast-action {
-  border: none;
 }

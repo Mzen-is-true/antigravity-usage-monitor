@@ -5,7 +5,6 @@
  */
 
 import { defineComponent } from '../../core/component.js';
-import { isModernUiActiveForElement } from '../../core/appearance.js';
 import {
   applyContextChannelColorVar,
   applyStageColorVars,
@@ -853,10 +852,9 @@ export const ContextWindowWidget = defineComponent({
               });
               refs.btn.onclick = () => {
                 if (item.mode === 'toggle-expand') {
-                  const modern = isModernUiActiveForElement(ctxPanel);
                   const startH = Number(ctxInspectorBar.offsetHeight || 0);
                   clearCtxExpandAnim();
-                  if (!modern || !(startH > 0)) {
+                  if (!(startH > 0)) {
                     ctxPillsExpanded = !ctxPillsExpanded;
                     if (latestData) update({ data: latestData });
                     onLayoutChange?.();

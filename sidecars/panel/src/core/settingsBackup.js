@@ -31,7 +31,6 @@ import {
   normalizeLanguageSetting,
   normalizeMetricStageRules,
   normalizeModelDisplayMode,
-  normalizeModernUi,
   normalizeModuleConfigs,
   normalizeMultiSessionCapsuleStyle,
   normalizeOverviewMetricRows,
@@ -111,18 +110,6 @@ const PORTABLE_SETTING_DESCRIPTORS = Object.freeze([
   normField('displayCurrency', normalizeDisplayCurrency),
   normField('themeAccent', normalizeThemeAccent),
   normField('fontScale', normalizeFontScale),
-  {
-    exportTo: (src, out) => {
-      out.modernUi = src.modernUi !== undefined ? normalizeModernUi(src.modernUi) : true;
-    },
-    importTo: (src, hasKey, patch) => {
-      if (hasKey('modernUi')) {
-        const val = normalizeModernUi(src.modernUi);
-        patch.modernUi = val;
-        patch.experimentalModernUi = val;
-      }
-    },
-  },
   normField('weeklyLimitMode', normalizeWeeklyLimitMode),
   positiveBudgetField('weeklyTokenBudget', 150000000),
   positiveBudgetField('weeklyCostBudget', 100),

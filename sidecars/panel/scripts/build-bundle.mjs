@@ -632,7 +632,6 @@ export const cssOrder = [
   'src/styles/views-tables.css',
   'src/styles/views-settings.css',
   'src/styles/overlay.css',
-  'src/styles/modern-ui.css',
 ];
 
 export const jsOrder = [

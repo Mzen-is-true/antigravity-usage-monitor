@@ -209,8 +209,8 @@
   },
   {
     "rule": "IMPORTANT",
-    "file": "src/styles/modern-ui.css",
-    "symbol": "[data-modern-ui=\"true\"] .live-sub-scroll-host.is-sub-animating > .scrollbar-rail | opacity",
+    "file": "src/styles/views-overview.css",
+    "symbol": ".live-sub-scroll-host.is-sub-animating > .scrollbar-rail | opacity",
     "reason": "非活动或子任务展开动画期间隐藏自绘滚动条，覆盖悬停透明度。",
     "boundary": "仅该滚动条状态的 opacity。",
     "exit": "悬停与动画状态不再共享透明度规则时移除。"

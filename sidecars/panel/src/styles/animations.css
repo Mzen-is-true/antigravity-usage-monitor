@@ -21,10 +21,10 @@
   }
 }
 
-@keyframes anim-view-fade {
+@keyframes anim-modern-view-in {
   from {
     opacity: 0;
-    transform: translate3d(0, 3px, 0);
+    transform: translate3d(0, 5px, 0);
   }
   to {
     opacity: 1;
@@ -32,7 +32,74 @@
   }
 }
 
-@keyframes anim-popover-in {
+@keyframes anim-modern-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes anim-modern-pop-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes anim-modern-tip-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes anim-modern-step-row-in {
+  0% {
+    opacity: 0;
+    background-color: transparent;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  20% {
+    opacity: 0.84;
+    background-color: color-mix(in srgb, var(--accent-primary) 7.5%, transparent);
+    animation-timing-function: ease-out;
+  }
+  36% {
+    opacity: 1;
+    background-color: color-mix(in srgb, var(--accent-primary) 6%, transparent);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  70% {
+    opacity: 1;
+    background-color: color-mix(in srgb, var(--accent-primary) 2%, transparent);
+    animation-timing-function: ease-out;
+  }
+  100% {
+    opacity: 1;
+    background-color: transparent;
+  }
+}
+
+@keyframes anim-modern-step-cell-in {
+  from {
+    transform: translate3d(0, -3px, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes anim-modern-pill-in {
   from {
     opacity: 0;
   }
@@ -42,7 +109,7 @@
 }
 
 .view-pane {
-  animation: anim-view-fade var(--dur-fast) var(--ease-fast);
+  animation: anim-modern-view-in 220ms var(--ease-modern);
 }
 
 .is-spinning .svg-icon {
