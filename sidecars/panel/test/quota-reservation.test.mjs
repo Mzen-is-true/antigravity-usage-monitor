@@ -4542,3 +4542,839 @@ test('attachStepAccountOwners attributes newer post-revert/retry steps to active
   );
   assert.equal(owned[4].accountName, 'cloudshark@example.com');
 });
+
+test('quota-reservation: weekly reset arms shadow recalibration, preserves display across restart & 5h reset, and atomically clears old samples on 3rd clean step', () => {
+  const RESET_5H = Date.parse('2026-12-07T07:00:00Z');
+  const RESET_WK = Date.parse('2026-12-13T02:00:00Z');
+  let ts = Date.parse('2026-12-07T03:00:00Z');
+  let persisted = null;
+
+  const makePools = (used5h, usedWk, r5h = RESET_5H, rWk = RESET_WK) =>
+    new Map([
+      [
+        'Gemini',
+        {
+          family: 'gemini',
+          has5h: true,
+          hasWeekly: true,
+          remainingFraction: 1 - used5h / 100,
+          weeklyRemainingFraction: 1 - usedWk / 100,
+          usedPct: used5h,
+          weeklyUsedPct: usedWk,
+          resetTime: new Date(r5h).toISOString(),
+          weeklyResetTime: new Date(rWk).toISOString(),
+        },
+      ],
+    ]);
+
+  const makeStats = ({ cost5h, costWk, calls5h, callsWk, model5h, modelWk, tok5h, tokWk, actTs }) =>
+    new Map([
+      [
+        'Gemini',
+        {
+          exactCost5hUsd: cost5h,
+          exactCostWeeklyUsd: costWk,
+          pricedTokens5h: tok5h,
+          pricedTokensWeekly: tokWk,
+          modelCosts5h: model5h,
+          modelCostsWeekly: modelWk,
+          modelTokens5h: Object.fromEntries(Object.keys(model5h).map((k) => [k, tok5h])),
+          modelTokensWeekly: Object.fromEntries(Object.keys(modelWk).map((k) => [k, tokWk])),
+          cycle5h: { costUsd: cost5h, calls: calls5h, tokens: tok5h, unpricedCalls: 0 },
+          cycleWeekly: { costUsd: costWk, calls: callsWk, tokens: tokWk, unpricedCalls: 0 },
+          recent10m: { lastActivityMs: actTs, activeSessionCount: callsWk > 0 ? 1 : 0, costUsd: cost5h },
+        },
+      ],
+    ]);
+
+  const seedState = {
+    version: 2,
+    savedAt: new Date(ts).toISOString(),
+    buckets: {
+      'local::recal-user@example.com::Gemini::5h': {
+        planTier: 'ultra-5x',
+        resetTimeMs: RESET_5H,
+        lastQuotaTs: ts,
+        lastOfficialUsedPct: 12.0,
+        lastCycleCostUsd: 18.0,
+        lastCycleCalls: 40,
+        lastPricedTokens: 60_000_000,
+        lastModelCostsUsd: { 'Gemini 4 Neon': 18.0 },
+        lastUnpricedCalls: 0,
+        usdPerMTok: 0.3,
+        priorUsdPerMTok: 0.3,
+        modelUsdPerMTok: { 'Gemini 4 Neon': 0.3, 'Gemini 4 Carbon': 0.6 },
+        priorModelUsdPerMTok: { 'Gemini 4 Neon': 0.3, 'Gemini 4 Carbon': 0.6 },
+        ratePctPerUsd: 0.6667,
+        rateSamples: 470,
+        rateWindow: Array(20).fill(0.6667),
+        modelRates: {
+          'Gemini 4 Neon': {
+            ratePctPerUsd: 0.6667,
+            rateSamples: 394,
+            rateWindow: Array(20).fill(0.6667),
+            lastSeenMs: ts,
+          },
+          'Gemini 4 Carbon': {
+            ratePctPerUsd: 2.0,
+            rateSamples: 32,
+            rateWindow: Array(20).fill(2.0),
+            lastSeenMs: ts - 86_400_000,
+          },
+        },
+        activeLeases: [],
+        pendingDrop: null,
+      },
+      'local::recal-user@example.com::Gemini::weekly': {
+        planTier: 'ultra-5x',
+        resetTimeMs: RESET_WK,
+        lastQuotaTs: ts,
+        lastOfficialUsedPct: 22.0,
+        lastCycleCostUsd: 132.0,
+        lastCycleCalls: 300,
+        lastPricedTokens: 440_000_000,
+        lastModelCostsUsd: { 'Gemini 4 Neon': 132.0 },
+        lastUnpricedCalls: 0,
+        usdPerMTok: 0.3,
+        priorUsdPerMTok: 0.3,
+        modelUsdPerMTok: { 'Gemini 4 Neon': 0.3, 'Gemini 4 Carbon': 0.6 },
+        priorModelUsdPerMTok: { 'Gemini 4 Neon': 0.3, 'Gemini 4 Carbon': 0.6 },
+        ratePctPerUsd: 0.1667,
+        rateSamples: 481,
+        rateWindow: Array(20).fill(0.1667),
+        modelRates: {
+          'Gemini 4 Neon': {
+            ratePctPerUsd: 0.1667,
+            rateSamples: 427,
+            rateWindow: Array(20).fill(0.1667),
+            lastSeenMs: ts,
+          },
+          'Gemini 4 Carbon': {
+            ratePctPerUsd: 0.5,
+            rateSamples: 23,
+            rateWindow: Array(20).fill(0.5),
+            lastSeenMs: ts - 86_400_000,
+          },
+        },
+        activeLeases: [],
+        pendingDrop: null,
+      },
+    },
+    events: [],
+  };
+
+  let tracker = createQuotaReservationTracker({
+    loadState: () => seedState,
+    saveState: (payload) => {
+      persisted = JSON.parse(JSON.stringify(payload));
+    },
+  });
+
+  // 1. Weekly natural reset: old display must remain intact (no flicker), shadow recalibration armed & persisted
+  const NEXT_5H = RESET_WK + 5 * 3600 * 1000;
+  const NEXT_WK = RESET_WK + 7 * 24 * 3600 * 1000;
+  ts = RESET_WK + 60_000;
+  const pReset = makePools(0, 0, NEXT_5H, NEXT_WK);
+  tracker.updatePools({
+    endpointId: 'local',
+    accountScope: 'recal-user@example.com',
+    planTier: 'ultra-5x',
+    quotaPoolsMap: pReset,
+    poolCycleStats: makeStats({
+      cost5h: 0,
+      costWk: 0,
+      calls5h: 0,
+      callsWk: 0,
+      model5h: {},
+      modelWk: {},
+      tok5h: 0,
+      tokWk: 0,
+      actTs: 0,
+    }),
+    quotaFetchedAtMs: ts,
+    nowMs: ts,
+  });
+
+  const estAtReset = pReset.get('Gemini').rateEstimate;
+  assert.equal(estAtReset.models.length, 2, 'keeps old model cards immediately after weekly reset');
+  assert.equal(estAtReset.models.find((m) => m.model === 'Gemini 4 Neon')?.samples, 427);
+  assert.equal(estAtReset.models.find((m) => m.model === 'Gemini 4 Carbon')?.samples, 32);
+  assert.ok(estAtReset.eqFull5hTokens > 0 && estAtReset.eqFullWeeklyTokens > 0, 'preserves token estimates');
+  const snapAtReset = tracker.getLogSnapshot();
+  assert.ok(
+    snapAtReset.buckets.every((b) => b.recalibrating === true && b.recalSamples === 0),
+    'both 5h and weekly buckets report recalibrating=true in log snapshot'
+  );
+  assert.equal(persisted?.version, 2);
+  assert.ok(persisted?.buckets['local::recal-user@example.com::Gemini::5h']?.pendingRecalibration);
+  assert.ok(persisted?.buckets['local::recal-user@example.com::Gemini::weekly']?.pendingRecalibration);
+
+  // 2. Step 1 (Neon): shadow collects 1 sample; old display remains frozen
+  ts += 30_000;
+  const pStep1 = makePools(0.2, 0.05, NEXT_5H, NEXT_WK);
+  tracker.updatePools({
+    endpointId: 'local',
+    accountScope: 'recal-user@example.com',
+    planTier: 'ultra-5x',
+    quotaPoolsMap: pStep1,
+    poolCycleStats: makeStats({
+      cost5h: 0.3,
+      costWk: 0.3,
+      calls5h: 1,
+      callsWk: 1,
+      model5h: { 'Gemini 4 Neon': 0.3 },
+      modelWk: { 'Gemini 4 Neon': 0.3 },
+      tok5h: 1_000_000,
+      tokWk: 1_000_000,
+      actTs: ts,
+    }),
+    runningPoolKeys: new Set(['Gemini']),
+    quotaFetchedAtMs: ts,
+    nowMs: ts,
+  });
+  assert.equal(
+    pStep1.get('Gemini').rateEstimate.models.find((m) => m.model === 'Gemini 4 Neon')?.samples,
+    427,
+    'step 1 still displays prior cycle smoothly'
+  );
+  assert.equal(
+    tracker._buckets.get('local::recal-user@example.com::Gemini::5h').pendingRecalibration.rateSamples,
+    1
+  );
+  assert.equal(
+    tracker._buckets.get('local::recal-user@example.com::Gemini::weekly').pendingRecalibration.rateSamples,
+    1
+  );
+
+  // 3. Restart from persisted payload AND undergo an ordinary 5h reset -> shadow progress must survive both!
+  tracker = createQuotaReservationTracker({
+    loadState: () => persisted,
+    saveState: (payload) => {
+      persisted = JSON.parse(JSON.stringify(payload));
+    },
+  });
+  const NEXT_5H_2 = NEXT_5H + 5 * 3600 * 1000;
+  ts = NEXT_5H + 60_000;
+  const p5hReset = makePools(0, 0.05, NEXT_5H_2, NEXT_WK);
+  tracker.updatePools({
+    endpointId: 'local',
+    accountScope: 'recal-user@example.com',
+    planTier: 'ultra-5x',
+    quotaPoolsMap: p5hReset,
+    poolCycleStats: makeStats({
+      cost5h: 0,
+      costWk: 0.3,
+      calls5h: 0,
+      callsWk: 1,
+      model5h: {},
+      modelWk: { 'Gemini 4 Neon': 0.3 },
+      tok5h: 0,
+      tokWk: 1_000_000,
+      actTs: 0,
+    }),
+    quotaFetchedAtMs: ts,
+    nowMs: ts,
+  });
+  assert.equal(
+    tracker._buckets.get('local::recal-user@example.com::Gemini::5h').pendingRecalibration?.rateSamples,
+    1,
+    'ordinary 5h reset preserves in-flight shadow recalibration samples'
+  );
+
+  // 4. Step 2 (Neon): reaches 2 samples, still keeps old display
+  ts += 30_000;
+  const pStep2 = makePools(0.2, 0.1, NEXT_5H_2, NEXT_WK);
+  tracker.updatePools({
+    endpointId: 'local',
+    accountScope: 'recal-user@example.com',
+    planTier: 'ultra-5x',
+    quotaPoolsMap: pStep2,
+    poolCycleStats: makeStats({
+      cost5h: 0.3,
+      costWk: 0.6,
+      calls5h: 1,
+      callsWk: 2,
+      model5h: { 'Gemini 4 Neon': 0.3 },
+      modelWk: { 'Gemini 4 Neon': 0.6 },
+      tok5h: 1_000_000,
+      tokWk: 2_000_000,
+      actTs: ts,
+    }),
+    runningPoolKeys: new Set(['Gemini']),
+    quotaFetchedAtMs: ts,
+    nowMs: ts,
+  });
+  assert.equal(
+    pStep2.get('Gemini').rateEstimate.models.find((m) => m.model === 'Gemini 4 Neon')?.samples,
+    427,
+    'step 2 still preserves prior cycle display'
+  );
+
+  // 5. Step 3 (Neon): reaches 3 samples on both 5h & weekly -> atomic swap clears old 427/32 history!
+  ts += 30_000;
+  const pStep3 = makePools(0.4, 0.15, NEXT_5H_2, NEXT_WK);
+  tracker.updatePools({
+    endpointId: 'local',
+    accountScope: 'recal-user@example.com',
+    planTier: 'ultra-5x',
+    quotaPoolsMap: pStep3,
+    poolCycleStats: makeStats({
+      cost5h: 0.6,
+      costWk: 0.9,
+      calls5h: 2,
+      callsWk: 3,
+      model5h: { 'Gemini 4 Neon': 0.6 },
+      modelWk: { 'Gemini 4 Neon': 0.9 },
+      tok5h: 2_000_000,
+      tokWk: 3_000_000,
+      actTs: ts,
+    }),
+    runningPoolKeys: new Set(['Gemini']),
+    quotaFetchedAtMs: ts,
+    nowMs: ts,
+  });
+  const estSwapped = pStep3.get('Gemini').rateEstimate;
+  assert.equal(estSwapped.samples5h, 3, '5h pool samples reset to fresh cycle count (3)');
+  assert.equal(estSwapped.samplesWeekly, 3, 'weekly pool samples reset to fresh cycle count (3)');
+  assert.equal(estSwapped.models.length, 1, 'old unused Carbon model cleared on atomic swap');
+  assert.equal(estSwapped.models[0].model, 'Gemini 4 Neon');
+  assert.equal(estSwapped.models[0].samples, 3, 'Neon sample count replaced from 427 -> 3');
+  assert.ok(estSwapped.models[0].eqFull5hTokens > 0 && estSwapped.models[0].eqFullWeeklyTokens > 0);
+  assert.equal(
+    tracker._buckets.get('local::recal-user@example.com::Gemini::5h').pendingRecalibration,
+    null
+  );
+  assert.equal(
+    tracker._buckets.get('local::recal-user@example.com::Gemini::weekly').pendingRecalibration,
+    null
+  );
+  assert.ok(
+    tracker.getLogSnapshot().events.some((e) => e.event === 'recalibrate' && e.win === 'pool'),
+    'logs atomic pool recalibrate event'
+  );
+  assert.equal(
+    persisted?.buckets['local::recal-user@example.com::Gemini::weekly']?.pendingRecalibration,
+    undefined,
+    'clears persisted pendingRecalibration after commit'
+  );
+});
+
+test('quota-reservation: weekly shadow recalibration adapts seamlessly to official quota cuts (2x rate) and increases (2.5x quota) without false external jumps or leases', () => {
+  const runScenario = ({ old5hRate, oldWkRate, new5hRate, newWkRate, stepCost }) => {
+    const RESET_5H = Date.parse('2026-12-07T07:00:00Z');
+    const RESET_WK = Date.parse('2026-12-13T02:00:00Z');
+    let ts = Date.parse('2026-12-07T03:00:00Z');
+
+    const seedState = {
+      version: 2,
+      savedAt: new Date(ts).toISOString(),
+      buckets: {
+        'local::quota-shift@example.com::Gemini::5h': {
+          planTier: 'ultra-5x',
+          resetTimeMs: RESET_5H,
+          lastQuotaTs: ts,
+          lastOfficialUsedPct: 10,
+          lastCycleCostUsd: 15,
+          lastCycleCalls: 25,
+          lastModelCostsUsd: { 'Gemini 4 Neon': 15 },
+          ratePctPerUsd: old5hRate,
+          rateSamples: 120,
+          rateWindow: Array(20).fill(old5hRate),
+          modelRates: {
+            'Gemini 4 Neon': {
+              ratePctPerUsd: old5hRate,
+              rateSamples: 120,
+              rateWindow: Array(20).fill(old5hRate),
+              lastSeenMs: ts,
+            },
+          },
+          activeLeases: [],
+        },
+        'local::quota-shift@example.com::Gemini::weekly': {
+          planTier: 'ultra-5x',
+          resetTimeMs: RESET_WK,
+          lastQuotaTs: ts,
+          lastOfficialUsedPct: 25,
+          lastCycleCostUsd: 150,
+          lastCycleCalls: 240,
+          lastModelCostsUsd: { 'Gemini 4 Neon': 150 },
+          ratePctPerUsd: oldWkRate,
+          rateSamples: 140,
+          rateWindow: Array(20).fill(oldWkRate),
+          modelRates: {
+            'Gemini 4 Neon': {
+              ratePctPerUsd: oldWkRate,
+              rateSamples: 140,
+              rateWindow: Array(20).fill(oldWkRate),
+              lastSeenMs: ts,
+            },
+          },
+          activeLeases: [],
+        },
+      },
+      events: [],
+    };
+
+    const tracker = createQuotaReservationTracker({ loadState: () => seedState });
+    const next5h = RESET_WK + 5 * 3600 * 1000;
+    const nextWk = RESET_WK + 7 * 24 * 3600 * 1000;
+
+    const tick = (used5h, usedWk, costUsd, calls) => {
+      const pools = new Map([
+        [
+          'Gemini',
+          {
+            family: 'gemini',
+            has5h: true,
+            hasWeekly: true,
+            remainingFraction: 1 - used5h / 100,
+            weeklyRemainingFraction: 1 - usedWk / 100,
+            usedPct: used5h,
+            weeklyUsedPct: usedWk,
+            resetTime: new Date(next5h).toISOString(),
+            weeklyResetTime: new Date(nextWk).toISOString(),
+          },
+        ],
+      ]);
+      const stats = new Map([
+        [
+          'Gemini',
+          {
+            exactCost5hUsd: costUsd,
+            exactCostWeeklyUsd: costUsd,
+            modelCosts5h: costUsd > 0 ? { 'Gemini 4 Neon': costUsd } : {},
+            modelCostsWeekly: costUsd > 0 ? { 'Gemini 4 Neon': costUsd } : {},
+            cycle5h: { costUsd, calls, tokens: calls * 500_000, unpricedCalls: 0 },
+            cycleWeekly: { costUsd, calls, tokens: calls * 500_000, unpricedCalls: 0 },
+            recent10m: { lastActivityMs: calls > 0 ? ts : 0, activeSessionCount: calls > 0 ? 1 : 0, costUsd },
+          },
+        ],
+      ]);
+      tracker.updatePools({
+        endpointId: 'local',
+        accountScope: 'quota-shift@example.com',
+        planTier: 'ultra-5x',
+        quotaPoolsMap: pools,
+        poolCycleStats: stats,
+        runningPoolKeys: calls > 0 ? new Set(['Gemini']) : new Set(),
+        detectExternalUsage: true,
+        quotaFetchedAtMs: ts,
+        nowMs: ts,
+      });
+      return pools.get('Gemini');
+    };
+
+    // Weekly reset
+    ts = RESET_WK + 60_000;
+    const g0 = tick(0, 0, 0, 0);
+    assert.ok(Math.abs(g0.rateEstimate.rate5hPctPerUsd - old5hRate) < 1e-3);
+
+    // Steps 1 & 2 at new rate: still showing old rate, zero false leases or external usage
+    let cost = 0;
+    let u5 = 0;
+    let uw = 0;
+    for (let step = 1; step <= 2; step += 1) {
+      ts += 30_000;
+      cost = +(cost + stepCost).toFixed(4);
+      u5 = +(u5 + stepCost * new5hRate).toFixed(4);
+      uw = +(uw + stepCost * newWkRate).toFixed(4);
+      const g = tick(u5, uw, cost, step);
+      assert.equal(g.reservedPct, 0, `step ${step} must not create fake lease`);
+      assert.equal(g.externalUsedPct, 0, `step ${step} must not trigger false 5h external usage`);
+      assert.equal(g.weeklyExternalUsedPct, 0, `step ${step} must not trigger false weekly external usage`);
+      assert.ok(
+        Math.abs(g.rateEstimate.rate5hPctPerUsd - old5hRate) < 1e-3,
+        `step ${step} keeps old 5h rate displayed until 3 samples ready`
+      );
+    }
+
+    // Step 3: atomic swap to exact new rate
+    ts += 30_000;
+    cost = +(cost + stepCost).toFixed(4);
+    u5 = +(u5 + stepCost * new5hRate).toFixed(4);
+    uw = +(uw + stepCost * newWkRate).toFixed(4);
+    const g3 = tick(u5, uw, cost, 3);
+    assert.equal(g3.reservedPct, 0);
+    assert.equal(g3.externalUsedPct, 0);
+    assert.equal(g3.weeklyExternalUsedPct, 0);
+    assert.equal(g3.rateEstimate.samples5h, 3);
+    assert.equal(g3.rateEstimate.samplesWeekly, 3);
+    assert.ok(Math.abs(g3.rateEstimate.rate5hPctPerUsd - new5hRate) < 0.01);
+    assert.ok(Math.abs(g3.rateEstimate.rateWeeklyPctPerUsd - newWkRate) < 0.01);
+  };
+
+  // Case A: official cuts quota in half (rate doubles 2x, stepCost $0.60 produces +0.40% excess over old rate!)
+  runScenario({
+    old5hRate: 0.6667,
+    oldWkRate: 0.1667,
+    new5hRate: 1.3333,
+    newWkRate: 0.3333,
+    stepCost: 0.6,
+  });
+
+  // Case B: official increases quota 2.5x (rate drops to 0.4x)
+  runScenario({
+    old5hRate: 0.6667,
+    oldWkRate: 0.1667,
+    new5hRate: 0.2667,
+    newWkRate: 0.0667,
+    stepCost: 0.6,
+  });
+});
+
+test('quota-reservation: weekly sudden reset drop, mixed-model anti-flicker, single-window pool, solo fallback, and drift sample count sync', () => {
+  const RESET_5H = Date.parse('2026-12-07T07:00:00Z');
+  const RESET_WK = Date.parse('2026-12-13T02:00:00Z');
+  let ts = Date.parse('2026-12-07T03:00:00Z');
+
+  // 1. Sudden official/manual weekly reset drop (85% -> 3% with unchanged resetTimeMs) + mixed-model anti-flicker
+  const mixedSeed = {
+    version: 2,
+    savedAt: new Date(ts).toISOString(),
+    buckets: {
+      'local::sudden@example.com::Gemini::5h': {
+        planTier: 'ultra-5x',
+        resetTimeMs: RESET_5H,
+        lastQuotaTs: ts,
+        lastOfficialUsedPct: 40,
+        lastCycleCostUsd: 60,
+        lastCycleCalls: 80,
+        lastModelCostsUsd: { 'Gemini 4 Neon': 60 },
+        ratePctPerUsd: 0.6667,
+        rateSamples: 90,
+        rateWindow: Array(20).fill(0.6667),
+        modelRates: {
+          'Gemini 4 Neon': {
+            ratePctPerUsd: 0.6667,
+            rateSamples: 90,
+            rateWindow: Array(20).fill(0.6667),
+            lastSeenMs: ts,
+          },
+        },
+        activeLeases: [],
+      },
+      'local::sudden@example.com::Gemini::weekly': {
+        planTier: 'ultra-5x',
+        resetTimeMs: RESET_WK,
+        lastQuotaTs: ts,
+        lastOfficialUsedPct: 85,
+        lastCycleCostUsd: 510,
+        lastCycleCalls: 700,
+        lastModelCostsUsd: { 'Gemini 4 Neon': 510 },
+        ratePctPerUsd: 0.1667,
+        rateSamples: 250,
+        rateWindow: Array(20).fill(0.1667),
+        modelRates: {
+          'Gemini 4 Neon': {
+            ratePctPerUsd: 0.1667,
+            rateSamples: 250,
+            rateWindow: Array(20).fill(0.1667),
+            lastSeenMs: ts,
+          },
+        },
+        activeLeases: [],
+      },
+    },
+    events: [],
+  };
+  const tracker = createQuotaReservationTracker({ loadState: () => mixedSeed });
+  const pushDual = (used5h, usedWk, modelCosts, calls) => {
+    const totalCost = Object.values(modelCosts).reduce((a, b) => a + b, 0);
+    const pools = new Map([
+      [
+        'Gemini',
+        {
+          family: 'gemini',
+          has5h: true,
+          hasWeekly: true,
+          remainingFraction: 1 - used5h / 100,
+          weeklyRemainingFraction: 1 - usedWk / 100,
+          usedPct: used5h,
+          weeklyUsedPct: usedWk,
+          resetTime: new Date(RESET_5H).toISOString(),
+          weeklyResetTime: new Date(RESET_WK).toISOString(),
+        },
+      ],
+    ]);
+    const stats = new Map([
+      [
+        'Gemini',
+        {
+          exactCost5hUsd: totalCost,
+          exactCostWeeklyUsd: totalCost,
+          modelCosts5h: { ...modelCosts },
+          modelCostsWeekly: { ...modelCosts },
+          cycle5h: { costUsd: totalCost, calls, tokens: calls * 300_000, unpricedCalls: 0 },
+          cycleWeekly: { costUsd: totalCost, calls, tokens: calls * 300_000, unpricedCalls: 0 },
+          recent10m: { lastActivityMs: calls > 0 ? ts : 0, activeSessionCount: calls > 0 ? 1 : 0, costUsd: totalCost },
+        },
+      ],
+    ]);
+    tracker.updatePools({
+      endpointId: 'local',
+      accountScope: 'sudden@example.com',
+      planTier: 'ultra-5x',
+      quotaPoolsMap: pools,
+      poolCycleStats: stats,
+      runningPoolKeys: calls > 0 ? new Set(['Gemini']) : new Set(),
+      quotaFetchedAtMs: ts,
+      nowMs: ts,
+    });
+    return pools.get('Gemini');
+  };
+
+  // Official/manual reset happened & 3% already used before next poll (resetTimeMs unchanged!)
+  ts += 60_000;
+  const gSudden = pushDual(0.2, 3.0, {}, 0);
+  assert.ok(
+    tracker._buckets.get('local::sudden@example.com::Gemini::weekly').pendingRecalibration,
+    'weeklySuddenResetDrop arms weekly pendingRecalibration'
+  );
+  assert.ok(
+    tracker._buckets.get('local::sudden@example.com::Gemini::5h').pendingRecalibration,
+    'weeklySuddenResetDrop mirrors pendingRecalibration to sibling 5h bucket'
+  );
+  assert.equal(gSudden.rateEstimate.models[0].samples, 250, 'keeps old model card displayed');
+
+  // Mixed steps: Neon (1), Carbon (1), Neon (2) -> pool has 3 samples, but no single model has 3 yet -> waits!
+  let u5 = 0.2;
+  let uw = 3.0;
+  const mc = {};
+  const runMixedStep = (model, costDelta, r5, rw, callIdx) => {
+    ts += 30_000;
+    mc[model] = +((mc[model] || 0) + costDelta).toFixed(4);
+    u5 = +(u5 + costDelta * r5).toFixed(4);
+    uw = +(uw + costDelta * rw).toFixed(4);
+    return pushDual(u5, uw, mc, callIdx);
+  };
+  runMixedStep('Gemini 4 Neon', 0.2, 0.6667, 0.1667, 1);
+  runMixedStep('Gemini 4 Carbon', 0.1, 2.0, 0.5, 2);
+  const gMix3 = runMixedStep('Gemini 4 Neon', 0.2, 0.6667, 0.1667, 3);
+  assert.equal(
+    gMix3.rateEstimate.models[0].samples,
+    250,
+    'waits when pool hit 3 mixed samples so UI does not lose model cards'
+  );
+  // 4th step (3rd Neon): Neon hits 3 samples -> atomic swap directly into Neon card!
+  const gMix4 = runMixedStep('Gemini 4 Neon', 0.2, 0.6667, 0.1667, 4);
+  assert.equal(gMix4.rateEstimate.models.length, 1);
+  assert.equal(gMix4.rateEstimate.models[0].model, 'Gemini 4 Neon');
+  assert.equal(gMix4.rateEstimate.models[0].samples, 3);
+  assert.equal(gMix4.rateEstimate.samplesWeekly, 4);
+
+  // 2. Single-window weekly-only pool commits cleanly at 3 samples
+  const weeklyOnlySeed = {
+    version: 2,
+    savedAt: new Date(ts).toISOString(),
+    buckets: {
+      'local::wkonly@example.com::Argon::weekly': {
+        planTier: 'pro',
+        resetTimeMs: RESET_WK,
+        lastQuotaTs: ts,
+        lastOfficialUsedPct: 30,
+        lastCycleCostUsd: 30,
+        lastCycleCalls: 20,
+        lastModelCostsUsd: {},
+        ratePctPerUsd: 1.0,
+        rateSamples: 60,
+        rateWindow: Array(20).fill(1.0),
+        modelRates: {},
+        activeLeases: [],
+      },
+    },
+    events: [],
+  };
+  const wkOnlyTracker = createQuotaReservationTracker({ loadState: () => weeklyOnlySeed });
+  const wkNext = RESET_WK + 7 * 24 * 3600 * 1000;
+  let wkTs = RESET_WK + 60_000;
+  const pushWkOnly = (usedWk, costWk, callsWk) => {
+    const pools = new Map([
+      [
+        'Argon',
+        {
+          family: 'argon',
+          has5h: false,
+          hasWeekly: true,
+          weeklyRemainingFraction: 1 - usedWk / 100,
+          weeklyUsedPct: usedWk,
+          weeklyResetTime: new Date(wkNext).toISOString(),
+        },
+      ],
+    ]);
+    const stats = new Map([
+      [
+        'Argon',
+        {
+          exactCostWeeklyUsd: costWk,
+          modelCostsWeekly: {},
+          cycleWeekly: { costUsd: costWk, calls: callsWk, tokens: callsWk * 200_000, unpricedCalls: 0 },
+          recent10m: { lastActivityMs: callsWk > 0 ? wkTs : 0, activeSessionCount: callsWk > 0 ? 1 : 0, costUsd: costWk },
+        },
+      ],
+    ]);
+    wkOnlyTracker.updatePools({
+      endpointId: 'local',
+      accountScope: 'wkonly@example.com',
+      planTier: 'pro',
+      quotaPoolsMap: pools,
+      poolCycleStats: stats,
+      runningPoolKeys: callsWk > 0 ? new Set(['Argon']) : new Set(),
+      quotaFetchedAtMs: wkTs,
+      nowMs: wkTs,
+    });
+    return pools.get('Argon');
+  };
+  pushWkOnly(0, 0, 0);
+  for (let i = 1; i <= 3; i += 1) {
+    wkTs += 30_000;
+    const res = pushWkOnly(+(i * 0.2).toFixed(4), +(i * 0.1).toFixed(4), i);
+    if (i < 3) {
+      assert.equal(res.rateEstimate.samplesWeekly, 60);
+    } else {
+      assert.equal(res.rateEstimate.samplesWeekly, 3, 'weekly-only pool commits at 3 samples');
+      assert.ok(Math.abs(res.rateEstimate.rateWeeklyPctPerUsd - 2.0) < 0.02);
+    }
+  }
+
+  // 3. Solo-window fallback (>= 6 samples) when sibling 5h window is stalled, without cross_window_inversion wipe
+  const soloFbSeed = {
+    version: 2,
+    savedAt: new Date(ts).toISOString(),
+    buckets: {
+      'local::solofb@example.com::Gemini::5h': {
+        planTier: 'ultra-5x',
+        resetTimeMs: RESET_5H,
+        lastQuotaTs: ts,
+        lastOfficialUsedPct: 10,
+        lastCycleCostUsd: 10,
+        lastCycleCalls: 10,
+        lastModelCostsUsd: {},
+        ratePctPerUsd: 1.0,
+        rateSamples: 40,
+        rateWindow: Array(10).fill(1.0),
+        modelRates: {},
+        activeLeases: [],
+      },
+      'local::solofb@example.com::Gemini::weekly': {
+        planTier: 'ultra-5x',
+        resetTimeMs: RESET_WK,
+        lastQuotaTs: ts,
+        lastOfficialUsedPct: 20,
+        lastCycleCostUsd: 80,
+        lastCycleCalls: 80,
+        lastModelCostsUsd: {},
+        ratePctPerUsd: 0.25,
+        rateSamples: 50,
+        rateWindow: Array(10).fill(0.25),
+        modelRates: {},
+        activeLeases: [],
+      },
+    },
+    events: [],
+  };
+  const fbTracker = createQuotaReservationTracker({ loadState: () => soloFbSeed });
+  let fbTs = RESET_WK + 60_000;
+  const fbNext5h = RESET_WK + 5 * 3600 * 1000;
+  const pushFb = (used5h, usedWk, cost5h, costWk, calls5h, callsWk) => {
+    const pools = new Map([
+      [
+        'Gemini',
+        {
+          family: 'gemini',
+          has5h: true,
+          hasWeekly: true,
+          remainingFraction: 1 - used5h / 100,
+          weeklyRemainingFraction: 1 - usedWk / 100,
+          usedPct: used5h,
+          weeklyUsedPct: usedWk,
+          resetTime: new Date(fbNext5h).toISOString(),
+          weeklyResetTime: new Date(wkNext).toISOString(),
+        },
+      ],
+    ]);
+    const stats = new Map([
+      [
+        'Gemini',
+        {
+          exactCost5hUsd: cost5h,
+          exactCostWeeklyUsd: costWk,
+          modelCosts5h: {},
+          modelCostsWeekly: {},
+          cycle5h: { costUsd: cost5h, calls: calls5h, tokens: calls5h * 100_000, unpricedCalls: 0 },
+          cycleWeekly: { costUsd: costWk, calls: callsWk, tokens: callsWk * 100_000, unpricedCalls: 0 },
+          recent10m: { lastActivityMs: callsWk > 0 ? fbTs : 0, activeSessionCount: callsWk > 0 ? 1 : 0, costUsd: costWk },
+        },
+      ],
+    ]);
+    fbTracker.updatePools({
+      endpointId: 'local',
+      accountScope: 'solofb@example.com',
+      planTier: 'ultra-5x',
+      quotaPoolsMap: pools,
+      poolCycleStats: stats,
+      runningPoolKeys: callsWk > 0 ? new Set(['Gemini']) : new Set(),
+      quotaFetchedAtMs: fbTs,
+      nowMs: fbTs,
+    });
+    return pools.get('Gemini');
+  };
+  pushFb(0, 0, 0, 0, 0, 0);
+  // 5h stays stalled at 0% (no samples), weekly collects 6 clean steps at new rate 0.5%/$ -> commits at 6!
+  for (let i = 1; i <= 6; i += 1) {
+    fbTs += 30_000;
+    const g = pushFb(0, +(i * 0.1).toFixed(4), 0, +(i * 0.2).toFixed(4), 0, i);
+    if (i < 6) {
+      assert.equal(g.rateEstimate.samplesWeekly, 50, `step ${i} waits for sibling 5h until fallback 6`);
+    } else {
+      assert.equal(g.rateEstimate.samplesWeekly, 6, 'weekly commits via 6-sample fallback');
+      assert.ok(Math.abs(g.rateEstimate.rateWeeklyPctPerUsd - 0.5) < 0.01);
+      assert.ok(
+        fbTracker._buckets.get('local::solofb@example.com::Gemini::5h').pendingRecalibration,
+        '5h retains pendingRecalibration without cross_window_inversion wipe'
+      );
+    }
+  }
+
+  // 4. Mid-week drift reset syncs rateSamples to window length (5) instead of incrementing old total
+  const driftTracker = createQuotaReservationTracker();
+  const dKey = 'local::drift@example.com::Gemini::5h';
+  let dTs = Date.parse('2026-12-07T04:00:00Z');
+  driftTracker.observeBucket({
+    bucketKey: dKey,
+    poolKey: 'Gemini',
+    win: '5h',
+    officialUsedPct: 0,
+    resetTimeMs: RESET_5H,
+    quotaFetchedAtMs: dTs,
+    cycleCostUsd: 0,
+    cycleCalls: 0,
+    nowMs: dTs,
+  });
+  const dSt = driftTracker._buckets.get(dKey);
+  dSt.rateWindow = Array(10).fill(0.5);
+  dSt.ratePctPerUsd = 0.5;
+  dSt.rateSamples = 200;
+  let dUsed = 0;
+  let dCost = 0;
+  for (let i = 1; i <= 5; i += 1) {
+    dTs += 30_000;
+    dCost = +(dCost + 0.1).toFixed(4);
+    dUsed = +(dUsed + 0.15).toFixed(4); // 1.5 %/$ > 2x * 0.5 %/$ outlier!
+    driftTracker.observeBucket({
+      bucketKey: dKey,
+      poolKey: 'Gemini',
+      win: '5h',
+      officialUsedPct: dUsed,
+      resetTimeMs: RESET_5H,
+      quotaFetchedAtMs: dTs,
+      cycleCostUsd: dCost,
+      cycleCalls: i,
+      poolLastActivityMs: dTs,
+      activeSessionCount10m: 1,
+      hasRunningLocalSession: true,
+      nowMs: dTs,
+    });
+  }
+  assert.equal(dSt.rateSamples, 5, 'drift reset syncs rateSamples to reset window length (5)');
+  assert.ok(Math.abs(dSt.ratePctPerUsd - 1.5) < 0.01);
+});

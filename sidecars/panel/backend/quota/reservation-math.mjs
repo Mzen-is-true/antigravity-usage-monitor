@@ -26,6 +26,9 @@ export const QR_RATE_DRIFT_STREAK = 5;
 export const QR_CONSUME_MIN_SHORTFALL_PCT = 0.03;
 export const QR_CONSUME_SHORTFALL_RATIO = 0.35;
 export const QR_MODEL_RATE_MIN_UI_SAMPLES = 3;
+export const QR_RECAL_MIN_SAMPLES = 3;
+export const QR_RECAL_SOLO_FALLBACK_SAMPLES = 6;
+export const QR_RECAL_MAX_RATE_SHIFT_RATIO = 6.0;
 export const QR_MODEL_SINGLE_DOMINANCE_RATIO = 0.95;
 export const QR_LOCAL_ACTIVITY_GRACE_MS = 4 * 60 * 1000;
 export const QR_EXTERNAL_ACTIVE_WINDOW_MS = 15 * 60 * 1000;
@@ -352,12 +355,12 @@ export function qrRecordRateSample(state, sampleRate, { blockUpwardDriftReset = 
         state.rateOutlierBuf.push(clamped);
       }
       if (state.rateOutlierBuf.length >= QR_RATE_DRIFT_STREAK) {
-        // 连续多次干净同向偏移（如账号套餐倍率变化），重置中位数窗口
+        // 连续多次干净同向偏移（如账号套餐倍率变化），重置中位数窗口并同步样本计数
         state.rateWindow = state.rateOutlierBuf.slice(-QR_RATE_WINDOW_SIZE);
         state.rateOutlierSide = 0;
         state.rateOutlierBuf = [];
         state.ratePctPerUsd = qrClampRate(qrComputeMedian(state.rateWindow));
-        state.rateSamples += 1;
+        state.rateSamples = state.rateWindow.length;
         return true;
       }
       return false;
@@ -683,4 +686,159 @@ export function qrClearBucketExternalUsage(st) {
     }
   }
   return mutated;
+}
+
+export function qrDetectBucketReset(st, safeUsed, safeResetMs, win = '') {
+  const resetShifted = Boolean(
+    safeResetMs > 0 &&
+      st.resetTimeMs > 0 &&
+      Math.abs(safeResetMs - st.resetTimeMs) > QR_CYCLE_RESET_SHIFT_MS
+  );
+  const rolloverDrop = Boolean(
+    st.lastOfficialUsedPct !== null && st.lastOfficialUsedPct >= 5 && safeUsed < 1
+  );
+  let weeklySuddenResetDrop = false;
+  if (
+    !resetShifted &&
+    !rolloverDrop &&
+    win === 'weekly' &&
+    st.lastOfficialUsedPct !== null &&
+    st.lastOfficialUsedPct >= 15
+  ) {
+    const activeLeaseSum = qrSumLeases(st.activeLeases || [], { includeTentative: true });
+    const dropAmt = st.lastOfficialUsedPct - safeUsed;
+    weeklySuddenResetDrop =
+      safeUsed <= st.lastOfficialUsedPct * 0.25 &&
+      dropAmt >= Math.max(15, activeLeaseSum * 1.5 + 5);
+  }
+  return {
+    isReset: resetShifted || rolloverDrop || weeklySuddenResetDrop,
+    resetShifted,
+    rolloverDrop,
+    weeklySuddenResetDrop,
+  };
+}
+
+export function qrHasCalibratedHistory(st) {
+  if (!st || typeof st !== 'object') return false;
+  if (
+    (Number(st.rateSamples) || 0) > 0 ||
+    (Array.isArray(st.rateWindow) && st.rateWindow.length > 0)
+  ) {
+    return true;
+  }
+  return Boolean(st.modelRates && Object.keys(st.modelRates).length > 0);
+}
+
+export function qrCreatePendingRecalibration(nowMs = Date.now()) {
+  return {
+    startedAtMs: Math.max(0, Number(nowMs) || 0),
+    ratePctPerUsd: null,
+    rateSamples: 0,
+    rateWindow: [],
+    rateOutlierSide: 0,
+    rateOutlierBuf: [],
+    modelRates: {},
+  };
+}
+
+export function qrGetPendingRecalSampleCount(recal) {
+  if (!recal || typeof recal !== 'object') return 0;
+  return Math.max(
+    Array.isArray(recal.rateWindow) ? recal.rateWindow.length : 0,
+    Math.floor(Number(recal.rateSamples) || 0)
+  );
+}
+
+export function qrIsPendingRecalReady(
+  st,
+  { minSamples = QR_RECAL_MIN_SAMPLES, fallbackSamples = QR_RECAL_SOLO_FALLBACK_SAMPLES } = {}
+) {
+  const recal = st?.pendingRecalibration;
+  if (!recal || typeof recal !== 'object') return false;
+  const samples = qrGetPendingRecalSampleCount(recal);
+  if (samples < minSamples || !Number.isFinite(recal.ratePctPerUsd) || recal.ratePctPerUsd <= 0) {
+    return false;
+  }
+  if (samples >= fallbackSamples) return true;
+  const hadUiModel = Object.values(st.modelRates || {}).some(
+    (mr) =>
+      mr &&
+      (Number(mr.rateSamples) || 0) >= QR_MODEL_RATE_MIN_UI_SAMPLES &&
+      Number.isFinite(mr.ratePctPerUsd)
+  );
+  if (!hadUiModel) return true;
+  return Object.values(recal.modelRates || {}).some(
+    (mr) =>
+      mr &&
+      (Number(mr.rateSamples) || 0) >= QR_MODEL_RATE_MIN_UI_SAMPLES &&
+      Number.isFinite(mr.ratePctPerUsd)
+  );
+}
+
+export function qrCommitPendingRecalibration(st) {
+  const recal = st?.pendingRecalibration;
+  if (!recal || typeof recal !== 'object') return false;
+  const nextWindow = Array.isArray(recal.rateWindow)
+    ? recal.rateWindow.slice(-QR_RATE_WINDOW_SIZE)
+    : [];
+  const nextRate =
+    nextWindow.length > 0
+      ? qrClampRate(qrComputeMedian(nextWindow))
+      : qrClampRate(recal.ratePctPerUsd);
+  if (nextRate === null) return false;
+  st.rateWindow = nextWindow;
+  st.ratePctPerUsd = nextRate;
+  st.rateSamples = Math.max(nextWindow.length, Math.floor(Number(recal.rateSamples) || 0));
+  st.rateOutlierSide = 0;
+  st.rateOutlierBuf = [];
+  st.modelRates = recal.modelRates && typeof recal.modelRates === 'object' ? recal.modelRates : {};
+  st.pendingRecalibration = null;
+  return true;
+}
+
+export function qrSanitizePersistedPendingRecalibration(raw, { preserveRate = true } = {}) {
+  if (!preserveRate || !raw || typeof raw !== 'object') return null;
+  const rateWindow = Array.isArray(raw.rateWindow)
+    ? raw.rateWindow
+        .map((v) => qrClampRate(Number(v)))
+        .filter((v) => v !== null)
+        .slice(-QR_RATE_WINDOW_SIZE)
+    : [];
+  const ratePctPerUsd =
+    rateWindow.length > 0
+      ? qrClampRate(qrComputeMedian(rateWindow))
+      : raw.ratePctPerUsd !== undefined && raw.ratePctPerUsd !== null
+        ? qrClampRate(Number(raw.ratePctPerUsd))
+        : null;
+  return {
+    startedAtMs: Math.max(0, Number(raw.startedAtMs) || 0),
+    ratePctPerUsd,
+    rateSamples: Math.max(rateWindow.length, Math.floor(Number(raw.rateSamples) || 0)),
+    rateWindow,
+    rateOutlierSide: 0,
+    rateOutlierBuf: [],
+    modelRates: qrSanitizePersistedModelRates(raw.modelRates, { preserveRate: true }),
+  };
+}
+
+export function qrSerializePendingRecalibration(recal) {
+  if (!recal || typeof recal !== 'object') return null;
+  const modelRates = {};
+  for (const [mKey, mr] of Object.entries(recal.modelRates || {})) {
+    if (!mr || mr.ratePctPerUsd === null) continue;
+    modelRates[mKey] = {
+      ratePctPerUsd: mr.ratePctPerUsd,
+      rateSamples: mr.rateSamples,
+      rateWindow: mr.rateWindow,
+      lastSeenMs: mr.lastSeenMs,
+    };
+  }
+  return {
+    startedAtMs: Math.max(0, Number(recal.startedAtMs) || 0),
+    ratePctPerUsd: recal.ratePctPerUsd,
+    rateSamples: Math.max(0, Math.floor(Number(recal.rateSamples) || 0)),
+    rateWindow: Array.isArray(recal.rateWindow) ? recal.rateWindow : [],
+    modelRates,
+  };
 }

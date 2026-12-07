@@ -6,7 +6,6 @@ import {
   QR_CONSUME_LAG_GRACE_MS,
   QR_CONSUME_MIN_SHORTFALL_PCT,
   QR_CONSUME_SHORTFALL_RATIO,
-  QR_CYCLE_RESET_SHIFT_MS,
   QR_EXTERNAL_ACTIVE_WINDOW_MS,
   QR_EXTERNAL_BASELINE_MAX_LOCAL_COST_USD,
   QR_EXTERNAL_BASELINE_USED_PCT,
@@ -21,6 +20,7 @@ import {
   QR_MODEL_SINGLE_DOMINANCE_RATIO,
   QR_PENDING_COST_TTL_MS,
   QR_RATE_BOUNCE_COOLDOWN_MS,
+  QR_RECAL_MAX_RATE_SHIFT_RATIO,
   QR_REFUND_CONFIRM_MIN_SAMPLES,
   QR_REFUND_CONFIRM_WINDOW_MS,
   QR_REFUND_EPSILON_PCT,
@@ -34,12 +34,17 @@ import {
   qrClamp,
   qrClampRate,
   qrClearBucketExternalUsage,
+  qrCommitPendingRecalibration,
   qrComputeNetLocalUsedPct,
   qrConfirmAllLeases,
   qrConsumeLeasesFifo,
+  qrCreatePendingRecalibration,
+  qrDetectBucketReset,
   qrEstimateModelWeightedPct,
   qrFormatOutput,
   qrGetOrCreateModelRate,
+  qrHasCalibratedHistory,
+  qrIsPendingRecalReady,
   qrPruneExpiredLeases,
   qrRecordRateSample,
   qrRefreshBucketDensities,
@@ -87,6 +92,7 @@ export function createQuotaBucketObserver({ ensureHydrated, getOrCreateBucket, a
     observedCycleSafetyPct = 0,
     observedSafetyLatestMs = 0,
     hasObservedSafetyAuthority = false,
+    deferRecalCommit = false,
     nowMs = Date.now(),
   }) {
     if (officialUsedPct === null || !Number.isFinite(officialUsedPct)) {
@@ -140,15 +146,10 @@ export function createQuotaBucketObserver({ ensureHydrated, getOrCreateBucket, a
       );
     };
 
-    // 1. 周期重置检测：静默忽略 0% 空闲池的滑动重置时间漂移；真正跨周期时清空租约但保留单桶及单模型费率
-    const resetShifted =
-      safeResetMs > 0 &&
-      st.resetTimeMs > 0 &&
-      Math.abs(safeResetMs - st.resetTimeMs) > QR_CYCLE_RESET_SHIFT_MS;
-    const rolloverDrop =
-      st.lastOfficialUsedPct !== null && st.lastOfficialUsedPct >= 5 && safeUsed < 1;
-    if (resetShifted || rolloverDrop) {
-      return observeCycleReset();
+    // 1. 周期重置检测：静默忽略 0% 空闲池的滑动重置时间漂移；真正跨周期时清空租约，周重置同时挂载双缓冲无感重校准
+    const resetCheck = qrDetectBucketReset(st, safeUsed, safeResetMs, logWin);
+    if (resetCheck.isReset) {
+      return observeCycleReset(resetCheck);
     }
 
     // 2. 首次观测：建立基线并按当前周期已有消耗做冷启动费率估计（检测到外部消耗或未计价调用时跳过累计比值反推）
@@ -308,10 +309,11 @@ export function createQuotaBucketObserver({ ensureHydrated, getOrCreateBucket, a
 
     return finalizeBucketObservation();
 
-    function observeCycleReset() {
+    function observeCycleReset(resetInfo) {
       const prevUsed = st.lastOfficialUsedPct ?? 0;
       const isIdleZeroDrift =
-        !rolloverDrop &&
+        !resetInfo.rolloverDrop &&
+        !resetInfo.weeklySuddenResetDrop &&
         prevUsed < 0.05 &&
         safeUsed < 0.05 &&
         st.activeLeases.length === 0 &&
@@ -352,6 +354,10 @@ export function createQuotaBucketObserver({ ensureHydrated, getOrCreateBucket, a
       st.safetyReviewEvents = 0;
       st.lastSafetyReviewAtMs = 0;
       st.lastAttributedSafetyEventMs = 0;
+      st.lastRealResetAtMs = nowMs;
+      if (logWin === 'weekly' && qrHasCalibratedHistory(st)) {
+        st.pendingRecalibration = qrCreatePendingRecalibration(nowMs);
+      }
       const isResetBaselineExternal =
         allowExternal &&
         !localScanIncomplete &&
@@ -782,7 +788,33 @@ export function createQuotaBucketObserver({ ensureHydrated, getOrCreateBucket, a
           }
         }
       }
-      const detectedWithRate = rate !== null && excessPct >= QR_MIN_JUMP_EXCESS_PCT;
+      const recal = st.pendingRecalibration || null;
+      const recalRate =
+        recal && Number.isFinite(recal.ratePctPerUsd) && recal.ratePctPerUsd > 0
+          ? recal.ratePctPerUsd
+          : null;
+      const recalExcessPct =
+        recalRate !== null
+          ? deltaOfficial -
+            qrEstimateModelWeightedPct(recal, effectiveDeltaModelCosts, effectiveDeltaCost, recalRate)
+          : null;
+      const outsideBounceCooldown =
+        st.lastBounceAtMs === 0 || nowMs - st.lastBounceAtMs >= QR_RATE_BOUNCE_COOLDOWN_MS;
+      const isPlausibleRecalRateStep = Boolean(
+        recal &&
+          st.activeLeases.length === 0 &&
+          !pendingValid &&
+          outsideBounceCooldown &&
+          rawDeltaCost >= 0.04 &&
+          deltaUnpriced === 0 &&
+          deltaOfficial > 0.005 &&
+          deltaOfficial < 2.5 &&
+          rate !== null &&
+          deltaOfficial / rawDeltaCost <= rate * QR_RECAL_MAX_RATE_SHIFT_RATIO &&
+          (recalExcessPct === null || recalExcessPct < QR_MIN_JUMP_EXCESS_PCT)
+      );
+      const detectedWithRate =
+        rate !== null && excessPct >= QR_MIN_JUMP_EXCESS_PCT && !isPlausibleRecalRateStep;
       const coldStartDeltaPct = Math.max(0, deltaOfficial - safetyAttributedThisTickPct);
       const detectedColdStart =
         rate === null &&
@@ -902,8 +934,6 @@ export function createQuotaBucketObserver({ ensureHydrated, getOrCreateBucket, a
           }
         }
 
-        const outsideBounceCooldown =
-          st.lastBounceAtMs === 0 || nowMs - st.lastBounceAtMs >= QR_RATE_BOUNCE_COOLDOWN_MS;
         const suspiciousExternalInflation = Boolean(
           externalActiveRecently &&
             rate !== null &&
@@ -915,6 +945,7 @@ export function createQuotaBucketObserver({ ensureHydrated, getOrCreateBucket, a
           skipSlopeUpdate = true;
         }
         const isCleanSampleMagnitude =
+          isPlausibleRecalRateStep ||
           deltaOfficial < QR_MIN_JUMP_EXCESS_PCT ||
           (rate !== null &&
             Array.isArray(st.rateWindow) &&
@@ -940,12 +971,13 @@ export function createQuotaBucketObserver({ ensureHydrated, getOrCreateBucket, a
           deltaOfficial > 0.005 &&
           isCleanSampleMagnitude
         ) {
-          // 纯净未租约（或已证实租约未发生吸收）且无近期副本抖动的单步消耗：进入滚动中位数费率校准池；纯单模型步同步校准该模型费率
-          qrRecordRateSample(st, deltaOfficial / rawDeltaCost, {
+          // 纯净未租约（或已证实租约未发生吸收）且无近期副本抖动的单步消耗：影子重校准期间写入 pendingRecalibration，否则直接更新主窗口
+          const sampleTarget = recal || st;
+          qrRecordRateSample(sampleTarget, deltaOfficial / rawDeltaCost, {
             blockUpwardDriftReset: externalActiveRecently,
           });
           if (isPureSingleModelStep) {
-            const mr = qrGetOrCreateModelRate(st, dominantModelKey, nowMs);
+            const mr = qrGetOrCreateModelRate(sampleTarget, dominantModelKey, nowMs);
             qrRecordRateSample(mr, deltaOfficial / dominantModelDeltaUsd, {
               blockUpwardDriftReset: externalActiveRecently,
             });
@@ -1116,6 +1148,15 @@ export function createQuotaBucketObserver({ ensureHydrated, getOrCreateBucket, a
         qrResetSlopeAnchor(st, netLocalUsed, safeCost, safeCalls, safeUnpriced);
       } else if (!skipSlopeUpdate) {
         qrUpdateSlopeSamples(st, netLocalUsed, safeCost, safeCalls, safeUnpriced);
+      }
+
+      if (
+        !deferRecalCommit &&
+        st.pendingRecalibration &&
+        qrIsPendingRecalReady(st) &&
+        qrCommitPendingRecalibration(st)
+      ) {
+        eventKind = 'recalibrate';
       }
 
       const out = qrFormatOutput(st, safeUsed);

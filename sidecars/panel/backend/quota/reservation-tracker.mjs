@@ -19,19 +19,27 @@ import {
   QR_MODEL_RATE_MIN_UI_SAMPLES,
   QR_PERSIST_MIN_INTERVAL_MS,
   QR_RATE_WINDOW_SIZE,
+  QR_RECAL_SOLO_FALLBACK_SAMPLES,
   QR_STATE_SCHEMA_VERSION,
   qrClamp,
   qrClampRate,
   qrClampUsdPerMTok,
+  qrCommitPendingRecalibration,
   qrComputeMedian,
+  qrCreatePendingRecalibration,
   qrFormatOutput,
+  qrGetPendingRecalSampleCount,
+  qrHasCalibratedHistory,
+  qrIsPendingRecalReady,
   qrResolveExactUsedPct,
   qrSanitizeModelCosts,
   qrSanitizeModelDensities,
   qrSanitizePersistedLeases,
   qrSanitizePersistedModelRates,
   qrSanitizePersistedPendingDrop,
+  qrSanitizePersistedPendingRecalibration,
   qrSanitizeSlopeSamples,
+  qrSerializePendingRecalibration,
 } from './reservation-math.mjs';
 import {
   qrArePlanTiersIncompatible,
@@ -104,6 +112,10 @@ function qrSanitizePersistedBucket(raw, { preserveRate = true } = {}) {
     rateOutlierSide: 0,
     rateOutlierBuf: [],
     modelRates: qrSanitizePersistedModelRates(raw.modelRates, { preserveRate }),
+    pendingRecalibration: qrSanitizePersistedPendingRecalibration(raw.pendingRecalibration, {
+      preserveRate,
+    }),
+    lastRealResetAtMs: 0,
     activeLeases: qrSanitizePersistedLeases(raw.activeLeases),
     pendingDrop: preserveRate ? qrSanitizePersistedPendingDrop(raw.pendingDrop) : null,
     lastBounceAtMs: Math.max(0, Number(raw.lastBounceAtMs) || 0),
@@ -176,6 +188,7 @@ export function createQuotaReservationTracker({ loadState = null, saveState = nu
           lastSeenMs: mr.lastSeenMs,
         };
       }
+      const serializedRecal = qrSerializePendingRecalibration(st.pendingRecalibration);
       serializedBuckets[k] = {
         ...(st.planTier ? { planTier: st.planTier } : {}),
         resetTimeMs: st.resetTimeMs,
@@ -205,6 +218,7 @@ export function createQuotaReservationTracker({ loadState = null, saveState = nu
         rateSamples: st.rateSamples,
         rateWindow: st.rateWindow,
         modelRates: serializedModelRates,
+        ...(serializedRecal ? { pendingRecalibration: serializedRecal } : {}),
         activeLeases: st.activeLeases,
         pendingDrop: st.pendingDrop,
         lastBounceAtMs: st.lastBounceAtMs,
@@ -257,6 +271,7 @@ export function createQuotaReservationTracker({ loadState = null, saveState = nu
       eventKind === 'external_usage' ||
       eventKind === 'refund' ||
       eventKind === 'reset' ||
+      eventKind === 'recalibrate' ||
       eventKind === 'expire';
     if (batchingDepth > 0) {
       if (isUrgent || !batchPendingEvent) {
@@ -319,6 +334,8 @@ export function createQuotaReservationTracker({ loadState = null, saveState = nu
       rateOutlierSide: 0,
       rateOutlierBuf: [],
       modelRates: {},
+      pendingRecalibration: null,
+      lastRealResetAtMs: 0,
       activeLeases: [],
       pendingDrop: null,
       lastBounceAtMs: 0,
@@ -645,6 +662,7 @@ export function createQuotaReservationTracker({ loadState = null, saveState = nu
                 observedCycleSafetyPct: obsSafety5h.estPct,
                 observedSafetyLatestMs: obsSafety5h.latestEventMs,
                 hasObservedSafetyAuthority,
+                deferRecalCommit: true,
                 nowMs,
               })
             : {
@@ -660,7 +678,7 @@ export function createQuotaReservationTracker({ loadState = null, saveState = nu
           ? Math.max(peerExtTsWk, Number(updated5hSt?.lastExternalUsageAtMs) || 0)
           : 0;
 
-        const resWk =
+        let resWk =
           usedWkExact !== null
             ? observeBucket({
                 bucketKey: keyWk,
@@ -688,6 +706,7 @@ export function createQuotaReservationTracker({ loadState = null, saveState = nu
                 observedCycleSafetyPct: obsSafetyWk.estPct,
                 observedSafetyLatestMs: obsSafetyWk.latestEventMs,
                 hasObservedSafetyAuthority,
+                deferRecalCommit: true,
                 nowMs,
               })
             : {
@@ -743,6 +762,119 @@ export function createQuotaReservationTracker({ loadState = null, saveState = nu
           );
           res5h = qrFormatOutput(st5hNow, used5hExact);
           persistIfNeeded('external_usage', nowMs);
+        }
+
+        // 周重置双缓冲无感重校准：周限真实重置时为同池 5h/周限同步挂载影子缓冲，攒够新周期样本后原子替换旧样本
+        if (stWkNow && stWkNow.lastRealResetAtMs === nowMs) {
+          stWkNow.lastRealResetAtMs = 0;
+          let armedRecal = false;
+          const sibling5h = st5hNow || buckets.get(key5h) || null;
+          if (sibling5h && qrHasCalibratedHistory(sibling5h)) {
+            sibling5h.pendingRecalibration = qrCreatePendingRecalibration(nowMs);
+            armedRecal = true;
+          }
+          if (!stWkNow.pendingRecalibration && qrHasCalibratedHistory(stWkNow)) {
+            stWkNow.pendingRecalibration = qrCreatePendingRecalibration(nowMs);
+            armedRecal = true;
+          }
+          if (armedRecal) {
+            persistIfNeeded('reset', nowMs);
+          }
+        }
+        const hasRecal5h = Boolean(st5hNow?.pendingRecalibration);
+        const hasRecalWk = Boolean(stWkNow?.pendingRecalibration);
+        if (hasRecal5h || hasRecalWk) {
+          const ready5h = hasRecal5h && qrIsPendingRecalReady(st5hNow);
+          const readyWk = hasRecalWk && qrIsPendingRecalReady(stWkNow);
+          let shouldCommit5h = false;
+          let shouldCommitWk = false;
+          if (hasRecal5h && hasRecalWk) {
+            if (ready5h && readyWk) {
+              shouldCommit5h = true;
+              shouldCommitWk = true;
+            } else if (
+              ready5h &&
+              qrGetPendingRecalSampleCount(st5hNow.pendingRecalibration) >=
+                QR_RECAL_SOLO_FALLBACK_SAMPLES
+            ) {
+              shouldCommit5h = true;
+            } else if (
+              readyWk &&
+              qrGetPendingRecalSampleCount(stWkNow.pendingRecalibration) >=
+                QR_RECAL_SOLO_FALLBACK_SAMPLES
+            ) {
+              shouldCommitWk = true;
+            }
+          } else {
+            shouldCommit5h = ready5h;
+            shouldCommitWk = readyWk;
+          }
+          const committed5h = shouldCommit5h && qrCommitPendingRecalibration(st5hNow);
+          const committedWk = shouldCommitWk && qrCommitPendingRecalibration(stWkNow);
+          if (committed5h && used5hExact !== null) {
+            qrReconcileExternalUsageBound(
+              st5hNow,
+              used5hExact,
+              st5hNow.lastCycleCostUsd,
+              st5hNow.lastModelCostsUsd,
+              nowMs,
+              {
+                localScanIncomplete,
+                hasRunningLocalSession,
+                suppressIdleExternal: isFiveHOnlyServerLease,
+                peerHasExternalUsage: Boolean(allowExternal && stWkNow?.hasExternalUsage),
+                observedCycleSafetyPct: obsSafety5h.estPct,
+                observedSafetyLatestMs: obsSafety5h.latestEventMs,
+                hasObservedSafetyAuthority,
+                safeCalls: st5hNow.lastCycleCalls,
+                detectExternalUsage: allowExternal,
+              }
+            );
+            res5h = qrFormatOutput(st5hNow, used5hExact);
+          }
+          if (committedWk && usedWkExact !== null) {
+            qrReconcileExternalUsageBound(
+              stWkNow,
+              usedWkExact,
+              stWkNow.lastCycleCostUsd,
+              stWkNow.lastModelCostsUsd,
+              nowMs,
+              {
+                localScanIncomplete,
+                hasRunningLocalSession,
+                peerHasExternalUsage: Boolean(allowExternal && st5hNow?.hasExternalUsage),
+                observedCycleSafetyPct: obsSafetyWk.estPct,
+                observedSafetyLatestMs: obsSafetyWk.latestEventMs,
+                hasObservedSafetyAuthority,
+                safeCalls: stWkNow.lastCycleCalls,
+                detectExternalUsage: allowExternal,
+              }
+            );
+            resWk = qrFormatOutput(stWkNow, usedWkExact);
+          }
+          if (committed5h || committedWk) {
+            appendEventLog(
+              {
+                ts: new Date(nowMs).toISOString(),
+                pool: poolKey,
+                win: committed5h && committedWk ? 'pool' : committed5h ? '5h' : 'weekly',
+                event: 'recalibrate',
+                ...(committed5h
+                  ? {
+                      rate5h: +st5hNow.ratePctPerUsd.toFixed(4),
+                      samples5h: st5hNow.rateSamples,
+                    }
+                  : {}),
+                ...(committedWk
+                  ? {
+                      rateWk: +stWkNow.ratePctPerUsd.toFixed(4),
+                      samplesWk: stWkNow.rateSamples,
+                    }
+                  : {}),
+              },
+              nowMs
+            );
+          }
         }
 
         poolObj.reservedPct = res5h.reservedPct;
@@ -811,6 +943,12 @@ export function createQuotaReservationTracker({ loadState = null, saveState = nu
             }
           : {}),
         ...(Object.keys(byModel).length > 0 ? { byModel } : {}),
+        ...(st.pendingRecalibration
+          ? {
+              recalibrating: true,
+              recalSamples: qrGetPendingRecalSampleCount(st.pendingRecalibration),
+            }
+          : {}),
       });
     }
     return {

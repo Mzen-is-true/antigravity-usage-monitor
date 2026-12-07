@@ -16,7 +16,6 @@ import {
   QR_CO_MOVE_SOLO_MIN_5H_EXCESS_PCT,
   QR_CO_MOVE_SOLO_MIN_EXCESS_RATIO,
   QR_CO_MOVE_SOLO_MIN_WK_EXCESS_PCT,
-  QR_CYCLE_RESET_SHIFT_MS,
   QR_EXTERNAL_ACTIVE_WINDOW_MS,
   QR_EXTERNAL_BASELINE_MAX_LOCAL_COST_USD,
   QR_EXTERNAL_BASELINE_USED_PCT,
@@ -30,6 +29,7 @@ import {
   QR_MIN_DISPLAY_RESERVED_PCT,
   QR_MODEL_RATE_MIN_UI_SAMPLES,
   QR_PENDING_COST_TTL_MS,
+  QR_RECAL_MAX_RATE_SHIFT_RATIO,
   QR_SAFETY_CHARS_PER_TOKEN_EST,
   QR_SAFETY_EVENT_MATCH_WINDOW_MS,
   QR_SAFETY_EVENT_MAX_LOOKBACK_MS,
@@ -46,6 +46,7 @@ import {
   qrComputeMedian,
   qrComputeTheilSenSlope,
   qrDeriveEqFullTokens,
+  qrDetectBucketReset,
   qrEstimateModelWeightedPct,
   qrFormatOutput,
   qrResolveLocalCoverTolerance,
@@ -195,6 +196,7 @@ export function qrResetBucketForRegimeChange(st, { nextPlanTier = '', resetBasel
   st.rateOutlierSide = 0;
   st.rateOutlierBuf = [];
   st.modelRates = {};
+  st.pendingRecalibration = null;
   st.activeLeases = [];
   st.pendingDrop = null;
   st.hasExternalUsage = false;
@@ -210,6 +212,7 @@ export function qrResetBucketForRegimeChange(st, { nextPlanTier = '', resetBasel
 
 export function qrDetectCrossWindowRateInversion(st5h, stWk) {
   if (!st5h || !stWk) return false;
+  if (st5h.pendingRecalibration || stWk.pendingRecalibration) return false;
   // 1. 同模型跨窗物理倒挂：同一模型 5h 每美元消耗占比绝不可能比周限低 >= 2x（否则等价 5h 额度 > 2x 周限）
   const models5 = st5h.modelRates && typeof st5h.modelRates === 'object' ? st5h.modelRates : null;
   const modelsW = stWk.modelRates && typeof stWk.modelRates === 'object' ? stWk.modelRates : null;
@@ -243,7 +246,7 @@ export function qrDetectStaleFiveHRateDeadlock(
   stWk,
   { used5hExact = null, cost5hUsd = 0, calls5h = 0, unpriced5h = 0, safety5hPct = 0 } = {}
 ) {
-  if (!st5h || !stWk) return false;
+  if (!st5h || !stWk || st5h.pendingRecalibration) return false;
   const r5 = Number(st5h.ratePctPerUsd) || 0;
   if (r5 <= 0 || !st5h.hasExternalUsage) return false;
   const out5 = qrFormatOutput(st5h, used5hExact ?? st5h.lastOfficialUsedPct ?? 0);
@@ -598,7 +601,16 @@ export function qrComputeCycleUnexplained(st, safeUsed, safeCost, safeModelCosts
 
 function qrComputeBucketDeltaPreview(
   st,
-  { officialUsedPct, resetTimeMs, quotaFetchedAtMs, cycleCostUsd, modelCostsUsd, unpricedCalls = 0, nowMs }
+  {
+    officialUsedPct,
+    resetTimeMs,
+    quotaFetchedAtMs,
+    cycleCostUsd,
+    modelCostsUsd,
+    unpricedCalls = 0,
+    nowMs,
+  },
+  win = ''
 ) {
   if (!st || st.lastOfficialUsedPct === null || st.pendingDrop) return null;
   if (officialUsedPct === null || !Number.isFinite(officialUsedPct)) return null;
@@ -608,12 +620,7 @@ function qrComputeBucketDeltaPreview(
   if (safeUnpriced > (Number(st.lastUnpricedCalls) || 0)) return null;
   const safeResetMs = Number(resetTimeMs) > 0 ? Number(resetTimeMs) : 0;
   const safeFetchTs = Number(quotaFetchedAtMs) > 0 ? Number(quotaFetchedAtMs) : nowMs;
-  const resetShifted =
-    safeResetMs > 0 &&
-    st.resetTimeMs > 0 &&
-    Math.abs(safeResetMs - st.resetTimeMs) > QR_CYCLE_RESET_SHIFT_MS;
-  const rolloverDrop = st.lastOfficialUsedPct >= 5 && safeUsed < 1;
-  if (resetShifted || rolloverDrop) return null;
+  if (qrDetectBucketReset(st, safeUsed, safeResetMs, win).isReset) return null;
   const isFreshSample =
     safeFetchTs !== st.lastQuotaTs || Math.abs(safeUsed - st.lastOfficialUsedPct) > 1e-4;
   if (!isFreshSample) return null;
@@ -677,9 +684,19 @@ export function qrDetectProportionalExternalJump(
   { hasRunningLocalSession = false, externalActiveRecently = false, localScanIncomplete = false } = {}
 ) {
   if (localScanIncomplete) return false;
-  const p5 = qrComputeBucketDeltaPreview(st5h, params5h);
-  const pw = qrComputeBucketDeltaPreview(stWk, paramsWk);
+  const p5 = qrComputeBucketDeltaPreview(st5h, params5h, '5h');
+  const pw = qrComputeBucketDeltaPreview(stWk, paramsWk, 'weekly');
   if (!p5 || !pw) return false;
+  if (
+    (st5h?.pendingRecalibration || stWk?.pendingRecalibration) &&
+    p5.effectiveDeltaCost >= 0.04 &&
+    pw.effectiveDeltaCost >= 0.04 &&
+    p5.deltaOfficial / p5.effectiveDeltaCost <= p5.rate * QR_RECAL_MAX_RATE_SHIFT_RATIO &&
+    pw.deltaOfficial / pw.effectiveDeltaCost <= pw.rate * QR_RECAL_MAX_RATE_SHIFT_RATIO
+  ) {
+    // 周重置影子重校准期间，官方降额度导致的双窗本地同步抬升属于合法新倍率样本，不误判为外部同涨
+    return false;
+  }
   if (
     hasRunningLocalSession &&
     !externalActiveRecently &&
