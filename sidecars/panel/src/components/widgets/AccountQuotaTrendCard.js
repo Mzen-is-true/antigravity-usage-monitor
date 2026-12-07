@@ -528,8 +528,7 @@ export const AccountQuotaTrendCard = defineComponent({
       onUpdateModelValue: (nextRange) => {
         selectedRange = nextRange || 'cycle';
         if (selectedRange === 'custom') {
-          startPicker.setValue(draftStartMs);
-          endPicker.setValue(draftEndMs);
+          syncRangePickers();
         }
         rangeSwitch.setProps({ modelValue: selectedRange, options: getTimeRangeOptions() });
         hideHover();
@@ -539,18 +538,36 @@ export const AccountQuotaTrendCard = defineComponent({
 
     const startPicker = CustomDateTimePicker({
       modelValue: draftStartMs,
+      rangeStartMs: draftStartMs,
+      rangeEndMs: draftEndMs,
+      rangeRole: 'start',
       onUpdateModelValue: (ms) => {
         draftStartMs = ms;
-        startPicker.setValue(ms);
+        syncRangePickers();
       },
     });
     const endPicker = CustomDateTimePicker({
       modelValue: draftEndMs,
+      rangeStartMs: draftStartMs,
+      rangeEndMs: draftEndMs,
+      rangeRole: 'end',
       onUpdateModelValue: (ms) => {
         draftEndMs = ms;
-        endPicker.setValue(ms);
+        syncRangePickers();
       },
     });
+    function syncRangePickers() {
+      startPicker.setProps({
+        modelValue: draftStartMs,
+        rangeStartMs: draftStartMs,
+        rangeEndMs: draftEndMs,
+      });
+      endPicker.setProps({
+        modelValue: draftEndMs,
+        rangeStartMs: draftStartMs,
+        rangeEndMs: draftEndMs,
+      });
+    }
     const applyCustomLabel = h('span', { text: t('cons.applyFilter') });
     const applyCustomBtn = h(
       'button',
@@ -567,8 +584,7 @@ export const AccountQuotaTrendCard = defineComponent({
             customEndMs = hi;
             draftStartMs = lo;
             draftEndMs = hi;
-            startPicker.setValue(lo);
-            endPicker.setValue(hi);
+            syncRangePickers();
             renderChart();
           }
         },
