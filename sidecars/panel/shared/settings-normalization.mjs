@@ -134,6 +134,7 @@ export const CLI_STATUSLINE_PRESETS = Object.freeze({
 export const OVERVIEW_MODULE_KEYS = Object.freeze([
   'metrics',
   'context',
+  'used_quotas',
   'quotas',
   'live_tasks',
 ]);
@@ -141,6 +142,7 @@ export const OVERVIEW_MODULE_KEYS = Object.freeze([
 export const DEFAULT_OVERVIEW_MODULES = Object.freeze([
   'metrics',
   'context',
+  'used_quotas',
   'quotas',
   'live_tasks',
 ]);

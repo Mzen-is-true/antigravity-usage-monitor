@@ -13,7 +13,7 @@ import {
 import { h, patchAttr, patchText } from '../../core/domPatch.js';
 import { t } from '../../i18n/index.js';
 import { getOverviewMetricOptions } from '../../registries/metricRegistry.js';
-import { createDynamicWidgetHost, getOverviewModuleOptions } from '../../registries/widgetRegistry.js';
+import { OVERVIEW_WIDGET_KEYS, createDynamicWidgetHost, getOverviewModuleOptions } from '../../registries/widgetRegistry.js';
 import {
   DEFAULT_HOVER_METRICS as DEFAULT_CLIENT_HOVER_METRICS,
   DEFAULT_HOVER_METRIC_ROWS as DEFAULT_CLIENT_HOVER_METRIC_ROWS,
@@ -409,7 +409,7 @@ export function HoverSettingsSection({
   const hoverModuleAddSlot = createCanvasAddSlot({
     dataTarget: 'hover-module',
     onClick: (btnEl) => {
-      if (draftHoverModules.length >= 4) return;
+      if (draftHoverModules.length >= OVERVIEW_WIDGET_KEYS.length) return;
       canvasMenu.open({
         anchorEl: btnEl,
         mode: 'add',
@@ -418,7 +418,7 @@ export function HoverSettingsSection({
         items: draftHoverModules,
         options: getOverviewModuleOptions(),
         onSelect: (nextVal) => {
-          if (draftHoverModules.length >= 4 || draftHoverModules.includes(nextVal)) return;
+          if (draftHoverModules.length >= OVERVIEW_WIDGET_KEYS.length || draftHoverModules.includes(nextVal)) return;
           commitHoverModules([...draftHoverModules, nextVal]);
         },
       });
@@ -655,10 +655,11 @@ export function HoverSettingsSection({
     syncHoverOverflowStrip();
     hoverModuleAddSlot.setState({
       visible:
-        draftHoverModules.length < 4 && hasUnusedOption(draftHoverModules, moduleOpts),
+        draftHoverModules.length < OVERVIEW_WIDGET_KEYS.length &&
+        hasUnusedOption(draftHoverModules, moduleOpts),
       ariaLabel: t('settings.str.addHoverModule', {
         count: draftHoverModules.length,
-        max: 4,
+        max: OVERVIEW_WIDGET_KEYS.length,
       }),
       label: isEmptyHover ? t('settings.str.hoverEmptyHint') : '',
       emptyState: isEmptyHover,

@@ -602,7 +602,7 @@ test('SettingsStructureTab quotaDisplayMode toggle updates both Overview and Hov
     tab = SettingsStructureTab({ onLayoutChange: () => {} });
     tab.refs.renderSettings({ quotaDisplayMode: 'used' });
 
-    const ovBefore = tab.refs.overviewSection.el.querySelectorAll('.quota-win-meta');
+    const ovBefore = tab.refs.overviewSection.el.querySelectorAll('[data-module-key="quotas"] .quota-win-meta');
     assert.ok(ovBefore.length > 0 && /已用/.test(ovBefore[0].textContent));
 
     // Switch to Remaining
@@ -615,7 +615,7 @@ test('SettingsStructureTab quotaDisplayMode toggle updates both Overview and Hov
     await new Promise((r) => setTimeout(r, 15));
     assert.deepEqual(savedPatches[0], { quotaDisplayMode: 'remaining' });
 
-    const ovAfter = tab.refs.overviewSection.el.querySelectorAll('.quota-win-meta');
+    const ovAfter = tab.refs.overviewSection.el.querySelectorAll('[data-module-key="quotas"] .quota-win-meta');
     assert.ok(ovAfter.length > 0 && /剩余/.test(ovAfter[0].textContent));
 
     // Switching to Hover preview pane also reflects remaining mode
@@ -632,7 +632,7 @@ test('SettingsStructureTab quotaDisplayMode toggle updates both Overview and Hov
       .dispatchEvent({ type: 'click', stopPropagation() {} });
     await new Promise((r) => setTimeout(r, 15));
     assert.equal(savedPatches[1]?.quotaDisplayMode, 'used');
-    const ovReset = tab.refs.overviewSection.el.querySelectorAll('.quota-win-meta');
+    const ovReset = tab.refs.overviewSection.el.querySelectorAll('[data-module-key="quotas"] .quota-win-meta');
     assert.ok(ovReset.length > 0 && /已用/.test(ovReset[0].textContent));
   } finally {
     tab?.destroy?.();
@@ -904,7 +904,7 @@ test('QuotaPoolsWidget, AccountList, and SettingsStructureTab quotaResetTimeForm
     tab = SettingsStructureTab({ onLayoutChange: () => {} });
     tab.refs.renderSettings({ quotaResetTimeFormat: 'relative' });
 
-    const ovBefore = tab.refs.overviewSection.el.querySelectorAll('.quota-win-meta');
+    const ovBefore = tab.refs.overviewSection.el.querySelectorAll('[data-module-key="quotas"] .quota-win-meta');
     assert.ok(ovBefore.length > 0 && /后重置/.test(ovBefore[0].textContent));
 
     const resetBtns = tab.refs.quotaResetTimeFormatToggle.el.querySelectorAll('.seg-btn');
@@ -916,7 +916,7 @@ test('QuotaPoolsWidget, AccountList, and SettingsStructureTab quotaResetTimeForm
     await new Promise((r) => setTimeout(r, 15));
     assert.deepEqual(savedPatches[0], { quotaResetTimeFormat: 'exact' });
 
-    const ovAfter = tab.refs.overviewSection.el.querySelectorAll('.quota-win-meta');
+    const ovAfter = tab.refs.overviewSection.el.querySelectorAll('[data-module-key="quotas"] .quota-win-meta');
     assert.ok(ovAfter.length > 0 && /\d{2}:\d{2}\s*重置/.test(ovAfter[0].textContent));
 
     uiStore.setState({ settingsStructureTab: 'hover' });
@@ -931,7 +931,7 @@ test('QuotaPoolsWidget, AccountList, and SettingsStructureTab quotaResetTimeForm
       .dispatchEvent({ type: 'click', stopPropagation() {} });
     await new Promise((r) => setTimeout(r, 15));
     assert.equal(savedPatches[1]?.quotaResetTimeFormat, 'relative');
-    const ovReset = tab.refs.overviewSection.el.querySelectorAll('.quota-win-meta');
+    const ovReset = tab.refs.overviewSection.el.querySelectorAll('[data-module-key="quotas"] .quota-win-meta');
     assert.ok(ovReset.length > 0 && /后重置/.test(ovReset[0].textContent));
   } finally {
     widget?.destroy?.();

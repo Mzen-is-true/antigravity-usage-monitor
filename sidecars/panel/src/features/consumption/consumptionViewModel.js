@@ -163,6 +163,7 @@ export function createConsumptionViewModel() {
     };
     const modelsCurrencySig = `${modelsTotalsCtx.displayCurrency}|${slice.fxStatus?.source || 'builtin'}|${Number(slice.fxStatus?.fetchedAtMs || 0)}`;
 
+    const activeCidLower = String(slice.activeCascadeId || '').trim().toLowerCase();
     const rawTopConvs = Array.isArray(cons.topConversations) ? cons.topConversations : [];
     const allTopConvMergedModels = [];
     const topConvsWithModels = rawTopConvs.map((c) => {
@@ -170,7 +171,13 @@ export function createConsumptionViewModel() {
       for (const m of mergedModels) {
         allTopConvMergedModels.push(m);
       }
-      return { ...c, mergedModels };
+      return {
+        ...c,
+        isCurrent: Boolean(
+          activeCidLower && String(c.cascadeId || '').toLowerCase() === activeCidLower
+        ),
+        mergedModels,
+      };
     });
 
     const rawTopWorkspaces = Array.isArray(cons.topWorkspaces) ? cons.topWorkspaces : [];

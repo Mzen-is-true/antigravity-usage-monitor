@@ -24,6 +24,7 @@ import {
   resolveTimeWindow,
 } from './calculation.mjs';
 import {
+  MAX_TOP_CONVERSATIONS_LIMIT,
   USAGE_SOURCE_LABELS,
   accumulateStepIntoConversationMap,
   accumulateStepIntoWorkspaceMap,
@@ -200,19 +201,29 @@ export function aggregateSelectedWindowUsage({
                 resolveStepModel,
                 weekStartMs,
               }).finalizedSelectedSession;
-        return {
-          usageRevision: snapshot.revision,
-          selectedWindow: effectivePrevWin,
-          trendStartMs: trend.start,
-          trendEndMs: trend.end,
-          finalizedSelectedSession: resolvedSelectedSession,
-          finalizedSelectedAccount: res.finalizedSelectedAccount,
-          trendSeries: res.trendSeries,
-          sourcesBreakdown: res.sourcesBreakdown,
-          modelBreakdown: res.modelBreakdown,
-          topConversations: res.topConversations || [],
-          topWorkspaces: res.topWorkspaces || [],
-        };
+        const activeLower = String(activeCascadeId || '').trim().toLowerCase();
+        const missingActiveInTop =
+          candidate.familySig !== familySig &&
+          Boolean(activeLower) &&
+          Number(resolvedSelectedSession?.calls || 0) > 0 &&
+          !(res.topConversations || []).some(
+            (c) => String(c?.cascadeId || '').toLowerCase() === activeLower
+          );
+        if (!missingActiveInTop) {
+          return {
+            usageRevision: snapshot.revision,
+            selectedWindow: effectivePrevWin,
+            trendStartMs: trend.start,
+            trendEndMs: trend.end,
+            finalizedSelectedSession: resolvedSelectedSession,
+            finalizedSelectedAccount: res.finalizedSelectedAccount,
+            trendSeries: res.trendSeries,
+            sourcesBreakdown: res.sourcesBreakdown,
+            modelBreakdown: res.modelBreakdown,
+            topConversations: res.topConversations || [],
+            topWorkspaces: res.topWorkspaces || [],
+          };
+        }
       }
       snapshot.revision = nextUsageSnapshotRevision();
       snapshot.ranges.clear();
@@ -301,7 +312,11 @@ export function aggregateSelectedWindowUsage({
     }))
     .sort((a, b) => b.totalTokens - a.totalTokens || b.calls - a.calls);
   const modelBreakdown = finalizeModelBreakdownMap(perModelStats);
-  const topConversations = finalizeTopConversationsMap(perConvStats);
+  const topConversations = finalizeTopConversationsMap(
+    perConvStats,
+    MAX_TOP_CONVERSATIONS_LIMIT,
+    activeCascadeId
+  );
   const topWorkspaces = finalizeTopWorkspacesMap(perWorkspaceStats);
 
   const sliceResult = {

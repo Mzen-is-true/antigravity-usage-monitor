@@ -575,6 +575,7 @@ export const ConsumptionView = defineComponent({
         selection.modelsSortBy,
         cons.topConversations,
         selection.topConvsSortBy,
+        slice.activeCascadeId,
         cons.sourcesBreakdown,
         monthlyYear,
         currentMonthIdx,
@@ -761,6 +762,7 @@ export const ConsumptionView = defineComponent({
         displayCurrency: normalizeDisplayCurrency(st.telemetry?.settings?.displayCurrency),
         fxStatus: st.telemetry?.fxStatus || null,
         isRemote: Boolean(st.telemetry?.endpoint?.isRemote),
+        activeCascadeId: st.telemetry?.activeConversation?.cascadeId || '',
         safetyMonitor: st.telemetry?.safetyMonitor || null,
       }),
       (slice) => {

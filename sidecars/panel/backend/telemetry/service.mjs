@@ -49,7 +49,8 @@ import {
   deleteConversationAssembliesByPrefix,
 } from './agents.mjs';
 import { buildKnownUpstreamModelMap, findTrajectoryCacheEntry } from './steps.mjs';
-import { buildOfficialQuotaPools, selectVisibleQuotaPools } from '../quota/pools.mjs';
+import { POOL_PRIORITY_ORDER, buildOfficialQuotaPools, selectVisibleQuotaPools } from '../quota/pools.mjs';
+import { updateLedgerAndBuildSessionUsedQuota } from '../quota/session-ledger.mjs';
 import {
   callLsRpc,
   getCliFallbackQuotaSummary,
@@ -66,7 +67,7 @@ import {
   tryBuildFastConsumptionPayload,
   tryBuildFastConversationPayload,
 } from './fast-scopes.mjs';
-import { clearUsageAggregatorMemo } from '../usage/snapshots.mjs';
+import { clearUsageAggregatorMemo, collectUsageEntriesToAggregate } from '../usage/snapshots.mjs';
 import { computeRuntimeCodeVersion } from '../core/runtime-version.mjs';
 import { createStepModelResolver } from '../pricing/model-pricing.mjs';
 import { ensureLsEndpointDiscovered } from '../upstream/discovery.mjs';
@@ -107,7 +108,6 @@ import { updatePoolQuotaReservationEstimates } from '../quota/reservation-tracke
 export const inFlightRequests = new Map();
 
 const CLI_STATUS_SNAPSHOT_HEARTBEAT_MS = 8000;
-const POOL_PRIORITY_ORDER = ['Gemini', 'Argon', 'Carbon', 'Claude & GPT'];
 const inFlightTelemetrySources = new Map();
 
 const AUTO_SWITCH_COOLDOWN_MS = 180_000;
@@ -699,6 +699,20 @@ export async function buildTelemetryPayloadInternal(
     nowMs,
   });
 
+  const sessionUsedQuota = updateLedgerAndBuildSessionUsedQuota({
+    endpoint,
+    endpointId,
+    activeCascadeId,
+    activeFamilyCascadeIds,
+    currentAccountName: accountScope,
+    quotaPoolsMap,
+    officialQuotaInfo,
+    dynamicModelMap,
+    resolveStepModel,
+    accountConversationEntries: collectUsageEntriesToAggregate(activeFamilyCascadeIds, endpoint),
+    nowMs,
+  });
+
   // 6. 组装当前活跃配额池与每周限额视图数据
   const { activePoolQuota, weeklyQuota } = buildActivePoolAndWeeklyQuotas({
     activePoolKey,
@@ -909,6 +923,7 @@ export async function buildTelemetryPayloadInternal(
       },
       activePool: activePoolQuota,
       pools: sortedQuotaPools,
+      sessionUsed: sessionUsedQuota,
       weekly: weeklyQuota,
       weeklyCapacityEstimate,
     },
@@ -940,6 +955,7 @@ export async function buildTelemetryPayloadInternal(
         uiBundleVersion: finalPayload.uiBundleVersion,
         account: finalPayload.account,
         quotas: {
+          sessionUsed: finalPayload.quotas?.sessionUsed || null,
           weeklyCapacityEstimate: finalPayload.quotas?.weeklyCapacityEstimate || null,
         },
       },

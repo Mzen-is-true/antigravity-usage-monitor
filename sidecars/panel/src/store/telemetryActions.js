@@ -622,6 +622,7 @@ export async function selectConversation(
         const mergedTelemetry = applyConversationSliceToTelemetry(baseTelemetry, {
           activeConversation: active,
           activePool: payload.quotas?.activePool || null,
+          sessionUsed: payload.quotas?.sessionUsed || null,
           weekly: payload.quotas?.weekly || null,
           sessionConsumption: payload.consumption?.session || null,
           sessionPresets: payload.consumption?.sessionPresets || null,

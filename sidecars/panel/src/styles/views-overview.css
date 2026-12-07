@@ -11,6 +11,8 @@
 .quota-pool-row {
   display: flex;
   flex-direction: column;
+  width: 100%;
+  min-width: 0;
   gap: 8px;
 }
 
@@ -64,8 +66,15 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+  width: 100%;
   min-width: 0;
+  container-type: inline-size;
   padding-bottom: 2px;
+}
+
+.overview-modules-host > .panel {
+  width: 100%;
+  min-width: 0;
 }
 
 .live-activity-list {
@@ -2420,8 +2429,38 @@
     grid-auto-rows: var(--metric-row-h);
   }
   .dual-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
+}
+
+@container (max-width: 32em) {
+  .overview-modules-host .quota-pool-row:not(.is-ring-style) .quota-win-head .quota-win-usage {
+    display: none;
+  }
+}
+
+@container (max-width: 23em) {
+  .overview-modules-host .quota-win-head {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+  .overview-modules-host .quota-win-left {
+    flex: 1 1 100%;
+  }
+  .overview-modules-host .quota-win-meta {
+    flex: 0 1 auto;
+    font-size: var(--fs-sm);
+  }
+}
+
+.used-quota-empty {
+  font-size: var(--fs-md);
+  padding: 2px 0;
+}
+
+.used-quota-foot {
+  font-size: var(--fs-md);
+  padding-top: 2px;
 }
 
 .quota-window-row {
@@ -2451,6 +2490,9 @@
 .quota-win-reset[hidden],
 .quota-win-pct[hidden],
 .quota-win-sep[hidden],
+.quota-pools-list[hidden],
+.wm-hover-quota-pools[hidden],
+.used-quota-empty[hidden],
 .quota-pool-row[hidden],
 .quota-window-row[hidden],
 .quota-pool-group-title[hidden],

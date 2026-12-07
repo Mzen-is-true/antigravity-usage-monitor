@@ -16,7 +16,7 @@ import {
 import { h, patchAttr, patchText } from '../../core/domPatch.js';
 import { t } from '../../i18n/index.js';
 import { getOverviewMetricOptions } from '../../registries/metricRegistry.js';
-import { createDynamicWidgetHost, getOverviewModuleOptions } from '../../registries/widgetRegistry.js';
+import { OVERVIEW_WIDGET_KEYS, createDynamicWidgetHost, getOverviewModuleOptions } from '../../registries/widgetRegistry.js';
 import {
   DEFAULT_OVERVIEW_METRICS as DEFAULT_CLIENT_OVERVIEW_METRICS,
   DEFAULT_OVERVIEW_METRIC_ROWS as DEFAULT_CLIENT_OVERVIEW_METRIC_ROWS,
@@ -350,7 +350,7 @@ export function OverviewSettingsSection({
   const overviewModuleAddSlot = createCanvasAddSlot({
     dataTarget: 'overview-module',
     onClick: (btnEl) => {
-      if (draftOverviewModules.length >= 4) return;
+      if (draftOverviewModules.length >= OVERVIEW_WIDGET_KEYS.length) return;
       canvasMenu.open({
         anchorEl: btnEl,
         mode: 'add',
@@ -359,7 +359,7 @@ export function OverviewSettingsSection({
         items: draftOverviewModules,
         options: getOverviewModuleOptions(),
         onSelect: (nextVal) => {
-          if (draftOverviewModules.length >= 4 || draftOverviewModules.includes(nextVal)) return;
+          if (draftOverviewModules.length >= OVERVIEW_WIDGET_KEYS.length || draftOverviewModules.includes(nextVal)) return;
           commitOverviewModules([...draftOverviewModules, nextVal]);
         },
       });
@@ -625,10 +625,11 @@ export function OverviewSettingsSection({
     syncOverviewOverflowStrip();
     overviewModuleAddSlot.setState({
       visible:
-        draftOverviewModules.length < 4 && hasUnusedOption(draftOverviewModules, moduleOpts),
+        draftOverviewModules.length < OVERVIEW_WIDGET_KEYS.length &&
+        hasUnusedOption(draftOverviewModules, moduleOpts),
       ariaLabel: t('settings.str.addOverviewModule', {
         count: draftOverviewModules.length,
-        max: 4,
+        max: OVERVIEW_WIDGET_KEYS.length,
       }),
     });
     overviewSection.refs.setBadge(

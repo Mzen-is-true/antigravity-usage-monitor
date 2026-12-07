@@ -333,6 +333,10 @@
       "wave": 7,
       "loader": "vm"
     },
+    "backend/quota/session-ledger.mjs": {
+      "wave": 7,
+      "loader": "vm"
+    },
     "backend/scanner/background-drain.mjs": {
       "wave": 8,
       "loader": "vm"
@@ -869,6 +873,7 @@
     "backend/quota/reservation-estimates.mjs",
     "backend/quota/reservation-observe.mjs",
     "backend/quota/reservation-tracker.mjs",
+    "backend/quota/session-ledger.mjs",
     "backend/scanner/local-sources.mjs",
     "backend/scanner/trajectory-steps.mjs",
     "backend/scanner/transcript-recovery.mjs",

@@ -83,7 +83,7 @@ export function createWindowBridgeController(options) {
     launcherFsOps = null,
     allowDesktopLauncherInTest = false,
     existsHostFn = existsSync,
-    WebSocketImpl = globalThis.WebSocket,
+    WebSocketImpl = null,
     bindRemoteRpcInvoker = false,
     getLocalHubPortsFn = getLocalHubPorts,
     cloudCodeProxy = null,

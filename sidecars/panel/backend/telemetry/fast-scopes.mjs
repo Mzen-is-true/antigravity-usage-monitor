@@ -16,6 +16,8 @@ import {
 } from './views.mjs';
 import { buildActiveConversationAssembly } from './agents.mjs';
 import { computeRuntimeCodeVersion } from '../core/runtime-version.mjs';
+import { collectUsageEntriesToAggregate } from '../usage/snapshots.mjs';
+import { updateLedgerAndBuildSessionUsedQuota } from '../quota/session-ledger.mjs';
 import { findTrajectoryCacheEntry } from './steps.mjs';
 import { getEndpointCacheStore } from '../upstream/endpoints.mjs';
 import { getPricingPhaseEpoch, pricingCatalogRevision } from '../pricing/catalog.mjs';
@@ -189,6 +191,20 @@ export function tryBuildFastConversationPayload(requestedConvId, filterOpts = {}
     endpoint,
   });
 
+  const fastSessionUsedQuota = updateLedgerAndBuildSessionUsedQuota({
+    endpoint,
+    endpointId,
+    activeCascadeId,
+    activeFamilyCascadeIds,
+    currentAccountName: snap.aggContext.currentAccountName,
+    quotaPoolsMap: snap.quotaContext.quotaPoolsMap,
+    officialQuotaInfo: { fromCache: true },
+    dynamicModelMap: snap.aggContext.modelInputs?.dynamicModelMap || new Map(),
+    resolveStepModel: snap.aggContext.resolveStepModel,
+    accountConversationEntries: collectUsageEntriesToAggregate(activeFamilyCascadeIds, endpoint),
+    nowMs: Date.now(),
+  });
+
   return {
     scope: 'conversation',
     timestamp: new Date().toISOString(),
@@ -199,6 +215,7 @@ export function tryBuildFastConversationPayload(requestedConvId, filterOpts = {}
     activeConversation,
     quotas: {
       activePool: activePoolQuota,
+      sessionUsed: fastSessionUsedQuota,
       weekly: weeklyQuota,
       weeklyCapacityEstimate: snap.basePayload.quotas?.weeklyCapacityEstimate || null,
     },

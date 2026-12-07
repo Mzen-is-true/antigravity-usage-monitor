@@ -28,6 +28,7 @@ import {
   resolveTimeWindow,
 } from './calculation.mjs';
 import {
+  MAX_TOP_CONVERSATIONS_LIMIT,
   MAX_USAGE_SNAPSHOT_ENDPOINTS,
   USAGE_SOURCE_LABELS,
   accumulateStepIntoConversationMap,
@@ -236,23 +237,32 @@ export function aggregateMultiWindowUsage({
           nowMs,
           resolveStepModel,
         });
-      const prevPresets = previous.result.finalizedPresets || {};
-      const nextFinalizedPresets = {};
-      for (const k of presetKeys) {
-        nextFinalizedPresets[k] = {
-          ...(prevPresets[k] || { label: presetWindows[k].label }),
-          session: sessionPresets[k],
+      const activeLower = String(activeCascadeId || '').trim().toLowerCase();
+      const missingActiveInTop =
+        Boolean(activeLower) &&
+        Number(nextSelSession?.calls || 0) > 0 &&
+        !(previous.result.topConversations || []).some(
+          (c) => String(c?.cascadeId || '').toLowerCase() === activeLower
+        );
+      if (!missingActiveInTop) {
+        const prevPresets = previous.result.finalizedPresets || {};
+        const nextFinalizedPresets = {};
+        for (const k of presetKeys) {
+          nextFinalizedPresets[k] = {
+            ...(prevPresets[k] || { label: presetWindows[k].label }),
+            session: sessionPresets[k],
+          };
+        }
+        return {
+          ...previous.result,
+          usageRevision: snapshot.revision,
+          selectedWindow: effectivePrevWin,
+          trendStartMs: trend.start,
+          trendEndMs: trend.end,
+          finalizedSelectedSession: nextSelSession,
+          finalizedPresets: nextFinalizedPresets,
         };
       }
-      return {
-        ...previous.result,
-        usageRevision: snapshot.revision,
-        selectedWindow: effectivePrevWin,
-        trendStartMs: trend.start,
-        trendEndMs: trend.end,
-        finalizedSelectedSession: nextSelSession,
-        finalizedPresets: nextFinalizedPresets,
-      };
     }
   }
 
@@ -312,7 +322,11 @@ export function aggregateMultiWindowUsage({
   const weekBucket = finalizedPresets.week.account;
   const finalizedQuotaWeekBucket = finalizeUsageBucket(quotaWeekBucket);
   const modelBreakdown = finalizeModelBreakdownMap(perModelStats);
-  const topConversations = finalizeTopConversationsMap(perConvStats);
+  const topConversations = finalizeTopConversationsMap(
+    perConvStats,
+    MAX_TOP_CONVERSATIONS_LIMIT,
+    activeCascadeId
+  );
   const topWorkspaces = finalizeTopWorkspacesMap(perWorkspaceStats);
 
   const formatCycleSummary = (b) => {

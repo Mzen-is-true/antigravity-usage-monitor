@@ -36,7 +36,7 @@ function fixture(t) {
 
 test('backend Wave 13 exact graph, original VM injection and native-only boundaries pass', () => {
   const result = checkBackend();
-  assert.deepEqual(result, { wave: 13, modules: 153, vmModules: 111, nativeModules: 36, remainingLegacyFiles: 0, expectedLegacyImports: 0 });
+  assert.deepEqual(result, { wave: 13, modules: 154, vmModules: 112, nativeModules: 36, remainingLegacyFiles: 0, expectedLegacyImports: 0 });
   const harness = readFileSync(new URL('./backend-harness.mjs', import.meta.url), 'utf8');
   const files = readHarnessModuleFiles(harness);
   assert.ok(files.includes('backend/core/paths.mjs'));
@@ -57,7 +57,7 @@ test('backend Wave 13 exact graph, original VM injection and native-only boundar
     assert.ok(files.includes('backend/bridge/' + file + '.mjs'), file);
   }
   for (const file of ['safety/log-format', 'safety/log-reader', 'safety/scanner', 'quota/pools', 'quota/account-history',
-    'quota/reservation-math', 'quota/reservation-estimates', 'quota/reservation-observe', 'quota/reservation-tracker']) {
+    'quota/reservation-math', 'quota/reservation-estimates', 'quota/reservation-observe', 'quota/reservation-tracker', 'quota/session-ledger']) {
     assert.ok(files.includes('backend/' + file + '.mjs'), file);
   }
   for (const file of ['scanner/local-sources', 'scanner/transcript-recovery', 'scanner/trajectory-steps', 'scanner/incremental-activity',
@@ -437,7 +437,7 @@ test('non-cache imports stay lightweight while cache consumers initialize one sh
     'host-i18n/http-fetch', 'host-i18n/rules', 'host-i18n/pack-manager', 'host-i18n/runtime-translator', 'host-i18n/service', 'api/local-files', 'updater/staged-apply', 'updater/plugin-updater', 'upstream/discovery', 'upstream/proxy-transport', 'remote/ide-ssh', 'remote/ssh-probe',
     'bridge/targets', 'bridge/page-scripts', 'bridge/transports', 'bridge/overlay-sync',
     'safety/log-format', 'safety/log-reader', 'safety/scanner',
-    'quota/pools', 'quota/account-history', 'quota/reservation-math', 'quota/reservation-estimates', 'quota/reservation-observe', 'quota/reservation-tracker',
+    'quota/pools', 'quota/account-history', 'quota/reservation-math', 'quota/reservation-estimates', 'quota/reservation-observe', 'quota/reservation-tracker', 'quota/session-ledger',
     'scanner/local-sources', 'scanner/transcript-recovery', 'scanner/trajectory-steps', 'scanner/incremental-activity', 'scanner/background-drain', 'usage/calculation',
     'accounts/credentials', 'accounts/keyring', 'accounts/vault-store', 'accounts/login', 'accounts/oauth/http', 'accounts/oauth/native-clients', 'accounts/oauth/requests', 'sessions/artifact-index', 'sessions/pages', 'sessions/storage/layout', 'sessions/storage/processes', 'sessions/storage/artifacts', 'sessions/cleanup/family', 'sessions/cleanup/artifacts', 'sessions/cleanup/transaction', 'sessions/migration/catalog', 'sessions/migration/artifacts', 'sessions/readers'];
   const consumers = ['accounts/actions', 'bridge/cloudcode-proxy', 'bridge/window-rpc', 'bridge/context-sync', 'bridge/window-sync', 'bridge/controller', 'upstream/endpoints', 'scanner/trajectory-refresh', 'scanner/conversation-family', 'scanner/scan-conversations', 'usage/snapshots', 'usage/full', 'usage/selected', 'telemetry/agents', 'telemetry/fast-scopes', 'telemetry/service', 'telemetry/steps', 'telemetry/views', 'sessions/online-delete', 'sessions/scan', 'sessions/preview', 'sessions/migration/migrate', 'api/session-commands', 'api/accounts', 'api/network-proxy', 'api/router', 'api/settings', 'api/sessions', 'api/telemetry'];

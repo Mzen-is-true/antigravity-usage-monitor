@@ -91,8 +91,8 @@ export function checkBackend(panelDir = PANEL_DIR) {
   if (!Number.isInteger(layout.wave) || layout.wave < 0 || layout.wave > 13) fail('backend-layout.json', 'WAVE', 'invalid wave');
   equalSet(layout.remainingLegacyFiles.map(item => item.file), [...legacy.keys()], 'backend-layout.json', 'LEGACY');
   equalSet(layout.expectedLegacyImports.map(item => `${item.from} -> ${item.to}`), [...expectedEdges.keys()], 'backend-layout.json', 'LEGACY');
-  if (Object.keys(layout.targets).length !== 139) fail('backend-layout.json', 'LAYOUT', 'v3 must register 139 targets');
-  if (Object.values(layout.targets).filter(item => item.loader === 'vm').length !== 101) fail('backend-layout.json', 'VM', 'final backend VM set must contain 101 files');
+  if (Object.keys(layout.targets).length !== 140) fail('backend-layout.json', 'LAYOUT', 'v3 must register 140 targets');
+  if (Object.values(layout.targets).filter(item => item.loader === 'vm').length !== 102) fail('backend-layout.json', 'VM', 'final backend VM set must contain 102 files');
   if (Object.values(layout.targets).filter(item => item.loader === 'native').length !== 36) fail('backend-layout.json', 'VM', 'final native set must contain 36 files');
   for (const item of layout.remainingLegacyFiles) {
     if (item.expiresWave <= layout.wave || !Number.isInteger(item.expiresWave) || !existsSync(join(panelDir, item.file))) {

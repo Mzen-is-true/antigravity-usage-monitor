@@ -19,6 +19,7 @@ import { ContextWindowWidget } from '../components/widgets/ContextWindowWidget.j
 import { LiveActivityWidget } from '../components/widgets/LiveActivityWidget.js';
 import { MetricMatrixWidget } from '../components/widgets/MetricMatrixWidget.js';
 import { QuotaPoolsWidget } from '../components/widgets/QuotaPoolsWidget.js';
+import { SessionUsedQuotaWidget } from '../components/widgets/SessionUsedQuotaWidget.js';
 import { t } from '../i18n/index.js';
 import { uiStore } from '../store/uiStore.js';
 import { selectConversation } from '../store/telemetryActions.js';
@@ -116,6 +117,16 @@ export const OVERVIEW_WIDGET_REGISTRY = Object.freeze({
         onRestoreSubElement: onRestoreSubElement
           ? (restoreKey, extra) => onRestoreSubElement('context', restoreKey, extra)
           : undefined,
+      }),
+  },
+  used_quotas: {
+    key: 'used_quotas',
+    labelKey: 'module.used_quotas',
+    create: ({ mode, preview, hoverInteractive }) =>
+      SessionUsedQuotaWidget({
+        compactHover: mode === 'hover',
+        preview,
+        hoverInteractive,
       }),
   },
   quotas: {
