@@ -36,7 +36,7 @@ function fixture(t) {
 
 test('backend Wave 13 exact graph, original VM injection and native-only boundaries pass', () => {
   const result = checkBackend();
-  assert.deepEqual(result, { wave: 13, modules: 152, vmModules: 110, nativeModules: 36, remainingLegacyFiles: 0, expectedLegacyImports: 0 });
+  assert.deepEqual(result, { wave: 13, modules: 153, vmModules: 111, nativeModules: 36, remainingLegacyFiles: 0, expectedLegacyImports: 0 });
   const harness = readFileSync(new URL('./backend-harness.mjs', import.meta.url), 'utf8');
   const files = readHarnessModuleFiles(harness);
   assert.ok(files.includes('backend/core/paths.mjs'));
@@ -112,6 +112,7 @@ test('backend Wave 13 exact graph, original VM injection and native-only boundar
   const api = scanBackendModule(readFileSync(join(PANEL_DIR, 'backend/api/telemetry.mjs'), 'utf8'));
   assert.ok(api.imports.some(item => item.specifier === '../telemetry/service.mjs' && item.clause.includes('inFlightRequests')));
   for (const file of [
+    'backend/updater/staged-apply.mjs',
     'backend/updater/plugin-updater.mjs',
     'backend/api/accounts.mjs',
     'backend/api/router.mjs',
@@ -433,7 +434,7 @@ test('non-cache imports stay lightweight while cache consumers initialize one sh
     'storage/cache/store', 'storage/cache/json-files',
     'cli/install', 'cli/terminal', 'cli/render', 'cli/local-session', 'cli/statusline',
     'host/devtools-port-probe', 'host/theme-store', 'host/vscode-support', 'launcher/common', 'launcher/windows', 'launcher/posix', 'launcher/configure', 'launcher/ide-argv',
-    'host-i18n/http-fetch', 'host-i18n/rules', 'host-i18n/pack-manager', 'host-i18n/runtime-translator', 'host-i18n/service', 'api/local-files', 'updater/plugin-updater', 'upstream/discovery', 'upstream/proxy-transport', 'remote/ide-ssh', 'remote/ssh-probe',
+    'host-i18n/http-fetch', 'host-i18n/rules', 'host-i18n/pack-manager', 'host-i18n/runtime-translator', 'host-i18n/service', 'api/local-files', 'updater/staged-apply', 'updater/plugin-updater', 'upstream/discovery', 'upstream/proxy-transport', 'remote/ide-ssh', 'remote/ssh-probe',
     'bridge/targets', 'bridge/page-scripts', 'bridge/transports', 'bridge/overlay-sync',
     'safety/log-format', 'safety/log-reader', 'safety/scanner',
     'quota/pools', 'quota/account-history', 'quota/reservation-math', 'quota/reservation-estimates', 'quota/reservation-observe', 'quota/reservation-tracker',

@@ -2,6 +2,11 @@
 
 All notable changes to **Antigravity Usage & Speed Monitor** are documented in this file.
 
+## [1.6.1] - 2026-12
+
+### Fixed
+- **Git Self-Updater Truncation & `.git/index.lock` Race (#117 / @CiaoBye)**: Replaced direct in-tree `git pull --ff-only` in `backend/updater/plugin-updater.mjs` with staged fast-forward application (`backend/updater/staged-apply.mjs`) that checks out the target commit into an isolated `GIT_INDEX_FILE` staging directory, validates non-empty core assets (`plugin.json`, `main.mjs`, `app.js`, `styles.css`, `index.html`) and JS syntax before touching the worktree, applies non-trigger file updates/deletes via `git diff-tree --no-renames -z` while preserving `.gitignore`d files, advances `HEAD` and `.git/index` before writing host-watched trigger files (`main.mjs`, `sidecar.json`, `mcp_config.json`, `plugin.json` last) with full rollback on error, and adds read-only startup integrity checks (`inspectPluginInstallHealth`) for 0-byte core assets or stale `.git/index.lock` leftovers.
+
 ## [1.6.0] - 2026-12
 
 ### Added

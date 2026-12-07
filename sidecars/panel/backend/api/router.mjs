@@ -54,6 +54,7 @@ import {
   setSidecarRestartHandler,
   syncCloudCatalog,
 } from '../updater/plugin-updater.mjs';
+import { inspectPluginInstallHealth } from '../updater/staged-apply.mjs';
 import { revealLocalExportFile, writeLocalExportFile } from './local-files.mjs';
 import { startDefaultWindowBridge } from '../bridge/controller.mjs';
 import { syncFxRates } from '../pricing/fx-rates.mjs';
@@ -274,6 +275,7 @@ export function bootWindowBridgeRuntime({
 
   setTimeout(() => {
     cleanupStaleUpdateStagingDirs({ scheduleFollowUp: true });
+    inspectPluginInstallHealth();
   }, 1500).unref?.();
 
   const bootSettings = loadSettings();

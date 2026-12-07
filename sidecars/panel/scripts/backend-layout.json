@@ -497,6 +497,10 @@
       "wave": 11,
       "loader": "vm"
     },
+    "backend/updater/staged-apply.mjs": {
+      "wave": 12,
+      "loader": "vm"
+    },
     "backend/updater/plugin-updater.mjs": {
       "wave": 12,
       "loader": "vm"
@@ -889,6 +893,7 @@
     "backend/telemetry/views.mjs",
     "backend/telemetry/fast-scopes.mjs",
     "backend/telemetry/service.mjs",
+    "backend/updater/staged-apply.mjs",
     "backend/updater/plugin-updater.mjs",
     "backend/api/telemetry.mjs",
     "backend/api/accounts.mjs",

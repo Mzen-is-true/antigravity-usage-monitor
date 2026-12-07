@@ -115,6 +115,7 @@ export const pluginUpdateState = {
   lastAutoAttemptVersion: '',
   lastResult: null,
   lastError: null,
+  installHealth: null,
   inFlight: null,
 };
 

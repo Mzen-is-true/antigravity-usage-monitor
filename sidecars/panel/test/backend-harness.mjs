@@ -192,6 +192,7 @@ export const BACKEND_MODULE_FILES = [
   '../backend/telemetry/views.mjs',
   '../backend/telemetry/fast-scopes.mjs',
   '../backend/telemetry/service.mjs',
+  '../backend/updater/staged-apply.mjs',
   '../backend/updater/plugin-updater.mjs',
   '../backend/api/telemetry.mjs',
   '../backend/api/accounts.mjs',
@@ -234,6 +235,7 @@ export function backendHarness({
   pluginRootPath=null,
   remoteFetch=null,
   execFileImpl=null,
+  virtualFiles=null,
   sourceText=null,
   clock=null,
   timerApi={ setTimeout, clearTimeout },
@@ -242,11 +244,23 @@ export function backendHarness({
   const mainUrl = pluginRootPath ? `file://${pluginRootPath}/sidecars/panel/main.mjs` : 'file:///test/sidecars/panel/main.mjs';
   const mainPath = pluginRootPath ? `${pluginRootPath}/sidecars/panel/main.mjs` : '/test/sidecars/panel/main.mjs';
   const source = stripEsmSyntax(sourceText ?? loadCombinedBackendSource(), mainUrl);
-  const state={calls:[],errors:[],saves:[],settings,trajectories,summaries,transcripts,transcriptMtimeMs:1,swarmMembers,swarmMembersMtimeMs:1,userStatus,quotaSummary,localCatalog,remoteCatalog,pluginManifest,hasGitDir,gitConfigText,deepStats,deepStatsMtimeMs:1};
+  const state={calls:[],errors:[],saves:[],settings,trajectories,summaries,transcripts,transcriptMtimeMs:1,swarmMembers,swarmMembersMtimeMs:1,userStatus,quotaSummary,localCatalog,remoteCatalog,pluginManifest,hasGitDir,gitConfigText,deepStats,deepStatsMtimeMs:1,virtualFiles:virtualFiles instanceof Map ? virtualFiles : (virtualFiles ? new Map(Object.entries(virtualFiles)) : null)};
+  const vfsKey = (p) => String(p || '').replace(/\\/g, '/').replace(/\/+$/, '');
   const pendingTmpWrites = new Map();
   const commitSave = (p, s) => {
     const norm = String(p).replace(/\\/g, '/');
-    const parsed = typeof s === 'string' ? JSON.parse(s) : s;
+    if (state.virtualFiles) {
+      state.virtualFiles.set(vfsKey(norm), Buffer.isBuffer(s) ? Buffer.from(s) : Buffer.from(String(s), 'utf8'));
+      if (norm.endsWith('/plugin.json') || norm === 'plugin.json') {
+        try {
+          state.pluginManifest = JSON.parse(Buffer.isBuffer(s) ? s.toString('utf8') : String(s));
+        } catch {}
+      }
+      if (!norm.endsWith('settings.json') && !norm.endsWith('remote_pricing_cache.json')) {
+        return;
+      }
+    }
+    const parsed = typeof s === 'string' ? JSON.parse(s) : (Buffer.isBuffer(s) ? JSON.parse(s.toString('utf8')) : s);
     state.saves.push({ path: p, data: parsed });
     if (norm.endsWith('settings.json')) {
       state.settings = parsed;
@@ -263,8 +277,31 @@ export function backendHarness({
     } } : {}),
     process:{pid:12345,platform:'win32',env:{ANTIGRAVITY_EXECUTABLE_DATA_DIR:'/test-data',ANTIGRAVITY_LS_ADDRESS:'test.invalid',ANTIGRAVITY_CSRF_TOKEN:'test'}},
     console:{error:m=>state.errors.push(m)},
-    cpSync:()=>{},
-    rmSync:()=>{},
+    cpSync:(src, dst)=>{
+      if (!state.virtualFiles) return;
+      const srcKey = vfsKey(src);
+      const dstKey = vfsKey(dst);
+      if (state.virtualFiles.has(srcKey)) {
+        const val = state.virtualFiles.get(srcKey);
+        state.virtualFiles.set(dstKey, Buffer.isBuffer(val) ? Buffer.from(val) : Buffer.from(String(val), 'utf8'));
+        return;
+      }
+      const prefix = `${srcKey}/`;
+      for (const [k, val] of [...state.virtualFiles.entries()]) {
+        if (k.startsWith(prefix)) {
+          state.virtualFiles.set(`${dstKey}/${k.slice(prefix.length)}`, Buffer.isBuffer(val) ? Buffer.from(val) : Buffer.from(String(val), 'utf8'));
+        }
+      }
+    },
+    rmSync:(target)=>{
+      if (!state.virtualFiles) return;
+      const key = vfsKey(target);
+      state.virtualFiles.delete(key);
+      const prefix = `${key}/`;
+      for (const k of [...state.virtualFiles.keys()]) {
+        if (k.startsWith(prefix)) state.virtualFiles.delete(k);
+      }
+    },
     renameSync:(from, to)=>{
       const key = String(from);
       if (pendingTmpWrites.has(key)) {
@@ -283,6 +320,14 @@ export function backendHarness({
     spawnSync:()=>({status:1,stdout:'',stderr:''}),
     existsSync:p=>{
       const norm = String(p).replace(/\\/g, '/');
+      if (state.virtualFiles) {
+        const key = vfsKey(norm);
+        if (state.virtualFiles.has(key)) return true;
+        const prefix = `${key}/`;
+        for (const k of state.virtualFiles.keys()) {
+          if (k.startsWith(prefix)) return true;
+        }
+      }
       if (norm.endsWith('settings.json') || norm.endsWith('trajectory_usage_cache.json')) return true;
       if (norm.endsWith('/antigravity/brain/.deep_stats_cache.json')) return Boolean(state.deepStats);
       if (norm.endsWith('pricing-catalog.json')) return Boolean(state.localCatalog);
@@ -315,6 +360,20 @@ export function backendHarness({
     },
     statSync:(p, opts)=>{
       const norm = String(p).replace(/\\/g, '/');
+      if (state.virtualFiles) {
+        const key = vfsKey(norm);
+        if (state.virtualFiles.has(key)) {
+          const val = state.virtualFiles.get(key);
+          const buf = Buffer.isBuffer(val) ? val : Buffer.from(String(val), 'utf8');
+          return { mtimeMs: 1, size: buf.length, isFile: () => true, isDirectory: () => false };
+        }
+        const prefix = `${key}/`;
+        for (const k of state.virtualFiles.keys()) {
+          if (k.startsWith(prefix)) {
+            return { mtimeMs: 1, size: 0, isFile: () => false, isDirectory: () => true };
+          }
+        }
+      }
       if (opts?.throwIfNoEntry === false && !ctx.existsSync(p)) return undefined;
       if (norm.endsWith('/.system_generated/logs/transcript.jsonl')) {
         const m = norm.match(/\/brain\/([^/]+)\/\.system_generated\/logs\/transcript\.jsonl$/i);
@@ -342,8 +401,16 @@ export function backendHarness({
       return st ? {...st, isSymbolicLink:()=>false} : st;
     },
     readlinkSync:()=>'',
-    readFileSync:p=>{
+    readFileSync:(p, enc)=>{
       const norm = String(p).replace(/\\/g, '/');
+      if (state.virtualFiles) {
+        const key = vfsKey(norm);
+        if (state.virtualFiles.has(key)) {
+          const val = state.virtualFiles.get(key);
+          const buf = Buffer.isBuffer(val) ? Buffer.from(val) : Buffer.from(String(val), 'utf8');
+          return enc ? buf.toString(typeof enc === 'string' ? enc : enc.encoding || 'utf8') : buf;
+        }
+      }
       if (norm.endsWith('/.system_generated/logs/transcript.jsonl')) {
         const m = norm.match(/\/brain\/([^/]+)\/\.system_generated\/logs\/transcript\.jsonl$/i);
         const lines = m && state.transcripts?.[m[1]];

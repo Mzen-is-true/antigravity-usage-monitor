@@ -13,6 +13,9 @@
  *    - 强制远端版本门禁（Git 通道）：必须且只能从 `git show origin/<branch>:plugin.json` 解析出合法 SemVer，
  *      严禁回退使用缓存的 `cloudSyncState.latestPluginVersion`；仅当 `remoteVersion > previousVersion` 时才继续；
  *    - 提交拓扑与核心文件门禁：通过 `git merge-base --is-ancestor HEAD origin/<branch>` 确认本地无分叉提交（`diverged_worktree`）；
+ *    - Git 通道防截断分阶段快进：先在独立 `GIT_INDEX_FILE` 临时目录检出目标提交并校验核心文件非空与 JS 语法，
+ *      按 `git diff-tree` 增量更新非触发文件（不触碰 `.gitignore` 忽略文件），在落盘触发文件前原子推进 `HEAD` 与 `.git/index`，
+ *      最后按序同步写入 `DEFERRED_UPDATE_TRIGGER_FILES`（`plugin.json` 压轴），防止宿主热重载强杀子进程导致 `styles.css` 0 字节与 `.git/index.lock` 残留；
  *    - ZIP 通道安全覆盖与多余旧文件裁剪：覆盖前备份关键文件，覆盖后清理新版已删除的旧源码文件，异常回滚时同步删除残留新文件。
  */
 
@@ -51,7 +54,6 @@ import {
   statSync,
   writeFileSync,
 } from 'node:fs';
-import { execFile } from 'node:child_process';
 import { loadJson, saveJson } from '../storage/cache/json-files.mjs';
 import { loadSettings } from '../settings/store.mjs';
 import {
@@ -61,6 +63,16 @@ import {
 } from '../proxy/system-proxy.mjs';
 import { fetchHttpsViaExplicitProxy } from '../proxy/tunnel.mjs';
 import { applyOrClearManagedProxyEnv } from '../proxy/host-profile.mjs';
+import {
+  DEFERRED_UPDATE_TRIGGER_FILES,
+  STALE_UPDATE_STAGING_MAX_AGE_MS,
+  applyStagedGitFastForwardUpdate,
+  formatCorruptedCoreFilesError,
+  inspectRequiredPluginFiles,
+  normalizeUpdatePathKey,
+  runUpdaterExecFile,
+  verifyPluginJsSyntax,
+} from './staged-apply.mjs';
 
 function extractGitRemoteHostname(rawRemoteUrl) {
   const raw = String(rawRemoteUrl || '').trim();
@@ -140,31 +152,6 @@ async function resolveGitNetworkExecOpts(remoteUrl = '') {
   } catch {
     return {};
   }
-}
-
-/**
- * 以 Promise 形式安全执行外部子进程命令（默认隐藏 Windows 控制台窗口并设置 25 秒超时）。
- *
- * @param {string} cmd 可执行文件名
- * @param {string[]} args 参数列表
- * @param {object} [opts] `execFile` 附加选项
- * @returns {Promise<{stdout: string, stderr: string}>}
- */
-function runExecFile(cmd, args, opts = {}) {
-  return new Promise((resolve, reject) => {
-    if (typeof execFile !== 'function') {
-      reject(new Error('execFile unavailable in current environment'));
-      return;
-    }
-    execFile(cmd, args, { windowsHide: true, timeout: 25000, ...opts }, (err, stdout, stderr) => {
-      if (err) {
-        const detail = String(stderr || stdout || err.message || '').trim();
-        reject(new Error(detail || err.message));
-        return;
-      }
-      resolve({ stdout: String(stdout || ''), stderr: String(stderr || '') });
-    });
-  });
 }
 
 let customSidecarRestartHandler = null;
@@ -279,27 +266,6 @@ function pruneExtraneousFiles(targetDir, referenceDir) {
       pruneExtraneousFiles(targetChild, refChild);
     }
   }
-}
-
-/**
- * 宿主进程（如 `language_server`）可能监听插件清单或入口文件变更并在毫秒内重启 Sidecar。
- * 将这些触发文件延后至全量文件复制、旧文件裁剪与临时解压产物清理之后再按序落盘（`plugin.json` 置于最后），
- * 防止复制半途被宿主强杀造成文件残缺或跳过旧文件裁剪。
- */
-const DEFERRED_UPDATE_TRIGGER_FILES = Object.freeze([
-  join('sidecars', 'panel', 'main.mjs'),
-  join('sidecars', 'panel', 'sidecar.json'),
-  'mcp_config.json',
-  'plugin.json',
-]);
-
-const STALE_UPDATE_STAGING_MAX_AGE_MS = 2 * 60 * 1000;
-
-function normalizeUpdatePathKey(p) {
-  return String(p || '')
-    .replace(/\\/g, '/')
-    .replace(/\/+$/, '')
-    .toLowerCase();
 }
 
 /**
@@ -420,7 +386,7 @@ export function cleanupStaleUpdateStagingDirs({
   for (const name of names) {
     if (!String(name).toLowerCase().startsWith('.update-staging-')) continue;
     const fullPath = join(dataDir, name);
-    const tsMatch = /^\.update-staging-(\d+)$/i.exec(name);
+    const tsMatch = /^\.update-staging-(\d+)(?:-[a-z0-9]+)?$/i.exec(name);
     const parsedTs = tsMatch ? Number(tsMatch[1]) : 0;
     let mtimeMs = 0;
     try {
@@ -474,28 +440,6 @@ export function resolveMigratedGitRemoteUrl(rawUrl) {
     }
   }
   return '';
-}
-
-/**
- * 在真实运行环境下对目标目录的核心 JS 文件执行 `node --check` 语法预检。
- *
- * @param {string} rootDir 插件根目录或解压目录
- */
-async function verifyPluginJsSyntax(rootDir) {
-  const activeAddr = lsRuntimeEndpoint.addr || LS_ADDR;
-  if (!activeAddr || activeAddr === 'test.invalid') return;
-  const nodeBin = process?.execPath || 'node';
-  const filesToCheck = [
-    join(rootDir, 'sidecars', 'panel', 'main.mjs'),
-    join(rootDir, 'sidecars', 'panel', 'bridge-daemon.mjs'),
-    join(rootDir, 'sidecars', 'panel', 'mcp-entry.mjs'),
-    join(rootDir, 'sidecars', 'panel', 'app.js'),
-  ];
-  for (const file of filesToCheck) {
-    if (existsSync(file)) {
-      await runExecFile(nodeBin, ['--check', file]);
-    }
-  }
 }
 
 const MAX_UPDATE_ARCHIVE_UNCOMPRESSED_BYTES = 100 * 1024 * 1024;
@@ -609,7 +553,18 @@ export async function performPluginUpdate({ isAuto = false } = {}) {
         }
 
         // 1. 全量工作区检查（包含未跟踪文件 ??）：只要存在任何未提交改动或新增未跟踪文件，立即中止
-        const statusRes = await runExecFile('git', ['-C', PLUGIN_ROOT, 'status', '--porcelain']);
+        let statusRes;
+        try {
+          statusRes = await runUpdaterExecFile('git', ['-C', PLUGIN_ROOT, 'status', '--porcelain']);
+        } catch (statusErr) {
+          const detail = String(statusErr?.message || '');
+          if (/index\.lock/i.test(detail)) {
+            throw new Error(
+              '检测到残留的 .git/index.lock（可能因上次更新被中断），请删除该锁文件并执行 git reset --hard origin/main 后重试'
+            );
+          }
+          throw statusErr;
+        }
         const isDirty = statusRes.stdout.trim().length > 0;
         if (isDirty) {
           const msg = isInstalledPluginDir
@@ -630,7 +585,7 @@ export async function performPluginUpdate({ isAuto = false } = {}) {
         }
 
         // 2. 分支检查：仅当处于 main 或 release/* 发布分支时才允许快进拉取，防止污染特性分支或游离 HEAD
-        const branchRes = await runExecFile('git', [
+        const branchRes = await runUpdaterExecFile('git', [
           '-C',
           PLUGIN_ROOT,
           'rev-parse',
@@ -665,7 +620,7 @@ export async function performPluginUpdate({ isAuto = false } = {}) {
         // 3. 存量旧仓库远程地址平滑迁移：若 origin 仍指向已更换的旧官方仓库，自动切换至新仓库地址
         let activeOriginUrl = '';
         try {
-          const remoteUrlRes = await runExecFile('git', [
+          const remoteUrlRes = await runUpdaterExecFile('git', [
             '-C',
             PLUGIN_ROOT,
             'remote',
@@ -675,7 +630,7 @@ export async function performPluginUpdate({ isAuto = false } = {}) {
           activeOriginUrl = String(remoteUrlRes.stdout || '').trim();
           const migratedRemoteUrl = resolveMigratedGitRemoteUrl(remoteUrlRes.stdout);
           if (migratedRemoteUrl) {
-            await runExecFile('git', [
+            await runUpdaterExecFile('git', [
               '-C',
               PLUGIN_ROOT,
               'remote',
@@ -691,11 +646,11 @@ export async function performPluginUpdate({ isAuto = false } = {}) {
 
         // 4. 只读拉取远端分支引用，并严格从 origin/<branch>:plugin.json 读取远端版本号（严禁回退使用缓存版本）
         const gitNetOpts = await resolveGitNetworkExecOpts(activeOriginUrl);
-        await runExecFile('git', ['-C', PLUGIN_ROOT, 'fetch', 'origin', targetBranch, '--tags'], gitNetOpts);
+        await runUpdaterExecFile('git', ['-C', PLUGIN_ROOT, 'fetch', 'origin', targetBranch, '--tags'], gitNetOpts);
 
         let remoteVersion = '';
         try {
-          const showRes = await runExecFile('git', [
+          const showRes = await runUpdaterExecFile('git', [
             '-C',
             PLUGIN_ROOT,
             'show',
@@ -732,7 +687,7 @@ export async function performPluginUpdate({ isAuto = false } = {}) {
 
         // 6. 提交拓扑预检：确保当前 HEAD 是远端分支的祖先提交（无本地超前或分叉提交）
         try {
-          await runExecFile('git', [
+          await runUpdaterExecFile('git', [
             '-C',
             PLUGIN_ROOT,
             'merge-base',
@@ -756,9 +711,27 @@ export async function performPluginUpdate({ isAuto = false } = {}) {
           return pluginUpdateState.lastResult;
         }
 
-        // 7. 确认全部门禁通过后，执行快进合并并校验 JS 语法
-        await runExecFile('git', ['-C', PLUGIN_ROOT, 'pull', '--ff-only', 'origin', targetBranch], gitNetOpts);
-        await verifyPluginJsSyntax(PLUGIN_ROOT);
+        // 7. 确认全部门禁通过后，执行安全分阶段快进更新（离线暂存检出 + 语法/非空校验 + 先写非触发文件 + 推进 ref/index + 压轴写 plugin.json）
+        const [oldHeadRes, targetShaRes, gitDirRes] = await Promise.all([
+          runUpdaterExecFile('git', ['-C', PLUGIN_ROOT, 'rev-parse', '--verify', 'HEAD']),
+          runUpdaterExecFile('git', ['-C', PLUGIN_ROOT, 'rev-parse', '--verify', `${remoteRef}^{commit}`]),
+          runUpdaterExecFile('git', ['-C', PLUGIN_ROOT, 'rev-parse', '--absolute-git-dir']),
+        ]);
+        const oldHeadSha = oldHeadRes.stdout.trim();
+        const targetSha = targetShaRes.stdout.trim();
+        const gitDir = gitDirRes.stdout.trim();
+        if (!oldHeadSha || !targetSha || !gitDir) {
+          throw new Error('未能解析 Git 提交或仓库元信息，已中止更新');
+        }
+        await applyStagedGitFastForwardUpdate({
+          pluginRoot: PLUGIN_ROOT,
+          targetBranch,
+          oldHeadSha,
+          targetSha,
+          gitDir,
+          dataDir: DATA_DIR,
+          previousVersion,
+        });
         rebuildActiveCatalog();
         const currentVersion = readInstalledPluginVersion();
         const result = {
@@ -824,25 +797,26 @@ export async function performPluginUpdate({ isAuto = false } = {}) {
           writeFileSync(zipFile, buf);
 
           if (process.platform === 'win32') {
-            await runExecFile('powershell.exe', [
+            await runUpdaterExecFile('powershell.exe', [
               '-NoProfile',
               '-NonInteractive',
               '-Command',
               `Add-Type -AssemblyName System.IO.Compression.FileSystem; [System.IO.Compression.ZipFile]::ExtractToDirectory('${zipFile.replace(/'/g, "''")}', '${extractDir.replace(/'/g, "''")}')`,
             ]);
           } else {
-            await runExecFile('unzip', ['-oq', zipFile, '-d', extractDir]);
+            await runUpdaterExecFile('unzip', ['-oq', zipFile, '-d', extractDir]);
           }
 
           const extractedRoot = locateExtractedPluginRoot(extractDir);
+          const extractedHealth = extractedRoot
+            ? inspectRequiredPluginFiles(extractedRoot)
+            : { missingFiles: ['plugin.json'], emptyFiles: [] };
           if (
             !extractedRoot ||
-            !existsSync(join(extractedRoot, 'sidecars', 'panel', 'main.mjs')) ||
-            !existsSync(join(extractedRoot, 'sidecars', 'panel', 'app.js')) ||
-            !existsSync(join(extractedRoot, 'sidecars', 'panel', 'styles.css')) ||
-            !existsSync(join(extractedRoot, 'sidecars', 'panel', 'index.html'))
+            extractedHealth.missingFiles.length > 0 ||
+            extractedHealth.emptyFiles.length > 0
           ) {
-            throw new Error('更新包缺少核心插件文件');
+            throw new Error(formatCorruptedCoreFilesError('更新包缺少有效核心插件文件', extractedHealth));
           }
 
           const extractedManifest = loadJson(join(extractedRoot, 'plugin.json'), null);

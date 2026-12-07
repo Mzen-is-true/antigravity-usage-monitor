@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -8,6 +9,11 @@ import {
   applyExtractedPluginUpdate,
   cleanupStaleUpdateStagingDirs,
 } from '../backend/updater/plugin-updater.mjs';
+import {
+  applyStagedGitFastForwardUpdate,
+  inspectPluginInstallHealth,
+  parseGitDiffTreeNameStatusZ,
+} from '../backend/updater/staged-apply.mjs';
 import { pluginUpdateState } from '../backend/pricing/catalog.mjs';
 
 const createdAtMs = Date.now() - 20_000;
@@ -449,25 +455,58 @@ test('performPluginUpdate refuses to downgrade or pull when remote version is ol
   }
 });
 
-test('performPluginUpdate pulls fast-forward when git worktree is clean, on main, ancestor, and remote version is newer', async () => {
+test('performPluginUpdate uses staged git fast-forward (never raw git pull) when worktree is clean, on main, ancestor, and remote version is newer', async () => {
+  const pluginRoot = '/Users/test/.gemini/config/plugins/usage-monitor';
+  const vfs = new Map([
+    [`${pluginRoot}/plugin.json`, JSON.stringify({ name: 'usage-monitor', version: '1.3.1' })],
+    [`${pluginRoot}/sidecars/panel/main.mjs`, '// v1.3.1 main'],
+    [`${pluginRoot}/sidecars/panel/app.js`, '// v1.3.1 app'],
+    [`${pluginRoot}/sidecars/panel/styles.css`, '/* v1.3.1 css */'],
+    [`${pluginRoot}/sidecars/panel/index.html`, '<html>v1.3.1</html>'],
+  ]);
   const gitCalls = [];
   const h = backendHarness({
     hasGitDir: true,
-    pluginRootPath: '/Users/test/.gemini/config/plugins/usage-monitor',
+    pluginRootPath: pluginRoot,
     pluginManifest: { name: 'usage-monitor', version: '1.3.1' },
+    virtualFiles: vfs,
     execFileImpl: (_cmd, args, opts, cb) => {
       const fn = typeof opts === 'function' ? opts : cb;
       gitCalls.push(args);
-      if (args.includes('rev-parse')) {
+      if (args.includes('rev-parse') && args.includes('--abbrev-ref')) {
         fn(null, 'main\n', '');
+        return;
+      }
+      if (args.includes('rev-parse') && args.includes('--absolute-git-dir')) {
+        fn(null, `${pluginRoot}/.git\n`, '');
+        return;
+      }
+      if (args.includes('rev-parse') && args.includes('HEAD')) {
+        fn(null, '1111111111111111111111111111111111111111\n', '');
+        return;
+      }
+      if (args.includes('rev-parse') && args.some((a) => String(a).includes('^{commit}'))) {
+        fn(null, '2222222222222222222222222222222222222222\n', '');
         return;
       }
       if (args.includes('show')) {
         fn(null, JSON.stringify({ name: 'usage-monitor', version: '1.4.0' }), '');
         return;
       }
-      if (args.includes('pull')) {
-        h.state.pluginManifest = { name: 'usage-monitor', version: '1.4.0' };
+      if (args.includes('diff-tree')) {
+        fn(null, 'M\0sidecars/panel/styles.css\0M\0plugin.json\0', '');
+        return;
+      }
+      if (args.includes('checkout-index')) {
+        const wtIdx = args.indexOf('--work-tree');
+        const wtDir = String(args[wtIdx + 1]).replace(/\\/g, '/').replace(/\/+$/, '');
+        vfs.set(`${wtDir}/plugin.json`, JSON.stringify({ name: 'usage-monitor', version: '1.4.0' }));
+        vfs.set(`${wtDir}/sidecars/panel/main.mjs`, '// v1.3.1 main');
+        vfs.set(`${wtDir}/sidecars/panel/app.js`, '// v1.3.1 app');
+        vfs.set(`${wtDir}/sidecars/panel/styles.css`, '/* v1.4.0 css */');
+        vfs.set(`${wtDir}/sidecars/panel/index.html`, '<html>v1.3.1</html>');
+        fn(null, '', '');
+        return;
       }
       fn(null, '', '');
     },
@@ -478,7 +517,10 @@ test('performPluginUpdate pulls fast-forward when git worktree is clean, on main
   assert.equal(res.mode, 'git');
   assert.equal(res.previousVersion, '1.3.1');
   assert.equal(res.currentVersion, '1.4.0');
-  assert.equal(gitCalls.length, 7); // status, rev-parse, remote get-url, fetch, show, merge-base, pull
+  assert.equal(vfs.get(`${pluginRoot}/sidecars/panel/styles.css`).toString('utf8'), '/* v1.4.0 css */');
+  assert(!gitCalls.some((args) => args.includes('pull')), 'must never run raw git pull directly on worktree');
+  assert(gitCalls.some((args) => args.includes('checkout-index')), 'must stage tree via checkout-index');
+  assert(gitCalls.some((args) => args.includes('update-ref')), 'must advance HEAD via update-ref');
 });
 
 test('repository migration: scrubs legacy yuhuan2498281558 cache URLs/TTL and migrates git origin remote to yuhuan-dev', async () => {
@@ -542,16 +584,37 @@ test('repository migration: scrubs legacy yuhuan2498281558 cache URLs/TTL and mi
     ''
   );
 
+  const migrateRoot = '/Users/test/.gemini/config/plugins/usage-monitor';
+  const migrateVfs = new Map([
+    [`${migrateRoot}/plugin.json`, JSON.stringify({ name: 'usage-monitor', version: '1.4.3' })],
+    [`${migrateRoot}/sidecars/panel/main.mjs`, '// v1.4.3 main'],
+    [`${migrateRoot}/sidecars/panel/app.js`, '// v1.4.3 app'],
+    [`${migrateRoot}/sidecars/panel/styles.css`, '/* v1.4.3 css */'],
+    [`${migrateRoot}/sidecars/panel/index.html`, '<html>v1.4.3</html>'],
+  ]);
   const gitCalls = [];
   const migrateH = backendHarness({
     hasGitDir: true,
-    pluginRootPath: '/Users/test/.gemini/config/plugins/usage-monitor',
+    pluginRootPath: migrateRoot,
     pluginManifest: { name: 'usage-monitor', version: '1.4.3' },
+    virtualFiles: migrateVfs,
     execFileImpl: (_cmd, args, opts, cb) => {
       const fn = typeof opts === 'function' ? opts : cb;
       gitCalls.push(args);
-      if (args.includes('rev-parse')) {
+      if (args.includes('rev-parse') && args.includes('--abbrev-ref')) {
         fn(null, 'main\n', '');
+        return;
+      }
+      if (args.includes('rev-parse') && args.includes('--absolute-git-dir')) {
+        fn(null, `${migrateRoot}/.git\n`, '');
+        return;
+      }
+      if (args.includes('rev-parse') && args.includes('HEAD')) {
+        fn(null, 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n', '');
+        return;
+      }
+      if (args.includes('rev-parse') && args.some((a) => String(a).includes('^{commit}'))) {
+        fn(null, 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\n', '');
         return;
       }
       if (args.includes('remote') && args.includes('get-url')) {
@@ -562,8 +625,20 @@ test('repository migration: scrubs legacy yuhuan2498281558 cache URLs/TTL and mi
         fn(null, JSON.stringify({ name: 'usage-monitor', version: '1.4.4' }), '');
         return;
       }
-      if (args.includes('pull')) {
-        migrateH.state.pluginManifest = { name: 'usage-monitor', version: '1.4.4' };
+      if (args.includes('diff-tree')) {
+        fn(null, 'M\0plugin.json\0', '');
+        return;
+      }
+      if (args.includes('checkout-index')) {
+        const wtIdx = args.indexOf('--work-tree');
+        const wtDir = String(args[wtIdx + 1]).replace(/\\/g, '/').replace(/\/+$/, '');
+        migrateVfs.set(`${wtDir}/plugin.json`, JSON.stringify({ name: 'usage-monitor', version: '1.4.4' }));
+        migrateVfs.set(`${wtDir}/sidecars/panel/main.mjs`, '// v1.4.3 main');
+        migrateVfs.set(`${wtDir}/sidecars/panel/app.js`, '// v1.4.3 app');
+        migrateVfs.set(`${wtDir}/sidecars/panel/styles.css`, '/* v1.4.3 css */');
+        migrateVfs.set(`${wtDir}/sidecars/panel/index.html`, '<html>v1.4.3</html>');
+        fn(null, '', '');
+        return;
       }
       fn(null, '', '');
     },
@@ -826,4 +901,266 @@ test('cleanupStaleUpdateStagingDirs removes expired staging leftovers while pres
   assert.equal(existsSync(freshDir), true);
   assert.equal(existsSync(normalFile), true);
   assert.ok(res.deferredDelayMs > 0 && res.deferredDelayMs <= 120_000);
+});
+
+test('parseGitDiffTreeNameStatusZ parses NUL-delimited updates/deletes and rejects unsafe paths or states', () => {
+  const parsed = parseGitDiffTreeNameStatusZ(
+    'A\0sidecars/panel/test/new.test.mjs\0M\0sidecars/panel/styles.css\0D\0sidecars/panel/old.mjs\0T\0plugin.json\0'
+  );
+  assert.deepEqual(parsed.updatedPaths, [
+    'sidecars/panel/test/new.test.mjs',
+    'sidecars/panel/styles.css',
+    'plugin.json',
+  ]);
+  assert.deepEqual(parsed.deletedPaths, ['sidecars/panel/old.mjs']);
+
+  assert.throws(() => parseGitDiffTreeNameStatusZ('M\0../escape.js\0'), /不安全路径/);
+  assert.throws(() => parseGitDiffTreeNameStatusZ('M\0.git/hooks/pre-commit\0'), /不安全路径/);
+  assert.throws(() => parseGitDiffTreeNameStatusZ('M\0C:/Windows/win.ini\0'), /不安全路径/);
+  assert.throws(() => parseGitDiffTreeNameStatusZ('R100\0a.js\0b.js\0'), /格式异常|不支持的状态/);
+  assert.throws(() => parseGitDiffTreeNameStatusZ('X\0a.js\0'), /不支持的状态/);
+});
+
+test('applyStagedGitFastForwardUpdate writes styles.css and advances HEAD/index before touching plugin.json, preserves ignored files, and rolls back cleanly on error', async (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'um-git-staged-ff-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+
+  const originRepo = join(root, 'origin');
+  const pluginRoot = join(root, 'plugin');
+  const dataDir = join(root, 'data');
+  mkdirSync(originRepo, { recursive: true });
+  mkdirSync(dataDir, { recursive: true });
+
+  const git = (cwd, args) =>
+    execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8', windowsHide: true }).trim();
+
+  // Seed origin repo at v1.5.9
+  git(originRepo, ['init', '-b', 'main']);
+  git(originRepo, ['config', 'user.email', 'test@example.com']);
+  git(originRepo, ['config', 'user.name', 'Test User']);
+  mkdirSync(join(originRepo, 'sidecars', 'panel', 'backend'), { recursive: true });
+  mkdirSync(join(originRepo, 'sidecars', 'panel', 'test'), { recursive: true });
+  writeFileSync(join(originRepo, '.gitignore'), '.data/\n*.log\n', 'utf8');
+  writeFileSync(join(originRepo, 'plugin.json'), JSON.stringify({ name: 'usage-monitor', version: '1.5.9' }), 'utf8');
+  writeFileSync(join(originRepo, 'mcp_config.json'), '{"v":1}', 'utf8');
+  writeFileSync(join(originRepo, 'sidecars', 'panel', 'sidecar.json'), '{"v":1}', 'utf8');
+  writeFileSync(join(originRepo, 'sidecars', 'panel', 'main.mjs'), 'export const v = "1.5.9";\n', 'utf8');
+  writeFileSync(join(originRepo, 'sidecars', 'panel', 'app.js'), 'const appVersion = "1.5.9";\n', 'utf8');
+  writeFileSync(join(originRepo, 'sidecars', 'panel', 'styles.css'), '/* v1.5.9 */\nbody { color: #111; }\n', 'utf8');
+  writeFileSync(join(originRepo, 'sidecars', 'panel', 'index.html'), '<!doctype html><title>1.5.9</title>', 'utf8');
+  writeFileSync(join(originRepo, 'sidecars', 'panel', 'backend', 'legacy-old.mjs'), 'export const old = 1;\n', 'utf8');
+  git(originRepo, ['add', '.']);
+  git(originRepo, ['commit', '-m', 'release v1.5.9']);
+
+  // Clone into pluginRoot at v1.5.9 and add gitignored user files
+  execFileSync('git', ['clone', originRepo, pluginRoot], { encoding: 'utf8', windowsHide: true });
+  const oldHeadSha = git(pluginRoot, ['rev-parse', '--verify', 'HEAD']);
+  const gitDir = git(pluginRoot, ['rev-parse', '--absolute-git-dir']);
+  mkdirSync(join(pluginRoot, 'sidecars', 'panel', '.data'), { recursive: true });
+  writeFileSync(join(pluginRoot, 'sidecars', 'panel', '.data', 'settings.json'), '{"theme":"dark"}', 'utf8');
+  writeFileSync(join(pluginRoot, 'local-debug.log'), 'keep-ignored-log', 'utf8');
+
+  // Advance origin to v1.6.0 with large styles.css, deleted legacy file, and files sorting alphabetically after styles.css
+  const v160Css = `/* v1.6.0 */\n${'.panel-card { display: flex; }\n'.repeat(2500)}`;
+  writeFileSync(join(originRepo, 'plugin.json'), JSON.stringify({ name: 'usage-monitor', version: '1.6.0' }), 'utf8');
+  writeFileSync(join(originRepo, 'mcp_config.json'), '{"v":2}', 'utf8');
+  writeFileSync(join(originRepo, 'sidecars', 'panel', 'sidecar.json'), '{"v":2}', 'utf8');
+  writeFileSync(join(originRepo, 'sidecars', 'panel', 'main.mjs'), 'export const v = "1.6.0";\n', 'utf8');
+  writeFileSync(join(originRepo, 'sidecars', 'panel', 'app.js'), 'const appVersion = "1.6.0";\n', 'utf8');
+  writeFileSync(join(originRepo, 'sidecars', 'panel', 'styles.css'), v160Css, 'utf8');
+  writeFileSync(join(originRepo, 'sidecars', 'panel', 'index.html'), '<!doctype html><title>1.6.0</title>', 'utf8');
+  rmSync(join(originRepo, 'sidecars', 'panel', 'backend', 'legacy-old.mjs'));
+  mkdirSync(join(originRepo, 'sidecars', 'panel', 'backend', 'runtime'), { recursive: true });
+  writeFileSync(
+    join(originRepo, 'sidecars', 'panel', 'backend', 'runtime', 'worker.mjs'),
+    'export const worker = true;\n',
+    'utf8'
+  );
+  writeFileSync(
+    join(originRepo, 'sidecars', 'panel', 'test', 'z-after-styles.test.mjs'),
+    '// alphabetically after styles.css\n',
+    'utf8'
+  );
+  git(originRepo, ['add', '-A']);
+  git(originRepo, ['commit', '-m', 'release v1.6.0']);
+
+  // Fetch into pluginRoot (read-only object fetch, worktree stays at v1.5.9)
+  git(pluginRoot, ['fetch', 'origin', 'main']);
+  const targetSha = git(pluginRoot, ['rev-parse', '--verify', 'origin/main^{commit}']);
+
+  // 1. Verify full rollback when a deferred trigger file write fails (simulated EPERM on plugin.json)
+  await assert.rejects(
+    () =>
+      applyStagedGitFastForwardUpdate({
+        pluginRoot,
+        targetBranch: 'main',
+        oldHeadSha,
+        targetSha,
+        gitDir,
+        dataDir,
+        previousVersion: '1.5.9',
+        onBeforeWriteFile: (relPath) => {
+          if (relPath === 'plugin.json') {
+            throw new Error('simulated EPERM on plugin.json');
+          }
+        },
+      }),
+    /simulated EPERM/
+  );
+  assert.equal(git(pluginRoot, ['rev-parse', 'HEAD']), oldHeadSha, 'HEAD must roll back to v1.5.9');
+  assert.equal(git(pluginRoot, ['status', '--porcelain']), '', 'worktree and index must be clean after rollback');
+  assert.equal(existsSync(join(gitDir, 'index.lock')), false);
+  assert.equal(JSON.parse(readFileSync(join(pluginRoot, 'plugin.json'), 'utf8')).version, '1.5.9');
+  assert.equal(existsSync(join(pluginRoot, 'sidecars', 'panel', 'backend', 'legacy-old.mjs')), true);
+  assert.equal(existsSync(join(pluginRoot, 'sidecars', 'panel', 'test', 'z-after-styles.test.mjs')), false);
+  assert.equal(readFileSync(join(pluginRoot, 'local-debug.log'), 'utf8'), 'keep-ignored-log');
+
+  // 2. Verify happy-path ordering & invariants before ANY host-watched trigger file is written
+  let sawBeforeUpdateRef = false;
+  const deferredOrder = [];
+  const res = await applyStagedGitFastForwardUpdate({
+    pluginRoot,
+    targetBranch: 'main',
+    oldHeadSha,
+    targetSha,
+    gitDir,
+    dataDir,
+    previousVersion: '1.5.9',
+    onBeforeUpdateRef: () => {
+      sawBeforeUpdateRef = true;
+      // Non-trigger files (including styles.css and files sorting after it) are already fully written
+      assert.equal(readFileSync(join(pluginRoot, 'sidecars', 'panel', 'styles.css'), 'utf8'), v160Css);
+      assert.equal(existsSync(join(pluginRoot, 'sidecars', 'panel', 'test', 'z-after-styles.test.mjs')), true);
+      assert.equal(existsSync(join(pluginRoot, 'sidecars', 'panel', 'backend', 'legacy-old.mjs')), false);
+      // plugin.json is still old so host has NOT restarted yet
+      assert.equal(JSON.parse(readFileSync(join(pluginRoot, 'plugin.json'), 'utf8')).version, '1.5.9');
+      assert.equal(git(pluginRoot, ['rev-parse', 'HEAD']), oldHeadSha);
+    },
+    onBeforeWriteFile: (relPath) => {
+      deferredOrder.push(relPath);
+      // Before ANY trigger file is touched:
+      // - styles.css and all non-trigger files are already complete
+      assert.equal(readFileSync(join(pluginRoot, 'sidecars', 'panel', 'styles.css'), 'utf8'), v160Css);
+      assert.equal(existsSync(join(pluginRoot, 'sidecars', 'panel', 'test', 'z-after-styles.test.mjs')), true);
+      // - HEAD & index are ALREADY advanced and .git/index.lock is GONE (safe even if host kills sidecar right after plugin.json write!)
+      assert.equal(git(pluginRoot, ['rev-parse', 'HEAD']), targetSha);
+      assert.equal(existsSync(join(gitDir, 'index.lock')), false);
+      // - plugin.json is STILL v1.5.9 until its own turn last
+      assert.equal(JSON.parse(readFileSync(join(pluginRoot, 'plugin.json'), 'utf8')).version, '1.5.9');
+    },
+  });
+
+  assert.equal(sawBeforeUpdateRef, true);
+  assert.deepEqual(deferredOrder, [
+    'sidecars/panel/main.mjs',
+    'sidecars/panel/sidecar.json',
+    'mcp_config.json',
+    'plugin.json',
+  ]);
+  assert.deepEqual(res.deferredFiles, deferredOrder);
+  assert.equal(git(pluginRoot, ['rev-parse', 'HEAD']), targetSha);
+  assert.equal(git(pluginRoot, ['symbolic-ref', 'HEAD']), 'refs/heads/main');
+  assert.equal(git(pluginRoot, ['status', '--porcelain']), '', 'repo must be 100% clean immediately after plugin.json lands');
+  assert.equal(existsSync(join(gitDir, 'index.lock')), false);
+  assert.equal(JSON.parse(readFileSync(join(pluginRoot, 'plugin.json'), 'utf8')).version, '1.6.0');
+  assert.equal(readFileSync(join(pluginRoot, 'sidecars', 'panel', 'styles.css'), 'utf8'), v160Css);
+  assert.equal(readFileSync(join(pluginRoot, 'local-debug.log'), 'utf8'), 'keep-ignored-log');
+  assert.equal(
+    readFileSync(join(pluginRoot, 'sidecars', 'panel', '.data', 'settings.json'), 'utf8'),
+    '{"theme":"dark"}'
+  );
+
+  // 3. Reject a corrupted upstream commit with 0-byte styles.css BEFORE modifying pluginRoot at all
+  writeFileSync(join(originRepo, 'plugin.json'), JSON.stringify({ name: 'usage-monitor', version: '1.6.1' }), 'utf8');
+  writeFileSync(join(originRepo, 'sidecars', 'panel', 'styles.css'), '', 'utf8');
+  git(originRepo, ['add', '-A']);
+  git(originRepo, ['commit', '-m', 'broken 0-byte css']);
+  git(pluginRoot, ['fetch', 'origin', 'main']);
+  const brokenSha = git(pluginRoot, ['rev-parse', '--verify', 'origin/main^{commit}']);
+
+  await assert.rejects(
+    () =>
+      applyStagedGitFastForwardUpdate({
+        pluginRoot,
+        targetBranch: 'main',
+        oldHeadSha: targetSha,
+        targetSha: brokenSha,
+        gitDir,
+        dataDir,
+        previousVersion: '1.6.0',
+      }),
+    /空文件\(0 字节\): sidecars\/panel\/styles\.css/
+  );
+  assert.equal(git(pluginRoot, ['rev-parse', 'HEAD']), targetSha);
+  assert.equal(readFileSync(join(pluginRoot, 'sidecars', 'panel', 'styles.css'), 'utf8'), v160Css);
+  assert.equal(git(pluginRoot, ['status', '--porcelain']), '');
+});
+
+test('inspectPluginInstallHealth detects 0-byte core assets and stale .git/index.lock while ignoring fresh locks, and performPluginUpdate reports lock recovery hint', async (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'um-health-check-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+
+  mkdirSync(join(root, '.git'), { recursive: true });
+  mkdirSync(join(root, 'sidecars', 'panel'), { recursive: true });
+  writeFileSync(join(root, 'plugin.json'), '{"version":"1.6.0"}', 'utf8');
+  writeFileSync(join(root, 'sidecars', 'panel', 'main.mjs'), '// ok', 'utf8');
+  writeFileSync(join(root, 'sidecars', 'panel', 'app.js'), '// ok', 'utf8');
+  writeFileSync(join(root, 'sidecars', 'panel', 'styles.css'), 'body{}', 'utf8');
+  writeFileSync(join(root, 'sidecars', 'panel', 'index.html'), '<html></html>', 'utf8');
+
+  const nowMs = Date.now();
+  const healthy = inspectPluginInstallHealth({ pluginRoot: root, nowMs, logWarning: false });
+  assert.equal(healthy.ok, true);
+  assert.deepEqual(healthy.missingFiles, []);
+  assert.deepEqual(healthy.emptyFiles, []);
+  assert.equal(healthy.staleGitIndexLock, null);
+
+  // Fresh index.lock (< grace window) must NOT be flagged as stale
+  const lockPath = join(root, '.git', 'index.lock');
+  writeFileSync(lockPath, '', 'utf8');
+  const freshSec = (nowMs - 10_000) / 1000;
+  utimesSync(lockPath, freshSec, freshSec);
+  const withFreshLock = inspectPluginInstallHealth({
+    pluginRoot: root,
+    nowMs,
+    staleLockAgeMs: 120_000,
+    logWarning: false,
+  });
+  assert.equal(withFreshLock.ok, true);
+  assert.equal(withFreshLock.staleGitIndexLock, null);
+
+  // Truncated 0-byte styles.css + expired .git/index.lock must both be detected without mutating files
+  writeFileSync(join(root, 'sidecars', 'panel', 'styles.css'), '', 'utf8');
+  const staleSec = (nowMs - 5 * 60 * 1000) / 1000;
+  utimesSync(lockPath, staleSec, staleSec);
+  const broken = inspectPluginInstallHealth({
+    pluginRoot: root,
+    nowMs,
+    staleLockAgeMs: 120_000,
+    logWarning: false,
+  });
+  assert.equal(broken.ok, false);
+  assert.deepEqual(broken.emptyFiles, ['sidecars/panel/styles.css']);
+  assert.equal(broken.staleGitIndexLock?.path, lockPath);
+  assert.ok(broken.staleGitIndexLock.ageMs >= 120_000);
+  assert.equal(existsSync(lockPath), true, 'read-only health inspection must not delete files');
+
+  // performPluginUpdate surfaces actionable Chinese guidance when git status fails due to index.lock
+  const lockH = backendHarness({
+    hasGitDir: true,
+    pluginRootPath: '/Users/test/.gemini/config/plugins/usage-monitor',
+    pluginManifest: { name: 'usage-monitor', version: '1.5.9' },
+    execFileImpl: (_cmd, args, opts, cb) => {
+      const fn = typeof opts === 'function' ? opts : cb;
+      if (args.includes('status')) {
+        fn(new Error("fatal: Unable to create '.../.git/index.lock': File exists."));
+        return;
+      }
+      fn(null, '', '');
+    },
+  });
+  const lockRes = await lockH.performPluginUpdate({ isAuto: false });
+  assert.equal(lockRes.ok, false);
+  assert.match(lockRes.message, /\.git\/index\.lock/);
+  assert.match(lockRes.message, /git reset --hard/);
 });
