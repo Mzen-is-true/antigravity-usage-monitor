@@ -11,7 +11,8 @@ Google Antigravity 2.0、Antigravity IDE、VS Code（官方扩展）与 Antigrav
 [![Stars](https://img.shields.io/github/stars/yuhuan-dev/antigravity-usage-monitor?style=flat-square&color=f59e0b)](https://github.com/yuhuan-dev/antigravity-usage-monitor/stargazers)
 [![License](https://img.shields.io/github/license/yuhuan-dev/antigravity-usage-monitor?style=flat-square&color=3b82f6)](LICENSE)
 [![Zero Dependencies](https://img.shields.io/badge/dependencies-0%20npm%20%E4%BE%9D%E8%B5%96-10b981?style=flat-square)](#本地开发)
-[![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-6366f1?style=flat-square)](#客户端支持)
+[![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20WSL-6366f1?style=flat-square)](#客户端支持)
+[![Clients](https://img.shields.io/badge/clients-Antigravity%20App%20%7C%20IDE%20%7C%20CLI%20%7C%20VS%20Code%20%7C%20SSH-8b5cf6?style=flat-square)](#客户端支持)
 
 [English](README.md) · 简体中文
 
@@ -31,20 +32,31 @@ Google Antigravity 2.0、Antigravity IDE、VS Code（官方扩展）与 Antigrav
 
 ## 功能
 
-- **实时指标与版面编排**：统计单步输出速度（`tok/s`）、首字延迟（`TTFT`）、会话平均速度、单步/累计费用、缓存命中率、最紧缺配额与已用 Token；可在设置中从 9 项指标中自由勾选并拖拽排序（默认展示 4 项），并调整实时监控各模块顺序。
-- **10 类上下文窗口构成**：展示最近一次请求的上下文占比，按占用列出模型回复、工具结果、用户消息、子代理通知、压缩摘要、系统提示词、系统工具、MCP 工具、Skill 与用户规则，支持在主代理与任意子代理之间切换查看。
-- **配额池监控、预占估算及速率参考**：追踪 `Gemini`、`Gemini 4 Argon`、`Gemini 4 Carbon` 及 `Claude & GPT` 配额池的 5 小时及每周用量、重置倒计时、周期累计消耗及 Ultra `5x / 20x` 倍率标识；内置租约预占斜纹指示段及按账号隔离的模型消耗速率/等效满池费用悬浮卡（`?`），上游暂未返回新数据时保留缓存状态及提示。
-- **账号登录及切换（Windows）**：在「偏好设置 → 账号」点击「使用 Google 登录」，通过浏览器授权后自动保存账号并查询额度；也支持导入已有刷新令牌或 OAuth JSON。「切换并重启」关闭并重开 App 和共享登录的新版 IDE，以载入选定凭证，切换前请保存工作。
-- **主/子代理、Swarm 蜂群及 SSH 多远端隔离**：按时间归并展示主代理、子代理及原生 Swarm Worker 调用步骤（也可按单一代理过滤），支持轮次分组导轨及运行中任务原地展开，并对多个 SSH Remote 远端窗口按端点独立隔离轨迹缓存及配额状态。
-- **调用明细、耗时拆解及异常筛选**：包含「按步查看」及「按模型汇总」（含多模型 LOESS 吞吐/TTFT 拟合曲线）；支持表头点击排序、首字延迟/总耗时分阶段悬停拆解、压缩行强调色高亮及悬停诊断、可选实时搜索及 9 类异常/慢首字/低缓存快捷诊断筛选条；支持定制 2–14 列及 `context:in:cache` 等自定义 Token 语法。
-- **历史用量、项目工作区归因及日历热力图**：按今天、1 天、7 天、14 天、30 天、全部或自定义时间窗统计总 Token、缓存节省金额、输出/思考拆分、平滑小时/日趋势折线（跨度 `>90` 天自动切换为每日日历热力图）、**模型 / 项目工作区 / 会话**三合一排行、客户端来源（App / IDE / CLI）及月度堆叠柱状图，均配备跟手悬浮明细卡。
-- **原生多表 `.xlsx` 报表导出及配置备份**：支持将用量统计及调用明细直接导出为多工作表双语 Excel（`.xlsx`）工作簿或复制 Markdown 汇总报告（落盘至 `~/Downloads` 并弹出「打开位置」定位提示），同时支持便携 JSON 偏好配置备份导入导出。
-- **跨客户端会话无损迁移**：在「偏好设置 → 其他」提供 `CLI ↔ 桌面端 / 新版 IDE` 及 `旧版 IDE (.db)` 按需会话迁移及克隆副本工具，自动重写独立 UUID 防止跨端镜像互删及重复计费。
-- **多端胶囊、CLI `statusLine` 与终端历史查账**：支持 Antigravity 2.0 顶栏/输入框胶囊（含环形额度指示及主代理上下文锁定）及右侧辅助栏、Antigravity IDE 顶栏/输入框胶囊、Antigravity CLI（`agy`）单行 24-bit ANSI `statusLine`（支持 `--style pill|bar|compact`、`--preset compact|balanced|full` 及 `--json`）、零守护独立终端历史与用量查询命令行（`cli-usage.mjs`，另提供可选 `#usage` / `#history` / `#models` / `#steps` / `#quota` 零配额本地拦截 Hook）以及独立 Web 页面。
-- **VS Code 官方扩展、Remote-SSH 与 Remote-WSL 适配**：遵循启动参数自愈开关自动补齐 `~/.vscode/argv.json`，通过独立配置默认挂载在聊天输入框（可切换至顶部栏，不含「仅侧边栏」）；支持本地、Remote-SSH 与 Windows Remote-WSL 按主机/发行版端点隔离、实时会话跟随，以及本地/远端 `agy` CLI 顶栏自动挂载，未安装相关插件的主机或发行版静默跳过。
-- **不修改 `app.asar` 及 Desktop 2.33.0+ 自动补齐**：桌面端和 IDE 的胶囊挂载及上下文改写均通过本地 CDP 内存注入完成；自动补齐 Desktop `2.33.0+` 用户快捷方式/启动项（支持面板内一键脱离作业树带参重拉）及 `~/.antigravity-ide/argv.json`，绝不触碰宿主安装包及 `app.asar`。
-- **按模型设置上下文窗口（主代理 + 子代理/Swarm）**：支持按模型系列指定上下文上限或跟随宿主默认，提供独立的主代理开关（CDP 请求钩子）及子代理 / Swarm Worker 同步开关（本机回环 CloudCode 透明反代），CLI 端通过 `AGY_CLI_AUTO_COMPACT_OVERRIDE` 控制。
-- **外观定制、离线读取及云端同步**：提供简体中文 / English / 跟随宿主语言、无边框 Modern UI、`sm / md / lg / xl` 字号、6 种主题强调色；离线直读 CLI SQLite + WAL、`annotations/*.pbtxt`、`transcript.jsonl` 及 `.deep_stats_cache.json`；内置 GitHub [`pricing-catalog.json`](pricing-catalog.json) 同步及面板内更新（手动 / 自动 / 关闭）。
+### 实时监控与诊断
+
+- **实时指标与版面编排**：统计单步输出速度（`tok/s`）、流式速度、首字延迟（`TTFT`）、会话均速、单步/累计费用、缓存命中率、会话 Token、上下文占比与紧缺配额（10 项指标，默认展示 4 项，最多 8 项）；支持 12 列 Bento 卡片拖拽缩放、模块排序与子元素显隐、内置/自定义版面预设及多段阈值配色规则。
+- **10 类上下文窗口构成**：拆解最近一次请求的上下文占用（模型回复、工具结果、用户消息、子代理通知、压缩摘要、系统提示词、系统工具、MCP 工具、Skill 与用户规则），支持主代理与子代理/Swarm 切换查看，以及 5 类注入渠道的悬停明细与单/双列视图。
+- **配额池监控、预占估算与速率参考**：追踪 Gemini 及 Claude & GPT 等可用配额池的 5 小时与每周用量、相对/精确重置时间、周期累计消耗及 Ultra `5x / 20x` 标识（自动隐藏无权限池）；内置租约预占段、安全审查段、可选进度标线与消耗预测，以及按账号隔离的消耗速率/等效满池费用悬浮卡，上游暂不可用时保留缓存状态。
+- **主/子代理、Swarm 蜂群与远端隔离**：按时间归并展示主代理、子代理与原生 Swarm Worker 步骤（支持按单一代理过滤），提供可选轮次导轨与运行中任务原地展开，并按端点独立隔离多个 SSH Remote / Remote-WSL 窗口的轨迹与配额状态。
+- **调用明细、耗时拆解与异常筛选**：提供「按步查看」与「总汇总」（含多模型 LOESS 吞吐/TTFT 拟合曲线），支持表头排序、TTFT/总耗时分阶段悬停拆解、压缩行高亮、可选安全审查标记与原因、实时搜索及 9 类异常/慢首字/低缓存快捷筛选；支持自定义 2–15 列与 `context:in:cache` 等 Token 组合语法。
+
+### 统计分析、导出与会话管理
+
+- **历史用量、项目归因与日历热力图**：支持今天、1 天、7 天、14 天、30 天、全部及自定义时间窗，统计总 Token、缓存节省金额、思考/回复拆分、安全审查统计、平滑小时/日趋势曲线（跨度 `>90` 天自动切换为日历热力图）、**模型 / 项目工作区 / 会话**三合一排行、客户端来源（App / IDE / CLI）与月度堆叠柱状图，均带跟手悬浮明细卡。
+- **原生 `.xlsx` 报表导出与配置备份**：可将用量统计与调用明细导出为多工作表本地化 Excel（`.xlsx`）或复制 Markdown 汇总报告（直接落盘至 `~/Downloads` 并提供「打开位置」提示），并支持便携 JSON 配置导入导出。
+- **会话管理与跨端无损迁移**：提供虚拟化会话管理中心与按需迁移工具（`控制中心 → 会话`），支持 `CLI ↔ 桌面端 / 新版 IDE` 及 `旧版 IDE (.db)` 会话迁移与克隆，自动重写独立 UUID 避免跨端镜像互删与重复计费。
+
+### 多端集成与适配
+
+- **多端胶囊、CLI `statusLine` 与终端查账**：支持 Antigravity 2.0 顶栏/输入框胶囊（独立槽位样式、分项交互悬浮预览、主代理上下文锁定）与右侧辅助栏、Antigravity IDE 胶囊、Antigravity CLI（`agy`）单行 24-bit ANSI `statusLine`、零守护零配额终端查账工具（`cli-usage.mjs` 及可选 `#usage` 系列内联 Hook），以及独立 Web 页面。
+- **VS Code 官方扩展、Remote-SSH 与 Remote-WSL**：按启动自愈设置自动补齐 `~/.vscode/argv.json`，独立默认挂载于聊天输入框（可切换至顶栏）；支持本机、Remote-SSH 与 Windows Remote-WSL 按主机/发行版隔离并跟随会话，以及本机/远端 `agy` CLI 顶栏自动挂载，未装相关插件的环境静默跳过。
+
+### 外观、网络与高级能力
+
+- **多语言、外观主题、应用代理与云端更新**：支持 10 种面板语言、6 套 Antigravity 宿主 UI 翻译包（含 Swarm 面板）与 20 种显示货币；采用跟随宿主主题变量的无边框 Modern UI，提供 `sm / md / lg / xl` 字号、跟随宿主及 6 种强调色；内置应用代理（关闭 / 系统代理 / 手动 HTTP·HTTPS·SOCKS5），支持 GitHub [`pricing-catalog.json`](pricing-catalog.json) 同步与面板内一键更新。
+- **不修改 `app.asar` 与启动参数自动补齐**：桌面端与 IDE 的胶囊挂载及上下文改写均通过本地 CDP 内存注入完成；自动补齐 Desktop `2.33.0+` 用户快捷方式/启动项（支持面板内一键重拉）与 `~/.antigravity-ide/argv.json`，绝不触碰宿主安装包与 `app.asar`。
+- **按模型设置上下文窗口（主代理 + 子代理/Swarm）**：在「控制中心 → 其他」开启高风险功能并确认提示后，可按模型系列指定上下文上限或跟随宿主默认，主代理（CDP 请求钩子）与子代理/Swarm Worker（本机回环 CloudCode 透明反代）独立开关，CLI 端通过 `AGY_CLI_AUTO_COMPACT_OVERRIDE` 控制。
+- **多账号登录、切号与阈值自动切换**：支持 Windows / macOS / Linux 加密凭据库，在「控制中心 → 其他」开启高风险功能后，可在「控制中心 → 账号」通过 Google 浏览器授权或导入刷新令牌 / OAuth JSON 添加账号，自动同步本地宿主额度，支持一键切换并重启 App 与共享登录的新版 IDE（切换前请保存工作），以及可选的风险确认后配额阈值自动切号（`95%` / `98%`）。
 
 ---
 
@@ -58,8 +70,6 @@ Google Antigravity 2.0、Antigravity IDE、VS Code（官方扩展）与 Antigrav
       <img src="assets/ide-preview.png" alt="Antigravity IDE 顶栏胶囊与悬浮速览" width="100%" />
       <br />
       <b>Antigravity IDE</b>
-      <br />
-      <sub>顶栏悬浮胶囊与速览浮窗，显示当前步骤费用、上下文占用与配额状态</sub>
     </td>
   </tr>
   <tr>
@@ -67,8 +77,6 @@ Google Antigravity 2.0、Antigravity IDE、VS Code（官方扩展）与 Antigrav
       <img src="assets/cli-preview.png" alt="Antigravity CLI 原生底部 statusLine 胶囊" width="100%" />
       <br />
       <b>Antigravity CLI (<code>agy</code>)</b>
-      <br />
-      <sub>终端底栏单行 24-bit ANSI <code>statusLine</code>，支持彩色胶囊/进度条/紧凑三档样式，实时显示活跃数、输出速率、首字延迟、单步费用及配额/上下文占比</sub>
     </td>
   </tr>
 </table>
@@ -77,26 +85,68 @@ Google Antigravity 2.0、Antigravity IDE、VS Code（官方扩展）与 Antigrav
 
 <table>
   <tr>
-    <td align="center" width="33.3%">
+    <td align="center" width="50%">
       <img src="assets/context.png" alt="实时监控及上下文窗口" />
       <br />
       <b>实时监控</b>
-      <br />
-      <sub>输出速率、首字延迟、10 类上下文构成、带预占估算的配额池及蜂群/子代理运行任务</sub>
     </td>
-    <td align="center" width="33.3%">
+    <td align="center" width="50%">
       <img src="assets/analytics.png" alt="历史用量及趋势统计" />
       <br />
       <b>用量统计</b>
-      <br />
-      <sub>Token 汇总、缓存命中率、平滑趋势曲线及模型/项目/会话三合一排行</sub>
     </td>
-    <td align="center" width="33.3%">
+  </tr>
+  <tr>
+    <td align="center" width="50%">
       <img src="assets/subagents.png" alt="主代理、蜂群及子代理调用明细" />
       <br />
       <b>调用明细</b>
+    </td>
+    <td align="center" width="50%">
+      <img src="assets/summary.png" alt="会话走势、多模型趋势拟合与模型总览" />
       <br />
-      <sub>支持排序的主代理、蜂群及子代理调用记录，含轮次导轨、压缩行高亮及费用拆解</sub>
+      <b>总汇总</b>
+    </td>
+  </tr>
+</table>
+
+### 可自定义小组件
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="assets/widget-context.png" alt="上下文窗口（主/子代理切换与 10 类双列构成）" />
+      <br />
+      <b>上下文窗口</b>
+    </td>
+    <td align="center" width="50%">
+      <img src="assets/widget-live-tasks.png" alt="蜂群与子代理实时任务卡片" />
+      <br />
+      <b>蜂群与子代理实时任务</b>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="assets/widget-quota.png" alt="配额池（租约预占、安全审查与匀速参考线）" />
+      <br />
+      <b>配额池</b>
+    </td>
+    <td align="center" width="50%">
+      <img src="assets/widget-capsules.png" alt="顶栏与输入框挂载胶囊多样式组合" />
+      <br />
+      <b>多形态挂载胶囊</b>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="assets/widget-bento-metrics.png" alt="Bento 指标矩阵（2×2、2×1 与 1×1 混排）" />
+      <br />
+      <b>Bento 指标卡</b>
+    </td>
+    <td align="center" width="50%">
+      <img src="assets/widget-heatmap.png" alt=">90 天历史用量每日日历热力图" />
+      <br />
+      <b>日历热力图（&gt;90 天）</b>
     </td>
   </tr>
 </table>
@@ -105,16 +155,18 @@ Google Antigravity 2.0、Antigravity IDE、VS Code（官方扩展）与 Antigrav
 
 ## 客户端支持
 
-| 客户端 / 运行环境 | 状态胶囊 / 底栏 | 监控面板 | 离线 SQLite 及日志读取 | 按模型上下文限制 | 修改 `app.asar` |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| **Antigravity 2.0 桌面端** | 顶栏 / 输入框停靠 | 悬浮窗 + 右侧辅助栏 | 支持 | CDP 钩子 + 本机 CloudCode 反代 | 否 |
-| **Antigravity IDE** | 顶栏 / 输入框停靠 | 点击胶囊展开面板 | 支持 | CDP 钩子 + 本机 CloudCode 反代 | 否 |
-| **VS Code（扩展 / Remote-SSH / Remote-WSL）** | 输入框（默认）/ 顶部栏 | 点击胶囊展开面板 | 支持 | 按主机 / 发行版隔离 | 否 |
-| **Antigravity CLI (`agy`)** | 终端底栏 `statusLine` | 独立 Web (`--port`) | 支持（`node:sqlite` + `.pbtxt`） | `AGY_CLI_AUTO_COMPACT_OVERRIDE` | 否 |
-| **无头服务器 / SSH 远程** | 按端点胶囊 / ANSI `statusLine` | SSH 悬浮窗 / `--token` Web | 支持 | 按端点钩子 / 环境变量 | 否 |
+| 客户端 / 运行环境 | 状态胶囊 / 底栏 | 监控面板 | 按模型上下文限制 |
+| :--- | :---: | :---: | :---: |
+| **Antigravity 2.0 桌面端** | 顶栏 / 输入框停靠 | 悬浮窗 + 右侧辅助栏 | CDP 钩子 + 本机 CloudCode 反代 |
+| **Antigravity IDE** | 顶栏 / 输入框停靠 | 点击胶囊展开面板 | CDP 钩子 + 本机 CloudCode 反代 |
+| **VS Code（扩展 / Remote-SSH / Remote-WSL）** | 输入框（默认）/ 顶部栏 | 点击胶囊展开面板 | 按主机 / 发行版隔离 |
+| **Antigravity CLI (`agy`)** | 终端底栏 `statusLine` | 独立 Web (`--port`) | `AGY_CLI_AUTO_COMPACT_OVERRIDE` |
+| **无头服务器 / SSH 远程** | 按端点胶囊 / ANSI `statusLine` | SSH 悬浮窗 / `--token` Web | 按端点钩子 / 环境变量 |
 
 > [!NOTE]
-> 在 **Antigravity Desktop 2.33.0+** 和 **Antigravity IDE** 中启用插件时，后台会通过零工具开销的 MCP 保活入口（不消耗上下文 Token）自动补齐桌面端用户快捷方式启动参数或向 `~/.antigravity-ide/argv.json` 写入 `"remote-debugging-port": "0"`（保留原有注释及配置项）。桌面端可直接点击面板顶部的「一键带参重拉」生效，IDE 首次启用后重启一次即可挂载顶栏胶囊。
+> - **不修改 `app.asar`**：全端均通过本地 CDP 内存注入或原生配置工作，绝不修改宿主安装包与 `app.asar`。
+> - **离线 SQLite 及日志读取**：全端均支持离线直读本地 SQLite + WAL（`node:sqlite`）、`annotations/*.pbtxt`、`transcript.jsonl` 及 `.deep_stats_cache.json`；宿主未运行时仍可查账，启动后自动切换为实时数据。
+> - **启动参数自动补齐**：在 **Antigravity Desktop 2.33.0+** 与 **Antigravity IDE** 中启用插件时，后台会通过零工具开销的 MCP 保活入口（不消耗上下文 Token）自动补齐桌面端用户快捷方式启动参数或 `~/.antigravity-ide/argv.json` 中的 `"remote-debugging-port": "0"`（保留原有注释及配置）。桌面端可直接点击面板顶部的「一键带参重拉」生效，IDE 首次启用后重启一次即可挂载顶栏胶囊。
 
 ---
 
@@ -164,12 +216,12 @@ git clone --filter=blob:none --single-branch https://github.com/yuhuan-dev/antig
 2. **Antigravity 2.0 桌面端**：
    - 主窗口右上角挂载悬浮胶囊（**悬停**查看速览，**左键**打开四标签面板，**右键**强制刷新），同时可在右侧辅助栏打开「用量监控」。
 3. **Antigravity IDE**：
-   - 首次启用后**重启一次 Antigravity IDE**，保持挂载方式为「双栖挂载」，点击顶栏胶囊即可打开面板。
+   - 首次启用后**重启一次 Antigravity IDE**，保持挂载方式为「顶部栏」（同时保留侧边栏），点击顶栏胶囊即可打开面板。
 4. **VS Code（官方扩展 / Remote-SSH / Remote-WSL）**：
    - 首次启用后**重启一次 VS Code**（开启启动自愈时自动补齐 `~/.vscode/argv.json`）；默认挂载在聊天**输入框**，可独立切换为**顶部栏**（不受桌面端挂载设置影响）。Remote-SSH 与 Windows Remote-WSL 按主机/发行版隔离端点并实时跟随会话切换；仅装 `agy` CLI 插件的本机、远端或 WSL 窗口自动挂载在顶部栏，两者均未安装时静默跳过。
    - **未常驻运行 Windows 版 Antigravity 桌面端的纯 WSL 场景**：由于 VS Code 窗口运行在 Windows 侧、默认 WSL2 NAT 下 Linux 进程无法访问 Windows `127.0.0.1` 的 CDP 端口，在 Windows 终端轻量运行 `node ~/.gemini/config/plugins/usage-monitor/sidecars/panel/bridge-daemon.mjs --standalone` 即可托管 VS Code Remote-WSL 窗口胶囊。
 5. **Antigravity CLI (`agy`) 底部胶囊、独立终端查账与 `#usage` Hook**：
-   - **底部 `statusLine`**：检测到 `~/.gemini/antigravity-cli` 时自动写入原生 `statusLine` 配置（保留已有自定义 `statusLine.command`），在终端底栏单行显示当前活跃状态、输出速率、首字延迟与上下文占比（如 `● 1 运行中   38.1 t/s | 0.85s | ◎ 17%`）。可在 `agy` 中通过 `/statusline` 或在面板 **控制中心 → 结构 → CLI 终端状态栏** 开关及调整槽位。
+   - **底部 `statusLine`**：检测到 `~/.gemini/antigravity-cli` 时自动写入原生 `statusLine` 配置（保留已有自定义 `statusLine.command`），在终端底栏单行显示当前活跃状态、输出速率、首字延迟与上下文占比（如 `● 1 运行中   38.1 t/s | 0.85s | ◎ 17%`）。可在 `agy` 中通过 `/statusline` 或在面板 **控制中心 → 结构 → 挂载胶囊**（CLI 底部状态胶囊）开关及调整槽位。
    - **独立终端历史与用量查询命令行 (`cli-usage.mjs`)**：零守护依赖、0 配额消耗，在任意终端中直接只读查询永久 SQLite 账本、跨端本地会话库与配额快照：
 
 ```powershell
@@ -233,11 +285,11 @@ ssh -L 8787:127.0.0.1:8787 user@your-server
 <details>
 <summary>界面与字段配置（挂载方式、胶囊槽位、Token 组合格式、模型命名与上下文限制）</summary>
 
-- **挂载模式与浮窗宽度**：支持「双栖挂载（顶部栏 + 侧边栏）」、「输入框挂载」与「仅侧边栏」；悬浮窗默认使用「自动适配」（宽表格下在窗口范围内自动加宽），也可设置为 `440~1080 px` 固定宽度。
-- **胶囊槽位**：支持在 1 至 5 个指标间增删与排序（默认显示输出速度、首字延迟与上下文占用），并可单独开关运行中会话指示器。
-- **调用明细与 Token 组合**：在「界面编排 → 调用明细字段」可分别开关主/子代理标识、对话轮次导轨（默认关闭）与输出速度多色分级（默认关闭）；Token 列默认显示 `上下文 / 思考 / 正文`，可切换至 `输入 / 输出 / 缓存` 预设（悬停显示美元分项），或使用 `context:new:cache`、`in:out:cache` 等自定义格式字符串。
+- **挂载模式与浮窗宽度**：支持「顶部栏」（同时保留侧边栏）、「输入框」与「仅侧边栏」（VS Code 另提供独立的「输入框 / 顶部栏」切换）；悬浮窗默认使用「自动适配」（宽表格下在窗口范围内自动加宽），也可设置为 `440~1080 px` 固定宽度。
+- **胶囊槽位与悬浮窗**：支持在 1 至 5 个指标间增删与排序（默认显示输出速度、首字延迟与上下文占用），支持单槽位显示形态/图形样式、多段阈值配色、运行中会话指示器以及悬停速览窗的分项/整窗模式。
+- **调用明细与 Token 组合**：在「控制中心 → 结构 → 调用明细字段」可分别开关主/子代理标识、对话轮次导轨（默认关闭）与输出速度多色分级（默认关闭）；Token 列默认显示 `上下文 / 思考 / 正文`，可切换至 `输入 / 输出 / 缓存` 预设（悬停显示美元分项），或使用 `context:new:cache`、`in:out:cache` 等自定义格式字符串。
 - **模型命名格式**：支持精简代号（如 `argon-4-high`）、原始模型 ID 与去前缀原始 ID（去掉 `gemini-` / `claude-` / `gpt-` 前缀并保留 `·压缩` 标记）三档。
-- **按模型设置上下文窗口**：在「其他 → 模型上下文设置」中为同一模型的各推理档位设置统一上限或「跟随宿主设置」。App / IDE 会在启动后作用于后续请求；CLI 通过 `AGY_CLI_AUTO_COMPACT_OVERRIDE` 控制。
+- **按模型设置上下文窗口**：在「控制中心 → 其他」开启开发者模式与高风险功能后，可在「模型上下文设置」中为同一模型的各推理档位设置统一上限或「跟随宿主设置」。App / IDE 会在启动后作用于后续请求；CLI 通过 `AGY_CLI_AUTO_COMPACT_OVERRIDE` 控制。
 
 </details>
 
@@ -253,7 +305,7 @@ ssh -L 8787:127.0.0.1:8787 user@your-server
 <details>
 <summary>更新方式与本地数据目录</summary>
 
-- **面板内检查更新**：检测到 GitHub 新版本时，胶囊旁与面板顶栏会显示更新标记，点击后拉取更新并自动重载；可在 **偏好设置 → 其他** 选择「手动提示 / 自动更新 / 关闭」，或手动同步价格表。
+- **面板内检查更新**：检测到 GitHub 新版本时，胶囊旁与面板顶栏会显示更新标记，点击后分段校验并拉取更新（Git 通道最后再写入 `plugin.json`，避免更新中途被宿主重载打断）；可在 **控制中心 → 常规** 选择「仅提示新版本，手动更新 / 自动更新 / 关闭更新」，或手动同步价格表与汇率。
 - **Git 手动更新**：
   - Windows：`git -C "$env:USERPROFILE\.gemini\config\plugins\usage-monitor" pull --ff-only`
   - macOS / Linux：`git -C ~/.gemini/config/plugins/usage-monitor pull --ff-only`

@@ -11,7 +11,8 @@ Local usage, speed, context, and quota monitor for Google Antigravity 2.0, Antig
 [![Stars](https://img.shields.io/github/stars/yuhuan-dev/antigravity-usage-monitor?style=flat-square&color=f59e0b)](https://github.com/yuhuan-dev/antigravity-usage-monitor/stargazers)
 [![License](https://img.shields.io/github/license/yuhuan-dev/antigravity-usage-monitor?style=flat-square&color=3b82f6)](LICENSE)
 [![Zero Dependencies](https://img.shields.io/badge/dependencies-0%20npm%20packages-10b981?style=flat-square)](#local-development)
-[![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-6366f1?style=flat-square)](#client-support)
+[![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20WSL-6366f1?style=flat-square)](#client-support)
+[![Clients](https://img.shields.io/badge/clients-Antigravity%20App%20%7C%20IDE%20%7C%20CLI%20%7C%20VS%20Code%20%7C%20SSH-8b5cf6?style=flat-square)](#client-support)
 
 English · [简体中文](README.zh-CN.md)
 
@@ -31,20 +32,31 @@ English · [简体中文](README.zh-CN.md)
 
 ## Features
 
-- **Live Metrics & Customizable Layout**: Tracks output speed (`tok/s`), time-to-first-token (`TTFT`), session average speed, step/session USD cost, cache hit rate, tightest remaining quota, and session tokens. You can choose and reorder the overview metric cards (4 shown by default out of 9 options) and section blocks.
-- **10-Category Context Breakdown**: Shows the token breakdown of the latest request across assistant replies, tool results, user messages, subagent notifications, checkpoints, system prompts, system tools, MCP tools, skills, and user rules, with a switcher between the main agent and spawned subagents.
-- **Quota Pool Tracking, Lease Reservation & Burn-Rate Reference**: Reads 5-hour and weekly quotas, reset timers, and cycle consumption across `Gemini`, `Gemini 4 Argon`, `Gemini 4 Carbon`, and `Claude & GPT` pools (plus Ultra `5x / 20x` tier badges), renders an in-flight lease reservation segment with an account-isolated per-model burn-rate & equivalent full-pool cost popover (`?`), and preserves cached quota data with a stale notice when upstream is temporarily unavailable.
-- **Account Sign-in and Switching on Windows**: Choose Sign in with Google under Preferences → Account. Browser authorization automatically adds the account and loads its quota. Existing refresh tokens and OAuth JSON can also be imported. Switch and restart closes and reopens the App and newer IDE sharing its sign-in. Save your work before switching.
-- **Main Agent, Subagents, Swarm & SSH Isolation**: Merges main agent, subagent, and Native Swarm worker steps in chronological order (or filters by individual agent), renders optional turn rails, expands running tasks inline, and isolates per-window caches and quotas across multiple SSH Remote windows (`endpointId`).
-- **Call Details, Timing Tooltips & Anomaly Chips**: Includes **By Step** and **By Model** tabs (with multi-model LOESS throughput/TTFT fit charts), clickable column sorting, hover TTFT/duration stage breakdowns, accent-highlighted compaction rows with diagnostic tooltips, and an optional live search & 9-category anomaly/compaction/low-cache/slow-TTFT filter toolbar. Supports 2–14 configurable columns and custom token DSL strings such as `context:in:cache`.
-- **Historical Usage, Project Attribution & Heatmap**: Summarizes tokens, uncached input vs. cache-read savings, thinking/output split, smooth hourly/daily trend curves (switching automatically to a GitHub-style daily calendar heatmap over `>90` days), **Model / Project (Workspace) / Session** rankings, client attribution (`Desktop App` / `IDE` / `CLI`), and monthly bar charts with pointer-following breakdown popovers across `Today`, `1d`, `7d`, `14d`, `30d`, `All`, or custom date/time ranges.
-- **Native `.xlsx` / Markdown Exports & Settings Backup**: Exports multi-sheet localized Excel (`.xlsx`) workbooks and Markdown summaries for both Usage Statistics and Call Details directly to `~/Downloads` with an in-app reveal toast, plus portable JSON preference backup/import.
-- **Cross-Client Session Migration**: Built-in opt-in session migrator (`Preferences → Other`) moves or clones conversations across `Antigravity CLI` ↔ `Desktop App / IDE` and `Legacy IDE (.db)` with isolated UUID rewriting to prevent cross-client mirror collisions or double billing.
-- **Multi-Client Capsules, CLI `statusLine` & Terminal Usage Viewer**: Integrates as a titlebar or composer capsule (with ring quota gauges and main-agent context lock) and auxiliary sidebar in Antigravity 2.0, a titlebar/composer capsule in Antigravity IDE, a single-line 24-bit ANSI `statusLine` in Antigravity CLI (`--style pill|bar|compact`, `--preset compact|balanced|full`, `--json`), a zero-daemon terminal usage & history CLI (`cli-usage.mjs`, plus an opt-in `#usage` / `#history` / `#models` / `#steps` / `#quota` `PreInvocation` hook), and a standalone local web UI.
-- **VS Code Extension, Remote-SSH & Remote-WSL Support**: Auto-provisions `~/.vscode/argv.json` (respecting `autoConfigureLaunch`) and mounts inside the chat input box by default via an independent `vsCodeMountMode` setting (switchable to Top Bar, without Sidebar Only); supports local, Remote-SSH, and Windows Remote-WSL endpoint isolation, local/WSL workspace `agy` CLI auto-matching on the Top Bar, and skips hosts/distros without Antigravity plugins.
-- **No `app.asar` Modification & Desktop 2.33.0+ Auto-Provisioning**: Titlebar/composer injection and context hooks run in memory over local CDP (`DevToolsActivePort`). Automatically provisions Desktop `2.33.0+` user shortcuts/launchers (with one-click out-of-job host relaunch) and `~/.antigravity-ide/argv.json` without touching installation binaries or `app.asar`.
-- **Per-Model Context Windows (Main & Subagent/Swarm)**: Sets context window limits per model series or follows host defaults, with independent toggles for the main agent (CDP request hook), spawned subagents / Swarm workers (local loopback CloudCode proxy), and CLI (`AGY_CLI_AUTO_COMPACT_OVERRIDE`).
-- **Appearance, Offline Storage & Cloud Updates**: Supports `zh-CN` / `en-US` / host language, borderless Modern UI, `sm / md / lg / xl` font scaling, 6 theme accents plus host matching, offline reading from CLI SQLite + WAL, `annotations/*.pbtxt`, `transcript.jsonl`, and `.deep_stats_cache.json`, GitHub [`pricing-catalog.json`](pricing-catalog.json) sync, and in-panel release updates (`manual` / `auto` / `off`).
+### Live Monitoring & Diagnostics
+
+- **Live Metrics & Layout Customization**: Tracks output speed (`tok/s`), streaming speed, time-to-first-token (`TTFT`), session average speed, step/session cost, cache hit rate, session tokens, context usage, and tightest remaining quota (10 metrics, 4 shown by default, up to 8); supports 12-column Bento drag resizing, section & sub-element controls, built-in and custom layout presets, and multi-stage threshold color rules.
+- **10-Category Context Breakdown**: Breaks down the latest request across assistant replies, tool results, user messages, subagent notifications, compaction summaries, system prompts, system tools, MCP tools, skills, and user rules, with main/subagent/Swarm switching, 5-channel injection hover details, and 1/2-column layouts.
+- **Quota Pools, Lease Reservation & Burn-Rate Reference**: Tracks 5-hour and weekly usage, relative/exact reset timers, cycle consumption, and Ultra `5x / 20x` tier badges across available pools such as `Gemini` and `Claude & GPT` (auto-hiding unentitled pools); includes lease reservation and safety-review segments, optional pace markers and depletion forecasts, an account-isolated burn-rate / equivalent full-pool cost popover (`?`), and stale cache fallback when upstream is unavailable.
+- **Main/Subagents, Swarm & Remote Isolation**: Merges main agent, subagent, and Native Swarm worker steps chronologically (or filters by agent), supports optional turn rails and inline expansion of running tasks, and isolates trajectory caches and quotas per SSH Remote / Remote-WSL endpoint.
+- **Call Details, Timing Breakdown & Anomaly Filters**: Includes **Steps** and **Analytics (Summary)** views (with multi-model LOESS throughput/TTFT fit charts), clickable sorting, hover TTFT/duration stage breakdowns, compaction highlighting, optional safety-review markers and rationales, live search, and a 9-category anomaly/slow-TTFT/low-cache filter bar; supports 2–15 configurable columns and custom token DSL (`context:in:cache`).
+
+### Analytics, Exports & Sessions
+
+- **Historical Usage, Workspace Attribution & Heatmap**: Summarizes tokens, cache savings, thinking/output split, background safety-review stats, smooth hourly/daily curves (switching automatically to a daily calendar heatmap over `>90` days), **Model / Project (Workspace) / Session** rankings, client sources (`App / IDE / CLI`), and monthly stacked bars with pointer-following hover cards across `Today`, `1d`, `7d`, `14d`, `30d`, `All`, or custom date/time ranges.
+- **Native `.xlsx` / Markdown Exports & Config Backup**: Exports multi-sheet localized Excel (`.xlsx`) workbooks or copies Markdown summaries for Usage Statistics and Call Details directly to `~/Downloads` with a reveal toast, plus portable JSON preference backup/import.
+- **Session Hub & Cross-Client Migration**: Provides a virtualized Session Hub and opt-in migration tool (`Controls → Sessions`) to move or clone conversations across `CLI ↔ Desktop App / IDE` and `Legacy IDE (.db)` with isolated UUID rewriting to prevent mirror deletions or double billing.
+
+### Multi-Client Integration
+
+- **Multi-Client Capsules, CLI `statusLine` & Terminal Usage CLI**: Integrates as a titlebar/composer capsule (per-slot ring/bar/text modes, slot-focused interactive hover preview, main-agent context lock) and right sidebar in Antigravity 2.0, a titlebar/composer capsule in Antigravity IDE, a single-line 24-bit ANSI `statusLine` in Antigravity CLI (`agy`), a zero-daemon/zero-quota terminal usage CLI (`cli-usage.mjs` plus opt-in `#usage` local hooks), and a standalone local web UI.
+- **VS Code Extension, Remote-SSH & Remote-WSL**: Auto-provisions `~/.vscode/argv.json` (respecting launch auto-configure) and mounts inside the chat input box by default (switchable to Top Bar independently of Desktop); supports local, Remote-SSH, and Windows Remote-WSL per-host/distro endpoint isolation, live session tracking, and local/remote `agy` CLI Top Bar mounting while silently skipping environments without Antigravity plugins.
+
+### Appearance, Network & Advanced Capabilities
+
+- **Localization, Appearance, App Proxy & Cloud Updates**: Supports 10 panel languages, 6 Host UI translation packs (including the Swarm board), and 20 display currencies; features a borderless Modern UI synced to host theme variables, `sm / md / lg / xl` font scaling, host-matched plus 6 theme accents, a built-in application proxy (`off` / `system` / `manual` HTTP/HTTPS/SOCKS5), GitHub [`pricing-catalog.json`](pricing-catalog.json) sync, and in-panel updates (`manual` / `auto` / `off`).
+- **No `app.asar` Modification & Auto-Provisioning**: Titlebar/composer injection and context hooks run purely in memory over local CDP; automatically provisions Desktop `2.33.0+` user shortcuts/launchers (with one-click relaunch) and `~/.antigravity-ide/argv.json` without touching installation binaries or `app.asar`.
+- **Per-Model Context Limits (Main & Subagents/Swarm)**: Unlocked under **Controls → Other** after enabling High-Risk Features and acknowledging the risk notice; sets context window limits per model series or follows host defaults, with independent toggles for the main agent (CDP request hook) and subagents / Swarm workers (local loopback CloudCode proxy), and `AGY_CLI_AUTO_COMPACT_OVERRIDE` on CLI.
+- **Multi-Account Sign-In, Switching & Auto-Switch**: Uses a cross-platform encrypted credential vault (Windows / macOS / Linux) under **Controls → Account** (unlocked after enabling High-Risk Features under **Controls → Other**) to sign in with Google or import refresh tokens / OAuth JSON, syncs local host quotas per saved account, switches and relaunches the App and newer IDE sharing its sign-in (save your work before switching), and offers opt-in risk-gated threshold auto-switching (`95%` / `98%`).
 
 ---
 
@@ -58,8 +70,6 @@ English · [简体中文](README.zh-CN.md)
       <img src="assets/ide-preview.png" alt="Antigravity IDE Titlebar Capsule and Hover Overview" width="100%" />
       <br />
       <b>Antigravity IDE</b>
-      <br />
-      <sub>Titlebar capsule and hover popover showing step cost, context usage, and pool quotas</sub>
     </td>
   </tr>
   <tr>
@@ -67,8 +77,6 @@ English · [简体中文](README.zh-CN.md)
       <img src="assets/cli-preview.png" alt="Antigravity CLI Native statusLine Capsule" width="100%" />
       <br />
       <b>Antigravity CLI (<code>agy</code>)</b>
-      <br />
-      <sub>Single-line 24-bit ANSI bottom <code>statusLine</code> with active count, TPS, TTFT, step cost, and color-coded quota/context pill gauges</sub>
     </td>
   </tr>
 </table>
@@ -77,26 +85,68 @@ English · [简体中文](README.zh-CN.md)
 
 <table>
   <tr>
-    <td align="center" width="33.3%">
+    <td align="center" width="50%">
       <img src="assets/context.png" alt="Live Overview and Quotas" />
       <br />
       <b>Live Overview</b>
-      <br />
-      <sub>TPS, TTFT, 10-category context bar, quota pools with lease reservation, and live Swarm/subagent tasks</sub>
     </td>
-    <td align="center" width="33.3%">
+    <td align="center" width="50%">
       <img src="assets/analytics.png" alt="Usage Statistics" />
       <br />
       <b>Usage Statistics</b>
-      <br />
-      <sub>Token totals, cache hit rate, smooth trend chart, and Model / Project / Session rankings</sub>
     </td>
-    <td align="center" width="33.3%">
+  </tr>
+  <tr>
+    <td align="center" width="50%">
       <img src="assets/subagents.png" alt="Call Details and Subagents" />
       <br />
       <b>Call Details</b>
+    </td>
+    <td align="center" width="50%">
+      <img src="assets/summary.png" alt="Session Trend, LOESS Model Fit, and Model Overview" />
       <br />
-      <sub>Sortable main, Swarm, and subagent step rows with turn rail, compaction highlight, tokens, and cost</sub>
+      <b>Summary</b>
+    </td>
+  </tr>
+</table>
+
+### Customizable Widgets
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="assets/widget-context.png" alt="Context Window Breakdown with Agent Switcher" />
+      <br />
+      <b>Context Window</b>
+    </td>
+    <td align="center" width="50%">
+      <img src="assets/widget-live-tasks.png" alt="Live Swarm Workers and Subagents Activity Card" />
+      <br />
+      <b>Swarm &amp; Subagent Live Tasks</b>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="assets/widget-quota.png" alt="Quota Pools with Lease Reservation, Safety Review, and Pace Markers" />
+      <br />
+      <b>Quota Pools</b>
+    </td>
+    <td align="center" width="50%">
+      <img src="assets/widget-capsules.png" alt="Multi-Style Titlebar and Input Box Capsules" />
+      <br />
+      <b>Multi-Style Capsules</b>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="assets/widget-bento-metrics.png" alt="Bento Metric Matrix with 2x2, 2x1, and 1x1 Cards" />
+      <br />
+      <b>Bento Metrics</b>
+    </td>
+    <td align="center" width="50%">
+      <img src="assets/widget-heatmap.png" alt="Daily Calendar Heatmap for Ranges Over 90 Days" />
+      <br />
+      <b>Calendar Heatmap (&gt;90d)</b>
     </td>
   </tr>
 </table>
@@ -105,16 +155,18 @@ English · [简体中文](README.zh-CN.md)
 
 ## Client Support
 
-| Client | Status Capsule / Bar | Panel UI | Offline SQLite &amp; Logs | Per-Model Context Limit | Modifies `app.asar` |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| **Antigravity 2.0 (Desktop)** | Titlebar / Composer | Popover + Right Sidebar | Yes | CDP Hook + Local CloudCode Proxy | No |
-| **Antigravity IDE** | Titlebar / Composer | Capsule Popover | Yes | CDP Hook + Local CloudCode Proxy | No |
-| **VS Code (Extension / Remote-SSH / Remote-WSL)** | Input Box (Default) / Top Bar | Capsule Popover | Yes | Per-Host / Distro Endpoint | No |
-| **Antigravity CLI (`agy`)** | Native ANSI `statusLine` | Standalone Web (`--port`) | Yes (`node:sqlite` + `.pbtxt`) | `AGY_CLI_AUTO_COMPACT_OVERRIDE` | No |
-| **SSH Remote / Headless Linux** | Per-Endpoint Capsule / ANSI `statusLine` | SSH Overlay / `--token` Web | Yes | Per-Endpoint Hook / Env | No |
+| Client | Status Capsule / Bar | Panel UI | Per-Model Context Limit |
+| :--- | :---: | :---: | :---: |
+| **Antigravity 2.0 (Desktop)** | Titlebar / Composer | Popover + Right Sidebar | CDP Hook + Local CloudCode Proxy |
+| **Antigravity IDE** | Titlebar / Composer | Capsule Popover | CDP Hook + Local CloudCode Proxy |
+| **VS Code (Extension / Remote-SSH / Remote-WSL)** | Input Box (Default) / Top Bar | Capsule Popover | Per-Host / Distro Endpoint |
+| **Antigravity CLI (`agy`)** | Native ANSI `statusLine` | Standalone Web (`--port`) | `AGY_CLI_AUTO_COMPACT_OVERRIDE` |
+| **SSH Remote / Headless Linux** | Per-Endpoint Capsule / ANSI `statusLine` | SSH Overlay / `--token` Web | Per-Endpoint Hook / Env |
 
 > [!NOTE]
-> On **Antigravity Desktop 2.33.0+** and **Antigravity IDE**, enabling the plugin automatically provisions user launch shortcuts / `~/.antigravity-ide/argv.json` with `"remote-debugging-port": "0"` via a zero-tool MCP keep-alive entry (`0` context tokens). On Desktop `2.33.0+` you can click **One-Click Relaunch** directly inside the panel banner; on IDE, restart once after first activation so the titlebar capsule can attach.
+> - **No `app.asar` Modification**: All clients operate purely via local CDP memory injection or native configuration—host binaries and `app.asar` are never modified.
+> - **Offline SQLite & Log Reading**: All clients support offline reading of local SQLite + WAL (`node:sqlite`), `annotations/*.pbtxt`, `transcript.jsonl`, and `.deep_stats_cache.json`, allowing usage inspection even when the host is closed and switching seamlessly to live data once running.
+> - **Auto-Provisioning**: On **Antigravity Desktop 2.33.0+** and **Antigravity IDE**, enabling the plugin automatically provisions user launch shortcuts or `~/.antigravity-ide/argv.json` with `"remote-debugging-port": "0"` via a zero-tool MCP keep-alive entry (`0` context tokens). On Desktop `2.33.0+` you can click **One-Click Relaunch** directly inside the panel banner; on IDE, restart once after first activation so the titlebar capsule can attach.
 
 ---
 
@@ -164,12 +216,12 @@ Clone https://github.com/yuhuan-dev/antigravity-usage-monitor with --filter=blob
 2. **Antigravity 2.0 (Desktop)**:
    - Mounts a capsule in the top-right titlebar (**hover** for summary, **click** for the 4-tab popover, **right-click** to refresh), alongside the right auxiliary sidebar pane.
 3. **Antigravity IDE**:
-   - **Restart Antigravity IDE once** after enabling for the first time. Keep **Mount Mode** on **Dual-mount** and click the top-bar capsule to open the panel.
+   - **Restart Antigravity IDE once** after enabling for the first time. Keep **Mount Mode** on **Top Bar** (also keeps the sidebar) and click the top-bar capsule to open the panel.
 4. **VS Code (Extension / Remote-SSH / Remote-WSL)**:
    - **Restart VS Code once** after first activation (`~/.vscode/argv.json` is auto-configured when `autoConfigureLaunch` is enabled). Mounts inside the chat **Input Box** by default (switchable to **Top Bar**, independent of Desktop's mount setting). Remote-SSH and Windows Remote-WSL windows isolate endpoints per host/distro and follow conversations automatically; hosts/distros with only the `agy` CLI `usage-monitor` plugin mount on the Top Bar automatically, while hosts/distros with neither plugin are skipped.
    - **WSL-only deployment (without Windows Antigravity Desktop running)**: Because VS Code's UI runs on Windows while WSL2 NAT isolates Linux processes from Windows `127.0.0.1` CDP ports, run `node ~/.gemini/config/plugins/usage-monitor/sidecars/panel/bridge-daemon.mjs --standalone` on Windows to host VS Code Remote-WSL overlays lightly in the background.
 5. **Antigravity CLI (`agy`) — `statusLine`, Standalone CLI Viewer & `#usage` Hook**:
-   - **Bottom `statusLine`**: When `~/.gemini/antigravity-cli` exists, `statusLine` in `settings.json` is configured automatically (existing third-party `statusLine.command` entries are left untouched) to render a single-line ANSI bar (`● 1 active   38.1 t/s | 0.85s | ◎ 17%`). Toggle or customize slots via `/statusline` in `agy` or **Control Center → Structure → CLI Status Line**.
+   - **Bottom `statusLine`**: When `~/.gemini/antigravity-cli` exists, `statusLine` in `settings.json` is configured automatically (existing third-party `statusLine.command` entries are left untouched) to render a single-line ANSI bar (`● 1 active   38.1 t/s | 0.85s | ◎ 17%`). Toggle or customize slots via `/statusline` in `agy` or **Controls → Structure → Mount & Bar** (**CLI Bottom Capsule**).
    - **Standalone Terminal Usage & History CLI (`cli-usage.mjs`)**: Zero daemon required and zero quota consumed—reads the local SQLite ledger, CLI/App/IDE session DBs, and cached quota snapshots directly from any shell:
 
 ```bash
@@ -194,7 +246,7 @@ node ~/.gemini/config/plugins/usage-monitor/sidecars/panel/cli-usage.mjs overvie
 <details>
 <summary>Opt-in in-CLI <code>#usage</code> / <code>#history</code> / <code>#models</code> / <code>#steps</code> / <code>#quota</code> zero-quota Hook</summary>
 
-- **How to enable**: Disabled by default because `PreInvocation` runs globally via `~/.gemini/config/hooks.json`. Once Antigravity CLI (`~/.gemini/antigravity-cli`) is detected, toggle **Enable `#usage` CLI Hook** under **Control Center → Other → Runtime Settings** (or run `node ~/.gemini/config/plugins/usage-monitor/sidecars/panel/cli-usage.mjs --install-hook` in a shell, and `--uninstall-hook` to remove cleanly without touching other hooks).
+- **How to enable**: Disabled by default because `PreInvocation` runs globally via `~/.gemini/config/hooks.json`. Once Antigravity CLI (`~/.gemini/antigravity-cli`) is detected, toggle **Enable `#usage` CLI Hook** under **Controls → Other → Runtime Settings** (or run `node ~/.gemini/config/plugins/usage-monitor/sidecars/panel/cli-usage.mjs --install-hook` in a shell, and `--uninstall-hook` to remove cleanly without touching other hooks).
 - **Restart `agy` once** after enabling, then type any trigger inside an `agy` chat prompt for an instant local read-only reply (**0 model calls, 0 quota consumed**):
   - `#usage` / `#u` (`#usage 30d`, `#usage cli`, `#usage en`) — overview report
   - `#history` / `#h` (`#history 10`, `#history cli 8`) — recent sessions
@@ -231,11 +283,11 @@ ssh -L 8787:127.0.0.1:8787 user@your-server
 <details>
 <summary>UI options: mount mode, capsule slots, token formats, model IDs, and context limits</summary>
 
-- **Mount Mode & Width**: Switch between **Dual-mount (Top Bar + Sidebar)**, **Composer**, and **Sidebar only**. Popover width defaults to **Auto Fit** (expands within window bounds for wide tables) or a fixed width (`440–1080 px`).
-- **Capsule Slots**: Choose 1–5 metric slots and reorder them (default: Output Speed, TTFT, Context Usage), plus an optional toggle for the active-session indicator.
-- **Call Details Table & Token Format**: Toggle agent badges, turn rail (off by default), and speed color grading (off by default). Choose `Ctx / Think / Reply`, `In / Out / Cache` (with per-item USD tooltips), or custom format strings like `context:new:cache` or `in:out:cache`.
+- **Mount Mode & Width**: Switch between **Top Bar** (also keeps the sidebar), **Input Box**, and **Sidebar Only** (VS Code has its own independent **Input Box / Top Bar** toggle). Popover width defaults to **Auto Fit** (expands within window bounds for wide tables) or a fixed width (`440–1080 px`).
+- **Capsule Slots & Hover View**: Choose 1–5 metric slots and reorder them (default: Output Speed, TTFT, Context Usage), with per-slot display/visual styles, multi-stage color rules, an active-session indicator toggle, and full-overview or per-slot hover previews.
+- **Call Details Table & Token Format**: Under **Controls → Structure → Step Table**, toggle agent badges, turn rail (off by default), and speed color grading (off by default). Choose `Ctx / Think / Reply`, `In / Out / Cache` (with per-item USD tooltips), or custom format strings like `context:new:cache` or `in:out:cache`.
 - **Model Name Format**: Choose **Compact short alias** (`argon-4-high`), **Full raw ID**, or **Trimmed raw ID** (strips `gemini-` / `claude-` / `gpt-` prefixes while keeping `·compact` suffixes intact).
-- **Per-Model Context Limits**: Configure limits per model across thinking levels or follow host defaults under **Preferences → Other → Model Context Settings**. App/IDE applies saved rules at startup; CLI sets `AGY_CLI_AUTO_COMPACT_OVERRIDE`.
+- **Per-Model Context Limits**: After enabling Developer Mode and High-Risk Features under **Controls → Other**, configure limits per model across thinking levels or follow host defaults under **Model Context Settings**. App/IDE applies saved rules at startup; CLI sets `AGY_CLI_AUTO_COMPACT_OVERRIDE`.
 
 </details>
 
@@ -251,7 +303,7 @@ ssh -L 8787:127.0.0.1:8787 user@your-server
 <details>
 <summary>Updating and data directory</summary>
 
-- **In-Panel Update**: When a new GitHub release is available, a version badge appears next to the capsule and in the panel header. Update mode (`Manual` / `Auto` / `Off`) and price catalog sync can be configured under **Preferences → Other**.
+- **In-Panel Update**: When a new GitHub release is available, a version badge appears next to the capsule and in the panel header. Git updates stage and verify files before writing `plugin.json` last so host restarts do not interrupt an update. Update mode (`Manual` / `Auto` / `Off`), price catalog sync, and FX rates can be configured under **Controls → General**.
 - **Manual Git Update**:
   - Windows: `git -C "$env:USERPROFILE\.gemini\config\plugins\usage-monitor" pull --ff-only`
   - macOS / Linux: `git -C ~/.gemini/config/plugins/usage-monitor pull --ff-only`
